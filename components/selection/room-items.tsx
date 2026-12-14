@@ -1,0 +1,372 @@
+"use client";
+
+import { zodResolver } from "@hookform/resolvers/zod";
+import { useRouter } from "next/navigation";
+import { useId, useState } from "react";
+import { FormProvider, useForm } from "react-hook-form";
+import { toast } from "sonner";
+import { addOption, addSuggestedSlots, chooseOption, deleteSlot, findOptions, removeOption, saveSlot, searchCatalogue, suggestRoomSlots } from "@/app/(app)/projects/selection-actions";
+import { applyServerErrors, FormError, genericFailure, TextField } from "@/components/form/field";
+import { HelpTip } from "@/components/help-tip";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { formatMoney } from "@/lib/pricing/money";
+import { cn } from "@/lib/utils";
+import { slotSchema, type SlotInput } from "@/lib/validation/selection";
+
+export type OptionRow = {
+  id: string;
+  productId: string;
+  title: string;
+  detail: string;
+  imageUrl: string | null;
+  sell: string;
+  cost: string | null;
+  margin: string | null;
+  fitScore: number;
+  reason: string | null;
+  selected: boolean;
+  locked: boolean;
+  warning: string | null;
+};
+export type SlotRow = { id: string; name: string; quantity: number; searchTerms: string; notes: string; summary: string; total: string | null; margin: string | null; options: OptionRow[] };
+
+const link = "text-sm underline underline-offset-4 disabled:text-muted-foreground disabled:no-underline";
+
+function SlotForm({ projectId, roomId, slotId, initial, onDone }: { projectId: string; roomId: string; slotId: string | null; initial: SlotInput; onDone: () => void }) {
+  const router = useRouter();
+  const [formError, setFormError] = useState<string | null>(null);
+  const form = useForm<SlotInput>({ resolver: zodResolver(slotSchema), mode: "onTouched", defaultValues: initial });
+  const onSubmit = form.handleSubmit(async (values) => {
+    setFormError(null);
+    const result = await saveSlot(projectId, roomId, slotId, values).catch(() => null);
+    if (!result) return setFormError(genericFailure);
+    if (!result.ok) return "fieldErrors" in result ? applyServerErrors<SlotInput>(form.setError, result.fieldErrors) : setFormError(result.formError);
+    toast.success(slotId ? "Item saved" : "Item added");
+    router.refresh();
+    onDone();
+  });
+  return (
+    <FormProvider {...form}>
+      <form onSubmit={onSubmit} noValidate aria-label={slotId ? "Edit item" : "Add item"} className="grid gap-3 border border-border bg-card p-5">
+        <div className="grid gap-4 sm:grid-cols-[1.2fr_6rem_1.4fr]">
+          <TextField<SlotInput> name="name" label="What Is Needed" maxLength={80} placeholder="For example, Sofa" autoComplete="off" autoFocus />
+          <TextField<SlotInput> name="quantity" label="Quantity" inputMode="numeric" autoComplete="off" />
+          <TextField<SlotInput> name="searchTerms" label="Search Words" tip="schedule.searchWords" maxLength={120} placeholder="For example, 3 seater linen" autoComplete="off" />
+        </div>
+        <TextField<SlotInput> name="notes" label="Note" maxLength={500} autoComplete="off" />
+        <FormError message={formError} />
+        <div className="flex items-center gap-4">
+          <Button type="submit" disabled={form.formState.isSubmitting}>
+            {form.formState.isSubmitting ? "Saving" : slotId ? "Save Item" : "Add Item"}
+          </Button>
+          <button type="button" className={link} onClick={onDone}>
+            Cancel
+          </button>
+        </div>
+      </form>
+    </FormProvider>
+  );
+}
+
+function CatalogueSearch({ projectId, slotId }: { projectId: string; slotId: string }) {
+  const router = useRouter();
+  const id = useId();
+  const [q, setQ] = useState("");
+  const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [results, setResults] = useState<{ variantId: string; name: string; detail: string; retailCents: number }[] | null>(null);
+
+  return (
+    <div className="grid gap-3">
+      <form
+        role="search"
+        aria-label="Search the catalogue"
+        className="flex flex-wrap items-end gap-3"
+        onSubmit={async (e) => {
+          e.preventDefault();
+          setError(null);
+          setBusy(true);
+          const result = await searchCatalogue(projectId, { q }).catch(() => null);
+          setBusy(false);
+          if (!result) return setError(genericFailure);
+          if (!result.ok) return setError("fieldErrors" in result ? (result.fieldErrors.q?.[0] ?? "Check the search") : result.formError);
+          setResults(result.results);
+        }}
+      >
+        <div className="grid min-w-56 flex-1 gap-1.5">
+          <label htmlFor={id} className="text-sm font-medium">
+            Add a Product From the Catalogue
+          </label>
+          <Input id={id} type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Product name or category" maxLength={100} className="bg-background" aria-invalid={error ? true : undefined} />
+        </div>
+        <Button type="submit" variant="outline" disabled={busy}>
+          {busy ? "Searching" : "Search"}
+        </Button>
+      </form>
+      <FormError message={error} />
+      {results ? (
+        results.length ? (
+          <ul className="divide-y divide-border border-y border-border text-sm">
+            {results.map((r) => (
+              <li key={r.variantId} className="flex flex-wrap items-baseline justify-between gap-3 py-2">
+                <span>
+                  <span className="font-medium">{r.name}</span>
+                  {r.detail ? <span className="text-muted-foreground">, {r.detail}</span> : null}
+                </span>
+                <span className="flex items-baseline gap-4">
+                  <span>{formatMoney(r.retailCents)}</span>
+                  <button
+                    type="button"
+                    className={link}
+                    aria-label={`Add ${r.name} as an option`}
+                    onClick={async () => {
+                      const result = await addOption(projectId, slotId, r.variantId).catch(() => null);
+                      if (!result?.ok) return void toast.error(result?.formError ?? genericFailure);
+                      toast.success("Option added");
+                      setResults(null);
+                      setQ("");
+                      router.refresh();
+                    }}
+                  >
+                    Add as an Option
+                  </button>
+                </span>
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <p className="text-sm text-muted-foreground">No current, priced products match that search.</p>
+        )
+      ) : null}
+    </div>
+  );
+}
+
+function SlotCard({ projectId, roomId, slot, canSeeCosts }: { projectId: string; roomId: string; slot: SlotRow; canSeeCosts: boolean }) {
+  const router = useRouter();
+  const [open, setOpen] = useState(false);
+  const [editing, setEditing] = useState(false);
+  const [confirming, setConfirming] = useState(false);
+  const [finding, setFinding] = useState(false);
+  const [notice, setNotice] = useState<string | null>(null);
+  const panel = useId();
+
+  const act = async (work: () => Promise<{ ok: boolean; formError?: string } | null>, done?: string) => {
+    const result = await work().catch(() => null);
+    if (!result?.ok) return void toast.error(result?.formError ?? genericFailure);
+    if (done) toast.success(done);
+    router.refresh();
+  };
+
+  async function find() {
+    setFinding(true);
+    setNotice(null);
+    const result = await findOptions(projectId, slot.id).catch(() => null);
+    setFinding(false);
+    if (!result) return void toast.error(genericFailure);
+    if (!result.ok) return void toast.error(result.formError);
+    if (result.added) toast.success(result.added === 1 ? "1 option found" : `${result.added} options found`);
+    setNotice(result.message);
+    setOpen(true);
+    router.refresh();
+  }
+
+  if (editing) {
+    return <SlotForm projectId={projectId} roomId={roomId} slotId={slot.id} initial={{ name: slot.name, quantity: String(slot.quantity), searchTerms: slot.searchTerms, notes: slot.notes }} onDone={() => setEditing(false)} />;
+  }
+
+  return (
+    <div className="border-b border-border py-4">
+      <div className="flex flex-wrap items-start justify-between gap-x-6 gap-y-2">
+        <div className="min-w-0">
+          <p className="font-medium">
+            {slot.name}
+            {slot.quantity > 1 ? <span className="font-normal text-muted-foreground"> × {slot.quantity}</span> : null}
+          </p>
+          <p className="mt-0.5 text-sm text-muted-foreground">{slot.summary}</p>
+        </div>
+        <div className="flex flex-wrap items-baseline gap-x-5 gap-y-1 text-sm">
+          {slot.total ? <span className="font-medium">{slot.total}</span> : null}
+          {canSeeCosts && slot.margin ? <span className="text-muted-foreground">Margin {slot.margin}</span> : null}
+          <button type="button" className={link} aria-expanded={open} aria-controls={panel} onClick={() => setOpen((o) => !o)}>
+            {open ? "Hide Options" : slot.options.length === 1 ? "1 Option" : `${slot.options.length} Options`}
+          </button>
+          <button type="button" className={link} disabled={finding} onClick={find} aria-label={`Find options for ${slot.name}`}>
+            {finding ? "Finding" : "Find Options"}
+          </button>
+        </div>
+      </div>
+
+      {open ? (
+        <div id={panel} className="mt-4 grid gap-5 border-l-2 border-border pl-4 sm:pl-6">
+          {notice ? (
+            <p role="status" className="border-l-2 border-brand bg-card p-3 text-sm">
+              {notice}
+            </p>
+          ) : null}
+          {slot.options.length ? (
+            <ul aria-label={`Options for ${slot.name}`} className="grid gap-4">
+              {slot.options.map((o) => (
+                <li key={o.id} className={cn("grid gap-4 border p-4 sm:grid-cols-[5rem_1fr]", o.selected ? "border-foreground bg-card" : "border-border")}>
+                  {o.imageUrl ? (
+                    // eslint-disable-next-line @next/next/no-img-element -- supplier's own product image
+                    <img src={o.imageUrl} alt="" referrerPolicy="no-referrer" loading="lazy" className="aspect-square w-20 bg-muted object-cover" />
+                  ) : (
+                    <span className="flex aspect-square w-20 items-center justify-center bg-muted text-xs text-muted-foreground">No image</span>
+                  )}
+                  <div className="min-w-0">
+                    <p>
+                      <a href={`/catalogue/${o.productId}`} className="font-medium underline-offset-4 hover:underline">
+                        {o.title}
+                      </a>
+                      {o.selected ? <span className="ml-2 text-sm font-semibold">{o.locked ? "Selected and Locked" : "Selected"}</span> : null}
+                    </p>
+                    <p className="text-sm text-muted-foreground">{o.detail}</p>
+                    <p className="mt-1 text-sm">
+                      {o.sell} each{canSeeCosts && o.cost ? `, costs you ${o.cost}` : ""}
+                      {canSeeCosts && o.margin ? `, margin ${o.margin}` : ""}. Style fit {o.fitScore} of 100.
+                    </p>
+                    {o.reason ? <p className="mt-1 text-sm text-muted-foreground">{o.reason}</p> : null}
+                    {o.warning ? <p className="mt-1 text-sm font-medium text-destructive">{o.warning}</p> : null}
+                    <div className="mt-3 flex flex-wrap gap-x-5 gap-y-1">
+                      {o.selected ? (
+                        <>
+                          <button type="button" className={link} onClick={() => act(() => chooseOption(projectId, slot.id, o.id, !o.locked), o.locked ? "Unlocked" : "Locked")}>
+                            {o.locked ? "Unlock" : "Lock This Choice"}
+                          </button>
+                          <button type="button" className={link} onClick={() => act(() => chooseOption(projectId, slot.id, null, false), "Selection cleared")}>
+                            Clear Selection
+                          </button>
+                        </>
+                      ) : (
+                        <button type="button" className={cn(link, "font-medium")} aria-label={`Select ${o.title}`} onClick={() => act(() => chooseOption(projectId, slot.id, o.id, false), "Selected")}>
+                          Select
+                        </button>
+                      )}
+                      <button type="button" className={link} aria-label={`Remove option ${o.title}`} onClick={() => act(() => removeOption(projectId, slot.id, o.id))}>
+                        Remove Option
+                      </button>
+                    </div>
+                  </div>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p className="text-sm text-muted-foreground">No options yet. Choose Find Options to search the catalogue by style, or add a product yourself below.</p>
+          )}
+          <CatalogueSearch projectId={projectId} slotId={slot.id} />
+          <div className="flex flex-wrap gap-x-5 gap-y-1">
+            <button type="button" className={link} onClick={() => setEditing(true)}>
+              Edit Item
+            </button>
+            {confirming ? (
+              <>
+                <button type="button" className={cn(link, "font-medium text-destructive")} onClick={() => act(() => deleteSlot(projectId, slot.id), "Item removed")}>
+                  Confirm Remove
+                </button>
+                <button type="button" className={link} onClick={() => setConfirming(false)}>
+                  Keep
+                </button>
+              </>
+            ) : (
+              <button type="button" className={link} onClick={() => setConfirming(true)}>
+                Remove Item
+              </button>
+            )}
+          </div>
+        </div>
+      ) : null}
+    </div>
+  );
+}
+
+export function RoomItems({ projectId, roomId, roomName, slots, canSeeCosts }: { projectId: string; roomId: string; roomName: string; slots: SlotRow[]; canSeeCosts: boolean }) {
+  const router = useRouter();
+  const [adding, setAdding] = useState(false);
+  const [suggesting, setSuggesting] = useState(false);
+  const [ideas, setIdeas] = useState<{ name: string; quantity: number; searchTerms: string; on: boolean }[] | null>(null);
+  const [error, setError] = useState<string | null>(null);
+
+  async function suggest() {
+    setError(null);
+    setSuggesting(true);
+    const result = await suggestRoomSlots(projectId, roomId).catch(() => null);
+    setSuggesting(false);
+    if (!result) return setError(genericFailure);
+    if (!result.ok) return setError(result.formError);
+    if (!result.suggestions.length) return setError("No further items to suggest for this room.");
+    setIdeas(result.suggestions.map((s) => ({ ...s, on: true })));
+  }
+
+  async function addIdeas() {
+    const chosen = (ideas ?? []).filter((i) => i.on).map(({ name, quantity, searchTerms }) => ({ name, quantity, searchTerms }));
+    if (!chosen.length) return setError("Tick at least one item to add.");
+    const result = await addSuggestedSlots(projectId, roomId, chosen).catch(() => null);
+    if (!result?.ok) return setError(result?.formError ?? genericFailure);
+    toast.success(result.added === 1 ? "1 item added" : `${result.added} items added`);
+    setIdeas(null);
+    router.refresh();
+  }
+
+  return (
+    <div>
+      {slots.length ? (
+        <div className="border-t border-border">
+          {slots.map((slot) => (
+            <SlotCard key={slot.id} projectId={projectId} roomId={roomId} slot={slot} canSeeCosts={canSeeCosts} />
+          ))}
+        </div>
+      ) : (
+        <p className="text-muted-foreground">Nothing listed for this room yet. Add what it needs, or ask for suggestions.</p>
+      )}
+
+      {ideas ? (
+        <fieldset className="mt-5 border border-border bg-card p-5">
+          <legend className="flex items-center gap-2 px-1 font-medium">
+            Suggested for {roomName} <HelpTip tip="schedule.suggest" />
+          </legend>
+          <ul className="grid gap-2">
+            {ideas.map((idea, i) => (
+              <li key={idea.name}>
+                <label className="flex items-center gap-3">
+                  <input type="checkbox" className="size-4 accent-[var(--foreground)]" checked={idea.on} onChange={() => setIdeas((list) => list!.map((x, j) => (j === i ? { ...x, on: !x.on } : x)))} />
+                  <span>
+                    {idea.name}
+                    {idea.quantity > 1 ? ` × ${idea.quantity}` : ""}
+                  </span>
+                </label>
+              </li>
+            ))}
+          </ul>
+          <div className="mt-4 flex items-center gap-4">
+            <Button type="button" onClick={addIdeas}>
+              Add Ticked Items
+            </Button>
+            <button type="button" className={link} onClick={() => setIdeas(null)}>
+              Cancel
+            </button>
+          </div>
+        </fieldset>
+      ) : null}
+
+      <div className="mt-2">
+        <FormError message={error} />
+      </div>
+      {adding ? (
+        <div className="mt-4">
+          <SlotForm projectId={projectId} roomId={roomId} slotId={null} initial={{ name: "", quantity: "1", searchTerms: "", notes: "" }} onDone={() => setAdding(false)} />
+        </div>
+      ) : ideas ? null : (
+        <div className="mt-4 flex flex-wrap items-center gap-4">
+          <Button type="button" variant="outline" onClick={() => setAdding(true)} aria-label={`Add an item to ${roomName}`}>
+            Add an Item
+          </Button>
+          <Button type="button" variant="outline" onClick={suggest} disabled={suggesting} aria-label={`Suggest items for ${roomName}`}>
+            {suggesting ? "Thinking" : "Suggest Items"}
+          </Button>
+        </div>
+      )}
+    </div>
+  );
+}

@@ -23,11 +23,12 @@ export default async function globalSetup() {
 
   const [main] = await db.insert(studios).values({ name: "E2E Studio", slug: testStudios.main }).returning();
   const [other] = await db.insert(studios).values({ name: "E2E Other Studio", slug: testStudios.other }).returning();
+  const [selections] = await db.insert(studios).values({ name: "E2E Selections Studio", slug: testStudios.selections }).returning();
 
   for (const [key, person] of Object.entries(people)) {
     const id = randomUUID();
     await db.insert(users).values({ id, email: person.email, name: person.name, emailVerified: true });
-    await db.insert(memberships).values({ studioId: key.startsWith("pm") ? main.id : anju.id, userId: id, role: person.role });
+    await db.insert(memberships).values({ studioId: key === "sel" ? selections.id : key.startsWith("pm") ? main.id : anju.id, userId: id, role: person.role });
   }
 
   const [otherClient] = await db.insert(clients).values({ studioId: other.id, name: "Other Studio Client" }).returning();

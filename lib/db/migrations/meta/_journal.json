@@ -29,6 +29,13 @@
       "when": 1797235373346,
       "tag": "0003_lying_swarm",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1797237027137,
+      "tag": "0004_rainy_night_thrasher",
+      "breakpoints": true
     }
   ]
 }

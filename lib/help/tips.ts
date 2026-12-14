@@ -188,6 +188,26 @@ export const tips = {
     text: "A spreadsheet saved as CSV with one row per product option. Only the name column is required.",
     article: "price-lists",
   },
+  "schedule.searchWords": {
+    text: "Other words to try if the item's name finds nothing in the catalogue, such as what a supplier might call it. They also help describe the item when matching by style.",
+    article: "selections",
+  },
+  "schedule.suggest": {
+    text: "Suggested by AI from the room, brief and scope. Untick anything you do not want before adding.",
+    article: "selections",
+  },
+  "schedule.optimise": {
+    text: "A calculation, not AI. It tries every sensible combination and returns the one with the most margin that stays in budget.",
+    article: "best-margin-within-budget",
+  },
+  "schedule.minFit": {
+    text: "Stops lower scoring products being chosen just because they earn more. A higher number keeps the result closer to the style profile.",
+    article: "best-margin-within-budget",
+  },
+  "schedule.margin": {
+    text: "What your studio keeps on the items selected so far: what the client pays less what you pay suppliers, with GST taken out of both.",
+    article: "best-margin-within-budget",
+  },
 } as const;
 
 export type TipKey = keyof typeof tips;

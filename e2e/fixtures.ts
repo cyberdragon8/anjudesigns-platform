@@ -9,9 +9,11 @@ export const people = {
   // These two work in a throwaway studio so project tests never touch real studio data.
   pm: { email: "e2e-pm@anjustudio.test", name: "Parker Manager", role: "studio_admin" },
   pmDesigner: { email: "e2e-pm-designer@anjustudio.test", name: "Devon Draft", role: "designer" },
+  // Has a studio to itself, so its catalogue holds only what its own test adds.
+  sel: { email: "e2e-selections@anjustudio.test", name: "Sam Selector", role: "studio_admin" },
 } as const;
 
-export const testStudios = { main: "e2e-studio", other: "e2e-other-studio" } as const;
+export const testStudios = { main: "e2e-studio", other: "e2e-other-studio", selections: "e2e-selections-studio" } as const;
 export const otherStudioProjectName = "Other Studio Secret Project";
 
 // Next.js keeps the previous page mounted but hidden, so every locator in these tests filters to visible elements.
