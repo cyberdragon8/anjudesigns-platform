@@ -1,0 +1,40 @@
+Every product shows three figures: the retail price, what it costs you, and the margin you keep if the client pays retail. This page explains where the cost comes from.
+
+## The Order of Precedence
+
+For each product option, AnjuStudio uses the first of these that applies:
+
+1. **A trade price** entered on the product. Use this when you know exactly what the supplier charges you.
+2. **A brand rule** for the supplier, if the product's brand matches.
+3. **A category rule** for the supplier, if the product's category matches.
+4. **The supplier's usual discount.**
+
+If none apply, the cost is the retail price and the margin is zero.
+
+The product page always says which one was used, for example "Cost based on: Brand discount rule, 40% off retail".
+
+## An Example
+
+A supplier gives 10% off everything, but 25% off lighting and 40% off one brand.
+
+- Set the supplier's discount to 10.
+- Add a category rule: Lighting, 25.
+- Add a brand rule for that brand, 40.
+
+A $2,000 sofa from another brand costs you $1,800. A $2,000 pendant costs $1,500. A $2,000 sofa from the 40% brand costs $1,200.
+
+Rules match the brand and category text on the product, ignoring capitals. If a rule is not applying, check the spelling matches.
+
+## Entering a Trade Price by Hand
+
+Open the product, and under **Prices and Margin** enter the trade price and choose **Save Prices**. A trade price entered by hand is kept when the supplier's website is next imported. Clear the field to go back to discount rules.
+
+## GST
+
+Retail and trade prices are stored including GST, the way suppliers list them. Project budgets handle GST separately.
+
+## Who Can See This
+
+Studio admins and designers. **Clients never see trade prices, discounts or margin.**
+
+All amounts are calculated in whole cents, so figures always add up exactly.

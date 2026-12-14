@@ -22,6 +22,13 @@
       "when": 1797234439869,
       "tag": "0002_charming_magus",
       "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1797235373346,
+      "tag": "0003_lying_swarm",
+      "breakpoints": true
     }
   ]
 }

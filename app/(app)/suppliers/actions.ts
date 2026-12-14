@@ -1,0 +1,163 @@
+"use server";
+
+import { and, eq } from "drizzle-orm";
+import { start } from "workflow/api";
+import { z } from "zod";
+import { requirePermission, type StudioContext } from "@/lib/auth/session";
+import { getScrapeConfig, getSupplier, hasActiveRun } from "@/lib/catalogue/queries";
+import { encryptSecret } from "@/lib/crypto/secret-box";
+import { db } from "@/lib/db";
+import { audit } from "@/lib/db/audit";
+import { pricingRules, scrapeConfigs, scrapeRuns, supplierCredentials, suppliers } from "@/lib/db/schema";
+import { assertPublicUrl, FetchBlockedError } from "@/lib/net/safe-fetch";
+import { proxyConfigured } from "@/lib/scraping/supplier-fetch";
+import { credentialsSchema, discountToBps, nextRunAfter, ruleSchema, scrapeConfigSchema, supplierSchema, toInt, urlLines } from "@/lib/validation/catalogue";
+import { blank } from "@/lib/validation/projects";
+import { scrapeSupplierWorkflow } from "@/workflows/scrape-supplier";
+
+const invalid = (error: z.ZodError) => ({ ok: false as const, fieldErrors: z.flattenError(error).fieldErrors as Record<string, string[] | undefined> });
+const fail = (formError: string) => ({ ok: false as const, formError });
+const gone = fail("That supplier no longer exists.");
+const uuid = z.uuid();
+const log = (ctx: StudioContext, action: string, supplierId: string, meta?: Record<string, unknown>) =>
+  audit({ studioId: ctx.studio.id, userId: ctx.user.id, action, targetType: "supplier", targetId: supplierId, meta });
+
+async function scope(supplierId: string) {
+  const ctx = await requirePermission("suppliers.manage");
+  const supplier = uuid.safeParse(supplierId).success ? await getSupplier(ctx.studio.id, supplierId) : null;
+  return supplier ? { ctx, supplier } : null;
+}
+
+export async function saveSupplier(supplierId: string | null, input: unknown) {
+  const ctx = await requirePermission("suppliers.manage");
+  const parsed = supplierSchema.safeParse(input);
+  if (!parsed.success) return invalid(parsed.error);
+  const d = parsed.data;
+  const values = {
+    name: d.name,
+    website: blank(d.website),
+    contactName: blank(d.contactName),
+    orderEmail: blank(d.orderEmail.toLowerCase()),
+    phone: blank(d.phone),
+    accountNumber: blank(d.accountNumber),
+    defaultDiscountBps: discountToBps(d.defaultDiscount),
+    leadTimeDays: toInt(d.leadTimeDays),
+    freightNote: blank(d.freightNote),
+    notes: blank(d.notes),
+    active: d.active,
+  };
+  if (supplierId) {
+    if (!uuid.safeParse(supplierId).success) return gone;
+    const updated = await db
+      .update(suppliers)
+      .set({ ...values, updatedAt: new Date() })
+      .where(and(eq(suppliers.studioId, ctx.studio.id), eq(suppliers.id, supplierId)))
+      .returning({ id: suppliers.id });
+    if (!updated[0]) return gone;
+    await log(ctx, "supplier.updated", supplierId, { defaultDiscountBps: values.defaultDiscountBps });
+    return { ok: true as const, id: supplierId };
+  }
+  const [row] = await db.insert(suppliers).values({ studioId: ctx.studio.id, ...values }).returning({ id: suppliers.id });
+  await log(ctx, "supplier.created", row.id);
+  return { ok: true as const, id: row.id };
+}
+
+export async function addRule(supplierId: string, input: unknown) {
+  const parsed = ruleSchema.safeParse(input);
+  if (!parsed.success) return invalid(parsed.error);
+  const s = await scope(supplierId);
+  if (!s) return gone;
+  const inserted = await db
+    .insert(pricingRules)
+    .values({ studioId: s.ctx.studio.id, supplierId, matchType: parsed.data.matchType, matchValue: parsed.data.matchValue, discountBps: discountToBps(parsed.data.discount) })
+    .onConflictDoUpdate({ target: [pricingRules.supplierId, pricingRules.matchType, pricingRules.matchValue], set: { discountBps: discountToBps(parsed.data.discount) } })
+    .returning({ id: pricingRules.id });
+  await log(s.ctx, "supplier.rule_saved", supplierId, { ...parsed.data });
+  return { ok: true as const, id: inserted[0].id };
+}
+
+export async function removeRule(supplierId: string, ruleId: string) {
+  const s = await scope(supplierId);
+  if (!s || !uuid.safeParse(ruleId).success) return gone;
+  await db.delete(pricingRules).where(and(eq(pricingRules.studioId, s.ctx.studio.id), eq(pricingRules.supplierId, supplierId), eq(pricingRules.id, ruleId)));
+  await log(s.ctx, "supplier.rule_removed", supplierId);
+  return { ok: true as const };
+}
+
+export async function saveCredentials(supplierId: string, input: unknown) {
+  const parsed = credentialsSchema.safeParse(input);
+  if (!parsed.success) return invalid(parsed.error);
+  const s = await scope(supplierId);
+  if (!s) return gone;
+  let values;
+  try {
+    values = { loginUrl: blank(parsed.data.loginUrl), usernameEncrypted: encryptSecret(parsed.data.username), passwordEncrypted: encryptSecret(parsed.data.password), updatedAt: new Date() };
+  } catch (error) {
+    console.error("Credential encryption unavailable", error);
+    return fail("Logins cannot be saved yet because secure storage is not set up. Contact support.");
+  }
+  await db
+    .insert(supplierCredentials)
+    .values({ supplierId, studioId: s.ctx.studio.id, ...values })
+    .onConflictDoUpdate({ target: supplierCredentials.supplierId, set: values });
+  // The login itself is never written to the audit log.
+  await log(s.ctx, "supplier.credentials_saved", supplierId);
+  return { ok: true as const };
+}
+
+export async function removeCredentials(supplierId: string) {
+  const s = await scope(supplierId);
+  if (!s) return gone;
+  await db.delete(supplierCredentials).where(and(eq(supplierCredentials.studioId, s.ctx.studio.id), eq(supplierCredentials.supplierId, supplierId)));
+  await log(s.ctx, "supplier.credentials_removed", supplierId);
+  return { ok: true as const };
+}
+
+export async function saveScrapeConfig(supplierId: string, input: unknown) {
+  const parsed = scrapeConfigSchema.safeParse(input);
+  if (!parsed.success) return invalid(parsed.error);
+  const s = await scope(supplierId);
+  if (!s) return gone;
+  const startUrls = urlLines(parsed.data.startUrls);
+  try {
+    for (const url of startUrls) await assertPublicUrl(url);
+  } catch (error) {
+    return { ok: false as const, fieldErrors: { startUrls: [error instanceof FetchBlockedError ? error.message : "One of those addresses cannot be used."] } };
+  }
+  if (parsed.data.useProxy && !proxyConfigured()) return { ok: false as const, fieldErrors: { useProxy: ["The proxy is not connected yet. Contact support to add the Oxylabs account."] } };
+
+  const values = {
+    tier: parsed.data.tier,
+    startUrls,
+    schedule: parsed.data.schedule,
+    useProxy: parsed.data.useProxy,
+    maxProducts: Number(parsed.data.maxProducts),
+    nextRunAt: nextRunAfter(parsed.data.schedule, new Date()),
+    updatedAt: new Date(),
+  };
+  await db
+    .insert(scrapeConfigs)
+    .values({ supplierId, studioId: s.ctx.studio.id, ...values })
+    .onConflictDoUpdate({ target: scrapeConfigs.supplierId, set: values });
+  await log(s.ctx, "supplier.import_settings_saved", supplierId, { tier: values.tier, schedule: values.schedule, useProxy: values.useProxy });
+  return { ok: true as const };
+}
+
+export async function startImport(supplierId: string) {
+  const s = await scope(supplierId);
+  if (!s) return gone;
+  const config = await getScrapeConfig(s.ctx.studio.id, supplierId);
+  if (!config?.startUrls.length) return fail("Save the import settings first, including at least one start page.");
+  if (await hasActiveRun(s.ctx.studio.id, supplierId)) return fail("An import for this supplier is already running.");
+
+  const [run] = await db.insert(scrapeRuns).values({ studioId: s.ctx.studio.id, supplierId, trigger: "manual" }).returning({ id: scrapeRuns.id });
+  try {
+    await start(scrapeSupplierWorkflow, [run.id]);
+  } catch (error) {
+    console.error("Could not start import", error);
+    await db.update(scrapeRuns).set({ status: "failed", error: "The import could not be started. Try again.", finishedAt: new Date() }).where(eq(scrapeRuns.id, run.id));
+    return fail("The import could not be started. Try again.");
+  }
+  await log(s.ctx, "supplier.import_started", supplierId);
+  return { ok: true as const };
+}

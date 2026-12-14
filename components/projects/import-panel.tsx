@@ -83,7 +83,7 @@ export function ImportPanel({ projectId }: { projectId: string | null }) {
       <form
         noValidate
         aria-label="Import a document"
-        className="grid max-w-2xl gap-6"
+        className="grid max-w-2xl gap-4"
         onSubmit={(e) => {
           e.preventDefault();
           if (mode === "upload") void submitUpload();

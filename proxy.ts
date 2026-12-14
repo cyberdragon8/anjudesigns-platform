@@ -1,8 +1,8 @@
 import { NextResponse, type NextRequest } from "next/server";
 
 const rootDomain = process.env.NEXT_PUBLIC_ROOT_DOMAIN ?? "anjustudio.com.au";
-const appPaths = ["/dashboard", "/projects", "/clients", "/settings", "/help", "/sign-in"];
-const protectedPaths = ["/dashboard", "/projects", "/clients", "/settings", "/help"];
+const appPaths = ["/dashboard", "/projects", "/clients", "/catalogue", "/suppliers", "/settings", "/help", "/sign-in"];
+const protectedPaths = ["/dashboard", "/projects", "/clients", "/catalogue", "/suppliers", "/settings", "/help"];
 const sessionCookies = ["better-auth.session_token", "__Secure-better-auth.session_token"];
 
 const under = (paths: string[], pathname: string) => paths.some((p) => pathname === p || pathname.startsWith(`${p}/`));
@@ -26,5 +26,5 @@ export function proxy(request: NextRequest) {
 }
 
 export const config = {
-  matcher: ["/((?!api|_next/static|_next/image|brand|favicon.ico).*)"],
+  matcher: ["/((?!api|_next/static|_next/image|brand|favicon.ico|.well-known/workflow/).*)"],
 };

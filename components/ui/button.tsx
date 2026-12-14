@@ -43,6 +43,7 @@ function Button({
   className,
   variant = "default",
   size = "default",
+  onMouseDown,
   ...props
 }: ButtonPrimitive.Props & VariantProps<typeof buttonVariants>) {
   return (
@@ -50,6 +51,13 @@ function Button({
       data-slot="button"
       className={cn(buttonVariants({ variant, size, className }))}
       {...props}
+      // Pressing a submit button with the mouse would first blur the field being edited, which can show a
+      // validation message, move the button and lose the click. Keeping focus in the field avoids that.
+      // The form still validates every field when it submits. Keyboard and touch are unaffected.
+      onMouseDown={(event) => {
+        if (props.type === "submit") event.preventDefault()
+        onMouseDown?.(event)
+      }}
     />
   )
 }

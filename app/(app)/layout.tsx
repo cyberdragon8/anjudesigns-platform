@@ -24,6 +24,12 @@ async function Shell({ children }: { children: ReactNode }) {
           { href: "/clients", label: "Clients" },
         ]
       : []),
+    ...(can(actor, "suppliers.manage")
+      ? [
+          { href: "/catalogue", label: "Catalogue" },
+          { href: "/suppliers", label: "Suppliers" },
+        ]
+      : []),
     ...(can(actor, "studio.manage_branding") ? [{ href: "/settings/branding", label: "Branding" }] : []),
     { href: "/help", label: "Help" },
   ];

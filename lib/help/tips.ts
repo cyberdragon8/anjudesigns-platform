@@ -116,6 +116,78 @@ export const tips = {
     text: "Styles, colours or materials the client does not want. These are kept out of suggestions.",
     article: "style-profiles-and-moodboards",
   },
+  "supplier.discount": {
+    text: "The percentage off retail this supplier gives your studio, for example 10 or 40. Used to work out what each product costs you.",
+    article: "trade-pricing",
+  },
+  "supplier.leadTime": {
+    text: "How long orders usually take to arrive. Shown when you are choosing products for a project.",
+    article: "suppliers",
+  },
+  "supplier.orderEmail": {
+    text: "Where stock checks and orders for this supplier are sent.",
+    article: "suppliers",
+  },
+  "supplier.active": {
+    text: "Untick to stop suggesting this supplier's products and pause their imports, without deleting anything.",
+    article: "suppliers",
+  },
+  "supplier.rule": {
+    text: "A different discount for one brand or one category. A brand rule beats a category rule, and both beat the supplier's usual discount.",
+    article: "trade-pricing",
+  },
+  "import.startUrls": {
+    text: "Where to begin reading the supplier's site. The shop home page works for most. Use a collection page to bring in just one range.",
+    article: "importing-products",
+  },
+  "import.tier": {
+    text: "Product Feed and Page Data is fastest and works for most online shops. Read Pages With AI handles sites without product data but is slower.",
+    article: "importing-products",
+  },
+  "import.schedule": {
+    text: "How often to check the supplier's site again for new products, price changes and discontinued lines.",
+    article: "importing-products",
+  },
+  "import.limit": {
+    text: "A cap on how many products one import brings in. Raise it for a large range.",
+    article: "importing-products",
+  },
+  "import.proxy": {
+    text: "Sends requests through a paid proxy service. Only switch it on if imports fail because the site blocks them.",
+    article: "importing-products",
+  },
+  "import.credentials": {
+    text: "Your studio's own trade account for this supplier. It is encrypted and never shown again after saving.",
+    article: "importing-products",
+  },
+  "product.brand": {
+    text: "Brand and category decide which discount rule applies, so spell them the same way as in your rules.",
+    article: "trade-pricing",
+  },
+  "product.category": {
+    text: "The type of product, for example Sofas or Lighting. Used for discount rules and for filtering the catalogue.",
+    article: "catalogue",
+  },
+  "product.retail": {
+    text: "The price the public pays, including GST.",
+    article: "trade-pricing",
+  },
+  "product.trade": {
+    text: "The exact price the supplier charges you, including GST, if you know it. It overrides discount rules and is kept when the site is next imported.",
+    article: "trade-pricing",
+  },
+  "product.size": {
+    text: "Overall size in millimetres. Used later to check a piece fits the room.",
+    article: "catalogue",
+  },
+  "product.cost": {
+    text: "What you pay comes from the trade price if one is set, otherwise from your discount rules. Margin is what you keep when the client pays retail.",
+    article: "trade-pricing",
+  },
+  "catalogue.csv": {
+    text: "A spreadsheet saved as CSV with one row per product option. Only the name column is required.",
+    article: "price-lists",
+  },
 } as const;
 
 export type TipKey = keyof typeof tips;

@@ -8,6 +8,8 @@ Next.js 16 (App Router), TypeScript, Tailwind v4, shadcn/ui, Drizzle on Neon Pos
 
 ## Getting Started
 
+Use Node 24 (`nvm use`). Supplier imports run on Vercel Workflow, whose local mode needs Node 22.13 or later.
+
 ```bash
 pnpm install
 vercel link            # strikecyber/anjudesigns-platform
