@@ -18,7 +18,8 @@ Jute Rug,R2,Rugs,880
 `;
 
 test("selections: suggest items, find options, select, lock and take the best margin within budget", async ({ page }) => {
-  test.setTimeout(180_000);
+  // A long flow, and the dev server compiles each page on first visit.
+  test.setTimeout(360_000);
   await signIn(page, people.sel.email);
 
   // A supplier at 40% off retail, with a small price list.

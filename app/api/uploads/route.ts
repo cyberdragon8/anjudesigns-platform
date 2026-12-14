@@ -18,12 +18,13 @@ export async function POST(request: Request) {
       onBeforeGenerateToken: async (pathname, clientPayload) => {
         const ctx = await getContext();
         if (!ctx || !can({ platformRole: ctx.user.platformRole, role: ctx.role }, "projects.manage")) throw new Error("Not allowed");
-        // The payload is "projectId" for documents or "projectId|image" for inspiration images and room photos.
+        // The payload is "projectId" for documents, "projectId|image" for inspiration images and room photos,
+        // or "projectId|plan" for floor plans.
         const [projectId, purpose] = (clientPayload ?? "").split("|");
         if (!/^[0-9a-f-]{36}$/.test(projectId) || !(await getProject(ctx.studio.id, projectId))) throw new Error("Project not found");
         if (!pathname.startsWith(projectPrefix(ctx.studio.id, projectId)) || pathname.includes("..")) throw new Error("Invalid path");
         return {
-          allowedContentTypes: purpose === "image" ? imageUploadTypes : Object.keys(uploadMeta.types),
+          allowedContentTypes: purpose === "image" ? imageUploadTypes : purpose === "plan" ? ["application/pdf", "image/jpeg", "image/png", "image/webp"] : Object.keys(uploadMeta.types),
           maximumSizeInBytes: purpose === "image" ? MAX_IMAGE_BYTES : uploadMeta.maxBytes,
           addRandomSuffix: true,
         };

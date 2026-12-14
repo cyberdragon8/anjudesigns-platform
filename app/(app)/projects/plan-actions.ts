@@ -1,0 +1,121 @@
+"use server";
+
+import { and, eq } from "drizzle-orm";
+import { after } from "next/server";
+import { z } from "zod";
+import { requirePermission, type StudioContext } from "@/lib/auth/session";
+import { db } from "@/lib/db";
+import { audit } from "@/lib/db/audit";
+import { floorPlans, planVersions } from "@/lib/db/schema";
+import { sniffImage } from "@/lib/inspiration/image-type";
+import { removeStoredFile } from "@/lib/inspiration/store";
+import { emptyPlan, planGeometrySchema, tidyPlan } from "@/lib/plans/geometry";
+import { getPlan, runPlanExtraction } from "@/lib/plans/queries";
+import { getProject, listRooms } from "@/lib/projects/queries";
+import { projectPrefix, readPrivateFile } from "@/lib/storage";
+
+const fail = (formError: string) => ({ ok: false as const, formError });
+const missing = fail("That project or plan no longer exists.");
+const uuid = z.uuid();
+const planName = z.string().trim().min(2, "Give the plan a name, like Ground Floor").max(80, "Keep the name under 80 characters");
+const log = (ctx: StudioContext, action: string, projectId: string, planId: string) => audit({ studioId: ctx.studio.id, userId: ctx.user.id, action, targetType: "floor_plan", targetId: planId, meta: { projectId } });
+
+async function scope(projectId: string) {
+  const ctx = await requirePermission("projects.manage");
+  const found = uuid.safeParse(projectId).success ? await getProject(ctx.studio.id, projectId) : null;
+  return found ? { ctx, project: found.project } : null;
+}
+
+async function planScope(projectId: string, planId: string) {
+  const s = await scope(projectId);
+  const plan = s && uuid.safeParse(planId).success ? await getPlan(s.ctx.studio.id, planId) : null;
+  return s && plan && plan.projectId === projectId ? { ...s, plan } : null;
+}
+
+const registerSchema = z.object({ projectId: z.uuid(), name: planName, pathname: z.string().min(1).max(600) });
+
+// Records an uploaded plan and starts reading it. The file's real contents decide whether it is accepted.
+export async function registerPlanUpload(input: unknown) {
+  const parsed = registerSchema.safeParse(input);
+  if (!parsed.success) return { ok: false as const, fieldErrors: z.flattenError(parsed.error).fieldErrors as Record<string, string[] | undefined> };
+  const d = parsed.data;
+  const s = await scope(d.projectId);
+  if (!s) return missing;
+  if (!d.pathname.startsWith(projectPrefix(s.ctx.studio.id, d.projectId)) || d.pathname.includes("..")) return fail("That upload could not be saved. Try again.");
+
+  const bytes = await readPrivateFile(d.pathname).catch(() => null);
+  const image = bytes ? sniffImage(bytes) : null;
+  const isPdf = bytes ? bytes.subarray(0, 5).toString("latin1") === "%PDF-" : false;
+  if (!bytes || (!isPdf && (!image || image.contentType === "image/gif"))) {
+    await removeStoredFile(d.pathname);
+    return fail("That file is not a PDF, JPG, PNG or WebP.");
+  }
+
+  const [plan] = await db
+    .insert(floorPlans)
+    .values({ studioId: s.ctx.studio.id, projectId: d.projectId, name: d.name, sourcePathname: d.pathname, sourceContentType: isPdf ? "application/pdf" : image!.contentType, sourceSizeBytes: bytes.byteLength, status: "extracting", geometry: emptyPlan(), createdBy: s.ctx.user.id })
+    .returning({ id: floorPlans.id });
+  await log(s.ctx, "plan.uploaded", d.projectId, plan.id);
+  after(() => runPlanExtraction(s.ctx.studio.id, plan.id));
+  return { ok: true as const, planId: plan.id };
+}
+
+// Starts an empty plan with one rectangle per project room, laid out in a row, for drawing by hand.
+export async function createBlankPlan(projectId: string, nameInput: unknown) {
+  const name = planName.safeParse(nameInput);
+  if (!name.success) return { ok: false as const, fieldErrors: { name: [name.error.issues[0].message] } };
+  const s = await scope(projectId);
+  if (!s) return missing;
+  const rooms = await listRooms(s.ctx.studio.id, projectId);
+  const geometry = emptyPlan();
+  let x = 0;
+  for (const [i, room] of rooms.slice(0, 40).entries()) {
+    const width = Math.max(300, room.lengthMm ?? 4000);
+    geometry.rooms.push({ id: `r${i + 1}`, name: room.name, roomId: room.id, x, y: 0, width, depth: Math.max(300, room.widthMm ?? 4000) });
+    x += width + 1000;
+  }
+  if (rooms[0]?.heightMm && rooms[0].heightMm >= 1800 && rooms[0].heightMm <= 8000) geometry.ceilingHeight = rooms[0].heightMm;
+  const [plan] = await db.insert(floorPlans).values({ studioId: s.ctx.studio.id, projectId, name: name.data, status: "draft", geometry, scaleConfirmed: "yes", createdBy: s.ctx.user.id }).returning({ id: floorPlans.id });
+  await log(s.ctx, "plan.created", projectId, plan.id);
+  return { ok: true as const, planId: plan.id };
+}
+
+export async function retryPlanExtraction(projectId: string, planId: string) {
+  const s = await planScope(projectId, planId);
+  if (!s || !s.plan.sourcePathname) return missing;
+  await db.update(floorPlans).set({ status: "extracting", error: null }).where(and(eq(floorPlans.studioId, s.ctx.studio.id), eq(floorPlans.id, planId)));
+  after(() => runPlanExtraction(s.ctx.studio.id, planId));
+  return { ok: true as const };
+}
+
+const saveSchema = z.object({ name: planName, geometry: planGeometrySchema, scaleConfirmed: z.boolean() });
+
+// Saves the designer's checked plan. Saving is what marks a plan ready for 3D and renders.
+export async function savePlan(projectId: string, planId: string, input: unknown) {
+  const parsed = saveSchema.safeParse(input);
+  if (!parsed.success) return fail("Part of the plan is outside the allowed range. Check for walls or rooms that are far too large, then save again.");
+  const s = await planScope(projectId, planId);
+  if (!s) return missing;
+  if (s.plan.status === "extracting") return fail("This plan is still being read. Wait for it to finish.");
+
+  // Only rooms that belong to this project can be linked.
+  const allowed = new Set((await listRooms(s.ctx.studio.id, projectId)).map((r) => r.id));
+  const geometry = tidyPlan({ ...parsed.data.geometry, rooms: parsed.data.geometry.rooms.map((r) => ({ ...r, roomId: r.roomId && allowed.has(r.roomId) ? r.roomId : null })) });
+
+  await db
+    .update(floorPlans)
+    .set({ name: parsed.data.name, geometry, status: "ready", scaleConfirmed: parsed.data.scaleConfirmed ? "yes" : s.plan.scaleConfirmed, error: null, updatedAt: new Date() })
+    .where(and(eq(floorPlans.studioId, s.ctx.studio.id), eq(floorPlans.id, planId)));
+  await db.insert(planVersions).values({ studioId: s.ctx.studio.id, planId, geometry, createdBy: s.ctx.user.id });
+  await log(s.ctx, "plan.saved", projectId, planId);
+  return { ok: true as const };
+}
+
+export async function deletePlan(projectId: string, planId: string) {
+  const s = await planScope(projectId, planId);
+  if (!s) return missing;
+  await db.delete(floorPlans).where(and(eq(floorPlans.studioId, s.ctx.studio.id), eq(floorPlans.id, planId)));
+  if (s.plan.sourcePathname) await removeStoredFile(s.plan.sourcePathname);
+  await log(s.ctx, "plan.deleted", projectId, planId);
+  return { ok: true as const };
+}

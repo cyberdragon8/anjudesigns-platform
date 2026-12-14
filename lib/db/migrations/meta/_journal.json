@@ -36,6 +36,13 @@
       "when": 1797237027137,
       "tag": "0004_rainy_night_thrasher",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1797238060173,
+      "tag": "0005_white_maddog",
+      "breakpoints": true
     }
   ]
 }
