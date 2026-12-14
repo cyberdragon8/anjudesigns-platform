@@ -1,25 +1,37 @@
 import { randomUUID } from "node:crypto";
-import { rmSync } from "node:fs";
+import { rmSync, writeFileSync } from "node:fs";
 import { config } from "dotenv";
-import { db } from "../lib/db";
-import { memberships, studios, users } from "../lib/db/schema";
 import { eq, inArray } from "drizzle-orm";
+import { db } from "../lib/db";
+import { clients, memberships, projects, studios, users } from "../lib/db/schema";
 import { captureFile } from "../playwright.config";
-import { people } from "./fixtures";
+import { otherStudioProjectName, people, testStudios } from "./fixtures";
 
 config({ path: ".env.local" });
+
+export const stateFile = "/tmp/anjustudio-e2e-state.json";
 
 export default async function globalSetup() {
   rmSync(captureFile, { force: true });
 
-  const [studio] = await db.select().from(studios).where(eq(studios.slug, "anju-designs")).limit(1);
-  if (!studio) throw new Error("Run pnpm db:seed first");
+  const [anju] = await db.select().from(studios).where(eq(studios.slug, "anju-designs")).limit(1);
+  if (!anju) throw new Error("Run pnpm db:seed first");
 
-  const emails = Object.values(people).map((p) => p.email);
-  await db.delete(users).where(inArray(users.email, emails));
-  for (const person of Object.values(people)) {
+  // Start clean in case an earlier run was interrupted.
+  await db.delete(studios).where(inArray(studios.slug, Object.values(testStudios)));
+  await db.delete(users).where(inArray(users.email, Object.values(people).map((p) => p.email)));
+
+  const [main] = await db.insert(studios).values({ name: "E2E Studio", slug: testStudios.main }).returning();
+  const [other] = await db.insert(studios).values({ name: "E2E Other Studio", slug: testStudios.other }).returning();
+
+  for (const [key, person] of Object.entries(people)) {
     const id = randomUUID();
     await db.insert(users).values({ id, email: person.email, name: person.name, emailVerified: true });
-    await db.insert(memberships).values({ studioId: studio.id, userId: id, role: person.role });
+    await db.insert(memberships).values({ studioId: key.startsWith("pm") ? main.id : anju.id, userId: id, role: person.role });
   }
+
+  const [otherClient] = await db.insert(clients).values({ studioId: other.id, name: "Other Studio Client" }).returning();
+  const [otherProject] = await db.insert(projects).values({ studioId: other.id, clientId: otherClient.id, name: otherStudioProjectName, budgetCents: 99_000_00 }).returning();
+
+  writeFileSync(stateFile, JSON.stringify({ mainStudioId: main.id, otherProjectId: otherProject.id, otherClientId: otherClient.id }));
 }

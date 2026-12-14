@@ -6,62 +6,62 @@ test.beforeEach(async ({ page }) => {
 });
 
 test("dashboard shows studio, role and a working help tip", async ({ page }) => {
-  await expect(page.getByText("Anju Designs").first()).toBeVisible();
-  await expect(page.getByText("Studio Admin").first()).toBeVisible();
-  await page.getByRole("button", { name: "More information" }).first().click();
-  await expect(page.getByText("Clients never see trade costs or studio margin.")).toBeVisible();
-  await expect(page.getByRole("link", { name: "Learn More" })).toHaveAttribute("href", "/help/roles-and-permissions");
+  await expect(page.getByText("Anju Designs").filter({ visible: true }).first()).toBeVisible();
+  await expect(page.getByText("Studio Admin").filter({ visible: true }).first()).toBeVisible();
+  await page.getByRole("button", { name: "More information" }).filter({ visible: true }).first().click();
+  await expect(page.getByText("Clients never see trade costs or studio margin.").filter({ visible: true })).toBeVisible();
+  await expect(page.getByRole("link", { name: "Learn More" }).filter({ visible: true })).toHaveAttribute("href", "/help/roles-and-permissions");
   await page.keyboard.press("Escape");
-  await page.getByRole("link", { name: "Help for This Page" }).click();
-  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Getting Started With AnjuStudio");
+  await page.getByRole("link", { name: "Help for This Page" }).filter({ visible: true }).click();
+  await expect(page.getByRole("heading", { level: 1 }).filter({ visible: true })).toHaveText("Getting Started With AnjuStudio");
 });
 
 test("branding form validates colours and saves", async ({ page }) => {
   await page.goto("/settings/branding");
-  await expect(page.getByAltText("Anju Designs logo on a light background")).toBeVisible();
-  const primary = page.getByLabel("Primary Colour");
-  const save = page.getByRole("button", { name: "Save Branding" });
+  await expect(page.getByAltText("Anju Designs logo on a light background").filter({ visible: true })).toBeVisible();
+  const primary = page.getByLabel("Primary Colour").filter({ visible: true });
+  const save = page.getByRole("button", { name: "Save Branding" }).filter({ visible: true });
   await expect(save).toBeDisabled();
   const initial = await primary.inputValue();
 
   await primary.fill("red");
-  await expect(page.locator("p[role=alert]")).toContainText("Use a 6 digit hex colour");
+  await expect(page.locator("p[role=alert]:visible")).toContainText("Use a 6 digit hex colour");
   await expect(save).toBeDisabled();
 
   // Pick a colour that differs from the saved one so the form has a change to save.
   const next = initial === "#223344" ? "#334455" : "#223344";
   await primary.fill(next);
-  await expect(page.locator("p[role=alert]")).toHaveCount(0);
+  await expect(page.locator("p[role=alert]:visible")).toHaveCount(0);
   await save.click();
-  await expect(page.getByText("Branding saved")).toBeVisible();
+  await expect(page.getByText("Branding saved").filter({ visible: true })).toBeVisible();
   await page.reload();
-  await expect(page.getByLabel("Primary Colour")).toHaveValue(next);
+  await expect(page.getByLabel("Primary Colour").filter({ visible: true })).toHaveValue(next);
 });
 
 test("help centre search and article", async ({ page }) => {
   await page.goto("/help");
-  await page.getByLabel("Search help articles").fill("logo");
-  await expect(page.getByRole("status")).toHaveText("1 article");
-  await page.getByRole("link", { name: /Studio Branding/ }).last().click();
-  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Studio Branding");
-  await expect(page.getByRole("heading", { name: "Colours" })).toBeVisible();
+  await page.getByLabel("Search help articles").filter({ visible: true }).fill("logo");
+  await expect(page.getByRole("status").filter({ visible: true })).toHaveText("1 article");
+  await page.getByRole("link", { name: /Studio Branding/ }).filter({ visible: true }).last().click();
+  await expect(page.getByRole("heading", { level: 1 }).filter({ visible: true })).toHaveText("Studio Branding");
+  await expect(page.getByRole("heading", { name: "Colours" }).filter({ visible: true })).toBeVisible();
   await page.goto("/help");
-  await page.getByLabel("Search help articles").fill("zzzz");
-  await expect(page.getByText("Nothing matches that search.")).toBeVisible();
+  await page.getByLabel("Search help articles").filter({ visible: true }).fill("zzzz");
+  await expect(page.getByText("Nothing matches that search.").filter({ visible: true })).toBeVisible();
 });
 
 test("support form blocks bad input and sends a good request", async ({ page }) => {
   await page.goto("/help/support");
-  await page.getByRole("button", { name: "Send Request" }).click();
-  await expect(page.locator("p[role=alert]")).toHaveCount(3);
-  await expect(page.getByText("Choose the topic that fits best")).toBeVisible();
+  await page.getByRole("button", { name: "Send Request" }).filter({ visible: true }).click();
+  await expect(page.locator("p[role=alert]:visible")).toHaveCount(3);
+  await expect(page.getByText("Choose the topic that fits best").filter({ visible: true })).toBeVisible();
 
-  await page.getByLabel("Topic").selectOption("problem");
-  await page.getByLabel("Subject").fill("Test request from automated checks");
-  await page.getByLabel("How Can We Help?").fill("short");
-  await page.getByLabel("How Can We Help?").blur();
-  await expect(page.getByText("Tell us a little more")).toBeVisible();
-  await page.getByLabel("How Can We Help?").fill("This is an automated check that the support form saves a request.");
-  await page.getByRole("button", { name: "Send Request" }).click();
-  await expect(page.getByRole("heading", { name: "Request Sent" })).toBeVisible();
+  await page.getByLabel("Topic").filter({ visible: true }).selectOption("problem");
+  await page.getByLabel("Subject").filter({ visible: true }).fill("Test request from automated checks");
+  await page.getByLabel("How Can We Help?").filter({ visible: true }).fill("short");
+  await page.getByLabel("How Can We Help?").filter({ visible: true }).blur();
+  await expect(page.getByText("Tell us a little more").filter({ visible: true })).toBeVisible();
+  await page.getByLabel("How Can We Help?").filter({ visible: true }).fill("This is an automated check that the support form saves a request.");
+  await page.getByRole("button", { name: "Send Request" }).filter({ visible: true }).click();
+  await expect(page.getByRole("heading", { name: "Request Sent" }).filter({ visible: true })).toBeVisible();
 });

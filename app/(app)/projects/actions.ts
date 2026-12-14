@@ -1,0 +1,306 @@
+"use server";
+
+import { and, eq, max } from "drizzle-orm";
+import { after } from "next/server";
+import { z } from "zod";
+import { generateProposal } from "@/lib/ai/generate-proposal";
+import { can } from "@/lib/auth/permissions";
+import { requirePermission, type StudioContext } from "@/lib/auth/session";
+import { db } from "@/lib/db";
+import { audit } from "@/lib/db/audit";
+import { clients, documents, projects, proposals, rooms } from "@/lib/db/schema";
+import { runExtraction } from "@/lib/documents/extraction";
+import { formatMoney, parseMoney } from "@/lib/pricing/money";
+import { getClient, getDocument, getProject, getProposal, getRoom, listRooms } from "@/lib/projects/queries";
+import { projectPrefix } from "@/lib/storage";
+import {
+  blank,
+  draftSchema,
+  importTextSchema,
+  metresToMm,
+  percentToBps,
+  projectSchema,
+  proposalContentSchema,
+  proposalNotesSchema,
+  registerUploadSchema,
+  roomSchema,
+  stageSchema,
+  type RoomInput,
+} from "@/lib/validation/projects";
+
+const invalid = (error: z.ZodError) => ({ ok: false as const, fieldErrors: z.flattenError(error).fieldErrors as Record<string, string[] | undefined> });
+const gone = (what: string) => ({ ok: false as const, formError: `That ${what} no longer exists.` });
+const id = z.uuid();
+
+const actor = (ctx: StudioContext) => ({ platformRole: ctx.user.platformRole, role: ctx.role });
+const log = (ctx: StudioContext, action: string, targetType: string, targetId: string, meta?: Record<string, unknown>) =>
+  audit({ studioId: ctx.studio.id, userId: ctx.user.id, action, targetType, targetId, meta });
+const touch = (ctx: StudioContext, projectId: string) =>
+  db.update(projects).set({ updatedAt: new Date() }).where(and(eq(projects.studioId, ctx.studio.id), eq(projects.id, projectId)));
+
+const roomValues = (d: RoomInput) => ({
+  name: d.name,
+  type: blank(d.type),
+  lengthMm: metresToMm(d.length),
+  widthMm: metresToMm(d.width),
+  heightMm: metresToMm(d.height),
+  budgetCents: parseMoney(d.budget),
+  notes: blank(d.notes),
+});
+
+async function findOrCreateClient(ctx: StudioContext, name: string, extra: { email?: string | null; phone?: string | null } = {}) {
+  const existing = await db
+    .select({ id: clients.id })
+    .from(clients)
+    .where(and(eq(clients.studioId, ctx.studio.id), eq(clients.name, name)))
+    .limit(1);
+  if (existing[0]) return existing[0].id;
+  const [row] = await db.insert(clients).values({ studioId: ctx.studio.id, name, email: extra.email, phone: extra.phone }).returning({ id: clients.id });
+  await log(ctx, "client.created", "client", row.id);
+  return row.id;
+}
+
+export async function saveProject(projectId: string | null, input: unknown) {
+  const ctx = await requirePermission("projects.manage");
+  const parsed = projectSchema.safeParse(input);
+  if (!parsed.success) return invalid(parsed.error);
+  const d = parsed.data;
+
+  let clientId: string | null = null;
+  if (d.clientId === "new") clientId = await findOrCreateClient(ctx, d.newClientName);
+  else if (d.clientId) {
+    if (!id.safeParse(d.clientId).success || !(await getClient(ctx.studio.id, d.clientId))) return { ok: false as const, fieldErrors: { clientId: ["Choose a client from the list"] } };
+    clientId = d.clientId;
+  }
+
+  const values = {
+    name: d.name,
+    clientId,
+    siteAddress: blank(d.siteAddress),
+    budgetCents: parseMoney(d.budget),
+    gstInclusive: d.gstInclusive,
+    startDate: blank(d.startDate),
+    targetDate: blank(d.targetDate),
+    brief: blank(d.brief),
+    scope: blank(d.scope),
+    constraints: blank(d.constraints),
+    // Only people who manage margin policy can change the target margin.
+    ...(can(actor(ctx), "studio.manage_pricing_policy") ? { targetMarginBps: percentToBps(d.targetMargin) } : {}),
+  };
+
+  if (projectId) {
+    const updated = await db
+      .update(projects)
+      .set({ ...values, updatedAt: new Date() })
+      .where(and(eq(projects.studioId, ctx.studio.id), eq(projects.id, projectId)))
+      .returning({ id: projects.id });
+    if (!updated[0]) return gone("project");
+    await log(ctx, "project.updated", "project", projectId);
+    return { ok: true as const, id: projectId };
+  }
+  const [row] = await db.insert(projects).values({ studioId: ctx.studio.id, createdBy: ctx.user.id, ...values }).returning({ id: projects.id });
+  await log(ctx, "project.created", "project", row.id);
+  return { ok: true as const, id: row.id };
+}
+
+export async function setStage(projectId: string, stage: unknown) {
+  const ctx = await requirePermission("projects.manage");
+  const parsed = stageSchema.safeParse(stage);
+  if (!parsed.success || !id.safeParse(projectId).success) return { ok: false as const, formError: "Choose a stage from the list." };
+  const updated = await db
+    .update(projects)
+    .set({ stage: parsed.data, updatedAt: new Date() })
+    .where(and(eq(projects.studioId, ctx.studio.id), eq(projects.id, projectId)))
+    .returning({ id: projects.id });
+  if (!updated[0]) return gone("project");
+  await log(ctx, "project.stage_changed", "project", projectId, { stage: parsed.data });
+  return { ok: true as const };
+}
+
+export async function saveRoom(projectId: string, roomId: string | null, input: unknown) {
+  const ctx = await requirePermission("projects.manage");
+  const parsed = roomSchema.safeParse(input);
+  if (!parsed.success) return invalid(parsed.error);
+  if (!id.safeParse(projectId).success || !(await getProject(ctx.studio.id, projectId))) return gone("project");
+
+  if (roomId) {
+    if (!id.safeParse(roomId).success || !(await getRoom(ctx.studio.id, projectId, roomId))) return gone("room");
+    await db.update(rooms).set(roomValues(parsed.data)).where(and(eq(rooms.studioId, ctx.studio.id), eq(rooms.id, roomId)));
+  } else {
+    const [{ last }] = await db.select({ last: max(rooms.sortOrder) }).from(rooms).where(and(eq(rooms.studioId, ctx.studio.id), eq(rooms.projectId, projectId)));
+    await db.insert(rooms).values({ studioId: ctx.studio.id, projectId, sortOrder: (last ?? -1) + 1, ...roomValues(parsed.data) });
+  }
+  await touch(ctx, projectId);
+  await log(ctx, roomId ? "room.updated" : "room.created", "project", projectId);
+  return { ok: true as const };
+}
+
+export async function deleteRoom(projectId: string, roomId: string) {
+  const ctx = await requirePermission("projects.manage");
+  if (!id.safeParse(projectId).success || !id.safeParse(roomId).success) return gone("room");
+  await db.delete(rooms).where(and(eq(rooms.studioId, ctx.studio.id), eq(rooms.projectId, projectId), eq(rooms.id, roomId)));
+  await touch(ctx, projectId);
+  await log(ctx, "room.deleted", "project", projectId);
+  return { ok: true as const };
+}
+
+// ----- Importing a proposal or specification -----
+
+async function ensureProject(ctx: StudioContext, projectId: string | null) {
+  if (projectId) return id.safeParse(projectId).success && (await getProject(ctx.studio.id, projectId)) ? projectId : null;
+  const [row] = await db.insert(projects).values({ studioId: ctx.studio.id, createdBy: ctx.user.id, name: "Untitled Project" }).returning({ id: projects.id });
+  await log(ctx, "project.created", "project", row.id, { via: "import" });
+  return row.id;
+}
+
+// Used by the upload flow when starting a brand new project from a file.
+export async function createProjectForImport() {
+  const ctx = await requirePermission("projects.manage");
+  const projectId = await ensureProject(ctx, null);
+  return { ok: true as const, projectId: projectId!, uploadPrefix: projectPrefix(ctx.studio.id, projectId!) };
+}
+
+export async function getUploadPrefix(projectId: string) {
+  const ctx = await requirePermission("projects.manage");
+  if (!(await ensureProject(ctx, projectId))) return gone("project");
+  return { ok: true as const, projectId, uploadPrefix: projectPrefix(ctx.studio.id, projectId) };
+}
+
+export async function importPastedText(projectId: string | null, input: unknown) {
+  const ctx = await requirePermission("projects.manage");
+  const parsed = importTextSchema.safeParse(input);
+  if (!parsed.success) return invalid(parsed.error);
+  const target = await ensureProject(ctx, projectId);
+  if (!target) return gone("project");
+
+  const [doc] = await db
+    .insert(documents)
+    .values({ studioId: ctx.studio.id, projectId: target, kind: parsed.data.kind, filename: "Pasted Text", textContent: parsed.data.text, contentType: "text/plain", sizeBytes: parsed.data.text.length, status: "extracting", createdBy: ctx.user.id })
+    .returning({ id: documents.id });
+  await log(ctx, "document.imported", "document", doc.id, { source: "pasted" });
+  after(() => runExtraction(ctx.studio.id, doc.id));
+  return { ok: true as const, projectId: target, documentId: doc.id };
+}
+
+export async function registerUpload(input: unknown) {
+  const ctx = await requirePermission("projects.manage");
+  const parsed = registerUploadSchema.safeParse(input);
+  if (!parsed.success) return { ok: false as const, formError: "That upload could not be saved. Try again." };
+  const d = parsed.data;
+  if (!(await getProject(ctx.studio.id, d.projectId))) return gone("project");
+  if (!d.pathname.startsWith(projectPrefix(ctx.studio.id, d.projectId)) || d.pathname.includes("..")) return { ok: false as const, formError: "That upload could not be saved. Try again." };
+
+  const [doc] = await db
+    .insert(documents)
+    .values({ studioId: ctx.studio.id, projectId: d.projectId, kind: d.kind, filename: d.filename, blobPathname: d.pathname, contentType: d.contentType, sizeBytes: d.sizeBytes, status: "extracting", createdBy: ctx.user.id })
+    .returning({ id: documents.id });
+  await log(ctx, "document.imported", "document", doc.id, { source: "upload" });
+  after(() => runExtraction(ctx.studio.id, doc.id));
+  return { ok: true as const, projectId: d.projectId, documentId: doc.id };
+}
+
+export async function retryExtraction(projectId: string, documentId: string) {
+  const ctx = await requirePermission("projects.manage");
+  if (!id.safeParse(projectId).success || !id.safeParse(documentId).success) return gone("document");
+  const doc = await getDocument(ctx.studio.id, projectId, documentId);
+  if (!doc) return gone("document");
+  await db.update(documents).set({ status: "extracting", error: null }).where(and(eq(documents.studioId, ctx.studio.id), eq(documents.id, documentId)));
+  after(() => runExtraction(ctx.studio.id, documentId));
+  return { ok: true as const };
+}
+
+// Applies the reviewed draft to the project. Nothing from the model reaches the project without this step.
+export async function acceptDraft(projectId: string, documentId: string, input: unknown) {
+  const ctx = await requirePermission("projects.manage");
+  const parsed = draftSchema.safeParse(input);
+  if (!parsed.success) return invalid(parsed.error);
+  if (!id.safeParse(projectId).success || !id.safeParse(documentId).success) return gone("document");
+  const doc = await getDocument(ctx.studio.id, projectId, documentId);
+  if (!doc || doc.status !== "draft") return { ok: false as const, formError: "This draft has already been used or is no longer available." };
+  const d = parsed.data;
+
+  const clientId = d.clientName ? await findOrCreateClient(ctx, d.clientName, { email: blank(d.clientEmail.toLowerCase()), phone: blank(d.clientPhone) }) : undefined;
+  await db
+    .update(projects)
+    .set({
+      name: d.name,
+      ...(clientId ? { clientId } : {}),
+      siteAddress: blank(d.siteAddress),
+      budgetCents: parseMoney(d.budget),
+      gstInclusive: d.gstInclusive,
+      startDate: blank(d.startDate),
+      targetDate: blank(d.targetDate),
+      brief: blank(d.brief),
+      scope: blank(d.scope),
+      constraints: blank(d.constraints),
+      updatedAt: new Date(),
+    })
+    .where(and(eq(projects.studioId, ctx.studio.id), eq(projects.id, projectId)));
+
+  const existing = await listRooms(ctx.studio.id, projectId);
+  const taken = new Set(existing.map((r) => r.name.toLowerCase()));
+  const newRooms = d.rooms.filter((r) => r.include && !taken.has(r.name.toLowerCase()));
+  if (newRooms.length) {
+    await db.insert(rooms).values(newRooms.map((r, i) => ({ studioId: ctx.studio.id, projectId, sortOrder: existing.length + i, ...roomValues(r) })));
+  }
+  await db.update(documents).set({ status: "accepted" }).where(and(eq(documents.studioId, ctx.studio.id), eq(documents.id, documentId)));
+  await log(ctx, "document.draft_accepted", "document", documentId, { roomsAdded: newRooms.length });
+  return { ok: true as const, roomsAdded: newRooms.length };
+}
+
+// ----- Proposals -----
+
+export async function createProposal(projectId: string, input: unknown) {
+  const ctx = await requirePermission("projects.manage");
+  const parsed = proposalNotesSchema.safeParse(input);
+  if (!parsed.success) return invalid(parsed.error);
+  if (!id.safeParse(projectId).success) return gone("project");
+  const found = await getProject(ctx.studio.id, projectId);
+  if (!found) return gone("project");
+  const { project, client } = found;
+  const projectRooms = await listRooms(ctx.studio.id, projectId);
+  const fee = parseMoney(parsed.data.designFee);
+
+  let content;
+  try {
+    content = await generateProposal({
+      studioName: ctx.studio.name,
+      projectName: project.name,
+      clientName: client?.name ?? null,
+      siteAddress: project.siteAddress,
+      brief: project.brief,
+      scope: project.scope,
+      constraints: project.constraints,
+      budget: project.budgetCents == null ? null : `${formatMoney(project.budgetCents)} ${project.gstInclusive ? "including GST" : "plus GST"}`,
+      designFee: fee == null ? null : `${formatMoney(fee)} including GST`,
+      startDate: project.startDate,
+      targetDate: project.targetDate,
+      rooms: projectRooms.map((r) => ({ name: r.name, notes: r.notes })),
+      designerNotes: parsed.data.notes,
+    });
+  } catch (error) {
+    console.error("Proposal generation failed", error);
+    return { ok: false as const, formError: "The proposal could not be written just now. Try again in a moment." };
+  }
+
+  const [row] = await db
+    .insert(proposals)
+    .values({ studioId: ctx.studio.id, projectId, content, designerNotes: blank(parsed.data.notes), createdBy: ctx.user.id })
+    .returning({ id: proposals.id });
+  await touch(ctx, projectId);
+  await log(ctx, "proposal.generated", "proposal", row.id);
+  return { ok: true as const, id: row.id };
+}
+
+export async function saveProposal(projectId: string, proposalId: string, input: unknown) {
+  const ctx = await requirePermission("projects.manage");
+  const parsed = proposalContentSchema.safeParse(input);
+  if (!parsed.success) return invalid(parsed.error);
+  if (!id.safeParse(projectId).success || !id.safeParse(proposalId).success || !(await getProposal(ctx.studio.id, projectId, proposalId))) return gone("proposal");
+  await db
+    .update(proposals)
+    .set({ content: parsed.data, updatedAt: new Date() })
+    .where(and(eq(proposals.studioId, ctx.studio.id), eq(proposals.id, proposalId)));
+  await log(ctx, "proposal.updated", "proposal", proposalId);
+  return { ok: true as const };
+}

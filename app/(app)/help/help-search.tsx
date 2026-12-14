@@ -1,11 +1,12 @@
 "use client";
 
 import Link from "next/link";
-import { useMemo, useState } from "react";
+import { useId, useMemo, useState } from "react";
 import { Input } from "@/components/ui/input";
 import type { HelpArticle } from "@/content/help/registry";
 
 export function HelpSearch({ articles }: { articles: HelpArticle[] }) {
+  const id = useId();
   const [query, setQuery] = useState("");
   const results = useMemo(() => {
     const terms = query.toLowerCase().split(/\s+/).filter(Boolean);
@@ -20,10 +21,10 @@ export function HelpSearch({ articles }: { articles: HelpArticle[] }) {
 
   return (
     <div>
-      <label htmlFor="help-search" className="sr-only">
+      <label htmlFor={id} className="sr-only">
         Search help articles
       </label>
-      <Input id="help-search" type="search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search help, for example sign in or logo" className="h-12 max-w-xl bg-card text-base" />
+      <Input id={id} type="search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search help, for example sign in or logo" className="h-12 max-w-xl bg-card text-base" />
       <p role="status" className="mt-3 text-sm text-muted-foreground">
         {results.length === 1 ? "1 article" : `${results.length} articles`}
       </p>

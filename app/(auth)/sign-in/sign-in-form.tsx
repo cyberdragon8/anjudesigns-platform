@@ -2,7 +2,7 @@
 
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useEffect, useId, useState } from "react";
 import { Controller, FormProvider, useForm } from "react-hook-form";
 import { TextField } from "@/components/form/field";
 import { HelpTip } from "@/components/help-tip";
@@ -16,6 +16,7 @@ const RESEND_WAIT = 30;
 
 export function SignInForm() {
   const router = useRouter();
+  const codeId = useId();
   const [email, setEmail] = useState<string | null>(null);
   const [wait, setWait] = useState(0);
   const [notice, setNotice] = useState<string | null>(null);
@@ -89,7 +90,7 @@ export function SignInForm() {
       </div>
       <div className="grid gap-1.5">
         <div className="flex items-center gap-1.5">
-          <Label htmlFor="field-code">Sign In Code</Label>
+          <Label htmlFor={codeId}>Sign In Code</Label>
           <HelpTip tip="auth.code" />
         </div>
         <Controller
@@ -97,14 +98,14 @@ export function SignInForm() {
           name="code"
           render={({ field }) => (
             <InputOTP
-              id="field-code"
+              id={codeId}
               maxLength={6}
               inputMode="numeric"
               pattern="[0-9]*"
               autoFocus
               autoComplete="one-time-code"
               aria-invalid={codeError ? true : undefined}
-              aria-describedby={codeError ? "field-code-error" : undefined}
+              aria-describedby={codeError ? `${codeId}-error` : undefined}
               value={field.value}
               onChange={(value) => {
                 field.onChange(value.replace(/\D/g, ""));
@@ -121,7 +122,7 @@ export function SignInForm() {
           )}
         />
         {codeError ? (
-          <p id="field-code-error" role="alert" className="text-sm font-medium text-destructive">
+          <p id={`${codeId}-error`} role="alert" className="text-sm font-medium text-destructive">
             {codeError}
           </p>
         ) : null}

@@ -1,6 +1,6 @@
 "use client";
 
-import type { ReactNode } from "react";
+import { useId, type ReactNode } from "react";
 import { get, useFormContext, type FieldValues, type Path } from "react-hook-form";
 import { HelpTip } from "@/components/help-tip";
 import { Input } from "@/components/ui/input";
@@ -41,7 +41,8 @@ function FieldFrame({ id, label, tip, hint, error, children }: { id: string; lab
 function useField<T extends FieldValues>(name: Path<T>, hint?: string) {
   const { register, formState } = useFormContext<T>();
   const error = (get(formState.errors, name) as { message?: string } | undefined)?.message;
-  const id = `field-${name}`;
+  // Generated ids stay unique even when Next.js keeps a previous page mounted in the background.
+  const id = useId();
   const aria = {
     id,
     "aria-invalid": error ? true : undefined,
@@ -75,17 +76,17 @@ export function SelectField<T extends FieldValues>({
   hint,
   placeholder,
   options,
-}: BaseProps<T> & { placeholder: string; options: readonly { value: string; label: string }[] }) {
+  allowEmpty,
+}: BaseProps<T> & { placeholder: string; options: readonly { value: string; label: string }[]; allowEmpty?: boolean }) {
   const { register, error, id, aria } = useField<T>(name, hint);
   return (
     <FieldFrame id={id} label={label} tip={tip} hint={hint} error={error}>
       <select
         {...aria}
-        defaultValue=""
         className="h-9 w-full rounded-md border border-input bg-card px-3 text-sm aria-invalid:border-destructive"
         {...register(name)}
       >
-        <option value="" disabled>
+        <option value="" disabled={!allowEmpty}>
           {placeholder}
         </option>
         {options.map((o) => (
@@ -107,3 +108,26 @@ export function applyServerErrors<T extends FieldValues>(
     if (messages?.[0]) setError(name as Path<T>, { message: messages[0] });
   }
 }
+
+export function CheckboxField<T extends FieldValues>({ name, label, tip }: { name: Path<T>; label: string; tip?: TipKey }) {
+  const { register } = useFormContext<T>();
+  const id = useId();
+  return (
+    <div className="flex items-center gap-2">
+      <input id={id} type="checkbox" className="size-4 accent-[var(--foreground)]" {...register(name)} />
+      <Label htmlFor={id}>{label}</Label>
+      {tip ? <HelpTip tip={tip} /> : null}
+    </div>
+  );
+}
+
+export function FormError({ message }: { message?: string | null }) {
+  if (!message) return null;
+  return (
+    <p role="alert" className="text-sm font-medium text-destructive">
+      {message}
+    </p>
+  );
+}
+
+export const genericFailure = "That did not save. Check your connection and try again.";
