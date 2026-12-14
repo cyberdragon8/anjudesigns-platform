@@ -16,6 +16,11 @@ export type ScrapedProduct = {
   url: string | null;
   imageUrl: string | null;
   variants: ScrapedVariant[];
+  // Sizes read from the supplier's page. They fill in a product that has no sizes yet and never replace
+  // sizes that are already saved, so a correction made by hand is kept.
+  sizes?: { widthMm: number | null; depthMm: number | null; heightMm: number | null } | null;
+  // Set when the product's own page was read, so that page is not read again just to look for sizes.
+  pageRead?: boolean;
   // Only set by manual entry and CSV import. A scrape leaves these as they are.
   extras?: { widthMm: number | null; depthMm: number | null; heightMm: number | null; materials: string | null; colour: string | null };
 };

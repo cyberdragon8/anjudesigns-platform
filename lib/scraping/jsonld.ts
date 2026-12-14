@@ -1,4 +1,5 @@
 import { parseMoney } from "@/lib/pricing/money";
+import { parseDimensions } from "./dimensions";
 import { clip, stripHtml, type ScrapedProduct, type ScrapedVariant } from "./types";
 
 // Many shops describe each product in a schema.org "Product" block inside the page. This reads those blocks.
@@ -75,7 +76,11 @@ export function parseJsonLdProducts(html: string, pageUrl: string): ScrapedProdu
     } catch {
       absoluteUrl = pageUrl;
     }
+    // Sizes may be listed as named properties of the product, or written into its description.
+    const properties = asArray(node.additionalProperty as Node[]).map((p) => `${text(p.name) ?? ""} ${text(p.value) ?? ""}`).join(". ");
+    const description = stripHtml(text(node.description));
     out.push({
+      sizes: parseDimensions(properties) ?? parseDimensions(description),
       externalId: externalId.slice(0, 300),
       name: name.slice(0, 200),
       brand: clip(text(node.brand), 120),

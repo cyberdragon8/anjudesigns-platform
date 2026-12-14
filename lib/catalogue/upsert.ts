@@ -38,10 +38,13 @@ export async function upsertProducts(studioId: string, supplierId: string, incom
     if (!current) {
       [current] = await db
         .insert(products)
-        .values({ studioId, supplierId, externalId: item.externalId, source, lastSeenAt: now, ...details })
+        .values({ studioId, supplierId, externalId: item.externalId, source, lastSeenAt: now, ...(item.sizes ?? {}), ...(item.pageRead ? { sizeCheckedAt: now } : {}), ...details })
         .returning();
       counts.created++;
     } else {
+      // Sizes read from the page fill gaps only.
+      const gaps = item.sizes && !item.extras ? { ...(current.widthMm == null && item.sizes.widthMm != null ? { widthMm: item.sizes.widthMm } : {}), ...(current.depthMm == null && item.sizes.depthMm != null ? { depthMm: item.sizes.depthMm } : {}), ...(current.heightMm == null && item.sizes.heightMm != null ? { heightMm: item.sizes.heightMm } : {}) } : {};
+      if (Object.keys(gaps).length || item.pageRead) await db.update(products).set({ ...gaps, ...(item.pageRead ? { sizeCheckedAt: now } : {}), ...(Object.keys(gaps).length ? { updatedAt: now } : {}) }).where(eq(products.id, current.id));
       const textChanged = current.name !== item.name || current.brand !== item.brand || current.category !== item.category || current.description !== item.description;
       if (textChanged || item.extras || current.url !== item.url || current.imageUrl !== item.imageUrl || current.discontinuedAt) {
         // The embedding is cleared when the wording changes so it is rebuilt.

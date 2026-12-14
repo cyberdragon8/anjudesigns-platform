@@ -88,6 +88,8 @@ export const products = pgTable(
     imageContentType: text("image_content_type"),
     // When we last tried to copy the image, so one that cannot be fetched is not retried on every run.
     imageCheckedAt: stamp("image_checked_at"),
+    // When the product's own page was last read looking for its sizes, so pages without any are not read on every import.
+    sizeCheckedAt: stamp("size_checked_at"),
     widthMm: integer("width_mm"),
     depthMm: integer("depth_mm"),
     heightMm: integer("height_mm"),

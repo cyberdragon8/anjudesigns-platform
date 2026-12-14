@@ -8,6 +8,9 @@ import { scrapeConfigs, scrapeRuns, supplierCredentials, suppliers, type ScrapeL
 import { FetchBlockedError, FetchStatusError } from "@/lib/net/safe-fetch";
 import { parseJsonLdProducts } from "./jsonld";
 import { parseShopifyProducts, SHOPIFY_PAGE_SIZE, shopifyFeedUrl } from "./shopify";
+import { parseDimensions } from "./dimensions";
+import { fillMissingSizes } from "./sizes";
+import { stripHtml } from "./types";
 import { parseMetaProduct } from "./meta";
 import { chooseChildSitemaps, parseSitemap, productUrlsFromSitemap, sitemapCandidates, topLevelPages } from "./site";
 import { LoginError, signInToPortal } from "./session";
@@ -205,7 +208,9 @@ export async function processTask(runId: string, plan: ScrapePlan, task: ScrapeT
           // Without a product block, the page's preview tags are used, but only where the page is known to be a product.
           // A product block that names no picture borrows the page's preview picture.
           const preview = own && !own.imageUrl ? parseMetaProduct(page.text, url)[0]?.imageUrl ?? null : null;
-          found.push(...(own ? [{ ...own, url, imageUrl: own.imageUrl ?? preview }] : task.unsure ? [] : parseMetaProduct(page.text, url)));
+          // Sizes are often in the page's own text when the product block leaves them out.
+          const sizes = own ? (own.sizes ?? parseDimensions(stripHtml(page.text))) : null;
+          found.push(...(own ? [{ ...own, url, imageUrl: own.imageUrl ?? preview, sizes, pageRead: true }] : task.unsure ? [] : parseMetaProduct(page.text, url).map((p) => ({ ...p, pageRead: true }))));
         } catch (error) {
           if (error instanceof FetchStatusError && error.status >= 500) throw error;
           await record(runId, `Skipped ${new URL(url).pathname}: ${error instanceof Error ? error.message : "could not be read"}`);
@@ -264,6 +269,19 @@ export async function finishRun(runId: string, plan: ScrapePlan, outcome: { fail
     console.error("Product image copying failed", error);
   }
 
+  // Sizes are rarely in a product feed. A slice of the products still without any have their own pages read
+  // on each run, so a range fills in over a few runs without one run reading thousands of pages.
+  let sized = 0;
+  try {
+    for (let i = 0; i < 3; i++) {
+      const result = await fillMissingSizes(plan.studioId, plan.supplierId, { limit: 40, useProxy: plan.useProxy });
+      sized += result.sized;
+      if (result.checked < 40) break;
+    }
+  } catch (error) {
+    console.error("Reading product sizes failed", error);
+  }
+
   const status = outcome.seen === 0 ? "failed" : outcome.failures || outcome.capped ? "partial" : "succeeded";
   const summary = [
     outcome.capped ? `Stopped at the limit of ${plan.maxProducts} products. Raise the limit in the import settings to bring in more.` : null,
@@ -276,5 +294,5 @@ export async function finishRun(runId: string, plan: ScrapePlan, outcome: { fail
     .update(scrapeRuns)
     .set({ status, discontinued, finishedAt: new Date(), error: summary || null })
     .where(and(eq(scrapeRuns.id, runId)));
-  await record(runId, `Finished. ${discontinued} marked discontinued, ${embedded} prepared for style matching, ${copied} pictures checked.`);
+  await record(runId, `Finished. ${discontinued} marked discontinued, ${embedded} prepared for style matching, ${copied} pictures checked, ${sized} sizes found.`);
 }

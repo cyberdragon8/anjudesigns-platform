@@ -1,4 +1,5 @@
 import { parseMoney } from "@/lib/pricing/money";
+import { parseDimensions } from "./dimensions";
 import { clip, stripHtml, type ScrapedProduct } from "./types";
 
 // Some product pages carry no structured product block. Most still describe themselves in the tags used
@@ -36,6 +37,7 @@ export function parseMetaProduct(html: string, pageUrl: string): ScrapedProduct[
   const sku = clip(tags.get("product:retailer_item_id"), 80);
   return [
     {
+      sizes: parseDimensions(stripHtml(html)),
       externalId: externalId.slice(0, 300),
       name: name.slice(0, 200),
       brand: clip(stripHtml(tags.get("product:brand") ?? ""), 120),

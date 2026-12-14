@@ -234,3 +234,41 @@ describe("product pictures in page data", () => {
     expect(product.variants).toHaveLength(2);
   });
 });
+
+import { parseDimensions } from "@/lib/scraping/dimensions";
+
+describe("reading sizes", () => {
+  it("reads the ways shops write a labelled size", () => {
+    expect(parseDimensions("W160 x D90 x H76cm")).toEqual({ widthMm: 1600, depthMm: 900, heightMm: 760 });
+    expect(parseDimensions("Dimensions (mm) 1000W × 1200H × 100D")).toEqual({ widthMm: 1000, depthMm: 100, heightMm: 1200 });
+    expect(parseDimensions("Width 0.830m Depth 0.800m Height 0.760m")).toEqual({ widthMm: 830, depthMm: 800, heightMm: 760 });
+    expect(parseDimensions("Width: 220cm, Depth: 95cm, Height: 80cm")).toEqual({ widthMm: 2200, depthMm: 950, heightMm: 800 });
+    expect(parseDimensions("Materials: Solid Oak Measurements: DIA70 x H41 cm Download")).toEqual({ widthMm: 700, depthMm: 700, heightMm: 410 });
+    expect(parseDimensions("2200mm W x 950mm D x 800mm H")).toEqual({ widthMm: 2200, depthMm: 950, heightMm: 800 });
+  });
+  it("treats length as the long side, and keeps what it can when a part is not a plain size", () => {
+    expect(parseDimensions("L 2400 x W 1100 x H 750 mm")).toEqual({ widthMm: 2400, depthMm: 1100, heightMm: 750 });
+    // Seat height and back height are not the overall height.
+    expect(parseDimensions("Dimensions 1950L x 750D x 425sh / 535bh")).toEqual({ widthMm: 1950, depthMm: 750, heightMm: null });
+  });
+  it("works out the unit when none is written", () => {
+    expect(parseDimensions("W 2200 D 950 H 800")).toEqual({ widthMm: 2200, depthMm: 950, heightMm: 800 });
+    expect(parseDimensions("W 220 D 95 H 80")).toEqual({ widthMm: 2200, depthMm: 950, heightMm: 800 });
+  });
+  it("skips shipping sizes and uses the product's own", () => {
+    expect(parseDimensions("Shipping Width 0.872m Shipping Depth 0.840m Shipping Height 0.798m Cubic 0.5m3 Width 0.830m Depth 0.800m Height 0.760m")).toEqual({ widthMm: 830, depthMm: 800, heightMm: 760 });
+  });
+  it("leaves unlabelled numbers and ordinary sentences alone", () => {
+    expect(parseDimensions("220 x 95 x 80 cm")).toBeNull();
+    expect(parseDimensions("A new height (now 58cm, previously 62cm) and will not match.")).toBeNull();
+    expect(parseDimensions("Supporting a 32mm solid timber tabletop with a deep seat.")).toBeNull();
+    expect(parseDimensions("Seats 6 to 8 people. Delivered in 2 to 3 weeks.")).toBeNull();
+    expect(parseDimensions("Model D 450 in a W 12 finish")).toBeNull();
+    expect(parseDimensions("")).toBeNull();
+    expect(parseDimensions(null)).toBeNull();
+  });
+  it("is picked up from a product block's named properties", () => {
+    const html = `<script type="application/ld+json">${JSON.stringify({ "@type": "Product", name: "Nico Dining Table", additionalProperty: [{ "@type": "PropertyValue", name: "Dimension", value: "W160 x D90 x H76cm" }] })}</script>`;
+    expect(parseJsonLdProducts(html, "https://shop.test/products/nico")[0].sizes).toEqual({ widthMm: 1600, depthMm: 900, heightMm: 760 });
+  });
+});
