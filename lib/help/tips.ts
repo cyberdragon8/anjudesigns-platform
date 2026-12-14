@@ -280,6 +280,22 @@ export const tips = {
     text: "If the supplier phoned or replied to your own inbox, paste what they said so the record is complete.",
     article: "ordering",
   },
+  "project.sellPolicy": {
+    text: "How the price a client pays is worked out for every item on this project. You can still set an exact price on any single item.",
+    article: "client-pricing",
+  },
+  "schedule.clientPrice": {
+    text: "An exact price the client pays for one of this item, including GST. It overrides the project's pricing for this item only.",
+    article: "client-pricing",
+  },
+  "team.role": {
+    text: "Studio Admins can change the team, branding, suppliers and pricing policy. Designers run projects and see costs but cannot change those.",
+    article: "team",
+  },
+  "branding.upload": {
+    text: "PNG, JPG or WebP up to 2 MB. Use a wide logo with a transparent background for the cleanest result.",
+    article: "studio-branding",
+  },
 } as const;
 
 export type TipKey = keyof typeof tips;

@@ -1,10 +1,10 @@
 import type { Metadata } from "next";
-import Image from "next/image";
 import { HelpTip } from "@/components/help-tip";
 import { PageHeader } from "@/components/shell/page-header";
 import { requirePermission } from "@/lib/auth/session";
 import { getBranding } from "./actions";
 import { BrandingForm } from "./branding-form";
+import { LogoUpload } from "./logo-upload";
 
 // Every screen here needs the signed-in session, so it renders on the server per request.
 export const instant = false;
@@ -25,11 +25,17 @@ export default async function BrandingPage() {
         </h2>
         <div className="mt-4 grid gap-px border border-border bg-border sm:grid-cols-2">
           <div className="flex h-36 items-center justify-center bg-white p-6">
-            {branding?.logoUrl ? <Image src={branding.logoUrl} alt={`${ctx.studio.name} logo on a light background`} width={240} height={56} /> : <p className="text-sm text-neutral-600">No logo yet</p>}
+            {branding?.logoUrl ? // eslint-disable-next-line @next/next/no-img-element -- studio logo, may be an uploaded file
+              <img src={branding.logoUrl} alt={`${ctx.studio.name} logo on a light background`} className="max-h-20 max-w-60 object-contain" /> : <p className="text-sm text-neutral-600">No logo yet</p>}
           </div>
           <div className="flex h-36 items-center justify-center bg-[#1a1714] p-6">
-            {branding?.logoOnDarkUrl ? <Image src={branding.logoOnDarkUrl} alt={`${ctx.studio.name} logo on a dark background`} width={240} height={56} /> : <p className="text-sm text-neutral-300">No logo yet</p>}
+            {branding?.logoOnDarkUrl ? // eslint-disable-next-line @next/next/no-img-element -- studio logo, may be an uploaded file
+              <img src={branding.logoOnDarkUrl} alt={`${ctx.studio.name} logo on a dark background`} className="max-h-20 max-w-60 object-contain" /> : <p className="text-sm text-neutral-300">No logo yet</p>}
           </div>
+        </div>
+        <div className="mt-5 grid max-w-3xl gap-5 sm:grid-cols-2">
+          <LogoUpload which="light" label="Replace Logo for Light Backgrounds" />
+          <LogoUpload which="dark" label="Replace Logo for Dark Backgrounds" />
         </div>
       </section>
 

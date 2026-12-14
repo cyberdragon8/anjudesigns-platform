@@ -21,6 +21,8 @@ export const roomSlots = pgTable(
     // Extra words used when searching the catalogue, for example "3 seater linen".
     searchTerms: text("search_terms"),
     quantity: integer("quantity").notNull().default(1),
+    // An exact client price for one of this item, including GST. Overrides the project's pricing when set.
+    sellOverrideCents: integer("sell_override_cents"),
     notes: text("notes"),
     sortOrder: integer("sort_order").notNull().default(0),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),

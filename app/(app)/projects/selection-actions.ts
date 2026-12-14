@@ -5,6 +5,7 @@ import { z } from "zod";
 import { embedText } from "@/lib/ai/embed";
 import { rankProducts } from "@/lib/ai/rank-products";
 import { suggestSlots } from "@/lib/ai/suggest-slots";
+import { can } from "@/lib/auth/permissions";
 import { requirePermission, type StudioContext } from "@/lib/auth/session";
 import { db } from "@/lib/db";
 import { audit } from "@/lib/db/audit";
@@ -12,6 +13,7 @@ import { productVariants, roomSlots, slotOptions, styleProfiles } from "@/lib/db
 import { formatDimensions } from "@/lib/format";
 import { optimise, type OptRoom } from "@/lib/pricing/optimise";
 import { getProject, getRoom } from "@/lib/projects/queries";
+import { parseMoney } from "@/lib/pricing/money";
 import { againstBudget } from "@/lib/selection/figures";
 import { findCandidates, getSlot, loadSchedule } from "@/lib/selection/queries";
 import { catalogueSearchSchema, minFitSchema, slotSchema, suggestedSlotsSchema } from "@/lib/validation/selection";
@@ -43,7 +45,9 @@ export async function saveSlot(projectId: string, roomId: string, slotId: string
   if (!parsed.success) return invalid(parsed.error);
   const s = await projectScope(projectId);
   if (!s || !ids(roomId) || !(await getRoom(s.ctx.studio.id, projectId, roomId))) return missing;
-  const values = { name: parsed.data.name, searchTerms: blank(parsed.data.searchTerms), quantity: Number(parsed.data.quantity), notes: blank(parsed.data.notes) };
+  // Setting an exact client price is a pricing decision, so it needs the right to see costs.
+  const mayPrice = can({ platformRole: s.ctx.user.platformRole, role: s.ctx.role }, "projects.view_costs");
+  const values = { name: parsed.data.name, searchTerms: blank(parsed.data.searchTerms), quantity: Number(parsed.data.quantity), notes: blank(parsed.data.notes), ...(mayPrice ? { sellOverrideCents: parseMoney(parsed.data.clientPrice) } : {}) };
   if (slotId) {
     if (!ids(slotId)) return missing;
     const updated = await db

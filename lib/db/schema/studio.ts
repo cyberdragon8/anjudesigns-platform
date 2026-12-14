@@ -33,6 +33,9 @@ export const studioBranding = pgTable("studio_branding", {
   logoUrl: text("logo_url"),
   logoOnDarkUrl: text("logo_on_dark_url"),
   markUrl: text("mark_url"),
+  // Where an uploaded logo is kept in the private store. Empty for the logos that shipped with the app.
+  logoPath: text("logo_path"),
+  logoOnDarkPath: text("logo_on_dark_path"),
   primaryColor: text("primary_color").notNull().default("#1a1714"),
   accentColor: text("accent_color").notNull().default("#c4453f"),
   updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),

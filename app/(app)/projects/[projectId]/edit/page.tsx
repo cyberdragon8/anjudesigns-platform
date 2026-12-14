@@ -29,6 +29,8 @@ export default async function EditProjectPage({ params }: { params: Promise<{ pr
           budget: moneyInputValue(project.budgetCents),
           gstInclusive: project.gstInclusive,
           targetMargin: String(project.targetMarginBps / 100),
+          sellPolicy: project.sellPolicy === "markup" || project.sellPolicy === "discount" ? project.sellPolicy : "retail",
+          sellAdjust: project.sellAdjustBps ? String(project.sellAdjustBps / 100) : "",
           startDate: project.startDate ?? "",
           targetDate: project.targetDate ?? "",
           brief: project.brief ?? "",

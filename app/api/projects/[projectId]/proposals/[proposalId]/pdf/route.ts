@@ -8,14 +8,15 @@ import { renderProposalPdf } from "@/lib/documents/proposal-pdf";
 import { formatTimestamp } from "@/lib/format";
 import { getProject, getProposal } from "@/lib/projects/queries";
 
-async function loadLogo(logoUrl: string | null | undefined, request: Request): Promise<Buffer | null> {
-  if (!logoUrl || !logoUrl.toLowerCase().endsWith(".png")) return null;
+// PDFs can embed PNG and JPG logos. Anything else falls back to the studio name in text.
+async function loadLogo(logoUrl: string | null | undefined, request: Request): Promise<{ data: Buffer; format: "png" | "jpg" } | null> {
+  if (!logoUrl) return null;
   try {
     const response = await fetch(new URL(logoUrl, request.url), { signal: AbortSignal.timeout(5000) });
-    if (!response.ok || !response.headers.get("content-type")?.startsWith("image/png")) return null;
-    return Buffer.from(await response.arrayBuffer());
+    const type = response.headers.get("content-type") ?? "";
+    if (!response.ok || !(type.startsWith("image/png") || type.startsWith("image/jpeg"))) return null;
+    return { data: Buffer.from(await response.arrayBuffer()), format: type.startsWith("image/png") ? "png" : "jpg" };
   } catch {
-    // The PDF falls back to the studio name in text.
     return null;
   }
 }

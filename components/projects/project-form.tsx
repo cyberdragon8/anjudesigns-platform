@@ -25,6 +25,7 @@ export function ProjectForm({
   const [formError, setFormError] = useState<string | null>(null);
   const form = useForm<ProjectInput>({ resolver: zodResolver(projectSchema), mode: "onTouched", defaultValues: initial });
   const clientId = useWatch({ control: form.control, name: "clientId" });
+  const sellPolicy = useWatch({ control: form.control, name: "sellPolicy" });
 
   const onSubmit = form.handleSubmit(async (values) => {
     setFormError(null);
@@ -78,6 +79,21 @@ export function ProjectForm({
             hint={canEditMargin ? "Clients never see this" : "Only a studio admin can change the margin. Clients never see this"}
             autoComplete="off"
           />
+          <SelectField<ProjectInput>
+            name="sellPolicy"
+            label="Client Prices Are"
+            tip="project.sellPolicy"
+            placeholder="Choose"
+            disabled={!canEditMargin}
+            options={[
+              { value: "retail", label: "The Retail Price" },
+              { value: "markup", label: "Your Trade Cost Plus a Markup" },
+              { value: "discount", label: "Retail Less a Discount" },
+            ]}
+          />
+          {sellPolicy !== "retail" ? (
+            <TextField<ProjectInput> name="sellAdjust" label={sellPolicy === "markup" ? "Markup on Trade Cost (%)" : "Discount Off Retail (%)"} inputMode="decimal" readOnly={!canEditMargin} autoComplete="off" hint={sellPolicy === "markup" ? "For example, 30 means the client pays your cost plus 30%" : "For example, 10 means the client pays 10% under retail"} />
+          ) : null}
         </fieldset>
 
         <fieldset className="grid gap-6">

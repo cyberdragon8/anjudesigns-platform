@@ -1,8 +1,8 @@
 import "server-only";
 import { and, asc, cosineDistance, eq, ilike, inArray, isNotNull, isNull, or, sql } from "drizzle-orm";
 import { db } from "@/lib/db";
-import { pricingRules, products, productVariants, rooms, roomSlots, slotOptions, suppliers } from "@/lib/db/schema";
-import { addToTotals, emptyTotals, optionFigures, type OptionFigures, type Totals } from "./figures";
+import { pricingRules, products, productVariants, projects, rooms, roomSlots, slotOptions, suppliers } from "@/lib/db/schema";
+import { addToTotals, emptyTotals, optionFigures, type OptionFigures, type SellPolicy, type Totals } from "./figures";
 
 export type ScheduleOption = {
   id: string;
@@ -27,11 +27,13 @@ export type ScheduleOption = {
   depthMm: number | null;
   heightMm: number | null;
 };
-export type ScheduleSlot = { id: string; name: string; searchTerms: string | null; quantity: number; notes: string | null; options: ScheduleOption[] };
+export type ScheduleSlot = { id: string; name: string; searchTerms: string | null; quantity: number; notes: string | null; sellOverrideCents: number | null; options: ScheduleOption[] };
 export type ScheduleRoom = { id: string; name: string; budgetCents: number | null; lengthMm: number | null; widthMm: number | null; slots: ScheduleSlot[]; totals: Totals };
 
 // Everything on a project's schedule, with live prices. Scoped to the studio.
 export async function loadSchedule(studioId: string, projectId: string) {
+  const [projectRow] = await db.select({ sellPolicy: projects.sellPolicy, sellAdjustBps: projects.sellAdjustBps }).from(projects).where(and(eq(projects.studioId, studioId), eq(projects.id, projectId))).limit(1);
+  const policy: SellPolicy = { policy: projectRow?.sellPolicy === "markup" || projectRow?.sellPolicy === "discount" ? projectRow.sellPolicy : "retail", adjustBps: projectRow?.sellAdjustBps ?? 0 };
   const [roomRows, slotRows, optionRows, rules] = await Promise.all([
     db.select().from(rooms).where(and(eq(rooms.studioId, studioId), eq(rooms.projectId, projectId))).orderBy(asc(rooms.sortOrder), asc(rooms.createdAt)),
     db.select().from(roomSlots).where(and(eq(roomSlots.studioId, studioId), eq(roomSlots.projectId, projectId))).orderBy(asc(roomSlots.sortOrder), asc(roomSlots.createdAt)),
@@ -57,7 +59,7 @@ export async function loadSchedule(studioId: string, projectId: string) {
         const options = optionRows
           .filter((o) => o.option.slotId === slot.id)
           .map(({ option, variant, product, supplier }): ScheduleOption => {
-            const figures = optionFigures({ retailCents: variant.retailCents, tradeCents: variant.tradeCents, brand: product.brand, category: product.category, supplierDiscountBps: supplier.defaultDiscountBps, rules: rules.filter((r) => r.supplierId === supplier.id) });
+            const figures = optionFigures({ retailCents: variant.retailCents, tradeCents: variant.tradeCents, brand: product.brand, category: product.category, supplierDiscountBps: supplier.defaultDiscountBps, rules: rules.filter((r) => r.supplierId === supplier.id), policy, overrideCents: slot.sellOverrideCents });
             if (option.selected) {
               addToTotals(totals, figures, slot.quantity);
               addToTotals(project, figures, slot.quantity);
@@ -89,12 +91,12 @@ export async function loadSchedule(studioId: string, projectId: string) {
               heightMm: product.heightMm,
             };
           });
-        return { id: slot.id, name: slot.name, searchTerms: slot.searchTerms, quantity: slot.quantity, notes: slot.notes, options };
+        return { id: slot.id, name: slot.name, searchTerms: slot.searchTerms, quantity: slot.quantity, notes: slot.notes, sellOverrideCents: slot.sellOverrideCents, options };
       });
     return { id: room.id, name: room.name, budgetCents: room.budgetCents, lengthMm: room.lengthMm, widthMm: room.widthMm, slots, totals };
   });
 
-  return { rooms: scheduleRooms, totals: project, bySupplier: [...bySupplier.values()].sort((a, b) => b.totals.marginExGstCents - a.totals.marginExGstCents) };
+  return { policy, rooms: scheduleRooms, totals: project, bySupplier: [...bySupplier.values()].sort((a, b) => b.totals.marginExGstCents - a.totals.marginExGstCents) };
 }
 
 export async function getSlot(studioId: string, projectId: string, slotId: string) {

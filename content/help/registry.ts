@@ -35,6 +35,22 @@ export const helpArticles: HelpArticle[] = [
     keywords: ["admin", "designer", "client", "access", "team", "margin"],
   },
   {
+    slug: "team",
+    title: "Managing Your Team",
+    summary: "Add designers and studio admins, change roles and remove access.",
+    category: "Your Studio",
+    audience: "studio",
+    keywords: ["team", "invite", "designer", "admin", "role", "remove", "staff", "access"],
+  },
+  {
+    slug: "client-pricing",
+    title: "Setting Client Prices",
+    summary: "Sell at retail, at your cost plus a markup, at a discount off retail, or set an exact price per item.",
+    category: "Selections",
+    audience: "studio",
+    keywords: ["price", "markup", "discount", "retail", "sell", "client price", "override", "margin"],
+  },
+  {
     slug: "studio-branding",
     title: "Studio Branding",
     summary: "Set the logo and colours used on presentations, proposals and emails.",
@@ -232,6 +248,7 @@ export const helpArticles: HelpArticle[] = [
 export const routeHelp: Record<string, string> = {
   "/dashboard": "getting-started",
   "/settings/branding": "studio-branding",
+  "/settings/team": "team",
   "/help": "getting-started",
   "/help/support": "contacting-support",
   "/help/[slug]": "getting-started",
