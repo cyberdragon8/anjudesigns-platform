@@ -1,0 +1,68 @@
+"use client";
+
+import { zodResolver } from "@hookform/resolvers/zod";
+import Link from "next/link";
+import { useState } from "react";
+import { FormProvider, useForm } from "react-hook-form";
+import { applyServerErrors, SelectField, TextAreaField, TextField } from "@/components/form/field";
+import { Button } from "@/components/ui/button";
+import { supportRequestSchema, supportTopics, type SupportRequestInput } from "@/lib/validation/support";
+import { submitSupportRequest } from "./actions";
+
+export function SupportForm({ email }: { email: string }) {
+  const [reference, setReference] = useState<string | null>(null);
+  const [failed, setFailed] = useState(false);
+  const form = useForm<SupportRequestInput>({
+    resolver: zodResolver(supportRequestSchema),
+    mode: "onTouched",
+    defaultValues: { topic: "", subject: "", message: "" },
+  });
+
+  const onSubmit = form.handleSubmit(async (values) => {
+    setFailed(false);
+    try {
+      const result = await submitSupportRequest({ ...values, pageUrl: document.referrer || window.location.href });
+      if (!result.ok) {
+        applyServerErrors<SupportRequestInput>(form.setError, result.fieldErrors);
+        return;
+      }
+      setReference(result.reference);
+    } catch {
+      setFailed(true);
+    }
+  });
+
+  if (reference) {
+    return (
+      <div role="status" className="max-w-xl border border-border bg-card p-8">
+        <h2 className="text-3xl">Request Sent</h2>
+        <p className="mt-3">
+          Thanks. We will reply to <span className="font-medium">{email}</span>. Your reference is <span className="font-medium">{reference}</span>.
+        </p>
+        <Link href="/help" className="mt-6 inline-block underline underline-offset-4">
+          Back to Help Centre
+        </Link>
+      </div>
+    );
+  }
+
+  return (
+    <FormProvider {...form}>
+      <form onSubmit={onSubmit} noValidate className="grid max-w-xl gap-6">
+        <SelectField<SupportRequestInput> name="topic" label="Topic" tip="support.topic" placeholder="Choose a topic" options={supportTopics} />
+        <TextField<SupportRequestInput> name="subject" label="Subject" maxLength={120} placeholder="A short summary" />
+        <TextAreaField<SupportRequestInput> name="message" label="How Can We Help?" tip="support.message" rows={7} className="min-h-40" maxLength={5000} hint={`We will reply to ${email}`} />
+        {failed ? (
+          <p role="alert" className="text-sm font-medium text-destructive">
+            Your request could not be sent. Check your connection and try again.
+          </p>
+        ) : null}
+        <div>
+          <Button type="submit" size="lg" disabled={form.formState.isSubmitting}>
+            {form.formState.isSubmitting ? "Sending" : "Send Request"}
+          </Button>
+        </div>
+      </form>
+    </FormProvider>
+  );
+}

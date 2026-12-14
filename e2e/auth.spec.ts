@@ -1,0 +1,92 @@
+import { expect, test } from "@playwright/test";
+import { latestCode, mailTo, people, signIn } from "./fixtures";
+
+test("landing page links to sign in", async ({ page }) => {
+  await page.goto("/");
+  await expect(page.getByRole("heading", { level: 1 })).toContainText("Every room");
+  await page.getByRole("link", { name: "Sign In" }).click();
+  await expect(page).toHaveURL(/\/sign-in$/);
+  await expect(page).toHaveTitle("Sign In | AnjuStudio");
+});
+
+test("signed out visitors are sent to sign in", async ({ page }) => {
+  for (const path of ["/dashboard", "/settings/branding", "/help", "/help/support"]) {
+    await page.goto(path);
+    await expect(page).toHaveURL(/\/sign-in$/);
+  }
+});
+
+test("email is validated in the browser before anything is sent", async ({ page }) => {
+  const authCalls: string[] = [];
+  page.on("request", (r) => {
+    if (r.url().includes("/api/auth/email-otp")) authCalls.push(r.url());
+  });
+  await page.goto("/sign-in");
+  await page.getByRole("button", { name: "Email Me a Code" }).click();
+  await expect(page.locator("p[role=alert]")).toHaveText("Enter your email address");
+  await page.getByLabel("Email Address").fill("not-an-email");
+  await page.getByLabel("Email Address").blur();
+  await expect(page.locator("p[role=alert]")).toContainText("Enter a valid email address");
+  await expect(page.getByLabel("Email Address")).toHaveAttribute("aria-invalid", "true");
+  expect(authCalls).toEqual([]);
+});
+
+test("an unknown email gets the same screen and no code", async ({ page }) => {
+  const stranger = "nobody@anjustudio.test";
+  await page.goto("/sign-in");
+  await page.getByLabel("Email Address").fill(stranger);
+  await page.getByRole("button", { name: "Email Me a Code" }).click();
+  await expect(page.getByRole("heading", { name: "Check Your Email" })).toBeVisible();
+  await page.waitForTimeout(1500);
+  expect(mailTo(stranger)).toEqual([]);
+});
+
+test("a wrong code is rejected, the right code signs in once, and sign out works", async ({ page }) => {
+  const { email } = people.admin;
+  await page.goto("/sign-in");
+  await page.getByLabel("Email Address").fill(email);
+  const sent = mailTo(email).length;
+  await page.getByRole("button", { name: "Email Me a Code" }).click();
+  const code = await latestCode(email, sent);
+  const wrong = code === "000000" ? "111111" : "000000";
+
+  await page.getByLabel("Sign In Code").fill(wrong);
+  await expect(page.locator("p[role=alert]")).toContainText("not right or has expired");
+
+  await page.getByLabel("Sign In Code").fill(code);
+  await page.waitForURL("**/dashboard");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Welcome, Edie");
+
+  await page.getByRole("button", { name: "Sign Out" }).first().click();
+  await expect(page).toHaveURL(/\/sign-in$/);
+  await page.goto("/dashboard");
+  await expect(page).toHaveURL(/\/sign-in$/);
+
+  // The used code cannot be replayed.
+  await page.getByLabel("Email Address").fill(email);
+  await page.getByRole("button", { name: "Email Me a Code" }).click();
+  await latestCode(email, sent + 1);
+  await page.getByLabel("Sign In Code").fill(code);
+  await expect(page.locator("p[role=alert]")).toContainText("not right or has expired");
+});
+
+test("roles control what each person can reach", async ({ browser }) => {
+  for (const [who, sees] of [
+    ["admin", true],
+    ["designer", false],
+    ["client", false],
+  ] as const) {
+    const context = await browser.newContext();
+    const page = await context.newPage();
+    await signIn(page, people[who].email);
+    await expect(page.getByRole("link", { name: "Branding", exact: true })).toHaveCount(sees ? 1 : 0);
+    await page.goto("/settings/branding");
+    await expect(page).toHaveURL(sees ? /\/settings\/branding$/ : /\/dashboard$/);
+    if (who === "client") {
+      await page.goto("/help/roles-and-permissions");
+      await expect(page.getByText("This page could not be found.")).toBeVisible();
+      await expect(page.getByRole("heading", { name: "Roles and Permissions" })).toHaveCount(0);
+    }
+    await context.close();
+  }
+});
