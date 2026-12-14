@@ -10,6 +10,7 @@ import { formatDate, formatDimensions, formatFileSize, formatTimestamp } from "@
 import { summariseBudget } from "@/lib/pricing/budget";
 import { formatMoney, formatPercent, moneyInputValue } from "@/lib/pricing/money";
 import { loadProject } from "@/lib/projects/load";
+import { listInspiration } from "@/lib/inspiration/queries";
 import { getLatestProposal, listDocuments, listRooms } from "@/lib/projects/queries";
 import { documentKinds, mmToMetres } from "@/lib/validation/projects";
 
@@ -38,7 +39,12 @@ function Figure({ label, value, tip, warn }: { label: string; value: string; tip
 
 export default async function ProjectPage({ params }: { params: Promise<{ projectId: string }> }) {
   const { ctx, project, client } = await loadProject(params);
-  const [rooms, documents, proposal] = await Promise.all([listRooms(ctx.studio.id, project.id), listDocuments(ctx.studio.id, project.id), getLatestProposal(ctx.studio.id, project.id)]);
+  const [rooms, documents, proposal, inspiration] = await Promise.all([
+    listRooms(ctx.studio.id, project.id),
+    listDocuments(ctx.studio.id, project.id),
+    getLatestProposal(ctx.studio.id, project.id),
+    listInspiration(ctx.studio.id, project.id),
+  ]);
   const showCosts = can({ platformRole: ctx.user.platformRole, role: ctx.role }, "projects.view_costs");
   const budget = summariseBudget({ budgetCents: project.budgetCents, gstInclusive: project.gstInclusive, targetMarginBps: project.targetMarginBps, roomBudgets: rooms.map((r) => r.budgetCents) });
 
@@ -131,6 +137,24 @@ export default async function ProjectPage({ params }: { params: Promise<{ projec
             values: { name: r.name, type: r.type ?? "", length: mmToMetres(r.lengthMm), width: mmToMetres(r.widthMm), height: mmToMetres(r.heightMm), budget: moneyInputValue(r.budgetCents), notes: r.notes ?? "" },
           }))}
         />
+      </section>
+
+      <section className="mt-14">
+        <h2 className="text-2xl">Inspiration</h2>
+        <p className="mt-3">
+          <span className="text-muted-foreground">{inspiration.length === 0 ? "No inspiration yet. " : inspiration.length === 1 ? "1 image collected. " : `${inspiration.length} images collected. `}</span>
+          <Link href={`/projects/${project.id}/inspiration`} className="underline underline-offset-4">
+            {inspiration.length ? "Open Inspiration" : "Add Inspiration"}
+          </Link>
+          {inspiration.length ? (
+            <>
+              <span className="text-muted-foreground"> or </span>
+              <Link href={`/projects/${project.id}/moodboard`} className="underline underline-offset-4">
+                View Moodboard
+              </Link>
+            </>
+          ) : null}
+        </p>
       </section>
 
       <section className="mt-14">

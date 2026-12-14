@@ -4,6 +4,7 @@ import { can } from "@/lib/auth/permissions";
 import { getContext } from "@/lib/auth/session";
 import { getProject } from "@/lib/projects/queries";
 import { projectPrefix } from "@/lib/storage";
+import { imageUploadTypes, MAX_IMAGE_BYTES } from "@/lib/inspiration/image-type";
 import { uploadMeta } from "@/lib/validation/projects";
 
 // Issues a short lived upload token so the browser can send a file straight to the private store.
@@ -17,12 +18,13 @@ export async function POST(request: Request) {
       onBeforeGenerateToken: async (pathname, clientPayload) => {
         const ctx = await getContext();
         if (!ctx || !can({ platformRole: ctx.user.platformRole, role: ctx.role }, "projects.manage")) throw new Error("Not allowed");
-        const projectId = clientPayload ?? "";
+        // The payload is "projectId" for documents or "projectId|image" for inspiration images and room photos.
+        const [projectId, purpose] = (clientPayload ?? "").split("|");
         if (!/^[0-9a-f-]{36}$/.test(projectId) || !(await getProject(ctx.studio.id, projectId))) throw new Error("Project not found");
         if (!pathname.startsWith(projectPrefix(ctx.studio.id, projectId)) || pathname.includes("..")) throw new Error("Invalid path");
         return {
-          allowedContentTypes: Object.keys(uploadMeta.types),
-          maximumSizeInBytes: uploadMeta.maxBytes,
+          allowedContentTypes: purpose === "image" ? imageUploadTypes : Object.keys(uploadMeta.types),
+          maximumSizeInBytes: purpose === "image" ? MAX_IMAGE_BYTES : uploadMeta.maxBytes,
           addRandomSuffix: true,
         };
       },
