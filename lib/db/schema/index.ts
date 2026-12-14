@@ -6,3 +6,4 @@ export * from "./catalogue";
 export * from "./selection";
 export * from "./plans";
 export * from "./renders";
+export * from "./presentations";

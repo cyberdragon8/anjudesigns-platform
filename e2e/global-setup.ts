@@ -1,10 +1,10 @@
 import { randomUUID } from "node:crypto";
 import { rmSync, writeFileSync } from "node:fs";
 import { config } from "dotenv";
-import { eq, inArray } from "drizzle-orm";
+import { eq, inArray, like } from "drizzle-orm";
 import { db } from "../lib/db";
 import { clients, memberships, projects, studios, users } from "../lib/db/schema";
-import { captureFile } from "../playwright.config";
+import { captureFile, smsCaptureFile } from "../playwright.config";
 import { otherStudioProjectName, people, testStudios } from "./fixtures";
 
 config({ path: ".env.local" });
@@ -13,13 +13,14 @@ export const stateFile = "/tmp/anjustudio-e2e-state.json";
 
 export default async function globalSetup() {
   rmSync(captureFile, { force: true });
+  rmSync(smsCaptureFile, { force: true });
 
   const [anju] = await db.select().from(studios).where(eq(studios.slug, "anju-designs")).limit(1);
   if (!anju) throw new Error("Run pnpm db:seed first");
 
   // Start clean in case an earlier run was interrupted.
   await db.delete(studios).where(inArray(studios.slug, Object.values(testStudios)));
-  await db.delete(users).where(inArray(users.email, Object.values(people).map((p) => p.email)));
+  await db.delete(users).where(like(users.email, "%@anjustudio.test"));
 
   const [main] = await db.insert(studios).values({ name: "E2E Studio", slug: testStudios.main }).returning();
   const [other] = await db.insert(studios).values({ name: "E2E Other Studio", slug: testStudios.other }).returning();

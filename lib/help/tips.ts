@@ -244,6 +244,26 @@ export const tips = {
     text: "The picture of this exact view becomes the starting point, so walls, doors and windows stay where they really are.",
     article: "renders",
   },
+  "presentation.intro": {
+    text: "A short welcome shown on the first screen, in your own words.",
+    article: "presentations",
+  },
+  "presentation.section": {
+    text: "Each section is one screen the client swipes through. Add them in the order you would talk through the design.",
+    article: "presentations",
+  },
+  "presentation.invite": {
+    text: "The client signs in with this address using an emailed code. They see only this project's published presentations.",
+    article: "presentations",
+  },
+  "presentation.sms": {
+    text: "Optional. If you add a mobile, the client also gets a text when a presentation is published.",
+    article: "presentations",
+  },
+  "presentation.link": {
+    text: "The person's name is shown beside their comments and approvals, so you know who said what.",
+    article: "one-time-links",
+  },
 } as const;
 
 export type TipKey = keyof typeof tips;
