@@ -203,7 +203,9 @@ export async function processTask(runId: string, plan: ScrapePlan, task: ScrapeT
           // The block that describes this page's own product is preferred over related products on the same page.
           const own = structured.find((p) => p.url && new URL(p.url).pathname === new URL(url).pathname) ?? structured[0];
           // Without a product block, the page's preview tags are used, but only where the page is known to be a product.
-          found.push(...(own ? [{ ...own, url }] : task.unsure ? [] : parseMetaProduct(page.text, url)));
+          // A product block that names no picture borrows the page's preview picture.
+          const preview = own && !own.imageUrl ? parseMetaProduct(page.text, url)[0]?.imageUrl ?? null : null;
+          found.push(...(own ? [{ ...own, url, imageUrl: own.imageUrl ?? preview }] : task.unsure ? [] : parseMetaProduct(page.text, url)));
         } catch (error) {
           if (error instanceof FetchStatusError && error.status >= 500) throw error;
           await record(runId, `Skipped ${new URL(url).pathname}: ${error instanceof Error ? error.message : "could not be read"}`);

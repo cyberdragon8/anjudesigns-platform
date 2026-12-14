@@ -213,3 +213,24 @@ describe("page preview tags", () => {
     expect(parseMetaProduct("<html><title>About</title></html>", "https://shop.test/about")).toEqual([]);
   });
 });
+
+describe("product pictures in page data", () => {
+  const page = (product: object) => `<script type="application/ld+json">${JSON.stringify(product)}</script>`;
+  const url = "https://shop.test/products/tote-chair";
+  it("reads a picture given as an address, an object or a list, and completes short addresses", () => {
+    const picture = (image: unknown) => parseJsonLdProducts(page({ "@type": "Product", name: "Tote Chair", image }), url)[0].imageUrl;
+    expect(picture("https://cdn.test/a.jpg")).toBe("https://cdn.test/a.jpg");
+    expect(picture("//cdn.test/a.jpg")).toBe("https://cdn.test/a.jpg");
+    expect(picture("/files/a.jpg")).toBe("https://shop.test/files/a.jpg");
+    expect(picture({ "@type": "ImageObject", url: "https://cdn.test/b.jpg" })).toBe("https://cdn.test/b.jpg");
+    expect(picture({ "@type": "ImageObject", contentUrl: "https://cdn.test/c.jpg" })).toBe("https://cdn.test/c.jpg");
+    expect(picture(["", { url: "https://cdn.test/d.jpg" }, "https://cdn.test/e.jpg"])).toBe("https://cdn.test/d.jpg");
+    expect(picture("javascript:alert(1)")).toBeNull();
+    expect(picture(undefined)).toBeNull();
+  });
+  it("uses an option's picture when the product itself has none", () => {
+    const [product] = parseJsonLdProducts(page({ "@type": "ProductGroup", name: "Tote Chair", hasVariant: [{ "@type": "Product", name: "Brick", sku: "T-1", offers: { price: "450" } }, { "@type": "Product", name: "Sand", sku: "T-2", image: "//cdn.test/sand.jpg", offers: { price: "450" } }] }), url);
+    expect(product.imageUrl).toBe("https://cdn.test/sand.jpg");
+    expect(product.variants).toHaveLength(2);
+  });
+});
