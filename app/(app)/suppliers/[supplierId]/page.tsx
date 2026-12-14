@@ -152,7 +152,7 @@ export default async function SupplierPage({ params }: { params: Promise<{ suppl
       <section className="mt-16 border-t border-border pt-12">
         <h2 className="text-2xl">Trade Portal Login</h2>
         <p className="mb-6 mt-2 max-w-2xl text-muted-foreground">
-          Only needed when trade prices sit behind a sign in. The login is encrypted, is never shown again after saving, and is used only to read this supplier&apos;s prices. Signed in imports are switched on supplier by supplier, so contact support after saving.
+          Only needed when trade prices sit behind a sign in. The login is encrypted, is never shown again after saving, and is used only to read this supplier&apos;s prices. Save it with the address of the sign in page, then choose Signed In Trade Portal under How to Read the Site.
         </p>
         <CredentialsForm supplierId={supplier.id} savedText={credentials ? `A login was saved on ${formatTimestamp(credentials.updatedAt)}.` : null} />
       </section>

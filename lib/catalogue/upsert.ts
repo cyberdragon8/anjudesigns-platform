@@ -1,9 +1,12 @@
 import "server-only";
-import { and, eq, inArray, isNull, lt, sql } from "drizzle-orm";
+import { put } from "@vercel/blob";
+import { and, eq, inArray, isNotNull, isNull, lt, sql } from "drizzle-orm";
 import { embedMany } from "ai";
 import { aiMocked, models } from "@/lib/ai/models";
 import { db } from "@/lib/db";
 import { EMBEDDING_DIMENSIONS, priceSnapshots, products, productVariants } from "@/lib/db/schema";
+import { sniffImage } from "@/lib/inspiration/image-type";
+import { safeFetch } from "@/lib/net/safe-fetch";
 import type { ScrapedProduct } from "@/lib/scraping/types";
 
 type Source = "manual" | "csv" | "scrape";
@@ -44,7 +47,8 @@ export async function upsertProducts(studioId: string, supplierId: string, incom
         // The embedding is cleared when the wording changes so it is rebuilt.
         await db
           .update(products)
-          .set({ ...details, discontinuedAt: null, updatedAt: now, ...(textChanged || item.extras ? { embedding: null } : {}) })
+          // A new image address means our stored copy is out of date.
+          .set({ ...details, discontinuedAt: null, updatedAt: now, ...(textChanged || item.extras ? { embedding: null } : {}), ...(current.imageUrl !== item.imageUrl ? { imageBlobPathname: null, imageContentType: null, imageCheckedAt: null } : {}) })
           .where(eq(products.id, current.id));
       }
     }
@@ -52,23 +56,25 @@ export async function upsertProducts(studioId: string, supplierId: string, incom
     const known = new Map(existingVariants.filter((v) => v.productId === current!.id).map((v) => [v.externalId, v]));
     for (const variant of item.variants) {
       const before = known.get(variant.externalId);
-      // A scrape never wipes a trade price that was entered by hand.
+      // A price that is missing from this import keeps its last known value. A public site does not show
+      // trade prices and a signed in trade portal does not show retail, so each fills in its own side.
       const tradeCents = variant.tradeCents ?? before?.tradeCents ?? null;
+      const retailCents = variant.retailCents ?? before?.retailCents ?? null;
       if (!before) {
         const [row] = await db
           .insert(productVariants)
-          .values({ studioId, productId: current.id, externalId: variant.externalId, sku: variant.sku, name: variant.name, retailCents: variant.retailCents, tradeCents, available: variant.available })
+          .values({ studioId, productId: current.id, externalId: variant.externalId, sku: variant.sku, name: variant.name, retailCents, tradeCents, available: variant.available })
           .onConflictDoNothing()
           .returning({ id: productVariants.id });
-        if (row && (variant.retailCents != null || tradeCents != null)) await db.insert(priceSnapshots).values({ studioId, variantId: row.id, retailCents: variant.retailCents, tradeCents, source });
+        if (row && (retailCents != null || tradeCents != null)) await db.insert(priceSnapshots).values({ studioId, variantId: row.id, retailCents, tradeCents, source });
         continue;
       }
-      const priceChanged = before.retailCents !== variant.retailCents || before.tradeCents !== tradeCents;
+      const priceChanged = before.retailCents !== retailCents || before.tradeCents !== tradeCents;
       if (priceChanged || before.available !== variant.available || before.sku !== variant.sku || before.name !== variant.name) {
-        await db.update(productVariants).set({ sku: variant.sku, name: variant.name, retailCents: variant.retailCents, tradeCents, available: variant.available, updatedAt: now }).where(eq(productVariants.id, before.id));
+        await db.update(productVariants).set({ sku: variant.sku, name: variant.name, retailCents, tradeCents, available: variant.available, updatedAt: now }).where(eq(productVariants.id, before.id));
       }
       if (priceChanged) {
-        await db.insert(priceSnapshots).values({ studioId, variantId: before.id, retailCents: variant.retailCents, tradeCents, source });
+        await db.insert(priceSnapshots).values({ studioId, variantId: before.id, retailCents, tradeCents, source });
         counts.pricesChanged++;
       }
     }
@@ -109,3 +115,46 @@ export async function embedMissingProducts(studioId: string, supplierId: string 
   for (const [i, row] of rows.entries()) await db.update(products).set({ embedding: embeddings[i] }).where(eq(products.id, row.id));
   return rows.length;
 }
+
+// Copies product images from supplier sites into our private store, a few at a time. Returns how many were tried.
+// An image that cannot be fetched is marked as checked and tried again after a week.
+export async function copyProductImages(studioId: string, supplierId: string | null, limit = 40): Promise<number> {
+  const rows = await db
+    .select({ id: products.id, imageUrl: products.imageUrl })
+    .from(products)
+    .where(
+      and(
+        eq(products.studioId, studioId),
+        supplierId ? eq(products.supplierId, supplierId) : sql`true`,
+        isNotNull(products.imageUrl),
+        isNull(products.imageBlobPathname),
+        sql`(${products.imageCheckedAt} is null or ${products.imageCheckedAt} < now() - interval '7 days')`,
+      ),
+    )
+    .limit(limit);
+
+  const queue = [...rows];
+  await Promise.all(
+    Array.from({ length: Math.min(4, queue.length) }, async () => {
+      for (let row = queue.shift(); row; row = queue.shift()) {
+        let stored: { imageBlobPathname: string; imageContentType: string } | null = null;
+        try {
+          const response = await safeFetch(row.imageUrl!, { maxBytes: 8 * 1024 * 1024, accept: "image/*", timeoutMs: 15000 });
+          const type = sniffImage(response.body);
+          if (type) {
+            const pathname = `studios/${studioId}/products/${row.id}.${type.extension}`;
+            await put(pathname, response.body, { access: "private", contentType: type.contentType, addRandomSuffix: false, allowOverwrite: true });
+            stored = { imageBlobPathname: pathname, imageContentType: type.contentType };
+          }
+        } catch {
+          stored = null;
+        }
+        await db.update(products).set({ ...(stored ?? {}), imageCheckedAt: new Date() }).where(eq(products.id, row.id));
+      }
+    }),
+  );
+  return rows.length;
+}
+
+// The address to show a product's picture from: our stored copy when there is one, otherwise the supplier's.
+export const productImageSrc = (p: { id: string; imageUrl: string | null; imageBlobPathname: string | null }) => (p.imageBlobPathname ? `/api/products/${p.id}/image` : p.imageUrl);

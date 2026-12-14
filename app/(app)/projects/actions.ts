@@ -1,7 +1,6 @@
 "use server";
 
 import { and, eq, max } from "drizzle-orm";
-import { after } from "next/server";
 import { z } from "zod";
 import { generateProposal } from "@/lib/ai/generate-proposal";
 import { can } from "@/lib/auth/permissions";
@@ -9,7 +8,7 @@ import { requirePermission, type StudioContext } from "@/lib/auth/session";
 import { db } from "@/lib/db";
 import { audit } from "@/lib/db/audit";
 import { clients, documents, projects, proposals, rooms } from "@/lib/db/schema";
-import { runExtraction } from "@/lib/documents/extraction";
+import { jobs } from "@/lib/jobs/start";
 import { formatMoney, parseMoney } from "@/lib/pricing/money";
 import { getClient, getDocument, getProject, getProposal, getRoom, listRooms } from "@/lib/projects/queries";
 import { projectPrefix } from "@/lib/storage";
@@ -180,7 +179,7 @@ export async function importPastedText(projectId: string | null, input: unknown)
     .values({ studioId: ctx.studio.id, projectId: target, kind: parsed.data.kind, filename: "Pasted Text", textContent: parsed.data.text, contentType: "text/plain", sizeBytes: parsed.data.text.length, status: "extracting", createdBy: ctx.user.id })
     .returning({ id: documents.id });
   await log(ctx, "document.imported", "document", doc.id, { source: "pasted" });
-  after(() => runExtraction(ctx.studio.id, doc.id));
+  await jobs.readDocument(ctx.studio.id, doc.id);
   return { ok: true as const, projectId: target, documentId: doc.id };
 }
 
@@ -197,7 +196,7 @@ export async function registerUpload(input: unknown) {
     .values({ studioId: ctx.studio.id, projectId: d.projectId, kind: d.kind, filename: d.filename, blobPathname: d.pathname, contentType: d.contentType, sizeBytes: d.sizeBytes, status: "extracting", createdBy: ctx.user.id })
     .returning({ id: documents.id });
   await log(ctx, "document.imported", "document", doc.id, { source: "upload" });
-  after(() => runExtraction(ctx.studio.id, doc.id));
+  await jobs.readDocument(ctx.studio.id, doc.id);
   return { ok: true as const, projectId: d.projectId, documentId: doc.id };
 }
 
@@ -207,7 +206,7 @@ export async function retryExtraction(projectId: string, documentId: string) {
   const doc = await getDocument(ctx.studio.id, projectId, documentId);
   if (!doc) return gone("document");
   await db.update(documents).set({ status: "extracting", error: null }).where(and(eq(documents.studioId, ctx.studio.id), eq(documents.id, documentId)));
-  after(() => runExtraction(ctx.studio.id, documentId));
+  await jobs.readDocument(ctx.studio.id, documentId);
   return { ok: true as const };
 }
 

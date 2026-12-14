@@ -62,6 +62,8 @@ export type SafeFetchOptions = {
   userAgent?: string;
   // Lets a caller route the request another way (for example through a proxy). Address checks still apply.
   fetchImpl?: FetchLike;
+  // Extra request headers, for example a session cookie.
+  headers?: Record<string, string>;
 };
 
 export async function safeFetch(input: string, options: SafeFetchOptions): Promise<SafeResponse> {
@@ -73,7 +75,7 @@ export async function safeFetch(input: string, options: SafeFetchOptions): Promi
     const response = await doFetch(url, {
       redirect: "manual",
       signal,
-      headers: { "User-Agent": options.userAgent ?? "Mozilla/5.0 (compatible; AnjuStudio/1.0; +https://anjustudio.com.au)", Accept: options.accept ?? "*/*" },
+      headers: { "User-Agent": options.userAgent ?? "Mozilla/5.0 (compatible; AnjuStudio/1.0; +https://anjustudio.com.au)", Accept: options.accept ?? "*/*", ...(options.headers ?? {}) },
     });
     if (response.status >= 300 && response.status < 400) {
       const location = response.headers.get("location");

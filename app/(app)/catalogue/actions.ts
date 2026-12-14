@@ -1,12 +1,12 @@
 "use server";
 
 import { and, eq } from "drizzle-orm";
-import { after } from "next/server";
 import { z } from "zod";
 import { requirePermission } from "@/lib/auth/session";
 import { productsFromCsv } from "@/lib/catalogue/csv";
 import { getProduct, getSupplier } from "@/lib/catalogue/queries";
-import { embedMissingProducts, upsertProducts } from "@/lib/catalogue/upsert";
+import { upsertProducts } from "@/lib/catalogue/upsert";
+import { jobs } from "@/lib/jobs/start";
 import { db } from "@/lib/db";
 import { audit } from "@/lib/db/audit";
 import { priceSnapshots, products, productVariants } from "@/lib/db/schema";
@@ -38,7 +38,7 @@ export async function saveProduct(productId: string | null, input: unknown) {
       .returning({ id: products.id });
     if (!updated[0]) return fail("That product no longer exists.");
     await audit({ studioId: ctx.studio.id, userId: ctx.user.id, action: "product.updated", targetType: "product", targetId: productId });
-    after(() => embedMissingProducts(ctx.studio.id, null, 20).catch(() => 0));
+    await jobs.catalogueUpkeep(ctx.studio.id, null);
     return { ok: true as const, id: productId };
   }
 
@@ -58,7 +58,7 @@ export async function saveProduct(productId: string | null, input: unknown) {
   );
   const [row] = await db.select({ id: products.id }).from(products).where(and(eq(products.studioId, ctx.studio.id), eq(products.supplierId, d.supplierId), eq(products.externalId, externalId))).limit(1);
   await audit({ studioId: ctx.studio.id, userId: ctx.user.id, action: "product.created", targetType: "product", targetId: row.id });
-  after(() => embedMissingProducts(ctx.studio.id, d.supplierId, 20).catch(() => 0));
+  await jobs.catalogueUpkeep(ctx.studio.id, d.supplierId);
   return { ok: true as const, id: row.id };
 }
 
@@ -101,6 +101,6 @@ export async function importCsv(supplierId: string, text: unknown, confirm: bool
     pricesChanged += counts.pricesChanged;
   }
   await audit({ studioId: ctx.studio.id, userId: ctx.user.id, action: "catalogue.csv_imported", targetType: "supplier", targetId: supplierId, meta: { products: summary.products, created, pricesChanged } });
-  after(() => embedMissingProducts(ctx.studio.id, supplierId, 300).catch(() => 0));
+  await jobs.catalogueUpkeep(ctx.studio.id, supplierId);
   return { ok: true as const, saved: true as const, created, pricesChanged, ...summary };
 }

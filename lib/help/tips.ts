@@ -141,7 +141,7 @@ export const tips = {
     article: "importing-products",
   },
   "import.tier": {
-    text: "Product Feed and Page Data is fastest and works for most online shops. Read Pages With AI handles sites without product data but is slower.",
+    text: "Product Feed and Page Data is fastest and works for most online shops. Read Pages With AI handles sites without product data. Signed In Trade Portal signs in with your saved trade login first and saves the prices as trade prices.",
     article: "importing-products",
   },
   "import.schedule": {
@@ -157,7 +157,7 @@ export const tips = {
     article: "importing-products",
   },
   "import.credentials": {
-    text: "Your studio's own trade account for this supplier. It is encrypted and never shown again after saving.",
+    text: "Your studio's own trade account for this supplier, with the address of the portal's sign in page. It is encrypted and never shown again after saving.",
     article: "importing-products",
   },
   "product.brand": {

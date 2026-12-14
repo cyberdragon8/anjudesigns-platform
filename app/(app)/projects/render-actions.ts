@@ -1,7 +1,6 @@
 "use server";
 
 import { and, eq } from "drizzle-orm";
-import { after } from "next/server";
 import { z } from "zod";
 import { requirePermission, type StudioContext } from "@/lib/auth/session";
 import { db } from "@/lib/db";
@@ -11,7 +10,8 @@ import { sniffImage } from "@/lib/inspiration/image-type";
 import { getInspirationItem } from "@/lib/inspiration/queries";
 import { removeStoredFile } from "@/lib/inspiration/store";
 import { getProject, getRoom } from "@/lib/projects/queries";
-import { generateRender, getRender } from "@/lib/renders/generate";
+import { jobs } from "@/lib/jobs/start";
+import { getRender } from "@/lib/renders/generate";
 import { projectPrefix, readPrivateFile } from "@/lib/storage";
 
 const fail = (formError: string) => ({ ok: false as const, formError });
@@ -83,7 +83,7 @@ export async function createRender(projectId: string, input: unknown) {
     .values({ studioId: s.ctx.studio.id, projectId, roomId: room.id, baseKind: base.kind, basePathname, baseContentType, notes: parsed.data.notes || null, createdBy: s.ctx.user.id })
     .returning({ id: renders.id });
   await log(s.ctx, "render.requested", row.id, projectId);
-  after(() => generateRender(s.ctx.studio.id, row.id));
+  await jobs.render(s.ctx.studio.id, row.id);
   return { ok: true as const, renderId: row.id };
 }
 
@@ -101,7 +101,7 @@ export async function makeNewVersion(projectId: string, renderId: string, notesI
     .values({ studioId: s.ctx.studio.id, projectId, roomId: previous.roomId, baseKind: previous.baseKind, basePathname: previous.basePathname, baseContentType: previous.baseContentType, notes: parsed.data || null, parentId: previous.parentId ?? previous.id, createdBy: s.ctx.user.id })
     .returning({ id: renders.id });
   await log(s.ctx, "render.new_version", row.id, projectId);
-  after(() => generateRender(s.ctx.studio.id, row.id));
+  await jobs.render(s.ctx.studio.id, row.id);
   return { ok: true as const, renderId: row.id };
 }
 

@@ -11,7 +11,10 @@ export type ScheduleOption = {
   productName: string;
   variantName: string;
   sku: string | null;
+  // Where to show the picture from: our stored copy when there is one, otherwise the supplier's address.
   imageUrl: string | null;
+  imageBlobPathname: string | null;
+  imageContentType: string | null;
   supplierId: string;
   supplierName: string;
   leadTimeDays: number | null;
@@ -74,7 +77,9 @@ export async function loadSchedule(studioId: string, projectId: string) {
               productName: product.name,
               variantName: variant.name,
               sku: variant.sku,
-              imageUrl: product.imageUrl,
+              imageUrl: product.imageBlobPathname ? `/api/products/${product.id}/image` : product.imageUrl,
+              imageBlobPathname: product.imageBlobPathname,
+              imageContentType: product.imageContentType,
               supplierId: supplier.id,
               supplierName: supplier.name,
               leadTimeDays: supplier.leadTimeDays,

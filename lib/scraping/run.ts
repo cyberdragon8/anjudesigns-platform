@@ -1,13 +1,15 @@
 import "server-only";
 import { and, eq, sql } from "drizzle-orm";
 import { extractProductsFromPage } from "@/lib/ai/extract-products";
-import { embedMissingProducts, markDiscontinued, upsertProducts } from "@/lib/catalogue/upsert";
+import { copyProductImages, embedMissingProducts, markDiscontinued, upsertProducts } from "@/lib/catalogue/upsert";
 import { db } from "@/lib/db";
-import { scrapeConfigs, scrapeRuns, suppliers, type ScrapeLogEntry } from "@/lib/db/schema";
+import { decryptSecret, encryptSecret } from "@/lib/crypto/secret-box";
+import { scrapeConfigs, scrapeRuns, supplierCredentials, suppliers, type ScrapeLogEntry } from "@/lib/db/schema";
 import { FetchBlockedError, FetchStatusError } from "@/lib/net/safe-fetch";
 import { parseJsonLdProducts } from "./jsonld";
 import { parseShopifyProducts, SHOPIFY_PAGE_SIZE, shopifyFeedUrl } from "./shopify";
 import { looksLikeProductUrl, parseSitemap } from "./site";
+import { LoginError, signInToPortal } from "./session";
 import { allowedByRobots, fetchSupplierPage, loadRobots } from "./supplier-fetch";
 
 // One unit of work in a scrape. Each runs as its own durable step, so a long scrape survives restarts.
@@ -23,6 +25,9 @@ export type ScrapePlan = {
   startedAt: string;
   useProxy: boolean;
   maxProducts: number;
+  // For a signed in trade portal: the session cookies, encrypted, and the site they belong to.
+  // Prices read while signed in are trade prices.
+  session: { cookieEncrypted: string; host: string } | null;
   // robots.txt per site origin, fetched once at the start.
   robots: Record<string, string>;
   tasks: ScrapeTask[];
@@ -71,9 +76,20 @@ export async function beginRun(runId: string): Promise<ScrapePlan | null> {
     await failRun(runId, "No start pages are set for this supplier. Add the shop address in the import settings.");
     return null;
   }
+  let session: ScrapePlan["session"] = null;
   if (config.tier === "browser") {
-    await failRun(runId, "Signed in trade portal imports are set up supplier by supplier. Contact support to switch this on for this supplier.");
-    return null;
+    const [credentials] = await db.select().from(supplierCredentials).where(eq(supplierCredentials.supplierId, run.supplierId)).limit(1);
+    if (!credentials?.loginUrl) {
+      await failRun(runId, "Save the trade portal sign in page and login for this supplier first, under Trade Portal Login.");
+      return null;
+    }
+    try {
+      const signedIn = await signInToPortal({ loginUrl: credentials.loginUrl, username: decryptSecret(credentials.usernameEncrypted), password: decryptSecret(credentials.passwordEncrypted) });
+      session = { cookieEncrypted: encryptSecret(signedIn.cookie), host: signedIn.host };
+    } catch (error) {
+      await failRun(runId, error instanceof LoginError ? error.message : "Signing in to the trade portal failed. Try again, or contact support.");
+      return null;
+    }
   }
 
   const robots: Record<string, string> = {};
@@ -85,13 +101,14 @@ export async function beginRun(runId: string): Promise<ScrapePlan | null> {
   }
 
   await db.update(scrapeRuns).set({ status: "running" }).where(eq(scrapeRuns.id, runId));
-  await record(runId, `Started. ${config.startUrls.length === 1 ? "1 start page" : `${config.startUrls.length} start pages`}${config.useProxy ? ", using the proxy" : ""}.`);
+  await record(runId, `Started. ${config.startUrls.length === 1 ? "1 start page" : `${config.startUrls.length} start pages`}${config.useProxy ? ", using the proxy" : ""}${session ? ", signed in to the trade portal" : ""}.`);
   return {
     studioId: run.studioId,
     supplierId: run.supplierId,
     startedAt: run.startedAt.toISOString(),
     useProxy: config.useProxy,
     maxProducts: config.maxProducts,
+    session,
     robots,
     tasks: config.startUrls.map((url): ScrapeTask => (config.tier === "html_ai" ? { type: "ai", url } : { type: "shopify", startUrl: url, page: 1 })),
   };
@@ -100,13 +117,15 @@ export async function beginRun(runId: string): Promise<ScrapePlan | null> {
 async function get(runId: string, plan: ScrapePlan, url: string, accept?: string) {
   const origin = new URL(url).origin;
   if (!allowedByRobots(plan.robots[origin] ?? "", url)) throw new PermanentScrapeError(`The site's robots rules do not allow reading ${new URL(url).pathname}.`);
-  const page = await fetchSupplierPage(url, { useProxy: plan.useProxy, accept });
+  const page = await fetchSupplierPage(url, { useProxy: plan.useProxy, accept, session: plan.session ? { cookie: decryptSecret(plan.session.cookieEncrypted), host: plan.session.host } : null });
   await record(runId, `Read ${new URL(url).pathname}${new URL(url).search}`, { pagesFetched: 1, proxyRequests: page.viaProxy ? 1 : 0 });
   return page;
 }
 
 async function save(runId: string, plan: ScrapePlan, found: Awaited<ReturnType<typeof parseJsonLdProducts>>) {
-  const counts = await upsertProducts(plan.studioId, plan.supplierId, found, "scrape");
+  // Signed in to a trade portal, the price on the page is what the studio pays, not the retail price.
+  const products = plan.session ? found.map((p) => ({ ...p, variants: p.variants.map((v) => ({ ...v, tradeCents: v.retailCents, retailCents: null })) })) : found;
+  const counts = await upsertProducts(plan.studioId, plan.supplierId, products, "scrape");
   await record(runId, `Saved ${counts.seen} products (${counts.created} new, ${counts.pricesChanged} price changes).`, { productsSeen: counts.seen, productsNew: counts.created, pricesChanged: counts.pricesChanged });
   return counts.seen;
 }
@@ -124,6 +143,11 @@ export async function processTask(runId: string, plan: ScrapePlan, task: ScrapeT
         if (error instanceof PermanentScrapeError) throw error;
         // Not a Shopify store, or the feed is closed. Try the sitemap and page data instead.
         if (task.page === 1 && (error instanceof SyntaxError || (error instanceof FetchStatusError && error.status < 500))) {
+          // A trade portal rarely has a sitemap of its trade pages, so the start page itself is read instead.
+          if (plan.session) {
+            await record(runId, "No product feed found. Reading the start page instead.");
+            return { seen: 0, newTasks: [{ type: "ai", url: task.startUrl }] };
+          }
           await record(runId, "No product feed found. Looking for a sitemap instead.");
           return { seen: 0, newTasks: [{ type: "sitemap", url: `${origin}/sitemap.xml`, depth: 0 }] };
         }
@@ -131,6 +155,10 @@ export async function processTask(runId: string, plan: ScrapePlan, task: ScrapeT
       }
       if (!products.length) {
         if (task.page === 1) {
+          if (plan.session) {
+            await record(runId, "The product feed was empty. Reading the start page instead.");
+            return { seen: 0, newTasks: [{ type: "ai", url: task.startUrl }] };
+          }
           await record(runId, "The product feed was empty. Looking for a sitemap instead.");
           return { seen: 0, newTasks: [{ type: "sitemap", url: `${origin}/sitemap.xml`, depth: 0 }] };
         }
@@ -205,6 +233,18 @@ export async function finishRun(runId: string, plan: ScrapePlan, outcome: { fail
     console.error("Product embedding failed", error);
   }
 
+  // Copy product pictures into our own store so they keep showing if the supplier moves or blocks them.
+  let copied = 0;
+  try {
+    for (let i = 0; i < 10; i++) {
+      const done = await copyProductImages(plan.studioId, plan.supplierId, 40);
+      copied += done;
+      if (done < 40) break;
+    }
+  } catch (error) {
+    console.error("Product image copying failed", error);
+  }
+
   const status = outcome.seen === 0 ? "failed" : outcome.failures || outcome.capped ? "partial" : "succeeded";
   const summary = [
     outcome.capped ? `Stopped at the limit of ${plan.maxProducts} products. Raise the limit in the import settings to bring in more.` : null,
@@ -217,5 +257,5 @@ export async function finishRun(runId: string, plan: ScrapePlan, outcome: { fail
     .update(scrapeRuns)
     .set({ status, discontinued, finishedAt: new Date(), error: summary || null })
     .where(and(eq(scrapeRuns.id, runId)));
-  await record(runId, `Finished. ${discontinued} marked discontinued, ${embedded} prepared for style matching.`);
+  await record(runId, `Finished. ${discontinued} marked discontinued, ${embedded} prepared for style matching, ${copied} pictures checked.`);
 }

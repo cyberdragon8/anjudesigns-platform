@@ -67,7 +67,7 @@ export async function loadSections(studioId: string, projectId: string, presenta
         const chosen = slot.options.find((o) => o.selected);
         if (!chosen) return [];
         const price = chosen.figures.sellCents;
-        return [{ slotId: slot.id, name: slot.name, product: chosen.variantName === "Standard" ? chosen.productName : `${chosen.productName}, ${chosen.variantName}`, imageUrl: chosen.imageUrl, quantity: slot.quantity, priceCents: price, totalCents: price == null ? null : price * slot.quantity, decision: latest.get(`${s.id}:${slot.id}`) ?? null }];
+        return [{ slotId: slot.id, name: slot.name, product: chosen.variantName === "Standard" ? chosen.productName : `${chosen.productName}, ${chosen.variantName}`, imageUrl: chosen.imageBlobPathname ? `/api/present/${presentationId}/image?product=${chosen.productId}` : chosen.imageUrl, quantity: slot.quantity, priceCents: price, totalCents: price == null ? null : price * slot.quantity, decision: latest.get(`${s.id}:${slot.id}`) ?? null }];
       });
       return { ...base, kind: "items", roomName: roomName(s.roomId), items, totalCents: items.reduce((sum, i) => sum + (i.totalCents ?? 0), 0), decision };
     }
@@ -76,7 +76,7 @@ export async function loadSections(studioId: string, projectId: string, presenta
 }
 
 // Used by the image route: is this stored image part of what the presentation shows?
-export async function imageBelongs(studioId: string, projectId: string, presentationId: string, kind: "render" | "inspiration", id: string): Promise<{ pathname: string; contentType: string } | null> {
+export async function imageBelongs(studioId: string, projectId: string, presentationId: string, kind: "render" | "inspiration" | "product", id: string): Promise<{ pathname: string; contentType: string } | null> {
   const sections = await db
     .select({ kind: presentationSections.kind, renderId: presentationSections.renderId, roomId: presentationSections.roomId })
     .from(presentationSections)
@@ -85,6 +85,20 @@ export async function imageBelongs(studioId: string, projectId: string, presenta
     if (!sections.some((s) => s.kind === "render" && s.renderId === id)) return null;
     const [row] = await db.select().from(renders).where(and(eq(renders.studioId, studioId), eq(renders.projectId, projectId), eq(renders.id, id))).limit(1);
     return row?.status === "ready" && row.resultPathname && row.resultContentType ? { pathname: row.resultPathname, contentType: row.resultContentType } : null;
+  }
+  if (kind === "product") {
+    // Only a product that is the selected choice in a room this presentation shows.
+    const rooms = new Set(sections.filter((s) => s.kind === "items").map((s) => s.roomId));
+    if (!rooms.size) return null;
+    const schedule = await loadSchedule(studioId, projectId);
+    for (const room of schedule.rooms) {
+      if (!rooms.has(room.id)) continue;
+      for (const slot of room.slots) {
+        const chosen = slot.options.find((o) => o.selected);
+        if (chosen?.productId === id && chosen.imageBlobPathname && chosen.imageContentType) return { pathname: chosen.imageBlobPathname, contentType: chosen.imageContentType };
+      }
+    }
+    return null;
   }
   const boards = sections.filter((s) => s.kind === "moodboard");
   if (!boards.length) return null;

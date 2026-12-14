@@ -98,6 +98,7 @@ export async function listProducts(studioId: string, filter: CatalogueFilter) {
         brand: products.brand,
         category: products.category,
         imageUrl: products.imageUrl,
+        imageBlobPathname: products.imageBlobPathname,
         supplierId: products.supplierId,
         supplierName: suppliers.name,
         supplierDiscountBps: suppliers.defaultDiscountBps,

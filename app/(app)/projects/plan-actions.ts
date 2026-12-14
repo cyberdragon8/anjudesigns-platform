@@ -1,7 +1,6 @@
 "use server";
 
 import { and, eq } from "drizzle-orm";
-import { after } from "next/server";
 import { z } from "zod";
 import { requirePermission, type StudioContext } from "@/lib/auth/session";
 import { db } from "@/lib/db";
@@ -10,7 +9,8 @@ import { floorPlans, planVersions } from "@/lib/db/schema";
 import { sniffImage } from "@/lib/inspiration/image-type";
 import { removeStoredFile } from "@/lib/inspiration/store";
 import { emptyPlan, planGeometrySchema, tidyPlan } from "@/lib/plans/geometry";
-import { getPlan, runPlanExtraction } from "@/lib/plans/queries";
+import { jobs } from "@/lib/jobs/start";
+import { getPlan } from "@/lib/plans/queries";
 import { getProject, listRooms } from "@/lib/projects/queries";
 import { projectPrefix, readPrivateFile } from "@/lib/storage";
 
@@ -56,7 +56,7 @@ export async function registerPlanUpload(input: unknown) {
     .values({ studioId: s.ctx.studio.id, projectId: d.projectId, name: d.name, sourcePathname: d.pathname, sourceContentType: isPdf ? "application/pdf" : image!.contentType, sourceSizeBytes: bytes.byteLength, status: "extracting", geometry: emptyPlan(), createdBy: s.ctx.user.id })
     .returning({ id: floorPlans.id });
   await log(s.ctx, "plan.uploaded", d.projectId, plan.id);
-  after(() => runPlanExtraction(s.ctx.studio.id, plan.id));
+  await jobs.readPlan(s.ctx.studio.id, plan.id);
   return { ok: true as const, planId: plan.id };
 }
 
@@ -84,7 +84,7 @@ export async function retryPlanExtraction(projectId: string, planId: string) {
   const s = await planScope(projectId, planId);
   if (!s || !s.plan.sourcePathname) return missing;
   await db.update(floorPlans).set({ status: "extracting", error: null }).where(and(eq(floorPlans.studioId, s.ctx.studio.id), eq(floorPlans.id, planId)));
-  after(() => runPlanExtraction(s.ctx.studio.id, planId));
+  await jobs.readPlan(s.ctx.studio.id, planId);
   return { ok: true as const };
 }
 
