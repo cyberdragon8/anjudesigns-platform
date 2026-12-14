@@ -171,6 +171,14 @@ export const helpArticles: HelpArticle[] = [
     keywords: ["3d", "model", "view", "walk", "furniture", "blocks", "ipad"],
   },
   {
+    slug: "renders",
+    title: "Room Renders",
+    summary: "Make photoreal pictures of a room with its selected products and style.",
+    category: "Plans and 3D",
+    audience: "studio",
+    keywords: ["render", "visualisation", "visualization", "photoreal", "picture", "image", "before", "after", "version", "ai"],
+  },
+  {
     slug: "clients",
     title: "Clients",
     summary: "Keep client contact details and see their projects.",
@@ -213,6 +221,8 @@ export const routeHelp: Record<string, string> = {
   "/catalogue/import": "price-lists",
   "/catalogue/[productId]": "trade-pricing",
   "/projects/[projectId]/schedule": "selections",
+  "/projects/[projectId]/renders": "renders",
+  "/projects/[projectId]/renders/[renderId]": "renders",
   "/projects/[projectId]/plans": "floor-plans",
   "/projects/[projectId]/plans/[planId]": "floor-plans",
   "/projects/[projectId]/plans/[planId]/view": "viewing-in-3d",

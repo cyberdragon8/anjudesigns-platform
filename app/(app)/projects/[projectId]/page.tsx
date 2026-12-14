@@ -180,6 +180,16 @@ export default async function ProjectPage({ params }: { params: Promise<{ projec
       </section>
 
       <section className="mt-14">
+        <h2 className="text-2xl">Renders</h2>
+        <p className="mt-3">
+          <span className="text-muted-foreground">Photoreal pictures of each room with the selected products and style. </span>
+          <Link href={`/projects/${project.id}/renders`} className="underline underline-offset-4">
+            Open Renders
+          </Link>
+        </p>
+      </section>
+
+      <section className="mt-14">
         <h2 className="text-2xl">Proposal</h2>
         <p className="mt-3">
           {proposal ? (

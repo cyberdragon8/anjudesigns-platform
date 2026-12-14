@@ -10,6 +10,8 @@ export const models = {
   image: "bfl/flux-3-image",
   // Turning style descriptions into vectors for matching. Output size must equal EMBEDDING_DIMENSIONS.
   embedding: "openai/text-embedding-3-small",
+  // Photoreal room renders from a starting image plus product reference images.
+  render: "google/gemini-3-pro-image",
 } as const;
 
 // Tests and local work without AI access set AI_MOCK=1. Never honoured in production.

@@ -43,6 +43,13 @@
       "when": 1797238060173,
       "tag": "0005_white_maddog",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1797239331262,
+      "tag": "0006_tricky_colleen_wing",
+      "breakpoints": true
     }
   ]
 }
