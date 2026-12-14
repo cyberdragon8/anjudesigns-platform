@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { Suspense, type ReactNode } from "react";
+import { MobileMenu } from "@/components/shell/mobile-menu";
 import { NavLinks, SignOutButton, type NavItem } from "@/components/shell/nav";
 import { can, roleLabels } from "@/lib/auth/permissions";
 import { requireContext } from "@/lib/auth/session";
@@ -38,8 +39,8 @@ async function Shell({ children }: { children: ReactNode }) {
   ];
 
   return (
-    <div className="flex min-h-dvh flex-col md:flex-row">
-      <aside className="hidden w-64 shrink-0 flex-col border-r border-sidebar-border bg-sidebar px-5 py-8 md:flex">
+    <div className="flex min-h-dvh flex-col lg:flex-row">
+      <aside className="sticky top-0 hidden h-dvh w-64 shrink-0 flex-col overflow-y-auto border-r border-sidebar-border bg-sidebar px-5 py-8 lg:flex">
         <Link href="/dashboard" className="px-3 font-heading text-[28px] leading-none">
           AnjuStudio
         </Link>
@@ -54,19 +55,15 @@ async function Shell({ children }: { children: ReactNode }) {
         </div>
       </aside>
 
-      <header className="border-b border-sidebar-border bg-sidebar md:hidden">
-        <div className="flex items-center justify-between px-4 pt-4">
-          <Link href="/dashboard" className="font-heading text-2xl">
-            AnjuStudio
-          </Link>
-          <SignOutButton />
-        </div>
-        <div className="px-1 pt-2">
-          <NavLinks items={items} orientation="horizontal" />
-        </div>
+      {/* Phones and upright tablets get a top bar with a menu. Wider screens get the side menu. */}
+      <header className="sticky top-0 z-30 flex items-center justify-between border-b border-sidebar-border bg-sidebar px-5 py-2 lg:hidden">
+        <Link href="/dashboard" className="font-heading text-2xl">
+          AnjuStudio
+        </Link>
+        <MobileMenu items={items} userName={ctx.user.name} roleLabel={roleLabels[ctx.role]} studioName={ctx.studio.name} />
       </header>
 
-      <main className="flex-1 px-5 py-8 sm:px-10 sm:py-12">
+      <main className="min-w-0 flex-1 px-5 py-8 sm:px-10 sm:py-12">
         <div className="mx-auto max-w-5xl">{children}</div>
       </main>
     </div>
