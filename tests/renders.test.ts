@@ -40,3 +40,19 @@ describe("buildRenderPrompt", () => {
     expect(buildRenderPrompt({ roomName: "Hall", roomSize: null, baseKind: "none", profile: null, items: [], notes: null }).prompt).toContain("No people, no text, no logos");
   });
 });
+
+import { buildEditPrompt } from "@/lib/renders/prompt";
+
+describe("buildEditPrompt", () => {
+  it("asks for one change and tells the model to keep everything else", () => {
+    const prompt = buildEditPrompt({ roomName: "Living Room", item: item("Sofa", true, { materials: "linen", colour: "oatmeal" }), notes: " Keep the cushions. " });
+    expect(prompt).toContain("Image 1 is a finished interior render of a living room.");
+    expect(prompt).toContain("Change one thing only: the sofa. Replace it with this product: Sofa Product (linen, oatmeal).");
+    expect(prompt).toContain("Image 2 shows this exact product.");
+    expect(prompt).toContain("Keep everything else exactly as it is in image 1");
+    expect(prompt).toContain("Designer's notes: Keep the cushions.");
+  });
+  it("does not refer to a second image when there is no product picture", () => {
+    expect(buildEditPrompt({ roomName: "Study", item: item("Desk", false, { quantity: 2 }), notes: null })).not.toContain("Image 2");
+  });
+});

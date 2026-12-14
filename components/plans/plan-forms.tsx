@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useId, useState } from "react";
 import { toast } from "sonner";
 import { getUploadPrefix } from "@/app/(app)/projects/actions";
-import { createBlankPlan, deletePlan, registerPlanUpload, retryPlanExtraction } from "@/app/(app)/projects/plan-actions";
+import { createBlankPlan, deletePlan, registerPlanUpload, restorePlanVersion, retryPlanExtraction } from "@/app/(app)/projects/plan-actions";
 import { FormError } from "@/components/form/field";
 import { HelpTip } from "@/components/help-tip";
 import { Button } from "@/components/ui/button";
@@ -184,5 +184,34 @@ export function DeletePlan({ projectId, planId }: { projectId: string; planId: s
         Keep
       </button>
     </span>
+  );
+}
+
+export function PlanVersions({ projectId, planId, versions }: { projectId: string; planId: string; versions: { id: string; label: string }[] }) {
+  const router = useRouter();
+  const [busy, setBusy] = useState<string | null>(null);
+  return (
+    <ul aria-label="Earlier versions" className="divide-y divide-border border-y border-border">
+      {versions.map((v) => (
+        <li key={v.id} className="flex flex-wrap items-baseline justify-between gap-4 py-3">
+          <span>Saved {v.label}</span>
+          <button
+            type="button"
+            className="text-sm underline underline-offset-4 disabled:text-muted-foreground"
+            disabled={busy !== null}
+            onClick={async () => {
+              setBusy(v.id);
+              const result = await restorePlanVersion(projectId, planId, v.id).catch(() => null);
+              setBusy(null);
+              if (!result?.ok) return void toast.error(result?.formError ?? "That version could not be restored. Try again.");
+              toast.success("Version restored");
+              router.refresh();
+            }}
+          >
+            {busy === v.id ? "Restoring" : "Restore This Version"}
+          </button>
+        </li>
+      ))}
+    </ul>
   );
 }

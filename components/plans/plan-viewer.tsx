@@ -2,11 +2,11 @@
 
 import { OrbitControls } from "@react-three/drei";
 import { Canvas, useThree } from "@react-three/fiber";
-import { useEffect, useId, useMemo, useState } from "react";
-import { CanvasTexture, LinearFilter, type PerspectiveCamera } from "three";
-import { planBounds, wallLength, wallPieces, type PlanGeometry } from "@/lib/plans/geometry";
+import { useEffect, useId, useMemo, useRef, useState } from "react";
+import { CanvasTexture, LinearFilter, Shape, type PerspectiveCamera } from "three";
+import { placeFurniture, planBounds, wallLength, wallPieces, type FurnitureItem, type PlanGeometry } from "@/lib/plans/geometry";
 
-export type FurnitureBlock = { planRoomId: string; name: string; widthMm: number; depthMm: number; heightMm: number };
+export type FurnitureBlock = FurnitureItem;
 
 const m = (mm: number) => mm / 1000;
 
@@ -33,27 +33,29 @@ function Walls({ plan }: { plan: PlanGeometry }) {
   );
 }
 
-// Places each room's furniture as plain blocks at true size, in rows inside the room. A layout guide, not a design.
-function layout(plan: PlanGeometry, furniture: FurnitureBlock[]) {
-  const placed: (FurnitureBlock & { x: number; z: number })[] = [];
-  for (const room of plan.rooms) {
-    const items = furniture.filter((f) => f.planRoomId === room.id);
-    const gap = 350;
-    let x = room.x + gap;
-    let y = room.y + gap;
-    let rowDepth = 0;
-    for (const item of items) {
-      if (x + item.widthMm > room.x + room.width - gap / 2 && x > room.x + gap) {
-        x = room.x + gap;
-        y += rowDepth + gap;
-        rowDepth = 0;
-      }
-      placed.push({ ...item, x: x + item.widthMm / 2, z: y + item.depthMm / 2 });
-      x += item.widthMm + gap;
-      rowDepth = Math.max(rowDepth, item.depthMm);
-    }
+// A room's floor. Rooms with their own outline, such as an L shape, are drawn in that shape.
+function Floor({ room }: { room: PlanGeometry["rooms"][number] }) {
+  const shape = useMemo(() => {
+    if (!room.outline) return null;
+    const made = new Shape();
+    room.outline.forEach(([x, y], i) => (i === 0 ? made.moveTo(m(x), -m(y)) : made.lineTo(m(x), -m(y))));
+    made.closePath();
+    return made;
+  }, [room.outline]);
+  if (shape) {
+    return (
+      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0, 0]} receiveShadow>
+        <shapeGeometry args={[shape]} />
+        <meshStandardMaterial color="#d8c4a4" />
+      </mesh>
+    );
   }
-  return placed;
+  return (
+    <mesh rotation={[-Math.PI / 2, 0, 0]} position={[m(room.x + room.width / 2), 0, m(room.y + room.depth / 2)]} receiveShadow>
+      <planeGeometry args={[m(room.width), m(room.depth)]} />
+      <meshStandardMaterial color="#d8c4a4" />
+    </mesh>
+  );
 }
 
 // A text label that always faces the camera. It is drawn onto a small image inside the 3D scene,
@@ -84,36 +86,76 @@ function Label({ text, position, dark, height }: { text: string; position: [numb
   );
 }
 
-// Moves the camera when the view changes, rather than rebuilding the whole scene.
-function CameraRig({ position, fov }: { position: [number, number, number]; fov: number }) {
+// Moves and aims the camera when the view changes, rather than rebuilding the whole scene.
+function CameraRig({ position, fov, lookAt }: { position: [number, number, number]; fov: number; lookAt: [number, number, number] | null }) {
   const getState = useThree((state) => state.get);
   const [x, y, z] = position;
+  const [lx, ly, lz] = lookAt ?? [0, 0, 0];
+  const aim = lookAt !== null;
   useEffect(() => {
     // Three.js cameras are changed in place. The current one is read from the scene at the time of the change.
     const camera = getState().camera as PerspectiveCamera;
     camera.position.set(x, y, z);
     camera.fov = fov;
+    if (aim) camera.lookAt(lx, ly, lz);
     camera.updateProjectionMatrix();
-  }, [getState, x, y, z, fov]);
+  }, [getState, x, y, z, fov, aim, lx, ly, lz]);
   return null;
 }
+
+const STEP = 0.5; // metres per step when walking
+const TURN = Math.PI / 12; // 15 degrees per turn
 
 export default function PlanViewer({ plan, furniture }: { plan: PlanGeometry; furniture: FurnitureBlock[] }) {
   const selectId = useId();
   const [inside, setInside] = useState("");
   const [labels, setLabels] = useState(true);
+  // Where the viewer is standing and which way they face, when walking through.
+  const [walk, setWalk] = useState<{ x: number; z: number; yaw: number } | null>(null);
+  const drag = useRef<number | null>(null);
   const bounds = planBounds(plan);
   const centre = { x: m((bounds.minX + bounds.maxX) / 2), z: m((bounds.minY + bounds.maxY) / 2) };
   const span = Math.max(m(bounds.maxX - bounds.minX), m(bounds.maxY - bounds.minY), 4);
-  const blocks = useMemo(() => layout(plan, furniture), [plan, furniture]);
+  const spots = useMemo(() => placeFurniture(plan, furniture), [plan, furniture]);
   const room = plan.rooms.find((r) => r.id === inside);
-  // Inside a room the camera sits at standing eye height and turns on the spot.
-  const eye = room ? { x: m(room.x + room.width / 2), z: m(room.y + room.depth / 2) } : null;
 
-  const cameraPosition: [number, number, number] = eye ? [eye.x, 1.6, eye.z] : [centre.x + span * 0.55, span * 1.15, centre.z + span * 1.0];
-  const cameraFov = eye ? 70 : 45;
+  const enter = (roomId: string) => {
+    setInside(roomId);
+    const target = plan.rooms.find((r) => r.id === roomId);
+    setWalk(target ? { x: m(target.x + target.width / 2), z: m(target.y + target.depth / 2), yaw: 0 } : null);
+  };
+  // Walking stays within a metre of the plan so the viewer cannot wander off into empty space.
+  const move = (forward: number, turn: number) =>
+    setWalk((w) => {
+      if (!w) return w;
+      const yaw = w.yaw + turn;
+      const x = Math.min(m(bounds.maxX) + 1, Math.max(m(bounds.minX) - 1, w.x + Math.sin(yaw) * forward));
+      const z = Math.min(m(bounds.maxY) + 1, Math.max(m(bounds.minY) - 1, w.z - Math.cos(yaw) * forward));
+      return { x, z, yaw };
+    });
+
+  useEffect(() => {
+    if (!walk) return;
+    const onKey = (event: KeyboardEvent) => {
+      if ((event.target as HTMLElement).closest("input, select, textarea")) return;
+      const key = event.key.toLowerCase();
+      const action = key === "arrowup" || key === "w" ? [STEP, 0] : key === "arrowdown" || key === "s" ? [-STEP, 0] : key === "arrowleft" || key === "a" ? [0, -TURN] : key === "arrowright" || key === "d" ? [0, TURN] : null;
+      if (!action) return;
+      event.preventDefault();
+      move(action[0], action[1]);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+    // move only depends on the plan's bounds, which do not change while this view is open.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [walk !== null]);
+
+  const cameraPosition: [number, number, number] = walk ? [walk.x, 1.6, walk.z] : [centre.x + span * 0.55, span * 1.15, centre.z + span * 1.0];
+  const lookAt: [number, number, number] | null = walk ? [walk.x + Math.sin(walk.yaw), 1.55, walk.z - Math.cos(walk.yaw)] : null;
+  const cameraFov = walk ? 70 : 45;
   // Labels grow with the plan so they stay readable from above.
   const labelHeight = Math.max(0.3, span * 0.045);
+  const walkButton = "h-11 min-w-24 border border-input bg-card px-4 text-sm font-medium active:bg-muted";
 
   return (
     <div>
@@ -122,7 +164,7 @@ export default function PlanViewer({ plan, furniture }: { plan: PlanGeometry; fu
           <label htmlFor={selectId} className="text-sm font-medium">
             View
           </label>
-          <select id={selectId} value={inside} onChange={(e) => setInside(e.target.value)} className="h-9 rounded-md border border-input bg-card px-3 text-sm">
+          <select id={selectId} value={inside} onChange={(e) => enter(e.target.value)} className="h-9 rounded-md border border-input bg-card px-3 text-sm">
             <option value="">Whole Plan From Above</option>
             {plan.rooms.map((r) => (
               <option key={r.id} value={r.id}>
@@ -135,11 +177,26 @@ export default function PlanViewer({ plan, furniture }: { plan: PlanGeometry; fu
           <input type="checkbox" className="size-4 accent-[var(--foreground)]" checked={labels} onChange={(e) => setLabels(e.target.checked)} />
           Show Labels
         </label>
-        <p className="text-sm text-muted-foreground">{eye ? "Drag to look around." : "Drag to turn, pinch or scroll to zoom, two fingers or right drag to move."}</p>
+        <p className="text-sm text-muted-foreground">{walk ? "Drag to look around. Use the buttons or arrow keys to walk." : "Drag to turn, pinch or scroll to zoom, two fingers or right drag to move."}</p>
       </div>
-      <div className="aspect-[4/3] w-full border border-border bg-[#f1ebe2] sm:aspect-[16/9]" role="img" aria-label={`3D view of the plan${room ? `, standing in ${room.name}` : " from above"}`}>
+      <div
+        className="aspect-[4/3] w-full touch-none border border-border bg-[#f1ebe2] sm:aspect-[16/9]"
+        role="img"
+        aria-label={`3D view of the plan${room ? `, standing in ${room.name}` : " from above"}`}
+        onPointerDown={(e) => {
+          if (walk) drag.current = e.clientX;
+        }}
+        onPointerMove={(e) => {
+          if (!walk || drag.current === null) return;
+          const dx = e.clientX - drag.current;
+          drag.current = e.clientX;
+          move(0, -dx * 0.005);
+        }}
+        onPointerUp={() => (drag.current = null)}
+        onPointerLeave={() => (drag.current = null)}
+      >
         <Canvas shadows camera={{ position: cameraPosition, fov: cameraFov, near: 0.05, far: 500 }} gl={{ preserveDrawingBuffer: true }}>
-          <CameraRig position={cameraPosition} fov={cameraFov} />
+          <CameraRig position={cameraPosition} fov={cameraFov} lookAt={lookAt} />
           <color attach="background" args={["#f4efe7"]} />
           <ambientLight intensity={1.0} />
           <hemisphereLight args={["#ffffff", "#d9cfbf", 1.1]} />
@@ -150,34 +207,39 @@ export default function PlanViewer({ plan, furniture }: { plan: PlanGeometry; fu
           </mesh>
           {plan.rooms.map((r) => (
             <group key={r.id}>
-              <mesh rotation={[-Math.PI / 2, 0, 0]} position={[m(r.x + r.width / 2), 0, m(r.y + r.depth / 2)]} receiveShadow>
-                <planeGeometry args={[m(r.width), m(r.depth)]} />
-                <meshStandardMaterial color="#d8c4a4" />
-              </mesh>
-              {labels && !eye ? (
-                <Label text={r.name} position={[m(r.x + r.width / 2), 0.4, m(r.y + r.depth / 2)]} dark height={labelHeight} />
-              ) : null}
+              <Floor room={r} />
+              {labels && !walk ? <Label text={r.name} position={[m(r.x + r.width / 2), 0.4, m(r.y + r.depth / 2)]} dark height={labelHeight} /> : null}
             </group>
           ))}
           <Walls plan={plan} />
-          {blocks.map((b, i) => (
-            <group key={i} position={[m(b.x), m(b.heightMm) / 2, m(b.z)]}>
+          {spots.map((b) => (
+            <group key={b.key} position={[m(b.x), m(b.heightMm) / 2, m(b.y)]}>
               <mesh castShadow receiveShadow>
-                <boxGeometry args={[m(b.widthMm), m(b.heightMm), m(b.depthMm)]} />
+                <boxGeometry args={[m(b.turned ? b.depthMm : b.widthMm), m(b.heightMm), m(b.turned ? b.widthMm : b.depthMm)]} />
                 <meshStandardMaterial color="#9a8c78" />
               </mesh>
-              {labels ? (
-                <Label text={b.name} position={[0, m(b.heightMm) / 2 + labelHeight * 0.8, 0]} height={eye ? 0.14 : labelHeight * 0.8} />
-              ) : null}
+              {labels ? <Label text={b.name} position={[0, m(b.heightMm) / 2 + (walk ? 0.2 : labelHeight * 0.8), 0]} height={walk ? 0.14 : labelHeight * 0.8} /> : null}
             </group>
           ))}
-          {eye ? (
-            <OrbitControls key={`in-${inside}`} target={[eye.x + 0.01, 1.6, eye.z]} enableZoom={false} enablePan={false} rotateSpeed={-0.4} />
-          ) : (
-            <OrbitControls key="overview" target={[centre.x, 0.5, centre.z]} maxPolarAngle={Math.PI / 2.05} minDistance={2} maxDistance={span * 4} />
-          )}
+          {walk ? null : <OrbitControls key="overview" target={[centre.x, 0.5, centre.z]} maxPolarAngle={Math.PI / 2.05} minDistance={2} maxDistance={span * 4} />}
         </Canvas>
       </div>
+      {walk ? (
+        <div role="group" aria-label="Walk controls" className="mt-3 flex flex-wrap gap-2">
+          <button type="button" className={walkButton} onClick={() => move(0, -TURN)}>
+            Turn Left
+          </button>
+          <button type="button" className={walkButton} onClick={() => move(STEP, 0)}>
+            Walk Forward
+          </button>
+          <button type="button" className={walkButton} onClick={() => move(-STEP, 0)}>
+            Step Back
+          </button>
+          <button type="button" className={walkButton} onClick={() => move(0, TURN)}>
+            Turn Right
+          </button>
+        </div>
+      ) : null}
     </div>
   );
 }

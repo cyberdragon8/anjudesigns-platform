@@ -12,7 +12,7 @@ import { safeFetch } from "@/lib/net/safe-fetch";
 import { getRoom } from "@/lib/projects/queries";
 import { loadSchedule } from "@/lib/selection/queries";
 import { readPrivateFile } from "@/lib/storage";
-import { buildRenderPrompt, MAX_REFERENCE_IMAGES, type RenderItem } from "./prompt";
+import { buildEditPrompt, buildRenderPrompt, MAX_REFERENCE_IMAGES, type RenderItem } from "./prompt";
 
 // Every query takes the studio id and filters on it.
 
@@ -58,7 +58,7 @@ export async function generateRender(studioId: string, renderId: string) {
     const fetched: (RenderImage | null)[] = [];
     for (const [i, { option }] of chosen.entries()) {
       let image: RenderImage | null = null;
-      if (i < MAX_REFERENCE_IMAGES) {
+      if (i < MAX_REFERENCE_IMAGES || chosen[i].slot.id === render.editSlotId) {
         try {
           // Our stored copy is used when there is one. Otherwise the picture is fetched from the supplier.
           const bytes = option.imageBlobPathname ? await readPrivateFile(option.imageBlobPathname) : option.imageUrl ? (await safeFetch(option.imageUrl, { maxBytes: 6 * 1024 * 1024, accept: "image/*", timeoutMs: 12000 })).body : null;
@@ -80,6 +80,23 @@ export async function generateRender(studioId: string, renderId: string) {
       sizeText: [mm(option.widthMm) && `${mm(option.widthMm)} wide`, mm(option.depthMm) && `${mm(option.depthMm)} deep`, mm(option.heightMm) && `${mm(option.heightMm)} high`].filter(Boolean).join(", ") || null,
       hasImage: Boolean(fetched[i]),
     }));
+
+    // Changing one item: the finished render and that product's picture go to the model, nothing else.
+    if (render.editOfPathname && render.editOfContentType) {
+      const index = chosen.findIndex((c) => c.slot.id === render.editSlotId);
+      if (index < 0) throw new Error("The item to change no longer has a selected product");
+      const item = items[index];
+      const editPrompt = buildEditPrompt({ roomName: room.name, item, notes: render.notes });
+      const editImages: RenderImage[] = [{ data: await readPrivateFile(render.editOfPathname), contentType: render.editOfContentType }];
+      if (fetched[index]) editImages.push(fetched[index]!);
+      const edited = await renderRoom(editPrompt, editImages);
+      const saved = await storeImage(studioId, render.projectId, edited);
+      await db
+        .update(renders)
+        .set({ status: "ready", prompt: editPrompt, model: models.render, references: [{ label: item.slot, productName: item.productName, used: Boolean(fetched[index]) }], resultPathname: saved.blobPathname, resultContentType: saved.contentType, error: null })
+        .where(where);
+      return;
+    }
 
     const { prompt } = buildRenderPrompt({ roomName: room.name, roomSize: formatDimensions(room.lengthMm, room.widthMm, room.heightMm), baseKind: render.baseKind, profile: (roomProfile ?? projectProfile)?.content ?? null, items, notes: render.notes });
 

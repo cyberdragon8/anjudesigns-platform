@@ -296,6 +296,14 @@ export const tips = {
     text: "PNG, JPG or WebP up to 2 MB. Use a wide logo with a transparent background for the cleanest result.",
     article: "studio-branding",
   },
+  "plan.underlay": {
+    text: "Shows your uploaded plan faintly behind the drawing so you can check walls against it. Available when the plan was uploaded as an image, not a PDF.",
+    article: "floor-plans",
+  },
+  "render.change": {
+    text: "Changes one piece in this picture to the product now selected for that item, leaving the rest of the picture as it is.",
+    article: "renders",
+  },
 } as const;
 
 export type TipKey = keyof typeof tips;

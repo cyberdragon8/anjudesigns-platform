@@ -97,3 +97,67 @@ describe("geometryFromExtraction", () => {
     expect(geometryFromExtraction({ rooms: [], openings: [], ceilingHeightM: null, overallWidthM: null }).plan.walls).toEqual([]);
   });
 });
+
+describe("rooms that are not rectangles", () => {
+  // An L shaped living room wrapped around a square study, plus a room with one wall at 45 degrees.
+  //   Living: (0,0) (800,0) (800,600) (400,600) (400,300) (0,300)   printed 8.0 x 6.0
+  //   Study:  (0,300) (400,300) (400,600) (0,600)
+  const { plan } = geometryFromExtraction({
+    rooms: [
+      { name: "Living", points: [{ x: 0, y: 0 }, { x: 800, y: 0 }, { x: 800, y: 600 }, { x: 400, y: 600 }, { x: 400, y: 300 }, { x: 0, y: 300 }], lengthM: 8, widthM: 6 },
+      { name: "Study", points: [{ x: 0, y: 300 }, { x: 400, y: 300 }, { x: 400, y: 600 }, { x: 0, y: 600 }], lengthM: null, widthM: null },
+    ],
+    openings: [],
+    ceilingHeightM: null,
+    overallWidthM: null,
+  });
+  const living = plan.rooms.find((r) => r.name === "Living")!;
+  const study = plan.rooms.find((r) => r.name === "Study")!;
+
+  it("keeps the L shape as an outline and measures its true floor area", () => {
+    expect(living.outline).toEqual([[0, 0], [8000, 0], [8000, 6000], [4000, 6000], [4000, 3000], [0, 3000]]);
+    expect(living).toMatchObject({ x: 0, y: 0, width: 8000, depth: 6000 });
+    // 8 by 6 less the 4 by 3 corner taken by the study.
+    expect(roomAreaM2(living)).toBe(36);
+    expect(study.outline).toBeUndefined();
+    expect(roomAreaM2(study)).toBe(12);
+  });
+  it("makes the two edges shared with the study internal walls and the rest external", () => {
+    const internal = plan.walls.filter((w) => !w.external).map((w) => [w.x1, w.y1, w.x2, w.y2]);
+    expect(internal).toHaveLength(2);
+    expect(internal).toContainEqual([0, 3000, 4000, 3000]);
+    expect(internal).toContainEqual([4000, 3000, 4000, 6000]);
+    // The outside of the pair is a plain 8 by 6 rectangle.
+    expect(plan.walls.filter((w) => w.external).reduce((sum, w) => sum + wallLength(w), 0)).toBe(28_000);
+    expect(planGeometrySchema.safeParse(plan).success).toBe(true);
+  });
+  it("draws a wall at an angle where a room has one", () => {
+    const angled = geometryFromExtraction({ rooms: [{ name: "Nook", points: [{ x: 0, y: 0 }, { x: 400, y: 0 }, { x: 400, y: 200 }, { x: 200, y: 400 }, { x: 0, y: 400 }], lengthM: 4, widthM: 4 }], openings: [], ceilingHeightM: null, overallWidthM: null }).plan;
+    const diagonal = angled.walls.find((w) => w.x1 !== w.x2 && w.y1 !== w.y2)!;
+    expect([[diagonal.x1, diagonal.y1], [diagonal.x2, diagonal.y2]]).toEqual(expect.arrayContaining([[4000, 2000], [2000, 4000]]));
+    expect(wallLength(diagonal)).toBe(2828);
+    expect(angled.walls).toHaveLength(5);
+  });
+  it("records where the uploaded image sits so it can be traced over, and rescales it with the plan", () => {
+    expect(plan.underlay).toEqual({ x: 0, y: 0, width: 10_000 });
+    expect(rescalePlan(plan, 2).underlay).toEqual({ x: 0, y: 0, width: 20_000 });
+    expect(rescalePlan(plan, 2).rooms[0].outline![1]).toEqual([16_000, 0]);
+  });
+});
+
+import { placeFurniture } from "@/lib/plans/geometry";
+
+describe("placeFurniture", () => {
+  const plan: PlanGeometry = { ceilingHeight: 2700, walls: [], openings: [], rooms: [{ id: "r1", name: "Living", roomId: null, x: 0, y: 0, width: 5000, depth: 4000 }], furniture: [{ key: "sofa:0", x: 2500, y: 3000, turned: true }] };
+  const items = [
+    { key: "sofa:0", planRoomId: "r1", name: "Sofa", widthMm: 2400, depthMm: 950, heightMm: 800 },
+    { key: "chair:0", planRoomId: "r1", name: "Chair", widthMm: 800, depthMm: 800, heightMm: 750 },
+    { key: "table:0", planRoomId: "elsewhere", name: "Table", widthMm: 1000, depthMm: 1000, heightMm: 450 },
+  ];
+  it("keeps placed pieces where the designer put them and sets out the rest inside the room", () => {
+    const spots = placeFurniture(plan, items);
+    expect(spots).toHaveLength(2);
+    expect(spots[0]).toMatchObject({ key: "sofa:0", x: 2500, y: 3000, turned: true });
+    expect(spots[1]).toMatchObject({ key: "chair:0", x: 750, y: 750, turned: false });
+  });
+});

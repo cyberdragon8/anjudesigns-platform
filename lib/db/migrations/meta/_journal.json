@@ -78,6 +78,13 @@
       "when": 1797248988217,
       "tag": "0010_left_runaways",
       "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "7",
+      "when": 1797249684603,
+      "tag": "0011_left_mantis",
+      "breakpoints": true
     }
   ]
 }

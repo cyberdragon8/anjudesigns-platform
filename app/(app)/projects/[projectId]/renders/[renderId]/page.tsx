@@ -2,13 +2,14 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { z } from "zod";
-import { DeleteRender, NewVersion, RenderWatcher } from "@/components/renders/render-forms";
+import { ChangeOneItem, DeleteRender, NewVersion, RenderWatcher } from "@/components/renders/render-forms";
 import { PageHeader } from "@/components/shell/page-header";
 import { formatTimestamp } from "@/lib/format";
 import { loadProject } from "@/lib/projects/load";
 import { getRoom } from "@/lib/projects/queries";
 import { getRender } from "@/lib/renders/generate";
 import { RENDER_CAPTION } from "@/lib/renders/prompt";
+import { loadSchedule } from "@/lib/selection/queries";
 
 // Every screen here needs the signed-in session, so it renders on the server per request.
 export const instant = false;
@@ -16,6 +17,7 @@ export const instant = false;
 export const metadata: Metadata = { title: "Render" };
 
 const baseText = { photo: "The Room as It Is Now", view: "View From the 3D Plan", none: "" };
+const changeText = "Before the Change";
 
 export default async function RenderPage({ params }: { params: Promise<{ projectId: string; renderId: string }> }) {
   const { ctx, project } = await loadProject(params);
@@ -24,6 +26,11 @@ export default async function RenderPage({ params }: { params: Promise<{ project
   if (!render || render.projectId !== project.id) notFound();
   const room = await getRoom(ctx.studio.id, project.id, render.roomId);
   const list = `/projects/${project.id}/renders`;
+  const selected = ((await loadSchedule(ctx.studio.id, project.id)).rooms.find((r) => r.id === render.roomId)?.slots ?? []).flatMap((slot) => {
+    const chosen = slot.options.find((o) => o.selected);
+    return chosen ? [{ slotId: slot.id, label: `${slot.name}: ${chosen.productName}` }] : [];
+  });
+  const isChange = Boolean(render.editOfPathname);
   const shown = render.references.filter((r) => r.used);
   const described = render.references.filter((r) => !r.used);
 
@@ -61,8 +68,8 @@ export default async function RenderPage({ params }: { params: Promise<{ project
             {render.baseKind !== "none" ? (
               <figure>
                 {/* eslint-disable-next-line @next/next/no-img-element -- private file served by our own route */}
-                <img src={`/api/renders/${render.id}/image?which=base`} alt={baseText[render.baseKind]} className="w-full bg-muted" />
-                <figcaption className="mt-2 text-sm font-medium">{baseText[render.baseKind]}</figcaption>
+                <img src={`/api/renders/${render.id}/image?which=base`} alt={isChange ? changeText : baseText[render.baseKind]} className="w-full bg-muted" />
+                <figcaption className="mt-2 text-sm font-medium">{isChange ? changeText : baseText[render.baseKind]}</figcaption>
               </figure>
             ) : null}
             <figure>
@@ -117,7 +124,15 @@ export default async function RenderPage({ params }: { params: Promise<{ project
         </>
       ) : null}
 
-      {render.status !== "generating" ? (
+      {render.status === "ready" && selected.length ? (
+        <section className="mt-14 border-t border-border pt-10">
+          <h2 className="text-2xl">Change One Item</h2>
+          <p className="mb-6 mt-2 max-w-2xl text-muted-foreground">Swaps a single piece in this picture and leaves the rest as it is. Select the new product on the Selections page first, then choose the item here.</p>
+          <ChangeOneItem projectId={project.id} renderId={render.id} items={selected} />
+        </section>
+      ) : null}
+
+      {render.status !== "generating" && !isChange ? (
         <section className="mt-14 border-t border-border pt-10">
           <h2 className="text-2xl">Make Another Version</h2>
           <p className="mb-6 mt-2 max-w-2xl text-muted-foreground">Uses the same starting image with the room&apos;s current selections and style profile. To swap a product, change the selection first, then make a new version.</p>
@@ -126,6 +141,11 @@ export default async function RenderPage({ params }: { params: Promise<{ project
             <DeleteRender projectId={project.id} renderId={render.id} />
           </div>
         </section>
+      ) : null}
+      {render.status !== "generating" && isChange ? (
+        <div className="mt-14 border-t border-border pt-8">
+          <DeleteRender projectId={project.id} renderId={render.id} />
+        </div>
       ) : null}
     </>
   );

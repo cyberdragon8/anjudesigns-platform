@@ -3,7 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useEffect, useId, useState } from "react";
 import { toast } from "sonner";
-import { createRender, deleteRender, makeNewVersion } from "@/app/(app)/projects/render-actions";
+import { changeOneItem, createRender, deleteRender, makeNewVersion } from "@/app/(app)/projects/render-actions";
 import { FormError } from "@/components/form/field";
 import { HelpTip } from "@/components/help-tip";
 import { Button } from "@/components/ui/button";
@@ -207,5 +207,81 @@ export function DeleteRender({ projectId, renderId }: { projectId: string; rende
         Keep
       </button>
     </span>
+  );
+}
+
+export function ChangeOneItem({ projectId, renderId, items }: { projectId: string; renderId: string; items: { slotId: string; label: string }[] }) {
+  const router = useRouter();
+  const itemField = useId();
+  const notesField = useId();
+  const [slotId, setSlotId] = useState("");
+  const [notes, setNotes] = useState("");
+  const [itemError, setItemError] = useState<string | null>(null);
+  const [formError, setFormError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const notesError = notes.length > 1000 ? "Keep the notes under 1,000 characters" : null;
+
+  return (
+    <form
+      noValidate
+      aria-label="Change one item"
+      className="grid max-w-2xl gap-4"
+      onSubmit={async (e) => {
+        e.preventDefault();
+        setFormError(null);
+        if (!slotId) return setItemError("Choose the item to change");
+        if (notesError) return;
+        setBusy(true);
+        const result = await changeOneItem(projectId, renderId, { slotId, notes }).catch(() => null);
+        setBusy(false);
+        if (!result) return setFormError(failure);
+        if (!result.ok) return "fieldErrors" in result ? setItemError(result.fieldErrors.slotId?.[0] ?? "Check the fields and try again") : setFormError(result.formError);
+        toast.success("Change started");
+        router.push(`/projects/${projectId}/renders/${result.renderId}`);
+        router.refresh();
+      }}
+    >
+      <div className="grid gap-1.5">
+        <div className="flex min-h-6 items-center gap-1.5">
+          <Label htmlFor={itemField}>Item to Change</Label>
+          <HelpTip tip="render.change" />
+        </div>
+        <select
+          id={itemField}
+          value={slotId}
+          aria-invalid={itemError ? true : undefined}
+          className={cn(selectClass, "max-w-md aria-invalid:border-destructive")}
+          onChange={(e) => {
+            setSlotId(e.target.value);
+            setItemError(null);
+          }}
+        >
+          <option value="" disabled>
+            Choose an item
+          </option>
+          {items.map((i) => (
+            <option key={i.slotId} value={i.slotId}>
+              {i.label}
+            </option>
+          ))}
+        </select>
+        <div className="min-h-5">
+          {itemError ? (
+            <p role="alert" className="text-sm font-medium text-destructive">
+              {itemError}
+            </p>
+          ) : (
+            <p className="text-sm text-muted-foreground">It is changed to the product now selected for that item.</p>
+          )}
+        </div>
+      </div>
+      <NotesField id={notesField} value={notes} onChange={setNotes} error={notesError} />
+      <FormError message={formError} />
+      <div>
+        <Button type="submit" disabled={busy}>
+          {busy ? "Starting" : "Change This Item"}
+        </Button>
+      </div>
+    </form>
   );
 }

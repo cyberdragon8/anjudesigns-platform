@@ -71,7 +71,7 @@ export default async function RendersPage({ params, searchParams }: { params: Pr
                         )}
                         <span className="mt-2 block font-medium group-hover:underline group-hover:underline-offset-4">Version {mine.length - i}</span>
                         <span className="block text-sm text-muted-foreground">
-                          {baseText[render.baseKind]}, {formatTimestamp(render.createdAt)}
+                          {render.editOfPathname ? "One item changed" : baseText[render.baseKind]}, {formatTimestamp(render.createdAt)}
                         </span>
                       </Link>
                     </li>

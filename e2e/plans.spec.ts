@@ -83,6 +83,21 @@ test("floor plans: upload, AI redraw, check and correct, save, view in 3D, and p
   await expect(button(page, "Room Living Room, 10.4 m by 8 m")).toBeVisible();
   await expect(text(page, "5 walls, 3 doors and windows, 2 rooms.")).toBeVisible();
 
+  // The original image can be shown underneath for tracing, and an earlier save can be restored.
+  await expect(field(page, "Show the Original Plan Underneath")).toBeChecked();
+  await button(page, "Room Living Room, 10.4 m by 8 m").focus();
+  await page.keyboard.press("Enter");
+  await field(page, "Width (mm)").fill("9000");
+  await button(page, "Save Plan").click();
+  await expect(text(page, "Plan saved")).toBeVisible();
+  await expect(button(page, "Room Living Room, 9 m by 8 m")).toBeVisible();
+  const versions = page.getByRole("list", { name: "Earlier versions" }).filter(shown);
+  await expect(versions.getByRole("listitem")).toHaveCount(1);
+  await versions.getByRole("button", { name: "Restore This Version" }).click();
+  await expect(text(page, "Version restored")).toBeVisible();
+  await expect(button(page, "Room Living Room, 10.4 m by 8 m")).toBeVisible();
+  await expect(versions.getByRole("listitem")).toHaveCount(2);
+
   // 3D view.
   await page.getByRole("link", { name: "View in 3D" }).filter(shown).click();
   await page.waitForURL(/\/view$/);
@@ -90,6 +105,10 @@ test("floor plans: upload, AI redraw, check and correct, save, view in 3D, and p
   await expect(text(page, "No furniture is shown yet.")).toBeVisible();
   await field(page, "View").selectOption({ label: "Standing in Living Room" });
   await expect(page.getByRole("img", { name: "3D view of the plan, standing in Living Room" }).filter(shown)).toBeVisible();
+  // Walking controls appear once standing in a room.
+  const walk = page.getByRole("group", { name: "Walk controls" }).filter(shown);
+  for (const name of ["Walk Forward", "Turn Left", "Step Back", "Turn Right"]) await walk.getByRole("button", { name }).click();
+  await page.keyboard.press("ArrowUp");
   await expect(page.locator("canvas").filter(shown)).toBeVisible();
 
   // The uploaded plan is private.
