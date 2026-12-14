@@ -1,0 +1,70 @@
+"use server";
+
+import { eq } from "drizzle-orm";
+import { z } from "zod";
+import { requirePermission } from "@/lib/auth/session";
+import { db } from "@/lib/db";
+import { audit } from "@/lib/db/audit";
+import { xeroConnections } from "@/lib/db/schema";
+import { getConnection, removeConnection } from "@/lib/xero/client";
+import { loadXeroChoices, logSync, refreshOpen, xeroProblem } from "@/lib/xero/sync";
+import { mappingSchema } from "@/lib/validation/accounting";
+
+const fail = (formError: string) => ({ ok: false as const, formError });
+
+// Saves which Xero accounts and tax rates the studio's invoices and bills use. Each choice must be one
+// that the studio's own Xero organisation offers.
+export async function saveMapping(input: unknown) {
+  const ctx = await requirePermission("studio.manage_accounting");
+  const parsed = mappingSchema.safeParse(input);
+  if (!parsed.success) return { ok: false as const, fieldErrors: z.flattenError(parsed.error).fieldErrors as Record<string, string[] | undefined> };
+  const connection = await getConnection(ctx.studio.id);
+  if (!connection || connection.status !== "connected") return fail("Connect Xero first.");
+
+  let choices;
+  try {
+    choices = await loadXeroChoices(ctx.studio.id);
+  } catch (error) {
+    return fail(xeroProblem(error));
+  }
+  const v = parsed.data;
+  const offered = (list: { value: string }[], value: string) => !value || list.some((o) => o.value === value);
+  const fieldErrors: Record<string, string[]> = {};
+  if (!offered(choices.revenueAccounts, v.salesAccountCode)) fieldErrors.salesAccountCode = ["That account is not in your Xero organisation. Choose another."];
+  if (!offered(choices.costAccounts, v.purchasesAccountCode)) fieldErrors.purchasesAccountCode = ["That account is not in your Xero organisation. Choose another."];
+  if (!offered(choices.salesTaxes, v.salesTaxType)) fieldErrors.salesTaxType = ["That tax rate is not in your Xero organisation. Choose another."];
+  if (!offered(choices.purchaseTaxes, v.purchasesTaxType)) fieldErrors.purchasesTaxType = ["That tax rate is not in your Xero organisation. Choose another."];
+  if (!offered(choices.bankAccounts, v.bankAccountId)) fieldErrors.bankAccountId = ["That bank account is not in your Xero organisation. Choose another."];
+  if (!offered(choices.trackingCategories, v.trackingCategoryName)) fieldErrors.trackingCategoryName = ["That tracking category is not in your Xero organisation. Choose another."];
+  if (!offered(choices.brandingThemes, v.brandingThemeId)) fieldErrors.brandingThemeId = ["That invoice design is not in your Xero organisation. Choose another."];
+  if (Object.keys(fieldErrors).length) return { ok: false as const, fieldErrors };
+
+  await db
+    .update(xeroConnections)
+    .set({ salesAccountCode: v.salesAccountCode, salesTaxType: v.salesTaxType, purchasesAccountCode: v.purchasesAccountCode, purchasesTaxType: v.purchasesTaxType, bankAccountId: v.bankAccountId || null, trackingCategoryName: v.trackingCategoryName || null, brandingThemeId: v.brandingThemeId || null, approveInvoices: v.approveInvoices, updatedAt: new Date() })
+    .where(eq(xeroConnections.studioId, ctx.studio.id));
+  await audit({ studioId: ctx.studio.id, userId: ctx.user.id, action: "xero.mapping_saved", targetType: "xero_connection" });
+  return { ok: true as const };
+}
+
+// Removes the link to Xero. Invoices and bills already sent stay in Xero and stay listed here.
+export async function disconnectXero() {
+  const ctx = await requirePermission("studio.manage_accounting");
+  const connection = await getConnection(ctx.studio.id);
+  if (!connection) return { ok: true as const };
+  await removeConnection(connection);
+  await db.delete(xeroConnections).where(eq(xeroConnections.studioId, ctx.studio.id));
+  await audit({ studioId: ctx.studio.id, userId: ctx.user.id, action: "xero.disconnected", targetType: "xero_connection", targetId: connection.tenantId });
+  await logSync(ctx.studio.id, { action: "connection", ok: true, message: `Disconnected from ${connection.tenantName}.` });
+  return { ok: true as const };
+}
+
+export async function checkXeroNow() {
+  const ctx = await requirePermission("studio.manage_accounting");
+  try {
+    const result = await refreshOpen(ctx.studio.id);
+    return { ok: true as const, ...result };
+  } catch (error) {
+    return fail(xeroProblem(error));
+  }
+}

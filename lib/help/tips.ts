@@ -300,6 +300,38 @@ export const tips = {
     text: "Shows your uploaded plan faintly behind the drawing so you can check walls against it. Available when the plan was uploaded as an image, not a PDF.",
     article: "floor-plans",
   },
+  "xero.sales_account": {
+    text: "The income account in Xero that client invoices are recorded against. Most studios use their main sales account.",
+    article: "connecting-xero",
+  },
+  "xero.purchases_account": {
+    text: "The account in Xero that supplier bills are recorded against, usually cost of goods sold or purchases.",
+    article: "connecting-xero",
+  },
+  "xero.bank_account": {
+    text: "The bank account supplier payments come out of. Only needed if you pay bills in a batch from here.",
+    article: "connecting-xero",
+  },
+  "xero.tracking": {
+    text: "If you choose a tracking category, each project is added to it as an option, so Xero reports can be split by project.",
+    article: "connecting-xero",
+  },
+  "xero.approve_invoices": {
+    text: "Ticked, invoices arrive in Xero approved and the client gets a page to pay on. Unticked, they arrive as drafts for your bookkeeper to approve.",
+    article: "connecting-xero",
+  },
+  "money.invoice_kind": {
+    text: "A deposit or progress payment is one line for an amount. A final invoice lists every selected item, less what has already been invoiced.",
+    article: "invoices-and-bills",
+  },
+  "money.margin": {
+    text: "Planned margin is the client price of everything selected less what it costs you. Margin so far is what has been invoiced less what suppliers have billed.",
+    article: "invoices-and-bills",
+  },
+  "money.batch": {
+    text: "A batch payment groups several bills into one bank file. Xero records them as paid when the batch is made, so make it when you are ready to load the file into your bank.",
+    article: "invoices-and-bills",
+  },
   "render.change": {
     text: "Changes one piece in this picture to the product now selected for that item, leaving the rest of the picture as it is.",
     article: "renders",

@@ -15,9 +15,20 @@ The build is a stack of pull requests, each based on the one before. Merge them 
 | `INBOUND_EMAIL_DOMAIN`, `RESEND_WEBHOOK_SECRET` | Supplier replies landing on the order | Replies go to the designer's own inbox only |
 | `MESSAGEMEDIA_API_KEY`, `MESSAGEMEDIA_API_SECRET` | Text messages to clients | Email only |
 | `OXYLABS_USERNAME`, `OXYLABS_PASSWORD` | Proxy for supplier sites that block imports | Imports go direct |
+| `XERO_CLIENT_ID`, `XERO_CLIENT_SECRET` | Connecting a studio to Xero | The Accounting screen says Xero is not set up |
+| `XERO_WEBHOOK_KEY` | Payments showing here within minutes | Payments show after the daily check, or when someone chooses Check Xero for Payments |
 | `BOTID_ENFORCE` | Set to `1` to block automated sign in code requests | Suspected bots are logged, not blocked |
 
 The sending domain must be verified in Resend before the key will work.
+
+### Setting Up the Xero App
+
+Xero was built against Xero's published API and tested against a pretend Xero, not a real one. Do this against a Xero demo company first.
+
+1. At developer.xero.com create a web app. Set the redirect address to `https://app.<your domain>/api/xero/callback`.
+2. Copy the client id and secret into Vercel as above.
+3. In the app's Webhooks tab, subscribe to Invoices, set the delivery address to `https://app.<your domain>/api/webhooks/xero`, and copy the webhook key into `XERO_WEBHOOK_KEY`. Xero then tests the address. It should show as OK.
+4. The app asks Xero for: `openid profile email offline_access accounting.transactions accounting.contacts accounting.settings`. Xero has been moving new apps to narrower permission names. If Xero refuses the connection over permissions, set `XERO_SCOPES` to the names your app is offered.
 
 ## 3. People
 
@@ -40,6 +51,8 @@ These parts could not be proven without the real services:
 - A supplier reply lands on its order
 - The daily and hourly jobs appear under Cron Jobs in Vercel and run
 - A supplier import started from the app runs to the end (it runs as a background workflow)
+- Xero, against a demo company: connect, choose accounts, send a deposit invoice and confirm it appears in Xero with the right account, tax and tracking. Mark it paid in Xero and confirm it shows as paid here. Record, send, approve and batch pay a bill. Send the same invoice twice quickly and confirm Xero holds one
+- Xero project tracking: adding a project as a tracking option is the call most likely to differ from the documentation. If it fails, documents are still sent, without tracking, and the reason is listed under Recent Activity
 - With `BOTID_ENFORCE` unset, sign in a few times, then search the logs for "flagged as automated". If real sign ins are not being flagged, set it to `1`
 
 ## 6. Protection That Is Already On
@@ -69,6 +82,6 @@ Files (plans, photos, renders, product pictures) are in Vercel Blob. They are no
 
 ## 9. Not Built Yet
 
-- Xero (client invoices, supplier bills, payment status). Needs a Xero developer app and a demo company to build against
+- Xero extras: attaching the supplier's own invoice file to a bill, and keeping contact details in step after the first match. Contacts are matched or created once, by name
 - The marketing site on `www.`
 - Privacy policy and terms of use pages. These need the business's legal details and a legal review. The privacy policy must say that data is stored in Sydney and that AI features send content to model providers overseas

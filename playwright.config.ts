@@ -4,6 +4,8 @@ const port = 3100;
 export const captureFile = "/tmp/anjustudio-e2e-mail.jsonl";
 export const smsCaptureFile = "/tmp/anjustudio-e2e-sms.jsonl";
 // A signing secret used only by the tests to send the app a correctly signed inbound mail webhook.
+// Signs pretend Xero webhooks in the browser tests.
+export const xeroWebhookKey = "e2e-xero-webhook-key";
 export const webhookSecret = `whsec_${Buffer.from("e2e-only-webhook-signing-secret!!").toString("base64")}`;
 
 export default defineConfig({
@@ -26,6 +28,6 @@ export default defineConfig({
     url: `http://localhost:${port}`,
     reuseExistingServer: false,
     timeout: 120_000,
-    env: { RATE_LIMITS: "off", EMAIL_CAPTURE_FILE: captureFile, BETTER_AUTH_URL: `http://localhost:${port}`, RESEND_API_KEY: "", AI_MOCK: "1", SMS_CAPTURE_FILE: smsCaptureFile, RESEND_WEBHOOK_SECRET: webhookSecret, INBOUND_EMAIL_DOMAIN: "mail.anjustudio.test" },
+    env: { RATE_LIMITS: "off", XERO_MOCK: "1", XERO_WEBHOOK_KEY: xeroWebhookKey, EMAIL_CAPTURE_FILE: captureFile, BETTER_AUTH_URL: `http://localhost:${port}`, RESEND_API_KEY: "", AI_MOCK: "1", SMS_CAPTURE_FILE: smsCaptureFile, RESEND_WEBHOOK_SECRET: webhookSecret, INBOUND_EMAIL_DOMAIN: "mail.anjustudio.test" },
   },
 });
