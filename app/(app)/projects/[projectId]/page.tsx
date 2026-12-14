@@ -199,6 +199,18 @@ export default async function ProjectPage({ params }: { params: Promise<{ projec
         </p>
       </section>
 
+      {showCosts ? (
+        <section className="mt-14">
+          <h2 className="text-2xl">Ordering</h2>
+          <p className="mt-3">
+            <span className="text-muted-foreground">Check stock with suppliers, send purchase orders and track delivery. </span>
+            <Link href={`/projects/${project.id}/orders`} className="underline underline-offset-4">
+              Open Ordering
+            </Link>
+          </p>
+        </section>
+      ) : null}
+
       <section className="mt-14">
         <h2 className="text-2xl">Proposal</h2>
         <p className="mt-3">

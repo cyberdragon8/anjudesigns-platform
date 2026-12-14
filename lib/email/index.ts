@@ -2,7 +2,7 @@ import "server-only";
 import { appendFileSync } from "node:fs";
 import { Resend } from "resend";
 
-type Email = { to: string; subject: string; html: string; text: string; replyTo?: string };
+type Email = { to: string; subject: string; html: string; text: string; replyTo?: string; fromName?: string; attachments?: { filename: string; content: Buffer }[] };
 
 const from = process.env.EMAIL_FROM ?? "AnjuStudio <no-reply@anjustudio.com.au>";
 
@@ -10,7 +10,7 @@ export async function sendEmail(email: Email): Promise<void> {
   // End to end tests capture outgoing mail to a file instead of sending it. Never active in production.
   const capture = process.env.EMAIL_CAPTURE_FILE;
   if (capture && process.env.NODE_ENV !== "production") {
-    appendFileSync(capture, `${JSON.stringify({ to: email.to, subject: email.subject, text: email.text })}\n`);
+    appendFileSync(capture, `${JSON.stringify({ to: email.to, subject: email.subject, text: email.text, replyTo: email.replyTo ?? null, attachments: (email.attachments ?? []).map((a) => a.filename) })}\n`);
     return;
   }
 
@@ -21,13 +21,16 @@ export async function sendEmail(email: Email): Promise<void> {
     console.log(`\n[email not sent, no RESEND_API_KEY]\nTo: ${email.to}\nSubject: ${email.subject}\n${email.text}\n`);
     return;
   }
+  // A supplier sees the studio's name, sent from the platform's verified address.
+  const address = from.match(/<([^>]+)>/)?.[1] ?? from;
   const { error } = await new Resend(key).emails.send({
-    from,
+    from: email.fromName ? `${email.fromName.replace(/[<>"]/g, "")} <${address}>` : from,
     to: email.to,
     subject: email.subject,
     html: email.html,
     text: email.text,
     replyTo: email.replyTo,
+    attachments: email.attachments?.map((a) => ({ filename: a.filename, content: a.content })),
   });
   if (error) throw new Error(`Email failed: ${error.message}`);
 }

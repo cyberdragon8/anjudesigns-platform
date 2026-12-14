@@ -1,0 +1,111 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import { z } from "zod";
+import { LineStatusSelect, RequestActions, RequestEmailForm } from "@/components/orders/order-forms";
+import { PageHeader } from "@/components/shell/page-header";
+import { formatTimestamp } from "@/lib/format";
+import { lineStatusLabels, orderTotal, requestStatusLabels, type LineStatus } from "@/lib/orders/compose";
+import { loadProjectForOrders } from "@/lib/orders/load";
+import { getRequest } from "@/lib/orders/queries";
+import { formatMoney } from "@/lib/pricing/money";
+
+// Every screen here needs the signed-in session, so it renders on the server per request.
+export const instant = false;
+
+export const metadata: Metadata = { title: "Supplier Request" };
+
+const stamp = new Intl.DateTimeFormat("en-AU", { day: "numeric", month: "short", hour: "numeric", minute: "2-digit", timeZone: "Australia/Brisbane" });
+
+export default async function RequestPage({ params }: { params: Promise<{ projectId: string; requestId: string }> }) {
+  const { ctx, project } = await loadProjectForOrders(params);
+  const { requestId } = await params;
+  const found = z.uuid().safeParse(requestId).success ? await getRequest(ctx.studio.id, requestId) : null;
+  if (!found || found.request.projectId !== project.id) notFound();
+  const { request, supplier, lines, messages } = found;
+  const isOrder = request.kind === "order";
+  const draft = request.status === "draft";
+  const statuses: LineStatus[] = isOrder ? ["ordered", "backordered", "unavailable", "delivered"] : ["requested", "available", "backordered", "unavailable"];
+
+  return (
+    <>
+      <Link href={`/projects/${project.id}/orders`} className="text-sm underline underline-offset-4">
+        Ordering
+      </Link>
+      <div className="mt-6">
+        <PageHeader title={isOrder ? `Order ${request.poNumber ?? ""}` : "Stock Check"} intro={`${supplier.name}. ${requestStatusLabels[request.status]}${request.sentAt ? `, ${formatTimestamp(request.sentAt)}` : ""}.`} route="/projects/[projectId]/orders/[requestId]">
+          {isOrder ? (
+            <a href={`/api/orders/${request.id}/pdf`} className="underline underline-offset-4">
+              Download Purchase Order
+            </a>
+          ) : null}
+        </PageHeader>
+      </div>
+
+      {draft ? (
+        <>
+          <p className="mb-8 max-w-3xl border-l-2 border-brand bg-card p-5">
+            <span className="font-semibold">Nothing has been sent yet.</span> Read the email, change anything you like, then send it. {isOrder ? "Sending places the order with the supplier." : ""}
+          </p>
+          <RequestEmailForm requestId={request.id} projectId={project.id} isOrder={isOrder} initial={{ toEmail: request.toEmail ?? "", subject: request.subject, body: request.body }} />
+        </>
+      ) : null}
+
+      <section className={draft ? "mt-14" : ""}>
+        <h2 className="mb-4 text-2xl">Items</h2>
+        <ul className="max-w-4xl divide-y divide-border border-y border-border">
+          {lines.map((line) => (
+            <li key={line.id} className="grid gap-3 py-4">
+              <div className="flex flex-wrap items-baseline justify-between gap-3">
+                <p>
+                  <span className="font-medium">{line.productName}</span>
+                  <span className="text-muted-foreground">
+                    , {line.itemName} for {line.roomName}
+                    {line.sku ? `, code ${line.sku}` : ""}
+                  </span>
+                </p>
+                <p>
+                  {line.quantity} × {line.unitCostCents == null ? "price not known" : formatMoney(line.unitCostCents)}
+                </p>
+              </div>
+              {draft ? null : request.status === "closed" ? (
+                <p className="text-sm">
+                  <span className="font-semibold">{lineStatusLabels[line.status]}</span>
+                  {line.note ? `. ${line.note}` : ""}
+                </p>
+              ) : (
+                <LineStatusSelect key={`${line.id}-${line.status}-${line.note ?? ""}`} requestId={request.id} lineId={line.id} label={line.productName} status={line.status} note={line.note ?? ""} statuses={statuses} />
+              )}
+            </li>
+          ))}
+        </ul>
+        <p className="mt-3 text-sm text-muted-foreground">
+          About {formatMoney(orderTotal(lines))} at trade, including GST. {isOrder ? "" : "The stock check email does not show your prices."}
+        </p>
+      </section>
+
+      {draft ? null : (
+        <>
+          <section className="mt-14">
+            <h2 className="mb-4 text-2xl">Messages</h2>
+            <ol aria-label="Messages with the supplier" className="grid max-w-3xl gap-4">
+              {messages.map((m) => (
+                <li key={m.id} className={`border-l-2 pl-4 ${m.direction === "in" ? "border-brand" : "border-border"}`}>
+                  <p className="text-sm">
+                    <span className="font-semibold">{m.direction === "in" ? `From ${m.fromAddress}` : `You, to ${m.toAddress}`}</span>
+                    <span className="text-muted-foreground">, {stamp.format(m.createdAt)}</span>
+                  </p>
+                  <p className="text-sm text-muted-foreground">{m.subject}</p>
+                  <p className="mt-1 whitespace-pre-line">{m.bodyText}</p>
+                </li>
+              ))}
+            </ol>
+          </section>
+          <section className="mt-12">
+            <RequestActions requestId={request.id} projectId={project.id} closed={request.status === "closed"} canOrder={!isOrder && request.status !== "closed" && lines.some((l) => l.status === "available")} />
+          </section>
+        </>
+      )}
+    </>
+  );
+}

@@ -264,6 +264,22 @@ export const tips = {
     text: "The person's name is shown beside their comments and approvals, so you know who said what.",
     article: "one-time-links",
   },
+  "order.notes": {
+    text: "AI works your notes into the email. The item list, codes and quantities are always kept exactly.",
+    article: "ordering",
+  },
+  "order.lockedOnly": {
+    text: "Tick to ask only about items that are locked, which includes everything a client has approved.",
+    article: "ordering",
+  },
+  "order.to": {
+    text: "Filled in from the supplier's order email. Changing it here applies to this email only.",
+    article: "ordering",
+  },
+  "order.pasteReply": {
+    text: "If the supplier phoned or replied to your own inbox, paste what they said so the record is complete.",
+    article: "ordering",
+  },
 } as const;
 
 export type TipKey = keyof typeof tips;
