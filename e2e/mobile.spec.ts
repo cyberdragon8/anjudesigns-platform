@@ -52,7 +52,7 @@ test("every main screen fits and is comfortable to use by touch", async ({ page 
   await button(page, "Menu").click();
   const menu = page.getByRole("dialog", { name: "Menu" });
   await expect(menu).toBeVisible();
-  for (const name of ["Dashboard", "Projects", "Clients", "Catalogue", "Suppliers", "Team", "Branding", "Accounting", "Help"]) await expect(menu.getByRole("link", { name, exact: true })).toBeVisible();
+  for (const name of ["Dashboard", "Projects", "Clients", "Catalogue", "Suppliers", "Team", "Branding", "Accounting", "Security", "Help"]) await expect(menu.getByRole("link", { name, exact: true })).toBeVisible();
   await expect(menu.getByText("Parker Manager")).toBeVisible();
   await expect(menu.getByRole("button", { name: "Sign Out" })).toBeVisible();
   if (process.env.MOBILE_SHOTS) await page.screenshot({ path: `${process.env.MOBILE_SHOTS}/${tag}-menu.png` });
@@ -125,7 +125,7 @@ test("every main screen fits and is comfortable to use by touch", async ({ page 
     "/dashboard", "/projects", "/projects/new", project, `${project}/edit`, `${project}/schedule`, `${project}/inspiration`, `${project}/moodboard`, `${project}/plans`, plan, `${plan}/view`,
     `${project}/renders`, `${project}/presentations`, builder, deck, `${project}/orders`, `${project}/money`, `${project}/proposal`,
     "/clients", "/clients/new", "/catalogue", "/catalogue/new", "/catalogue/import", productUrl, "/suppliers", "/suppliers/new", supplierUrl,
-    "/settings/team", "/settings/branding", "/settings/accounting", "/help", "/help/connecting-xero", "/help/trade-pricing", "/help/support",
+    "/settings/team", "/settings/branding", "/settings/accounting", "/settings/security", "/help", "/help/connecting-xero", "/help/trade-pricing", "/help/support",
   ];
   const findings: Finding[] = [];
   for (const path of paths) {

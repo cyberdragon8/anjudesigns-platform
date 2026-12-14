@@ -42,11 +42,14 @@ SEED_ADMIN_EMAILS=first@example.com,second@example.com pnpm db:seed
 
 Attach `app.` and `www.` of the chosen domain to the Vercel project and set `NEXT_PUBLIC_ROOT_DOMAIN` to it. The other two domains redirect to it. The marketing site on `www.` is not built yet. It shows a holding page with a sign in link.
 
+Passkeys belong to the web address they were made on. Set `BETTER_AUTH_URL` to `https://app.<your domain>` before people start adding them. Passkeys made on a preview address or on the temporary `vercel.app` address will not work on the final one. People can still sign in with an email code and add a new passkey.
+
 ## 5. Check on a Preview Before Going Live
 
 These parts could not be proven without the real services:
 
 - A sign in code arrives by email, and a sixth request inside fifteen minutes is refused
+- A passkey can be added on a real iPhone, iPad and Mac, signs in, and the notice email arrives
 - A client notice arrives by email and by text
 - A supplier reply lands on its order
 - The daily and hourly jobs appear under Cron Jobs in Vercel and run
