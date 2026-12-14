@@ -55,7 +55,7 @@ test("renders: from a description, new versions, from the 3D plan, and privacy",
   await signIn(other, people.designer.email);
   expect((await other.request.get(imageUrl)).status()).toBe(404);
   await other.goto(new URL(firstUrl).pathname);
-  await expect(other.getByText("This page could not be found.").filter(shown)).toBeVisible();
+  await expect(other.getByText("That page is not here.").filter(shown)).toBeVisible();
   await outsider.close();
 
   // A new version keeps the earlier one.

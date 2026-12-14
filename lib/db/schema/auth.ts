@@ -1,4 +1,4 @@
-import { boolean, pgTable, text, timestamp } from "drizzle-orm/pg-core";
+import { bigint, boolean, integer, pgTable, text, timestamp } from "drizzle-orm/pg-core";
 
 // Tables managed by Better Auth. Column names follow its expected field names.
 export const users = pgTable("users", {
@@ -52,4 +52,16 @@ export const verifications = pgTable("verifications", {
   expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
+// Request counters for rate limits. Used by Better Auth for its own routes and by lib/security/rate-limit
+// for ours. Kept in the database because each request may be served by a different server instance.
+export const rateLimits = pgTable("rate_limits", {
+  id: text("id")
+    .primaryKey()
+    .$defaultFn(() => crypto.randomUUID()),
+  key: text("key").notNull().unique(),
+  count: integer("count").notNull(),
+  // Milliseconds since 1970, when the current window started.
+  lastRequest: bigint("last_request", { mode: "number" }).notNull(),
 });

@@ -3,8 +3,9 @@ import { drizzleAdapter } from "better-auth/adapters/drizzle";
 import { nextCookies } from "better-auth/next-js";
 import { emailOTP } from "better-auth/plugins";
 import { db } from "@/lib/db";
-import { accounts, sessions, users, verifications } from "@/lib/db/schema";
+import { accounts, rateLimits, sessions, users, verifications } from "@/lib/db/schema";
 import { sendSignInCode } from "@/lib/email/sign-in-code";
+import { allowRequest } from "@/lib/security/rate-limit";
 
 function baseUrl() {
   if (process.env.BETTER_AUTH_URL) return process.env.BETTER_AUTH_URL;
@@ -28,7 +29,7 @@ export const auth = betterAuth({
   ],
   database: drizzleAdapter(db, {
     provider: "pg",
-    schema: { user: users, session: sessions, account: accounts, verification: verifications },
+    schema: { user: users, session: sessions, account: accounts, verification: verifications, rateLimit: rateLimits },
   }),
   user: {
     additionalFields: {
@@ -36,7 +37,17 @@ export const auth = betterAuth({
     },
   },
   session: { expiresIn: 60 * 60 * 24 * 14, updateAge: 60 * 60 * 24 },
-  rateLimit: { enabled: process.env.NODE_ENV === "production", window: 60, max: 30 },
+  // Counted in the database, because each request may reach a different server instance. Per address.
+  rateLimit: {
+    enabled: process.env.NODE_ENV === "production",
+    storage: "database",
+    window: 60,
+    max: 30,
+    customRules: {
+      "/email-otp/send-verification-otp": { window: 300, max: 6 },
+      "/sign-in/email-otp": { window: 300, max: 12 },
+    },
+  },
   plugins: [
     emailOTP({
       // Accounts are created by invitation only.
@@ -47,6 +58,8 @@ export const auth = betterAuth({
       storeOTP: "hashed",
       async sendVerificationOTP({ email, otp, type }) {
         if (type !== "sign-in") return;
+        // No more than five codes to one address in fifteen minutes, wherever the requests come from.
+        if (!(await allowRequest(`otp:${email.toLowerCase()}`, 5, 15 * 60))) throw new Error("Too many sign in codes requested for this address");
         await sendSignInCode(email, otp);
       },
     }),

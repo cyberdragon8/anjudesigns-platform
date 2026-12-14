@@ -162,7 +162,7 @@ test("ordering: stock check, supplier reply by webhook, purchase order and track
   await signIn(other, people.designer.email);
   expect((await other.request.get(pdfUrl)).status()).toBe(404);
   await other.goto(new URL(requestUrl).pathname);
-  await expect(other.getByText("This page could not be found.").filter(shown)).toBeVisible();
+  await expect(other.getByText("That page is not here.").filter(shown)).toBeVisible();
   await outsider.close();
 
   // Track to delivery, and see it all on the ordering page.

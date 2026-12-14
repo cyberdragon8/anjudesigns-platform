@@ -26,6 +26,6 @@ export default defineConfig({
     url: `http://localhost:${port}`,
     reuseExistingServer: false,
     timeout: 120_000,
-    env: { EMAIL_CAPTURE_FILE: captureFile, BETTER_AUTH_URL: `http://localhost:${port}`, RESEND_API_KEY: "", AI_MOCK: "1", SMS_CAPTURE_FILE: smsCaptureFile, RESEND_WEBHOOK_SECRET: webhookSecret, INBOUND_EMAIL_DOMAIN: "mail.anjustudio.test" },
+    env: { RATE_LIMITS: "off", EMAIL_CAPTURE_FILE: captureFile, BETTER_AUTH_URL: `http://localhost:${port}`, RESEND_API_KEY: "", AI_MOCK: "1", SMS_CAPTURE_FILE: smsCaptureFile, RESEND_WEBHOOK_SECRET: webhookSecret, INBOUND_EMAIL_DOMAIN: "mail.anjustudio.test" },
   },
 });
