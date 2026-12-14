@@ -167,3 +167,49 @@ describe("session cookies", () => {
     expect(sameSite("https://other.com/x", "trade.example.com")).toBe(false);
   });
 });
+
+import { parseMetaProduct } from "@/lib/scraping/meta";
+import { chooseChildSitemaps, productUrlsFromSitemap, sitemapCandidates, sitemapsFromRobots, topLevelPages } from "@/lib/scraping/site";
+
+describe("finding product pages", () => {
+  const robots = "User-agent: *\nDisallow: /cart\nSitemap: https://shop.test/sg/sitemap.xml\nsitemap: https://shop.test/au/sitemap.xml\nSitemap: not an address\n";
+  it("reads the sitemaps a site names in robots.txt", () => {
+    expect(sitemapsFromRobots(robots)).toEqual(["https://shop.test/sg/sitemap.xml", "https://shop.test/au/sitemap.xml"]);
+  });
+  it("keeps to the section of the site the start page is in", () => {
+    expect(sitemapCandidates("https://shop.test/au", robots)).toEqual(["https://shop.test/au/sitemap.xml"]);
+    expect(sitemapCandidates("https://shop.test/nz/", robots)).toEqual(["https://shop.test/nz/sitemap.xml"]);
+    expect(sitemapCandidates("https://shop.test/", robots)).toEqual(["https://shop.test/sg/sitemap.xml", "https://shop.test/au/sitemap.xml"]);
+  });
+  it("falls back to the usual address, uses the start page's host and ignores other sites", () => {
+    expect(sitemapCandidates("https://www.shop.test/", "")).toEqual(["https://www.shop.test/sitemap.xml"]);
+    expect(sitemapCandidates("https://www.shop.test/", "Sitemap: http://shop.test/sitemap_index.xml.gz\nSitemap: https://elsewhere.test/sitemap.xml")).toEqual(["https://www.shop.test/sitemap_index.xml.gz"]);
+  });
+  it("trusts a sitemap named for products whatever the addresses look like", () => {
+    const urls = ["https://shop.test/oak-dresser-eth-nor", "https://shop.test/furniture/sunlounger", "https://shop.test/asset/spec.pdf", "https://shop.test/sofa.html", "https://other.test/x", "https://shop.test/"];
+    expect(productUrlsFromSitemap("https://shop.test/media/sitemap-products.xml", urls, "https://shop.test")).toEqual(["https://shop.test/oak-dresser-eth-nor", "https://shop.test/furniture/sunlounger", "https://shop.test/sofa.html"]);
+    expect(productUrlsFromSitemap("https://shop.test/sitemap.xml", [...urls, "https://shop.test/products/oak-table"], "https://shop.test")).toEqual(["https://shop.test/products/oak-table"]);
+  });
+  it("reads every product sitemap in an index, or the first few when none is named for products", () => {
+    const index = ["https://shop.test/sitemap-pages.xml", "https://shop.test/xmlsitemap.php?type=products&page=1", "https://shop.test/sitemap-blogs.xml", "https://shop.test/xmlsitemap.php?type=products&page=2"];
+    expect(chooseChildSitemaps(index)).toEqual([index[1], index[3]]);
+    expect(chooseChildSitemaps(Array.from({ length: 14 }, (_, i) => `https://shop.test/sitemap_${i}.xml`))).toHaveLength(10);
+  });
+  it("picks out top level pages for shops that keep products there", () => {
+    expect(topLevelPages(["https://shop.test/", "https://shop.test/outdoor/tables/", "https://shop.test/long-rattan-tray~71772", "https://shop.test/blog/a-story/", "https://shop.test/frank-lounge-chair", "https://shop.test/price-list.pdf"], "https://shop.test")).toEqual(["https://shop.test/long-rattan-tray~71772", "https://shop.test/frank-lounge-chair"]);
+  });
+});
+
+describe("page preview tags", () => {
+  it("reads a product from them when there is no product block", () => {
+    const html = `<meta content="Grazia &amp; Co" property="og:site_name"><meta content="Grazia &amp; Co | Salina Sunlounger" property="og:title"><meta property="og:description" content="Made in Australia."><meta content="/asset/salina.jpg?mtime=1&amp;v=2" property="og:image">`;
+    const [product] = parseMetaProduct(html, "https://shop.test/furniture/salina-sunlounger");
+    expect(product).toMatchObject({ externalId: "/furniture/salina-sunlounger", name: "Salina Sunlounger", description: "Made in Australia.", imageUrl: "https://shop.test/asset/salina.jpg?mtime=1&v=2", url: "https://shop.test/furniture/salina-sunlounger" });
+    expect(product.variants).toEqual([{ externalId: "/furniture/salina-sunlounger", sku: null, name: "Standard", retailCents: null, tradeCents: null, available: true }]);
+  });
+  it("reads a price when the page gives one, and nothing from a page without a title", () => {
+    const [product] = parseMetaProduct(`<meta property="og:title" content="Braveheart Console Table"><meta property="product:price:amount" content="4395" />`, "https://shop.test/braveheart.html");
+    expect(product.variants[0].retailCents).toBe(439500);
+    expect(parseMetaProduct("<html><title>About</title></html>", "https://shop.test/about")).toEqual([]);
+  });
+});
