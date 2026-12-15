@@ -10,7 +10,7 @@ function pageRoutes(dir: string, route = ""): string[] {
   for (const name of readdirSync(dir)) {
     const full = join(dir, name);
     if (statSync(full).isDirectory()) {
-      if (name === "api" || name.startsWith("[")) continue;
+      if (name === "api") continue;
       out.push(...pageRoutes(full, name.startsWith("(") ? route : `${route}/${name}`));
     } else if (name === "page.tsx") out.push(route || "/");
   }

@@ -6,8 +6,15 @@ export const people = {
   admin: { email: "e2e-admin@anjustudio.test", name: "Edie Admin", role: "studio_admin" },
   designer: { email: "e2e-designer@anjustudio.test", name: "Dana Designer", role: "designer" },
   client: { email: "e2e-client@anjustudio.test", name: "Casey Client", role: "client" },
+  // These two work in a throwaway studio so project tests never touch real studio data.
+  pm: { email: "e2e-pm@anjustudio.test", name: "Parker Manager", role: "studio_admin" },
+  pmDesigner: { email: "e2e-pm-designer@anjustudio.test", name: "Devon Draft", role: "designer" },
 } as const;
 
+export const testStudios = { main: "e2e-studio", other: "e2e-other-studio" } as const;
+export const otherStudioProjectName = "Other Studio Secret Project";
+
+// Next.js keeps the previous page mounted but hidden, so every locator in these tests filters to visible elements.
 export function mailTo(email: string): { to: string; subject: string; text: string }[] {
   if (!existsSync(captureFile)) return [];
   return readFileSync(captureFile, "utf8")
@@ -27,9 +34,9 @@ export async function latestCode(email: string, after = 0): Promise<string> {
 export async function signIn(page: Page, email: string) {
   const before = mailTo(email).length;
   await page.goto("/sign-in");
-  await page.getByLabel("Email Address").fill(email);
-  await page.getByRole("button", { name: "Email Me a Code" }).click();
-  await expect(page.getByRole("heading", { name: "Check Your Email" })).toBeVisible();
-  await page.getByLabel("Sign In Code").fill(await latestCode(email, before));
+  await page.getByLabel("Email Address").filter({ visible: true }).fill(email);
+  await page.getByRole("button", { name: "Email Me a Code" }).filter({ visible: true }).click();
+  await expect(page.getByRole("heading", { name: "Check Your Email" }).filter({ visible: true })).toBeVisible();
+  await page.getByLabel("Sign In Code").filter({ visible: true }).fill(await latestCode(email, before));
   await page.waitForURL("**/dashboard");
 }

@@ -8,6 +8,8 @@ export default defineConfig({
   fullyParallel: false,
   workers: 1,
   retries: 0,
+  // The dev server compiles each page on first visit, so allow extra time.
+  timeout: 90_000,
   reporter: [["list"]],
   globalSetup: "./e2e/global-setup.ts",
   globalTeardown: "./e2e/global-teardown.ts",
@@ -21,6 +23,6 @@ export default defineConfig({
     url: `http://localhost:${port}`,
     reuseExistingServer: false,
     timeout: 120_000,
-    env: { EMAIL_CAPTURE_FILE: captureFile, BETTER_AUTH_URL: `http://localhost:${port}`, RESEND_API_KEY: "" },
+    env: { EMAIL_CAPTURE_FILE: captureFile, BETTER_AUTH_URL: `http://localhost:${port}`, RESEND_API_KEY: "", AI_MOCK: "1" },
   },
 });

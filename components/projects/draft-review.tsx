@@ -1,0 +1,130 @@
+"use client";
+
+import { zodResolver } from "@hookform/resolvers/zod";
+import { useRouter } from "next/navigation";
+import { useEffect, useState } from "react";
+import { FormProvider, useFieldArray, useForm } from "react-hook-form";
+import { toast } from "sonner";
+import { acceptDraft, retryExtraction } from "@/app/(app)/projects/actions";
+import { CheckboxField, FormError, genericFailure, TextAreaField, TextField } from "@/components/form/field";
+import { Button } from "@/components/ui/button";
+import { draftSchema, type DraftInput } from "@/lib/validation/projects";
+
+// Refreshes the page every few seconds while the document is being read.
+export function ExtractionWatcher() {
+  const router = useRouter();
+  useEffect(() => {
+    const timer = setInterval(() => router.refresh(), 3000);
+    return () => clearInterval(timer);
+  }, [router]);
+  return null;
+}
+
+export function RetryButton({ projectId, documentId }: { projectId: string; documentId: string }) {
+  const router = useRouter();
+  const [pending, setPending] = useState(false);
+  return (
+    <Button
+      type="button"
+      disabled={pending}
+      onClick={async () => {
+        setPending(true);
+        const result = await retryExtraction(projectId, documentId).catch(() => null);
+        if (!result?.ok) toast.error("Could not start again. Try once more.");
+        router.refresh();
+        setPending(false);
+      }}
+    >
+      {pending ? "Starting" : "Try Again"}
+    </Button>
+  );
+}
+
+export function DraftReview({ projectId, documentId, initial }: { projectId: string; documentId: string; initial: DraftInput }) {
+  const router = useRouter();
+  const [formError, setFormError] = useState<string | null>(null);
+  const form = useForm<DraftInput>({ resolver: zodResolver(draftSchema), mode: "onTouched", defaultValues: initial });
+  const rooms = useFieldArray({ control: form.control, name: "rooms" });
+
+  const onSubmit = form.handleSubmit(
+    async (values) => {
+      setFormError(null);
+      try {
+        const result = await acceptDraft(projectId, documentId, values);
+        if (!result.ok) {
+          setFormError("formError" in result ? result.formError : "Some details need fixing. Check the fields above and try again.");
+          return;
+        }
+        toast.success(result.roomsAdded === 1 ? "Project updated and 1 room added" : `Project updated and ${result.roomsAdded} rooms added`);
+        router.push(`/projects/${projectId}`);
+        router.refresh();
+      } catch {
+        setFormError(genericFailure);
+      }
+    },
+    () => setFormError("Some details need fixing. Check the fields marked above."),
+  );
+
+  return (
+    <FormProvider {...form}>
+      <form onSubmit={onSubmit} noValidate className="grid max-w-3xl gap-10">
+        <fieldset className="grid gap-6">
+          <legend className="mb-4 font-heading text-2xl">Project and Client</legend>
+          <TextField<DraftInput> name="name" label="Project Name" maxLength={120} autoComplete="off" />
+          <div className="grid gap-6 sm:grid-cols-3">
+            <TextField<DraftInput> name="clientName" label="Client Name" maxLength={120} autoComplete="off" />
+            <TextField<DraftInput> name="clientEmail" label="Client Email" type="email" autoComplete="off" />
+            <TextField<DraftInput> name="clientPhone" label="Client Phone" type="tel" autoComplete="off" />
+          </div>
+          <TextField<DraftInput> name="siteAddress" label="Site Address" maxLength={300} autoComplete="off" />
+          <div className="grid gap-6 sm:grid-cols-2">
+            <TextField<DraftInput> name="startDate" label="Start Date" type="date" />
+            <TextField<DraftInput> name="targetDate" label="Target Completion Date" type="date" />
+          </div>
+        </fieldset>
+
+        <fieldset className="grid gap-6">
+          <legend className="mb-4 font-heading text-2xl">Budget</legend>
+          <TextField<DraftInput> name="budget" label="Client Budget (AUD)" tip="project.budget" inputMode="decimal" autoComplete="off" />
+          <CheckboxField<DraftInput> name="gstInclusive" label="This Budget Includes GST" tip="project.gst" />
+        </fieldset>
+
+        <fieldset className="grid gap-6">
+          <legend className="mb-4 font-heading text-2xl">Brief</legend>
+          <TextAreaField<DraftInput> name="brief" label="Design Brief" rows={5} className="min-h-32" />
+          <TextAreaField<DraftInput> name="scope" label="Scope of Work" rows={5} className="min-h-32" hint="One item per line" />
+          <TextAreaField<DraftInput> name="constraints" label="Constraints and Must Haves" rows={4} className="min-h-24" hint="One item per line" />
+        </fieldset>
+
+        <fieldset className="grid gap-4">
+          <legend className="mb-4 font-heading text-2xl">Rooms</legend>
+          {rooms.fields.length === 0 ? <p className="text-muted-foreground">No rooms were found in the document. You can add rooms on the project page.</p> : null}
+          {rooms.fields.map((room, i) => (
+            <div key={room.id} className="grid gap-5 border border-border bg-card p-5">
+              <CheckboxField<DraftInput> name={`rooms.${i}.include`} label="Add This Room" />
+              <div className="grid gap-5 sm:grid-cols-2">
+                <TextField<DraftInput> name={`rooms.${i}.name`} label="Room Name" maxLength={80} autoComplete="off" />
+                <TextField<DraftInput> name={`rooms.${i}.type`} label="Room Type" maxLength={60} autoComplete="off" />
+              </div>
+              <div className="grid gap-5 sm:grid-cols-4">
+                <TextField<DraftInput> name={`rooms.${i}.length`} label="Length (m)" inputMode="decimal" autoComplete="off" />
+                <TextField<DraftInput> name={`rooms.${i}.width`} label="Width (m)" inputMode="decimal" autoComplete="off" />
+                <TextField<DraftInput> name={`rooms.${i}.height`} label="Ceiling Height (m)" inputMode="decimal" autoComplete="off" />
+                <TextField<DraftInput> name={`rooms.${i}.budget`} label="Room Budget (AUD)" inputMode="decimal" autoComplete="off" />
+              </div>
+              <TextAreaField<DraftInput> name={`rooms.${i}.notes`} label="Notes" rows={2} />
+            </div>
+          ))}
+        </fieldset>
+
+        <FormError message={formError} />
+        <div className="flex flex-wrap items-center gap-4">
+          <Button type="submit" size="lg" disabled={form.formState.isSubmitting}>
+            {form.formState.isSubmitting ? "Applying" : "Apply to Project"}
+          </Button>
+          <p className="text-sm text-muted-foreground">Nothing is saved to the project until you apply.</p>
+        </div>
+      </form>
+    </FormProvider>
+  );
+}

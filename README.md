@@ -35,4 +35,7 @@ Without `RESEND_API_KEY`, sign in codes are printed to the terminal running `pnp
 - **Permissions:** add actions to `lib/auth/permissions.ts` and check them on the server in every page and server action.
 - **Forms:** one zod schema per form in `lib/validation`, used by the form (`components/form/field.tsx`) and re-checked in the server action.
 - **Help:** every screen needs an entry in `routeHelp` (`content/help/registry.ts`) and every tooltip links to an article. `pnpm test` fails otherwise.
+- **Money:** integer cents only, through `lib/pricing`. The model never calculates prices.
+- **AI:** models are named in `lib/ai/models.ts` and called through the AI Gateway. Every AI result is a draft the designer accepts. Keep model output schemas to 16 or fewer nullable fields (a gateway limit). `AI_MOCK=1` returns fixed results for tests.
+- **Element ids:** use `useId()`. Next.js keeps the previous page mounted but hidden, so fixed ids collide.
 - **Dynamic pages:** signed-in pages export `instant = false` because they depend on the session.

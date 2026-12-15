@@ -3,6 +3,8 @@ import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
   cacheComponents: true,
+  // These run as plain Node packages on the server.
+  serverExternalPackages: ["@react-pdf/renderer", "mammoth"],
   partialPrefetching: true,
   turbopack: {
     rules: {

@@ -1,0 +1,34 @@
+import { handleUpload, type HandleUploadBody } from "@vercel/blob/client";
+import { NextResponse } from "next/server";
+import { can } from "@/lib/auth/permissions";
+import { getContext } from "@/lib/auth/session";
+import { getProject } from "@/lib/projects/queries";
+import { projectPrefix } from "@/lib/storage";
+import { uploadMeta } from "@/lib/validation/projects";
+
+// Issues a short lived upload token so the browser can send a file straight to the private store.
+// The token is only issued for a path inside a project that belongs to the signed-in user's studio.
+export async function POST(request: Request) {
+  const body = (await request.json()) as HandleUploadBody;
+  try {
+    const result = await handleUpload({
+      request,
+      body,
+      onBeforeGenerateToken: async (pathname, clientPayload) => {
+        const ctx = await getContext();
+        if (!ctx || !can({ platformRole: ctx.user.platformRole, role: ctx.role }, "projects.manage")) throw new Error("Not allowed");
+        const projectId = clientPayload ?? "";
+        if (!/^[0-9a-f-]{36}$/.test(projectId) || !(await getProject(ctx.studio.id, projectId))) throw new Error("Project not found");
+        if (!pathname.startsWith(projectPrefix(ctx.studio.id, projectId)) || pathname.includes("..")) throw new Error("Invalid path");
+        return {
+          allowedContentTypes: Object.keys(uploadMeta.types),
+          maximumSizeInBytes: uploadMeta.maxBytes,
+          addRandomSuffix: true,
+        };
+      },
+    });
+    return NextResponse.json(result);
+  } catch (error) {
+    return NextResponse.json({ error: (error as Error).message }, { status: 400 });
+  }
+}

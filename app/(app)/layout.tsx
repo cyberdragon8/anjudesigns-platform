@@ -18,6 +18,12 @@ async function Shell({ children }: { children: ReactNode }) {
   const actor = { platformRole: ctx.user.platformRole, role: ctx.role };
   const items: NavItem[] = [
     { href: "/dashboard", label: "Dashboard" },
+    ...(can(actor, "projects.manage")
+      ? [
+          { href: "/projects", label: "Projects" },
+          { href: "/clients", label: "Clients" },
+        ]
+      : []),
     ...(can(actor, "studio.manage_branding") ? [{ href: "/settings/branding", label: "Branding" }] : []),
     { href: "/help", label: "Help" },
   ];
