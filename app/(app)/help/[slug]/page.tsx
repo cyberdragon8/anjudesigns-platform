@@ -15,7 +15,7 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
 export default async function HelpArticlePage({ params }: { params: Promise<{ slug: string }> }) {
   const ctx = await requireContext();
   const article = getArticle((await params).slug);
-  if (!article || (article.audience === "studio" && ctx.role === "client") || (article.audience === "client" && ctx.role !== "client")) notFound();
+  if (!article || (article.audience === "studio" && ctx.role === "client")) notFound();
 
   const { default: Content } = await import(`@/content/help/${article.slug}.mdx`);
 

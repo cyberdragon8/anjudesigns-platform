@@ -24,6 +24,7 @@ async function Shell({ children }: { children: ReactNode }) {
           { href: "/clients", label: "Clients" },
         ]
       : []),
+    ...(ctx.role === "client" ? [{ href: "/portal", label: "Presentations" }] : []),
     ...(can(actor, "suppliers.manage")
       ? [
           { href: "/catalogue", label: "Catalogue" },

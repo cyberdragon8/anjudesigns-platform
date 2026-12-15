@@ -179,6 +179,30 @@ export const helpArticles: HelpArticle[] = [
     keywords: ["render", "visualisation", "visualization", "photoreal", "picture", "image", "before", "after", "version", "ai"],
   },
   {
+    slug: "presentations",
+    title: "Presenting to Clients",
+    summary: "Build a presentation, invite the client, publish it and collect comments and approvals.",
+    category: "Presenting",
+    audience: "studio",
+    keywords: ["presentation", "present", "client", "invite", "publish", "approve", "comment", "ipad", "full screen", "reminder", "text", "sms"],
+  },
+  {
+    slug: "one-time-links",
+    title: "One Time Links",
+    summary: "Share a presentation with a private link that works once, with no sign in.",
+    category: "Presenting",
+    audience: "studio",
+    keywords: ["link", "one time", "share", "private", "expire", "cancel", "ipad"],
+  },
+  {
+    slug: "viewing-a-presentation",
+    title: "Viewing Your Presentation",
+    summary: "How to look through your designer's presentation, comment, and approve or ask for changes.",
+    category: "Your Designs",
+    audience: "client",
+    keywords: ["presentation", "approve", "comment", "changes", "ipad", "home screen", "link"],
+  },
+  {
     slug: "clients",
     title: "Clients",
     summary: "Keep client contact details and see their projects.",
@@ -221,6 +245,11 @@ export const routeHelp: Record<string, string> = {
   "/catalogue/import": "price-lists",
   "/catalogue/[productId]": "trade-pricing",
   "/projects/[projectId]/schedule": "selections",
+  "/projects/[projectId]/presentations": "presentations",
+  "/projects/[projectId]/presentations/[presentationId]": "presentations",
+  "/portal": "viewing-a-presentation",
+  "/present/[token]": "one-time-links",
+  "/present/view/[presentationId]": "viewing-a-presentation",
   "/projects/[projectId]/renders": "renders",
   "/projects/[projectId]/renders/[renderId]": "renders",
   "/projects/[projectId]/plans": "floor-plans",
@@ -236,5 +265,6 @@ export function getArticle(slug: string) {
 }
 
 export function articlesFor(role: "studio_admin" | "designer" | "client") {
-  return helpArticles.filter((a) => a.audience === "everyone" || (role === "client" ? a.audience === "client" : a.audience === "studio"));
+  // Clients see only what is written for them. The studio sees everything, including what clients are told.
+  return helpArticles.filter((a) => role !== "client" || a.audience !== "studio");
 }

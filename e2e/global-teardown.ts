@@ -10,7 +10,8 @@ config({ path: ".env.local" });
 // Removes everything the tests created so no test data is left in the database or the file store.
 export default async function globalTeardown() {
   const emails = Object.values(people).map((p) => p.email);
-  const rows = await db.select({ id: users.id }).from(users).where(inArray(users.email, emails));
+  // Every test account uses this domain, including clients invited during the tests.
+  const rows = await db.select({ id: users.id }).from(users).where(like(users.email, "%@anjustudio.test"));
   const ids = rows.map((r) => r.id);
 
   const testStudioRows = await db.select({ id: studios.id }).from(studios).where(inArray(studios.slug, Object.values(testStudios)));
@@ -24,7 +25,7 @@ export default async function globalTeardown() {
   await db.delete(supportRequests).where(inArray(supportRequests.email, emails));
   if (ids.length) await db.delete(auditLog).where(inArray(auditLog.userId, ids));
   await db.delete(verifications).where(like(verifications.identifier, "%@anjustudio.test"));
-  await db.delete(users).where(inArray(users.email, emails));
+  await db.delete(users).where(like(users.email, "%@anjustudio.test"));
 
   const [studio] = await db.select().from(studios).where(eq(studios.slug, "anju-designs")).limit(1);
   if (studio) await db.update(studioBranding).set({ primaryColor: "#1a1714", accentColor: "#c4453f" }).where(eq(studioBranding.studioId, studio.id));

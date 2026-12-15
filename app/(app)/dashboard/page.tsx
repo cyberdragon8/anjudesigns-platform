@@ -16,17 +16,18 @@ export default async function DashboardPage() {
   const firstName = ctx.user.name.split(" ")[0];
 
   const links = [
+    ...(ctx.role === "client" ? [{ href: "/portal", title: "Your Presentations", text: "See what your designer has shared, comment and approve." }] : []),
     ...(can(actor, "projects.manage") ? [{ href: "/projects", title: "Projects", text: "Create a project, or import a client proposal to start one." }] : []),
     ...(can(actor, "studio.manage_branding")
       ? [{ href: "/settings/branding", title: "Studio Branding", text: "Check the logo and colours your clients will see." }]
       : []),
-    { href: "/help/getting-started", title: "Getting Started", text: "A short tour of the workspace." },
+    ...(ctx.role === "client" ? [{ href: "/help/viewing-a-presentation", title: "How Presentations Work", text: "Looking through, commenting and approving." }] : [{ href: "/help/getting-started", title: "Getting Started", text: "A short tour of the workspace." }]),
     { href: "/help/support", title: "Contact Support", text: "Ask a question or report a problem." },
   ];
 
   return (
     <>
-      <PageHeader title={`Welcome, ${firstName}`} intro="Your studio workspace. More project tools are added here as each stage is released." route="/dashboard" />
+      <PageHeader title={`Welcome, ${firstName}`} intro={ctx.role === "client" ? `Your designs from ${ctx.studio.name}.` : "Your studio workspace. More project tools are added here as each stage is released."} route="/dashboard" />
 
       <section className="rise grid gap-px border border-border bg-border sm:grid-cols-2" style={{ animationDelay: "80ms" }}>
         <div className="bg-card p-6">

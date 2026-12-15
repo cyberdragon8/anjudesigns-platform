@@ -2,6 +2,7 @@ import { defineConfig, devices } from "@playwright/test";
 
 const port = 3100;
 export const captureFile = "/tmp/anjustudio-e2e-mail.jsonl";
+export const smsCaptureFile = "/tmp/anjustudio-e2e-sms.jsonl";
 
 export default defineConfig({
   testDir: "./e2e",
@@ -23,6 +24,6 @@ export default defineConfig({
     url: `http://localhost:${port}`,
     reuseExistingServer: false,
     timeout: 120_000,
-    env: { EMAIL_CAPTURE_FILE: captureFile, BETTER_AUTH_URL: `http://localhost:${port}`, RESEND_API_KEY: "", AI_MOCK: "1" },
+    env: { EMAIL_CAPTURE_FILE: captureFile, BETTER_AUTH_URL: `http://localhost:${port}`, RESEND_API_KEY: "", AI_MOCK: "1", SMS_CAPTURE_FILE: smsCaptureFile },
   },
 });

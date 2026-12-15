@@ -9,5 +9,7 @@ export const config: VercelConfig = {
     { path: "/api/cron/pinterest-sync", schedule: "0 17 * * *" },
     // Hourly: start any supplier import that is due.
     { path: "/api/cron/scrape-due", schedule: "15 * * * *" },
+    // 9am Brisbane time: one reminder for presentations still waiting on a client after three days.
+    { path: "/api/cron/presentation-reminders", schedule: "0 23 * * *" },
   ],
 };
