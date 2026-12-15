@@ -128,7 +128,7 @@ test("inspiration: upload, AI concepts, style profile, moodboard and privacy", a
   await signIn(outsiderPage, people.designer.email);
   expect((await outsiderPage.request.get(imageUrl)).status()).toBe(404);
   await outsiderPage.goto(`${new URL(projectUrl).pathname}/inspiration`);
-  await expect(outsiderPage.getByText("This page could not be found.").filter(shown)).toBeVisible();
+  await expect(outsiderPage.getByText("That page is not here.").filter(shown)).toBeVisible();
   await outsider.close();
 
   // Removing an image takes it off the board.

@@ -84,7 +84,7 @@ test("roles control what each person can reach", async ({ browser }) => {
     await expect(page).toHaveURL(sees ? /\/settings\/branding$/ : /\/dashboard$/);
     if (who === "client") {
       await page.goto("/help/roles-and-permissions");
-      await expect(page.getByText("This page could not be found.").filter({ visible: true })).toBeVisible();
+      await expect(page.getByText("That page is not here.").filter({ visible: true })).toBeVisible();
       await expect(page.getByRole("heading", { name: "Roles and Permissions" }).filter({ visible: true })).toHaveCount(0);
     }
     await context.close();

@@ -2,11 +2,15 @@ import { and, eq, isNull, lt, sql } from "drizzle-orm";
 import { db } from "@/lib/db";
 import { presentationDecisions, presentations, studios } from "@/lib/db/schema";
 import { notifyClients } from "@/lib/presentations/notify";
+import { clearOldRateLimits } from "@/lib/security/rate-limit";
 
 // Runs daily. Sends one reminder for a presentation that was published three or more days ago and has no decisions yet.
 export async function GET(request: Request) {
   const secret = process.env.CRON_SECRET;
   if (!secret || request.headers.get("authorization") !== `Bearer ${secret}`) return new Response("Unauthorized", { status: 401 });
+
+  // Housekeeping that needs a daily run and nothing more.
+  await clearOldRateLimits().catch((error) => console.error("Clearing old rate limit counters failed", error));
 
   const due = await db
     .select({ presentation: presentations, studioName: studios.name })

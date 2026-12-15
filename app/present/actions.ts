@@ -8,6 +8,7 @@ import { presentationComments, presentationDecisions, presentationEvents, presen
 import { getViewer, viewerIds } from "@/lib/presentations/access";
 import { appOrigin, notifyDesigner } from "@/lib/presentations/notify";
 import { hashToken, linkState, looksLikeToken, newToken, SESSION_COOKIE } from "@/lib/presentations/tokens";
+import { allowRequest, clientIp } from "@/lib/security/rate-limit";
 import { commentSchema, decisionSchema } from "@/lib/validation/presentations";
 
 const fail = (formError: string) => ({ ok: false as const, formError });
@@ -19,6 +20,8 @@ const denied = fail("This presentation is no longer available to you.");
 export async function openShareLink(token: string) {
   const problem = { ok: false as const, reason: "invalid" as "invalid" | "used" | "expired" | "revoked" | "unpublished" };
   if (!looksLikeToken(token)) return problem;
+  // Links are long random values. This stops anyone trying many of them from one address.
+  if (!(await allowRequest(`link:${await clientIp()}`, 20, 10 * 60))) return problem;
   const [link] = await db.select().from(shareLinks).where(eq(shareLinks.tokenHash, hashToken(token))).limit(1);
   if (!link) return problem;
   const state = linkState(link);

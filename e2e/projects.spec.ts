@@ -235,7 +235,7 @@ test.describe("projects", () => {
 
     for (const path of [`/projects/${otherProjectId}`, `/projects/${otherProjectId}/edit`, `/projects/${otherProjectId}/proposal`, `/clients/${otherClientId}`]) {
       await page.goto(path);
-      await expect(page.getByText("This page could not be found.").filter({ visible: true })).toBeVisible();
+      await expect(page.getByText("That page is not here.").filter({ visible: true })).toBeVisible();
       await expect(page.getByText(otherStudioProjectName).filter({ visible: true })).toHaveCount(0);
     }
     const pdf = await page.request.get(`/api/projects/${otherProjectId}/proposals/${otherProjectId}/pdf`);

@@ -122,7 +122,7 @@ test("floor plans: upload, AI redraw, check and correct, save, view in 3D, and p
   await signIn(other, people.designer.email);
   expect((await other.request.get(source)).status()).toBe(404);
   await other.goto(new URL(planUrl).pathname);
-  await expect(other.getByText("This page could not be found.").filter(shown)).toBeVisible();
+  await expect(other.getByText("That page is not here.").filter(shown)).toBeVisible();
   await outsider.close();
 
   // Drawing a plan by hand starts from the project's rooms and needs a wall before it can be saved.

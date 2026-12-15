@@ -85,6 +85,13 @@
       "when": 1797249684603,
       "tag": "0011_left_mantis",
       "breakpoints": true
+    },
+    {
+      "idx": 12,
+      "version": "7",
+      "when": 1797251128190,
+      "tag": "0012_jittery_sunfire",
+      "breakpoints": true
     }
   ]
 }
