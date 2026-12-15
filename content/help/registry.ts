@@ -203,6 +203,14 @@ export const helpArticles: HelpArticle[] = [
     keywords: ["presentation", "approve", "comment", "changes", "ipad", "home screen", "link"],
   },
   {
+    slug: "ordering",
+    title: "Stock Checks and Orders",
+    summary: "Ask suppliers about stock, send purchase orders and track them to delivery.",
+    category: "Ordering",
+    audience: "studio",
+    keywords: ["order", "stock", "availability", "purchase order", "po", "supplier", "email", "reply", "delivery", "back order"],
+  },
+  {
     slug: "clients",
     title: "Clients",
     summary: "Keep client contact details and see their projects.",
@@ -250,6 +258,8 @@ export const routeHelp: Record<string, string> = {
   "/portal": "viewing-a-presentation",
   "/present/[token]": "one-time-links",
   "/present/view/[presentationId]": "viewing-a-presentation",
+  "/projects/[projectId]/orders": "ordering",
+  "/projects/[projectId]/orders/[requestId]": "ordering",
   "/projects/[projectId]/renders": "renders",
   "/projects/[projectId]/renders/[renderId]": "renders",
   "/projects/[projectId]/plans": "floor-plans",

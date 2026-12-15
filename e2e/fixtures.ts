@@ -17,7 +17,7 @@ export const testStudios = { main: "e2e-studio", other: "e2e-other-studio", sele
 export const otherStudioProjectName = "Other Studio Secret Project";
 
 // Next.js keeps the previous page mounted but hidden, so every locator in these tests filters to visible elements.
-export function mailTo(email: string): { to: string; subject: string; text: string }[] {
+export function mailTo(email: string): { to: string; subject: string; text: string; replyTo?: string | null; attachments?: string[] }[] {
   if (!existsSync(captureFile)) return [];
   return readFileSync(captureFile, "utf8")
     .split("\n")
