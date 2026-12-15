@@ -4,3 +4,4 @@ export * from "./projects";
 export * from "./inspiration";
 export * from "./catalogue";
 export * from "./selection";
+export * from "./plans";

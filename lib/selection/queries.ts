@@ -23,6 +23,9 @@ export type ScheduleOption = {
   selected: boolean;
   locked: boolean;
   figures: OptionFigures;
+  widthMm: number | null;
+  depthMm: number | null;
+  heightMm: number | null;
 };
 export type ScheduleSlot = { id: string; name: string; searchTerms: string | null; quantity: number; notes: string | null; options: ScheduleOption[] };
 export type ScheduleRoom = { id: string; name: string; budgetCents: number | null; lengthMm: number | null; widthMm: number | null; slots: ScheduleSlot[]; totals: Totals };
@@ -81,6 +84,9 @@ export async function loadSchedule(studioId: string, projectId: string) {
               selected: option.selected,
               locked: option.locked,
               figures,
+              widthMm: product.widthMm,
+              depthMm: product.depthMm,
+              heightMm: product.heightMm,
             };
           });
         return { id: slot.id, name: slot.name, searchTerms: slot.searchTerms, quantity: slot.quantity, notes: slot.notes, options };

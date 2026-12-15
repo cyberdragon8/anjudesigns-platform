@@ -208,6 +208,30 @@ export const tips = {
     text: "What your studio keeps on the items selected so far: what the client pays less what you pay suppliers, with GST taken out of both.",
     article: "best-margin-within-budget",
   },
+  "plan.upload": {
+    text: "A floor plan from the architect, builder or real estate listing. Plans with printed room dimensions give the most accurate result.",
+    article: "floor-plans",
+  },
+  "plan.ceiling": {
+    text: "Height from floor to ceiling. Used for the 3D view and for renders.",
+    article: "floor-plans",
+  },
+  "plan.external": {
+    text: "Tick for walls on the outside of the building. They are drawn thicker and are where windows usually sit.",
+    article: "floor-plans",
+  },
+  "plan.scale": {
+    text: "If you know the true length of this wall, enter it and the whole plan is resized to match. Doors and windows keep their own sizes.",
+    article: "floor-plans",
+  },
+  "plan.offset": {
+    text: "How far along the wall the opening starts, measured from the wall's first end.",
+    article: "floor-plans",
+  },
+  "plan.roomLink": {
+    text: "Connects this space on the plan to a room in the project, so that room's selected furniture appears here in 3D.",
+    article: "viewing-in-3d",
+  },
 } as const;
 
 export type TipKey = keyof typeof tips;

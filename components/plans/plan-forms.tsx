@@ -1,0 +1,188 @@
+"use client";
+
+import { upload } from "@vercel/blob/client";
+import { useRouter } from "next/navigation";
+import { useEffect, useId, useState } from "react";
+import { toast } from "sonner";
+import { getUploadPrefix } from "@/app/(app)/projects/actions";
+import { createBlankPlan, deletePlan, registerPlanUpload, retryPlanExtraction } from "@/app/(app)/projects/plan-actions";
+import { FormError } from "@/components/form/field";
+import { HelpTip } from "@/components/help-tip";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+
+const types = ["application/pdf", "image/jpeg", "image/png", "image/webp"];
+const failure = "That did not work. Check your connection and try again.";
+
+export function checkPlanFile(file: { type: string; size: number }): string | null {
+  if (!types.includes(file.type)) return "Upload a PDF, JPG, PNG or WebP";
+  if (file.size > 25 * 1024 * 1024) return "That file is larger than 25 MB. Try a smaller export";
+  if (file.size === 0) return "That file is empty";
+  return null;
+}
+
+export function NewPlan({ projectId }: { projectId: string }) {
+  const router = useRouter();
+  const nameId = useId();
+  const fileId = useId();
+  const [name, setName] = useState("");
+  const [file, setFile] = useState<File | null>(null);
+  const [nameError, setNameError] = useState<string | null>(null);
+  const [fileError, setFileError] = useState<string | null>(null);
+  const [formError, setFormError] = useState<string | null>(null);
+  const [progress, setProgress] = useState<string | null>(null);
+
+  const checkName = () => {
+    const problem = name.trim().length < 2 ? "Give the plan a name, like Ground Floor" : null;
+    setNameError(problem);
+    return !problem;
+  };
+  const open = (planId: string) => {
+    router.push(`/projects/${projectId}/plans/${planId}`);
+    router.refresh();
+  };
+
+  async function submitUpload(e: React.FormEvent) {
+    e.preventDefault();
+    setFormError(null);
+    const nameOk = checkName();
+    const fileProblem = file ? checkPlanFile(file) : "Choose a plan to upload";
+    setFileError(fileProblem);
+    if (!nameOk || fileProblem || !file) return;
+    try {
+      setProgress("Preparing");
+      const target = await getUploadPrefix(projectId);
+      if (!target.ok) return setFormError(target.formError);
+      const extension = file.name.split(".").pop()?.toLowerCase().replace(/[^a-z0-9]/g, "") || "pdf";
+      setProgress("Uploading");
+      const blob = await upload(`${target.uploadPrefix}plans/plan.${extension}`, file, { access: "private", handleUploadUrl: "/api/uploads", clientPayload: `${projectId}|plan`, contentType: file.type, onUploadProgress: ({ percentage }) => setProgress(`Uploading ${Math.round(percentage)}%`) });
+      setProgress("Saving");
+      const result = await registerPlanUpload({ projectId, name: name.trim(), pathname: blob.pathname });
+      if (!result.ok) return setFormError("formError" in result ? result.formError : "Check the plan name and try again.");
+      open(result.planId);
+    } catch {
+      setFormError(failure);
+    } finally {
+      setProgress(null);
+    }
+  }
+
+  async function drawBlank() {
+    setFormError(null);
+    if (!checkName()) return;
+    const result = await createBlankPlan(projectId, name.trim()).catch(() => null);
+    if (!result) return setFormError(failure);
+    if (!result.ok) return setFormError("formError" in result ? result.formError : "Check the plan name and try again.");
+    open(result.planId);
+  }
+
+  return (
+    <form onSubmit={submitUpload} noValidate aria-label="Add a floor plan" className="grid max-w-2xl gap-4">
+      <div className="grid gap-1.5">
+        <Label htmlFor={nameId}>Plan Name</Label>
+        <Input id={nameId} value={name} maxLength={80} placeholder="For example, Ground Floor" className="bg-card" aria-invalid={nameError ? true : undefined} aria-describedby={`${nameId}-msg`} onChange={(e) => setName(e.target.value)} onBlur={() => name && checkName()} />
+        <div className="min-h-5">
+          {nameError ? (
+            <p id={`${nameId}-msg`} role="alert" className="text-sm font-medium text-destructive">
+              {nameError}
+            </p>
+          ) : null}
+        </div>
+      </div>
+      <div className="grid gap-1.5">
+        <div className="flex min-h-6 items-center gap-1.5">
+          <Label htmlFor={fileId}>Plan File</Label>
+          <HelpTip tip="plan.upload" />
+        </div>
+        <input
+          id={fileId}
+          type="file"
+          accept=".pdf,.jpg,.jpeg,.png,.webp,application/pdf,image/jpeg,image/png,image/webp"
+          aria-invalid={fileError ? true : undefined}
+          aria-describedby={`${fileId}-msg`}
+          className="block w-full border border-input bg-card p-3 text-sm file:mr-4 file:border-0 file:bg-primary file:px-4 file:py-2 file:text-sm file:text-primary-foreground aria-invalid:border-destructive"
+          onChange={(e) => {
+            const chosen = e.target.files?.[0] ?? null;
+            setFile(chosen);
+            setFileError(chosen ? checkPlanFile(chosen) : null);
+          }}
+        />
+        <p id={`${fileId}-msg`} role={fileError ? "alert" : undefined} className={fileError ? "text-sm font-medium text-destructive" : "text-sm text-muted-foreground"}>
+          {fileError ?? "PDF, JPG, PNG or WebP, up to 25 MB. One level per plan works best"}
+        </p>
+      </div>
+      <FormError message={formError} />
+      <div className="flex flex-wrap items-center gap-4">
+        <Button type="submit" size="lg" disabled={progress !== null}>
+          {progress ?? "Upload and Read Plan"}
+        </Button>
+        <button type="button" className="text-sm underline underline-offset-4" disabled={progress !== null} onClick={drawBlank}>
+          Or Draw the Plan Yourself
+        </button>
+      </div>
+    </form>
+  );
+}
+
+// Refreshes the page every few seconds while the plan is being read.
+export function PlanWatcher() {
+  const router = useRouter();
+  useEffect(() => {
+    const timer = setInterval(() => router.refresh(), 3000);
+    return () => clearInterval(timer);
+  }, [router]);
+  return null;
+}
+
+export function PlanRetry({ projectId, planId }: { projectId: string; planId: string }) {
+  const router = useRouter();
+  const [pending, setPending] = useState(false);
+  return (
+    <Button
+      type="button"
+      disabled={pending}
+      onClick={async () => {
+        setPending(true);
+        const result = await retryPlanExtraction(projectId, planId).catch(() => null);
+        if (!result?.ok) toast.error("Could not start again. Try once more.");
+        router.refresh();
+        setPending(false);
+      }}
+    >
+      {pending ? "Starting" : "Try Again"}
+    </Button>
+  );
+}
+
+export function DeletePlan({ projectId, planId }: { projectId: string; planId: string }) {
+  const router = useRouter();
+  const [confirming, setConfirming] = useState(false);
+  if (!confirming) {
+    return (
+      <button type="button" className="text-sm underline underline-offset-4" onClick={() => setConfirming(true)}>
+        Delete This Plan
+      </button>
+    );
+  }
+  return (
+    <span className="flex items-center gap-5 text-sm">
+      <button
+        type="button"
+        className="font-medium text-destructive underline underline-offset-4"
+        onClick={async () => {
+          const result = await deletePlan(projectId, planId).catch(() => null);
+          if (!result?.ok) return void toast.error("The plan could not be deleted. Try again.");
+          toast.success("Plan deleted");
+          router.push(`/projects/${projectId}/plans`);
+          router.refresh();
+        }}
+      >
+        Confirm Delete
+      </button>
+      <button type="button" className="underline underline-offset-4" onClick={() => setConfirming(false)}>
+        Keep
+      </button>
+    </span>
+  );
+}
