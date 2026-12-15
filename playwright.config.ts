@@ -1,0 +1,26 @@
+import { defineConfig, devices } from "@playwright/test";
+
+const port = 3100;
+export const captureFile = "/tmp/anjustudio-e2e-mail.jsonl";
+
+export default defineConfig({
+  testDir: "./e2e",
+  fullyParallel: false,
+  workers: 1,
+  retries: 0,
+  reporter: [["list"]],
+  globalSetup: "./e2e/global-setup.ts",
+  globalTeardown: "./e2e/global-teardown.ts",
+  use: { baseURL: `http://localhost:${port}`, trace: "retain-on-failure" },
+  projects: [
+    { name: "desktop", use: { ...devices["Desktop Chrome"] } },
+    { name: "ipad", use: { ...devices["iPad Pro 11"], browserName: "chromium" }, testMatch: /shell\.spec\.ts/ },
+  ],
+  webServer: {
+    command: `pnpm exec next dev -p ${port}`,
+    url: `http://localhost:${port}`,
+    reuseExistingServer: false,
+    timeout: 120_000,
+    env: { EMAIL_CAPTURE_FILE: captureFile, BETTER_AUTH_URL: `http://localhost:${port}`, RESEND_API_KEY: "" },
+  },
+});
