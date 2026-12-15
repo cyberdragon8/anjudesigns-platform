@@ -5,6 +5,7 @@ export type Action =
   | "studio.manage_team"
   | "studio.manage_branding"
   | "studio.manage_pricing_policy"
+  | "studio.manage_accounting"
   | "suppliers.manage"
   | "projects.manage"
   | "projects.view_costs"
@@ -21,6 +22,7 @@ const matrix: Record<StudioRole, readonly Action[]> = {
     "studio.manage_team",
     "studio.manage_branding",
     "studio.manage_pricing_policy",
+    "studio.manage_accounting",
     "suppliers.manage",
     "projects.manage",
     "projects.view_costs",

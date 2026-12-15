@@ -242,6 +242,22 @@ export const helpArticles: HelpArticle[] = [
     audience: "everyone",
     keywords: ["help", "contact", "problem", "bug", "question"],
   },
+  {
+    slug: "connecting-xero",
+    title: "Connecting Xero",
+    summary: "Link your Xero organisation and choose the accounts and tax rates to use.",
+    category: "Your Studio",
+    audience: "studio",
+    keywords: ["xero", "accounting", "accounts", "gst", "tax", "bookkeeper", "connect", "reconnect"],
+  },
+  {
+    slug: "invoices-and-bills",
+    title: "Invoices and Bills",
+    summary: "Invoice clients, record supplier bills, pay suppliers and see what has been paid.",
+    category: "Projects",
+    audience: "studio",
+    keywords: ["invoice", "deposit", "bill", "payment", "paid", "xero", "batch", "margin", "reconcile"],
+  },
 ];
 
 // Every signed-in screen maps to the article that explains it. Checked by tests.
@@ -249,6 +265,8 @@ export const routeHelp: Record<string, string> = {
   "/dashboard": "getting-started",
   "/settings/branding": "studio-branding",
   "/settings/team": "team",
+  "/settings/accounting": "connecting-xero",
+  "/projects/[projectId]/money": "invoices-and-bills",
   "/help": "getting-started",
   "/help/support": "contacting-support",
   "/help/[slug]": "getting-started",

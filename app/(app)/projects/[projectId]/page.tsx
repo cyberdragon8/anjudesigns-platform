@@ -208,6 +208,12 @@ export default async function ProjectPage({ params }: { params: Promise<{ projec
               Open Ordering
             </Link>
           </p>
+          <p className="mt-2">
+            <span className="text-muted-foreground">Invoice the client, record supplier bills and see what has been paid. </span>
+            <Link href={`/projects/${project.id}/money`} className="underline underline-offset-4">
+              Open Invoices and Bills
+            </Link>
+          </p>
         </section>
       ) : null}
 
