@@ -30,6 +30,16 @@ export async function mapLimit<T>(items: T[], limit: number, worker: (item: T) =
   );
 }
 
+export async function listPendingItems(studioId: string, projectId: string, max: number): Promise<string[]> {
+  const rows = await db
+    .select({ id: inspirationItems.id })
+    .from(inspirationItems)
+    .where(and(eq(inspirationItems.studioId, studioId), eq(inspirationItems.projectId, projectId), eq(inspirationItems.status, "pending")))
+    .orderBy(asc(inspirationItems.createdAt))
+    .limit(max);
+  return rows.map((r) => r.id);
+}
+
 // Works through images that have not been looked at yet, a few at a time.
 export async function analysePending(studioId: string, projectId: string, max = 30) {
   const pending = await db

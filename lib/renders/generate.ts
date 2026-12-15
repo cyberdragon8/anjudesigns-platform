@@ -58,11 +58,12 @@ export async function generateRender(studioId: string, renderId: string) {
     const fetched: (RenderImage | null)[] = [];
     for (const [i, { option }] of chosen.entries()) {
       let image: RenderImage | null = null;
-      if (option.imageUrl && i < MAX_REFERENCE_IMAGES) {
+      if (i < MAX_REFERENCE_IMAGES) {
         try {
-          const response = await safeFetch(option.imageUrl, { maxBytes: 6 * 1024 * 1024, accept: "image/*", timeoutMs: 12000 });
-          const type = sniffImage(response.body);
-          if (type && type.contentType !== "image/gif") image = { data: response.body, contentType: type.contentType };
+          // Our stored copy is used when there is one. Otherwise the picture is fetched from the supplier.
+          const bytes = option.imageBlobPathname ? await readPrivateFile(option.imageBlobPathname) : option.imageUrl ? (await safeFetch(option.imageUrl, { maxBytes: 6 * 1024 * 1024, accept: "image/*", timeoutMs: 12000 })).body : null;
+          const type = bytes ? sniffImage(bytes) : null;
+          if (bytes && type && type.contentType !== "image/gif") image = { data: bytes, contentType: type.contentType };
         } catch {
           image = null;
         }

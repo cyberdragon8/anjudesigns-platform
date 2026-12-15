@@ -120,3 +120,50 @@ describe("csv price lists", () => {
     expect(productsFromCsv("name").errors[0].message).toContain("at least one product row");
   });
 });
+
+import { CookieJar, findLoginForm, hasPasswordBox, sameSite } from "@/lib/scraping/login-form";
+
+describe("portal sign in form", () => {
+  const html = `<html><body>
+    <form action="/search"><input type="text" name="q"></form>
+    <form id="login" method="POST" action="/account/login?next=%2Ftrade&amp;x=1">
+      <input type="hidden" name="csrf_token" value="abc123"><input type="hidden" name="form_type" value="customer_login">
+      <input type="email" name="customer[email]"><input type="password" name="customer[password]">
+      <input type="checkbox" name="remember"><button type="submit">Sign in</button>
+    </form></body></html>`;
+
+  it("finds the form with a password box, its fields and where it posts", () => {
+    expect(findLoginForm(html, "https://trade.example.com/account/login")).toEqual({
+      action: "https://trade.example.com/account/login?next=%2Ftrade&x=1",
+      method: "post",
+      fields: { csrf_token: "abc123", form_type: "customer_login" },
+      userField: "customer[email]",
+      passwordField: "customer[password]",
+    });
+  });
+  it("picks the username box by name when there is no email box, and posts back to the page when no action is given", () => {
+    const form = findLoginForm(`<form><input type=text name=ref><input type=text name=username><input type=password name=pw></form>`, "https://x.example/login");
+    expect(form).toMatchObject({ userField: "username", passwordField: "pw", action: "https://x.example/login", method: "post" });
+  });
+  it("returns nothing when there is no sign in form", () => {
+    expect(findLoginForm(`<form><input name="q"></form><div id="app"></div>`, "https://x.example/login")).toBeNull();
+    expect(hasPasswordBox(html)).toBe(true);
+    expect(hasPasswordBox("<p>Welcome back</p>")).toBe(false);
+  });
+});
+
+describe("session cookies", () => {
+  it("keeps the latest value, drops removed cookies and builds the header", () => {
+    const jar = new CookieJar();
+    jar.absorb(["session=one; Path=/; HttpOnly", "cart=abc; Path=/", "theme=dark"]);
+    jar.absorb(["session=two; Path=/; Secure", "cart=; Max-Age=0", "old=x; Expires=Thu, 01 Jan 1970 00:00:00 GMT"]);
+    expect(jar.header()).toBe("session=two; theme=dark");
+    expect(new CookieJar(jar.header()).header()).toBe("session=two; theme=dark");
+  });
+  it("only sends cookies back to the site that issued them", () => {
+    expect(sameSite("https://trade.example.com/products", "trade.example.com")).toBe(true);
+    expect(sameSite("https://cdn.trade.example.com/a.jpg", "www.trade.example.com")).toBe(true);
+    expect(sameSite("https://example.com.evil.io/x", "example.com")).toBe(false);
+    expect(sameSite("https://other.com/x", "trade.example.com")).toBe(false);
+  });
+});

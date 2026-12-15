@@ -1,5 +1,6 @@
 import "server-only";
 import { FetchStatusError, safeFetch } from "@/lib/net/safe-fetch";
+import { sameSite } from "./login-form";
 import { AGENT, robotsAllows } from "./site";
 
 const userAgent = `Mozilla/5.0 (compatible; ${AGENT}/1.0; +https://anjustudio.com.au)`;
@@ -25,13 +26,16 @@ async function proxiedFetch(target: URL, init: { redirect: "manual"; signal: Abo
 
 export type SupplierPage = { url: string; contentType: string; text: string; viaProxy: boolean };
 
-export async function fetchSupplierPage(url: string, options: { useProxy: boolean; accept?: string; maxBytes?: number }): Promise<SupplierPage> {
+export async function fetchSupplierPage(url: string, options: { useProxy: boolean; accept?: string; maxBytes?: number; session?: { cookie: string; host: string } | null }): Promise<SupplierPage> {
   const viaProxy = options.useProxy && proxyConfigured();
   const response = await safeFetch(url, {
     maxBytes: options.maxBytes ?? 12 * 1024 * 1024,
     accept: options.accept ?? "text/html,application/json,application/xml",
     timeoutMs: 30000,
     userAgent,
+    // A portal session is only sent to the portal itself. Redirects to another site are followed without it
+    // being re-checked per hop, so the session is limited to requests that start on the portal.
+    headers: options.session && sameSite(url, options.session.host) ? { Cookie: options.session.cookie } : undefined,
     fetchImpl: viaProxy ? proxiedFetch : undefined,
   });
   return { url: response.url, contentType: response.contentType, text: response.body.toString("utf8"), viaProxy };

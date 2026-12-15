@@ -5,6 +5,7 @@ import { CatalogueFilters } from "@/components/catalogue/filters";
 import { PageHeader } from "@/components/shell/page-header";
 import { requirePermission } from "@/lib/auth/session";
 import { allRules, listCategories, listProducts, listSuppliers } from "@/lib/catalogue/queries";
+import { productImageSrc } from "@/lib/catalogue/upsert";
 import { formatMoney, formatPercent } from "@/lib/pricing/money";
 import { marginAtRetail, tradeCost } from "@/lib/pricing/trade";
 
@@ -67,9 +68,9 @@ export default async function CataloguePage({ searchParams }: { searchParams: Pr
                 return (
                   <li key={p.id}>
                     <Link href={`/catalogue/${p.id}`} className="group block">
-                      {p.imageUrl ? (
+                      {productImageSrc(p) ? (
                         // eslint-disable-next-line @next/next/no-img-element -- supplier's own product image
-                        <img src={p.imageUrl} alt="" referrerPolicy="no-referrer" loading="lazy" className="aspect-square w-full bg-muted object-cover transition-opacity group-hover:opacity-90" />
+                        <img src={productImageSrc(p)!} alt="" referrerPolicy="no-referrer" loading="lazy" className="aspect-square w-full bg-muted object-cover transition-opacity group-hover:opacity-90" />
                       ) : (
                         <span className="flex aspect-square w-full items-center justify-center bg-muted text-sm text-muted-foreground">No image</span>
                       )}

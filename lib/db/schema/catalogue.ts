@@ -83,6 +83,11 @@ export const products = pgTable(
     description: text("description"),
     url: text("url"),
     imageUrl: text("image_url"),
+    // Our own private copy of the product image, so it keeps showing if the supplier moves or blocks it.
+    imageBlobPathname: text("image_blob_pathname"),
+    imageContentType: text("image_content_type"),
+    // When we last tried to copy the image, so one that cannot be fetched is not retried on every run.
+    imageCheckedAt: stamp("image_checked_at"),
     widthMm: integer("width_mm"),
     depthMm: integer("depth_mm"),
     heightMm: integer("height_mm"),

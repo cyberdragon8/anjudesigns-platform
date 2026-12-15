@@ -1,0 +1,23 @@
+import "server-only";
+import { after } from "next/server";
+import { start } from "workflow/api";
+import { analyseImagesWorkflow, catalogueUpkeepWorkflow, readDocumentWorkflow, readPlanWorkflow, renderWorkflow } from "@/workflows/jobs";
+
+// Starts a durable background job. If the job system cannot be reached, the same work is run straight
+// after the response instead, so the person is never left waiting on something that did not start.
+async function launch<A extends unknown[]>(workflow: (...args: A) => Promise<unknown>, args: A) {
+  try {
+    await start(workflow, args);
+  } catch (error) {
+    console.error("Background job could not be queued, running it directly", error);
+    after(() => workflow(...args).catch((inner) => console.error("Background job failed", inner)));
+  }
+}
+
+export const jobs = {
+  readDocument: (studioId: string, documentId: string) => launch(readDocumentWorkflow, [studioId, documentId]),
+  readPlan: (studioId: string, planId: string) => launch(readPlanWorkflow, [studioId, planId]),
+  render: (studioId: string, renderId: string) => launch(renderWorkflow, [studioId, renderId]),
+  analyseImages: (studioId: string, projectId: string) => launch(analyseImagesWorkflow, [studioId, projectId]),
+  catalogueUpkeep: (studioId: string, supplierId: string | null) => launch(catalogueUpkeepWorkflow, [studioId, supplierId]),
+};

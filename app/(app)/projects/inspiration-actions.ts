@@ -1,7 +1,6 @@
 "use server";
 
 import { and, eq, inArray } from "drizzle-orm";
-import { after } from "next/server";
 import { z } from "zod";
 import { buildConceptPrompt, generateConceptImages } from "@/lib/ai/concept-image";
 import { embedText } from "@/lib/ai/embed";
@@ -10,7 +9,7 @@ import { requirePermission, type StudioContext } from "@/lib/auth/session";
 import { db } from "@/lib/db";
 import { audit } from "@/lib/db/audit";
 import { inspirationItems, pinterestBoards, styleProfiles } from "@/lib/db/schema";
-import { analysePending } from "@/lib/inspiration/analysis";
+import { jobs } from "@/lib/jobs/start";
 import { MAX_IMAGE_BYTES, sniffImage } from "@/lib/inspiration/image-type";
 import { extractPagePreview } from "@/lib/inspiration/page-preview";
 import { parseBoardUrl } from "@/lib/inspiration/pinterest";
@@ -39,7 +38,7 @@ async function scope(projectId: string, roomId: string | null = null) {
   return { ctx, project: found.project, room };
 }
 const missing = fail("That project or room no longer exists.");
-const startAnalysis = (ctx: StudioContext, projectId: string) => after(() => analysePending(ctx.studio.id, projectId));
+const startAnalysis = (ctx: StudioContext, projectId: string) => jobs.analyseImages(ctx.studio.id, projectId);
 
 // ----- Links -----
 
@@ -77,7 +76,7 @@ export async function saveLinkImages(projectId: string, input: unknown) {
   }
   if (!saved) return fail("None of those images could be saved. The site may block downloads. Try uploading the image instead.");
   await log(s.ctx, "inspiration.link_saved", projectId, { saved });
-  startAnalysis(s.ctx, projectId);
+  await startAnalysis(s.ctx, projectId);
   return { ok: true as const, saved, skipped: parsed.data.images.length - saved };
 }
 
@@ -100,7 +99,7 @@ export async function registerImageUpload(input: unknown) {
   }
   await db.insert(inspirationItems).values({ studioId: s.ctx.studio.id, projectId: d.projectId, roomId: s.room?.id ?? null, source: d.kind, title: d.title || null, blobPathname: d.pathname, contentType: type.contentType, sizeBytes: bytes.byteLength, createdBy: s.ctx.user.id });
   await log(s.ctx, d.kind === "photo" ? "inspiration.photo_uploaded" : "inspiration.image_uploaded", d.projectId);
-  startAnalysis(s.ctx, d.projectId);
+  await startAnalysis(s.ctx, d.projectId);
   return { ok: true as const };
 }
 
@@ -126,7 +125,7 @@ export async function addBoard(projectId: string, input: unknown) {
     // Keep the link so the designer can still open the board, but tell them the import did not work.
     return { ok: true as const, added: 0, warning: result.error };
   }
-  startAnalysis(s.ctx, projectId);
+  await startAnalysis(s.ctx, projectId);
   return { ok: true as const, added: result.added, warning: null };
 }
 
@@ -136,7 +135,7 @@ export async function syncBoardNow(projectId: string, boardId: string) {
   if (!s || !board) return fail("That board is no longer linked.");
   const result = await syncBoard(board);
   if (!result.ok) return fail(result.error);
-  startAnalysis(s.ctx, projectId);
+  await startAnalysis(s.ctx, projectId);
   return { ok: true as const, added: result.added };
 }
 
@@ -171,7 +170,7 @@ export async function generateConcepts(projectId: string, input: unknown) {
     await db.insert(inspirationItems).values({ studioId: s.ctx.studio.id, projectId, roomId: s.room?.id ?? null, source: "generated", title: "AI Concept", prompt: parsed.data.prompt, createdBy: s.ctx.user.id, ...stored });
   }
   await log(s.ctx, "inspiration.concepts_generated", projectId, { count: images.length });
-  startAnalysis(s.ctx, projectId);
+  await startAnalysis(s.ctx, projectId);
   return { ok: true as const, count: images.length };
 }
 
@@ -207,7 +206,7 @@ export async function retryAnalysis(projectId: string) {
     .update(inspirationItems)
     .set({ status: "pending" })
     .where(and(eq(inspirationItems.studioId, s.ctx.studio.id), eq(inspirationItems.projectId, projectId), inArray(inspirationItems.status, ["failed"])));
-  startAnalysis(s.ctx, projectId);
+  await startAnalysis(s.ctx, projectId);
   return { ok: true as const };
 }
 

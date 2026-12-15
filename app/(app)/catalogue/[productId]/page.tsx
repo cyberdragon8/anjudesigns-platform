@@ -7,6 +7,7 @@ import { HelpTip } from "@/components/help-tip";
 import { PageHeader } from "@/components/shell/page-header";
 import { requirePermission } from "@/lib/auth/session";
 import { getProduct, listRules } from "@/lib/catalogue/queries";
+import { productImageSrc } from "@/lib/catalogue/upsert";
 import { formatTimestamp } from "@/lib/format";
 import { formatMoney, formatPercent, moneyInputValue } from "@/lib/pricing/money";
 import { basisLabels, marginAtRetail, tradeCost } from "@/lib/pricing/trade";
@@ -50,15 +51,15 @@ export default async function ProductPage({ params }: { params: Promise<{ produc
 
       <div className="grid gap-10 lg:grid-cols-[1fr_1.4fr]">
         <div>
-          {product.imageUrl ? (
+          {productImageSrc(product) ? (
             // eslint-disable-next-line @next/next/no-img-element -- supplier's own product image
-            <img src={product.imageUrl} alt={product.name} referrerPolicy="no-referrer" className="w-full bg-muted object-contain" />
+            <img src={productImageSrc(product)!} alt={product.name} referrerPolicy="no-referrer" className="w-full bg-muted object-contain" />
           ) : (
             <div className="flex aspect-square items-center justify-center bg-muted text-sm text-muted-foreground">No image</div>
           )}
           <p className="mt-3 text-sm text-muted-foreground">
             Added {sourceText[product.source]}
-            {product.lastSeenAt ? `, last checked ${formatTimestamp(product.lastSeenAt)}` : ""}.
+            {product.lastSeenAt ? `, last checked ${formatTimestamp(product.lastSeenAt)}` : ""}. {product.imageBlobPathname ? "The picture is stored in your library." : product.imageUrl ? "The picture is shown from the supplier's site until a copy is stored." : ""}
           </p>
         </div>
 
