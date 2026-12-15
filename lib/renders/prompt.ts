@@ -57,3 +57,19 @@ export function buildRenderPrompt(input: { roomName: string; roomSize: string | 
   lines.push("Style of image: editorial interiors photography, eye level, natural daylight, realistic materials and shadows, true to life proportions. No people, no text, no logos, no watermarks.");
   return { prompt: lines.join("\n"), imageOrder };
 }
+
+// The instruction for changing one piece in a finished render and leaving the rest alone.
+export function buildEditPrompt(input: { roomName: string; item: RenderItem; notes: string | null }): string {
+  const { item } = input;
+  const details = [item.materials, item.colour, item.sizeText].filter(Boolean).join(", ");
+  return [
+    `Image 1 is a finished interior render of a ${input.roomName.toLowerCase()}.`,
+    `Change one thing only: the ${item.slot.toLowerCase()}. Replace it with ${item.quantity > 1 ? `${item.quantity} of ` : ""}this product: ${item.productName}${details ? ` (${details})` : ""}.`,
+    item.hasImage ? "Image 2 shows this exact product. Match its shape, colour and material closely." : "",
+    "Keep everything else exactly as it is in image 1: the room, the camera position, the lighting, every other piece of furniture, the rug, the art and the styling. Put the new piece in the same place and at a true to life size, with matching light and shadow.",
+    input.notes?.trim() ? `Designer's notes: ${input.notes.trim()}` : "",
+    "No people, no text, no logos, no watermarks.",
+  ]
+    .filter(Boolean)
+    .join("\n");
+}

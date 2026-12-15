@@ -10,6 +10,7 @@ import { sniffImage } from "@/lib/inspiration/image-type";
 import { getInspirationItem } from "@/lib/inspiration/queries";
 import { removeStoredFile } from "@/lib/inspiration/store";
 import { getProject, getRoom } from "@/lib/projects/queries";
+import { loadSchedule } from "@/lib/selection/queries";
 import { jobs } from "@/lib/jobs/start";
 import { getRender } from "@/lib/renders/generate";
 import { projectPrefix, readPrivateFile } from "@/lib/storage";
@@ -110,12 +111,52 @@ export async function deleteRender(projectId: string, renderId: string) {
   const render = s && uuid.safeParse(renderId).success ? await getRender(s.ctx.studio.id, renderId) : null;
   if (!s || !render || render.projectId !== projectId) return missing;
   await db.delete(renders).where(and(eq(renders.studioId, s.ctx.studio.id), eq(renders.id, renderId)));
-  if (render.resultPathname) await removeStoredFile(render.resultPathname);
+  // A picture is kept while another render still uses it as its starting point.
+  const stillUsed = async (pathname: string) => (await db.select({ id: renders.id }).from(renders).where(and(eq(renders.studioId, s.ctx.studio.id), eq(renders.basePathname, pathname))).limit(1)).length > 0;
+  if (render.resultPathname && !(await stillUsed(render.resultPathname))) await removeStoredFile(render.resultPathname);
   // A captured 3D view belongs to its renders. A room photo belongs to Inspiration and is left alone.
-  if (render.baseKind === "view" && render.basePathname) {
-    const others = await db.select({ id: renders.id }).from(renders).where(and(eq(renders.studioId, s.ctx.studio.id), eq(renders.basePathname, render.basePathname))).limit(1);
-    if (!others.length) await removeStoredFile(render.basePathname);
+  if (render.baseKind === "view" && render.basePathname && !(await stillUsed(render.basePathname))) {
+    const asResult = await db.select({ id: renders.id }).from(renders).where(and(eq(renders.studioId, s.ctx.studio.id), eq(renders.resultPathname, render.basePathname))).limit(1);
+    if (!asResult.length) await removeStoredFile(render.basePathname);
   }
   await log(s.ctx, "render.deleted", renderId, projectId);
   return { ok: true as const };
+}
+
+const changeSchema = z.object({ slotId: z.uuid("Choose the item to change"), notes });
+
+// Changes one item in a finished render to the product now selected for it, leaving the rest of the picture alone.
+export async function changeOneItem(projectId: string, renderId: string, input: unknown) {
+  const parsed = changeSchema.safeParse(input);
+  if (!parsed.success) return { ok: false as const, fieldErrors: z.flattenError(parsed.error).fieldErrors as Record<string, string[] | undefined> };
+  const s = await scope(projectId);
+  const previous = s && uuid.safeParse(renderId).success ? await getRender(s.ctx.studio.id, renderId) : null;
+  if (!s || !previous || previous.projectId !== projectId) return missing;
+  if (previous.status !== "ready" || !previous.resultPathname || !previous.resultContentType) return fail("Only a finished render can be changed.");
+  const room = (await loadSchedule(s.ctx.studio.id, projectId)).rooms.find((r) => r.id === previous.roomId);
+  const slot = room?.slots.find((x) => x.id === parsed.data.slotId);
+  if (!slot?.options.some((o) => o.selected)) return { ok: false as const, fieldErrors: { slotId: ["That item has no product selected. Select one on the Selections page first."] } };
+  if (await busy(s.ctx, previous.roomId)) return fail("A render for this room is already being made. Wait for it to finish.");
+
+  const [row] = await db
+    .insert(renders)
+    .values({
+      studioId: s.ctx.studio.id,
+      projectId,
+      roomId: previous.roomId,
+      // The picture being changed is kept as this version's "before".
+      baseKind: "view",
+      basePathname: previous.resultPathname,
+      baseContentType: previous.resultContentType,
+      editOfPathname: previous.resultPathname,
+      editOfContentType: previous.resultContentType,
+      editSlotId: slot.id,
+      notes: parsed.data.notes || null,
+      parentId: previous.parentId ?? previous.id,
+      createdBy: s.ctx.user.id,
+    })
+    .returning({ id: renders.id });
+  await log(s.ctx, "render.item_changed", row.id, projectId);
+  await jobs.render(s.ctx.studio.id, row.id);
+  return { ok: true as const, renderId: row.id };
 }

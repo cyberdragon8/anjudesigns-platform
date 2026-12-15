@@ -69,6 +69,9 @@ test("renders: from a description, new versions, from the 3D plan, and privacy",
   await expect(living.getByRole("link", { name: /Version 2/ })).toBeVisible();
   await expect(living.getByRole("link", { name: /Version 1/ })).toContainText("From a description");
 
+  // Change One Item only appears when the room has a selected product, and asks which item.
+  await expect(page.getByRole("heading", { name: "Change One Item" }).filter(shown)).toHaveCount(0);
+
   // From the 3D plan: draw a wall, open the 3D view, capture it.
   await page.goto(`${projectUrl}/plans`);
   await field(page, "Plan Name").fill("Ground");

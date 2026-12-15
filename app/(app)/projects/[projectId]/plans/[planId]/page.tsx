@@ -1,9 +1,12 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { PlanEditor } from "@/components/plans/plan-editor";
-import { DeletePlan, PlanRetry, PlanWatcher } from "@/components/plans/plan-forms";
+import { DeletePlan, PlanRetry, PlanVersions, PlanWatcher } from "@/components/plans/plan-forms";
 import { PageHeader } from "@/components/shell/page-header";
+import { formatTimestamp } from "@/lib/format";
+import { furnitureForPlan } from "@/lib/plans/furniture";
 import { loadPlan } from "@/lib/plans/load";
+import { listPlanVersions } from "@/lib/plans/queries";
 import { listRooms } from "@/lib/projects/queries";
 
 // Every screen here needs the signed-in session, so it renders on the server per request.
@@ -13,7 +16,8 @@ export const metadata: Metadata = { title: "Floor Plan" };
 
 export default async function PlanPage({ params }: { params: Promise<{ projectId: string; planId: string }> }) {
   const { ctx, project, plan } = await loadPlan(params);
-  const rooms = await listRooms(ctx.studio.id, project.id);
+  const [rooms, furniture, versions] = await Promise.all([listRooms(ctx.studio.id, project.id), furnitureForPlan(ctx.studio.id, project.id, plan.geometry), listPlanVersions(ctx.studio.id, plan.id, 12)]);
+  const time = new Intl.DateTimeFormat("en-AU", { hour: "numeric", minute: "2-digit", timeZone: "Australia/Brisbane" });
   const base = `/projects/${project.id}/plans`;
 
   return (
@@ -67,14 +71,23 @@ export default async function PlanPage({ params }: { params: Promise<{ projectId
           ) : null}
           {/* The key resets the editor after a new read of the plan. */}
           <PlanEditor
-            key={`${plan.id}-${plan.status}-${plan.geometry.walls.length}`}
+            key={`${plan.id}-${plan.status}-${plan.updatedAt.getTime()}`}
             projectId={project.id}
             planId={plan.id}
             initialName={plan.name}
             initialGeometry={plan.geometry}
             projectRooms={rooms.map((r) => ({ id: r.id, name: r.name }))}
             scaleConfirmed={plan.scaleConfirmed !== "no"}
+            sourceImageUrl={plan.sourcePathname && plan.sourceContentType?.startsWith("image/") ? `/api/plans/${plan.id}/source` : null}
+            furnitureItems={furniture.items}
           />
+          {versions.length > 1 ? (
+            <section className="mt-14 max-w-2xl">
+              <h2 className="mb-2 text-2xl">Earlier Versions</h2>
+              <p className="mb-4 text-muted-foreground">Every save is kept. Restoring one makes it the current plan, and the plan as it is now stays in this list.</p>
+              <PlanVersions projectId={project.id} planId={plan.id} versions={versions.slice(1).map((v) => ({ id: v.id, label: `${formatTimestamp(v.createdAt)} at ${time.format(v.createdAt)}` }))} />
+            </section>
+          ) : null}
           <div className="mt-14 border-t border-border pt-6">
             <DeletePlan projectId={project.id} planId={plan.id} />
           </div>

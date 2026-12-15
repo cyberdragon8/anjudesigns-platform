@@ -8,15 +8,16 @@ import { FormError } from "@/components/form/field";
 import { HelpTip } from "@/components/help-tip";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { newId, planBounds, rescalePlan, roomAreaM2, snap, tidyPlan, wallLength, type Opening, type PlanGeometry, type PlanRoom, type Wall } from "@/lib/plans/geometry";
+import { newId, placeFurniture, planBounds, rescalePlan, roomAreaM2, snap, tidyPlan, wallLength, type FurnitureItem, type Opening, type PlanGeometry, type PlanRoom, type Wall } from "@/lib/plans/geometry";
 import type { TipKey } from "@/lib/help/tips";
 import { cn } from "@/lib/utils";
 
-type Selection = { kind: "wall" | "room" | "opening"; id: string } | null;
+type Selection = { kind: "wall" | "room" | "opening" | "furniture"; id: string } | null;
 type Drag =
   | { kind: "wall-end"; id: string; end: 1 | 2 }
   | { kind: "room-move"; id: string; dx: number; dy: number }
   | { kind: "room-size"; id: string }
+  | { kind: "furniture"; key: string; dx: number; dy: number }
   | null;
 
 // A wall or opening drawn as a four cornered shape of real thickness, so it has a proper area to click and focus.
@@ -25,6 +26,15 @@ function band(x1: number, y1: number, x2: number, y2: number, width: number) {
   const nx = (-(y2 - y1) / length) * (width / 2);
   const ny = ((x2 - x1) / length) * (width / 2);
   return `${x1 + nx},${y1 + ny} ${x2 + nx},${y2 + ny} ${x2 - nx},${y2 - ny} ${x1 - nx},${y1 - ny}`;
+}
+
+// Moves or resizes a room, taking its outline along when it has one.
+function reshapeRoom(room: PlanRoom, patch: Partial<PlanRoom>): PlanRoom {
+  const next = { ...room, ...patch };
+  if (!room.outline) return next;
+  const sx = next.width / room.width;
+  const sy = next.depth / room.depth;
+  return { ...next, outline: room.outline.map(([x, y]) => [Math.round(next.x + (x - room.x) * sx), Math.round(next.y + (y - room.y) * sy)] as [number, number]) };
 }
 
 const metres = (mm: number) => `${Number((mm / 1000).toFixed(2))} m`;
@@ -84,6 +94,8 @@ export function PlanEditor({
   initialGeometry,
   projectRooms,
   scaleConfirmed,
+  sourceImageUrl,
+  furnitureItems,
 }: {
   projectId: string;
   planId: string;
@@ -91,6 +103,9 @@ export function PlanEditor({
   initialGeometry: PlanGeometry;
   projectRooms: { id: string; name: string }[];
   scaleConfirmed: boolean;
+  // The uploaded plan, when it is an image, so it can be shown underneath for tracing.
+  sourceImageUrl: string | null;
+  furnitureItems: FurnitureItem[];
 }) {
   const router = useRouter();
   const svg = useRef<SVGSVGElement>(null);
@@ -105,6 +120,10 @@ export function PlanEditor({
   const [formError, setFormError] = useState<string | null>(null);
   const [scaleSet, setScaleSet] = useState(scaleConfirmed);
   const [trueLength, setTrueLength] = useState("");
+  const [underlayOn, setUnderlayOn] = useState(Boolean(sourceImageUrl && initialGeometry.underlay));
+  // Height over width of the uploaded image, known once the browser has loaded it.
+  const [underlayRatio, setUnderlayRatio] = useState<number | null>(null);
+  const spots = useMemo(() => placeFurniture(plan, furnitureItems), [plan, furnitureItems]);
   // The view is fixed while dragging so the plan does not jump around under the pointer.
   const [frozenView, setFrozenView] = useState<ReturnType<typeof planBounds> | null>(null);
 
@@ -118,7 +137,13 @@ export function PlanEditor({
     setDirty(true);
   };
   const updateWall = (id: string, patch: Partial<Wall>) => change({ ...plan, walls: plan.walls.map((w) => (w.id === id ? { ...w, ...patch } : w)) });
-  const updateRoom = (id: string, patch: Partial<PlanRoom>) => change({ ...plan, rooms: plan.rooms.map((r) => (r.id === id ? { ...r, ...patch } : r)) });
+  const updateRoom = (id: string, patch: Partial<PlanRoom>) => change({ ...plan, rooms: plan.rooms.map((r) => (r.id === id ? reshapeRoom(r, patch) : r)) });
+  const placeSpot = (key: string, patch: { x?: number; y?: number; turned?: boolean }) => {
+    const spot = spots.find((s) => s.key === key);
+    if (!spot) return;
+    const placed = { key, x: patch.x ?? spot.x, y: patch.y ?? spot.y, turned: patch.turned ?? spot.turned };
+    change({ ...plan, furniture: [...(plan.furniture ?? []).filter((f) => f.key !== key), placed] });
+  };
   const updateOpening = (id: string, patch: Partial<Opening>) => change({ ...plan, openings: plan.openings.map((o) => (o.id === id ? { ...o, ...patch } : o)) });
 
   const point = (event: { clientX: number; clientY: number }) => {
@@ -148,7 +173,8 @@ export function PlanEditor({
       const anchor = drag.end === 1 ? { x: wall.x2, y: wall.y2 } : { x: wall.x1, y: wall.y1 };
       const target = magnet(square(p, anchor), wall.id);
       updateWall(wall.id, drag.end === 1 ? { x1: target.x, y1: target.y } : { x2: target.x, y2: target.y });
-    } else if (drag.kind === "room-move") updateRoom(drag.id, { x: p.x - drag.dx, y: p.y - drag.dy });
+    } else if (drag.kind === "furniture") placeSpot(drag.key, { x: p.x - drag.dx, y: p.y - drag.dy });
+    else if (drag.kind === "room-move") updateRoom(drag.id, { x: p.x - drag.dx, y: p.y - drag.dy });
     else {
       const room = plan.rooms.find((r) => r.id === drag.id);
       if (room) updateRoom(room.id, { width: Math.max(300, p.x - room.x), depth: Math.max(300, p.y - room.y) });
@@ -182,6 +208,7 @@ export function PlanEditor({
   const selectedWall = selection?.kind === "wall" ? plan.walls.find((w) => w.id === selection.id) : undefined;
   const selectedRoom = selection?.kind === "room" ? plan.rooms.find((r) => r.id === selection.id) : undefined;
   const selectedOpening = selection?.kind === "opening" ? plan.openings.find((o) => o.id === selection.id) : undefined;
+  const selectedSpot = selection?.kind === "furniture" ? spots.find((s) => s.key === selection.id) : undefined;
   const openingWall = selectedOpening ? plan.walls.find((w) => w.id === selectedOpening.wallId) : undefined;
 
   const problems = useMemo(() => {
@@ -266,20 +293,23 @@ export function PlanEditor({
           onPointerCancel={endDrag}
           onClick={onCanvasClick}
         >
+          {underlayOn && sourceImageUrl && plan.underlay && underlayRatio ? (
+            <image href={sourceImageUrl} x={plan.underlay.x} y={plan.underlay.y} width={plan.underlay.width} height={plan.underlay.width * underlayRatio} opacity={0.45} preserveAspectRatio="none" pointerEvents="none" aria-hidden />
+          ) : null}
           {plan.rooms.map((room) => {
             const on = selection?.kind === "room" && selection.id === room.id;
+            // A room with its own outline is drawn in that shape. Otherwise it is its rectangle.
+            const shape = room.outline ?? [[room.x, room.y], [room.x + room.width, room.y], [room.x + room.width, room.y + room.depth], [room.x, room.y + room.depth]];
             return (
               <g key={room.id}>
-                <rect
-                  x={room.x}
-                  y={room.y}
-                  width={room.width}
-                  height={room.depth}
+                <polygon
+                  points={shape.map(([x, y]) => `${x},${y}`).join(" ")}
                   role="button"
                   tabIndex={0}
                   aria-label={`Room ${room.name}, ${metres(room.width)} by ${metres(room.depth)}`}
                   aria-pressed={on}
                   fill={on ? "#e6dfd3" : "#f1ebe2"}
+                  fillOpacity={underlayOn ? 0.35 : 1}
                   stroke={on ? "#1a1714" : "none"}
                   strokeWidth={unit * 1.5}
                   strokeDasharray={`${unit * 6} ${unit * 4}`}
@@ -359,6 +389,46 @@ export function PlanEditor({
             );
           })}
 
+          {spots.map((spot) => {
+            const on = selection?.kind === "furniture" && selection.id === spot.key;
+            const w = spot.turned ? spot.depthMm : spot.widthMm;
+            const d = spot.turned ? spot.widthMm : spot.depthMm;
+            return (
+              <g key={spot.key}>
+                <rect
+                  x={spot.x - w / 2}
+                  y={spot.y - d / 2}
+                  width={w}
+                  height={d}
+                  role="button"
+                  tabIndex={0}
+                  aria-label={`Furniture ${spot.name}, ${metres(spot.widthMm)} by ${metres(spot.depthMm)}`}
+                  aria-pressed={on}
+                  fill={on ? "#c4453f" : "#9a8c78"}
+                  fillOpacity={0.85}
+                  stroke="#1a1714"
+                  strokeWidth={unit}
+                  className="cursor-move outline-none focus-visible:fill-[#c4453f]"
+                  onClick={(e) => {
+                    if (drawing !== null) return;
+                    e.stopPropagation();
+                    setSelection({ kind: "furniture", id: spot.key });
+                  }}
+                  onKeyDown={keySelect({ kind: "furniture", id: spot.key })}
+                  onPointerDown={(e) => {
+                    if (drawing !== null) return;
+                    const p = point(e);
+                    setSelection({ kind: "furniture", id: spot.key });
+                    startDrag(e, { kind: "furniture", key: spot.key, dx: p.x - spot.x, dy: p.y - spot.y });
+                  }}
+                />
+                <text x={spot.x} y={spot.y + unit * 4} textAnchor="middle" fontSize={unit * 11} fill="#fffdf9" pointerEvents="none">
+                  {spot.name}
+                </text>
+              </g>
+            );
+          })}
+
           {selectedWall
             ? ([1, 2] as const).map((end) => (
                 <circle
@@ -379,8 +449,19 @@ export function PlanEditor({
           {drawing && drawing !== "armed" ? <circle cx={drawing.x} cy={drawing.y} r={unit * 7} fill="#c4453f" aria-hidden /> : null}
         </svg>
         <p className="mt-2 text-sm text-muted-foreground">
-          {plan.walls.length === 1 ? "1 wall" : `${plan.walls.length} walls`}, {plan.openings.length === 1 ? "1 door or window" : `${plan.openings.length} doors and windows`}, {plan.rooms.length === 1 ? "1 room" : `${plan.rooms.length} rooms`}. Positions snap to 50 mm.
+          {plan.walls.length === 1 ? "1 wall" : `${plan.walls.length} walls`}, {plan.openings.length === 1 ? "1 door or window" : `${plan.openings.length} doors and windows`}, {plan.rooms.length === 1 ? "1 room" : `${plan.rooms.length} rooms`}
+          {spots.length ? `, ${spots.length === 1 ? "1 piece of furniture" : `${spots.length} pieces of furniture`}` : ""}. Positions snap to 50 mm.
         </p>
+        {sourceImageUrl && plan.underlay ? (
+          <label className="mt-2 flex items-center gap-2 text-sm">
+            <input type="checkbox" className="size-4 accent-[var(--foreground)]" checked={underlayOn} onChange={(e) => setUnderlayOn(e.target.checked)} />
+            Show the Original Plan Underneath
+            <HelpTip tip="plan.underlay" />
+            {/* Loaded once, out of sight, only to learn the image's proportions. */}
+            {/* eslint-disable-next-line @next/next/no-img-element -- private file served by our own route */}
+            <img src={sourceImageUrl} alt="" className="hidden" onLoad={(e) => setUnderlayRatio(e.currentTarget.naturalHeight / Math.max(1, e.currentTarget.naturalWidth))} />
+          </label>
+        ) : null}
       </div>
 
       <aside aria-label="Plan details" className="grid content-start gap-6">
@@ -519,6 +600,23 @@ export function PlanEditor({
                 }}
               >
                 Delete Room Label
+              </button>
+            </div>
+          </section>
+        ) : null}
+
+        {selectedSpot ? (
+          <section aria-label="Selected furniture" className="grid gap-3">
+            <h2 className="text-xl">{selectedSpot.name}</h2>
+            <p className="text-sm text-muted-foreground">
+              {metres(selectedSpot.widthMm)} wide, {metres(selectedSpot.depthMm)} deep, {metres(selectedSpot.heightMm)} high. Drag it on the plan to place it.
+            </p>
+            <div className="flex flex-wrap gap-x-5 gap-y-2">
+              <button type="button" className={link} onClick={() => placeSpot(selectedSpot.key, { turned: !selectedSpot.turned })}>
+                Turn a Quarter
+              </button>
+              <button type="button" className={link} disabled={!(plan.furniture ?? []).some((f) => f.key === selectedSpot.key)} onClick={() => change({ ...plan, furniture: (plan.furniture ?? []).filter((f) => f.key !== selectedSpot.key) })}>
+                Put Back Automatically
               </button>
             </div>
           </section>

@@ -119,3 +119,15 @@ export async function deletePlan(projectId: string, planId: string) {
   await log(s.ctx, "plan.deleted", projectId, planId);
   return { ok: true as const };
 }
+
+// Makes an earlier saved version the current plan. The restore is itself saved as a new version, so nothing is lost.
+export async function restorePlanVersion(projectId: string, planId: string, versionId: string) {
+  const s = await planScope(projectId, planId);
+  if (!s || !uuid.safeParse(versionId).success) return missing;
+  const [version] = await db.select().from(planVersions).where(and(eq(planVersions.studioId, s.ctx.studio.id), eq(planVersions.planId, planId), eq(planVersions.id, versionId))).limit(1);
+  if (!version) return fail("That version is no longer available.");
+  await db.update(floorPlans).set({ geometry: version.geometry, status: "ready", updatedAt: new Date() }).where(and(eq(floorPlans.studioId, s.ctx.studio.id), eq(floorPlans.id, planId)));
+  await db.insert(planVersions).values({ studioId: s.ctx.studio.id, planId, geometry: version.geometry, createdBy: s.ctx.user.id });
+  await log(s.ctx, "plan.version_restored", projectId, planId);
+  return { ok: true as const };
+}

@@ -28,25 +28,44 @@ export const planRoomSchema = z.object({
   y: mm,
   width: z.number().int().min(300).max(100_000),
   depth: z.number().int().min(300).max(100_000),
+  // The room's true outline as corner points, when it is not a plain rectangle (for example an L shape).
+  outline: z.array(z.tuple([mm, mm])).min(3).max(40).optional(),
 });
+
+// Where the designer has placed a piece of furniture. The key ties it to a selected item on the project.
+export const placedFurnitureSchema = z.object({ key: z.string().min(1).max(80), x: mm, y: mm, turned: z.boolean() });
 
 export const planGeometrySchema = z.object({
   ceilingHeight: z.number().int().min(1_800).max(8_000),
   walls: z.array(wallSchema).max(400),
   openings: z.array(openingSchema).max(400),
   rooms: z.array(planRoomSchema).max(80),
+  furniture: z.array(placedFurnitureSchema).max(400).optional(),
+  // Where the uploaded plan image sits behind the drawing, so it can be traced over. Width in millimetres.
+  underlay: z.object({ x: mm, y: mm, width: z.number().int().min(500).max(1_000_000) }).optional(),
 });
 
 export type Wall = z.infer<typeof wallSchema>;
 export type Opening = z.infer<typeof openingSchema>;
 export type PlanRoom = z.infer<typeof planRoomSchema>;
 export type PlanGeometry = z.infer<typeof planGeometrySchema>;
+export type PlacedFurniture = z.infer<typeof placedFurnitureSchema>;
 
 export const emptyPlan = (): PlanGeometry => ({ ceilingHeight: 2700, walls: [], openings: [], rooms: [] });
 
 export const wallLength = (w: Pick<Wall, "x1" | "y1" | "x2" | "y2">) => Math.round(Math.hypot(w.x2 - w.x1, w.y2 - w.y1));
 export const snap = (value: number, grid = 50) => Math.round(value / grid) * grid;
-export const roomAreaM2 = (r: Pick<PlanRoom, "width" | "depth">) => Math.round((r.width * r.depth) / 10_000) / 100;
+// Floor area in square metres. Uses the true outline when the room has one.
+export function roomAreaM2(r: Pick<PlanRoom, "width" | "depth"> & { outline?: [number, number][] }) {
+  if (!r.outline) return Math.round((r.width * r.depth) / 10_000) / 100;
+  let twice = 0;
+  for (let i = 0; i < r.outline.length; i++) {
+    const [x1, y1] = r.outline[i];
+    const [x2, y2] = r.outline[(i + 1) % r.outline.length];
+    twice += x1 * y2 - x2 * y1;
+  }
+  return Math.round(Math.abs(twice) / 2 / 10_000) / 100;
+}
 
 export function planBounds(plan: PlanGeometry) {
   const xs = [...plan.walls.flatMap((w) => [w.x1, w.x2]), ...plan.rooms.flatMap((r) => [r.x, r.x + r.width])];
@@ -64,7 +83,9 @@ export function rescalePlan(plan: PlanGeometry, factor: number): PlanGeometry {
     walls: plan.walls.map((w) => ({ ...w, x1: s(w.x1), y1: s(w.y1), x2: s(w.x2), y2: s(w.y2) })),
     // Doors and windows keep their real size. Only their position along the wall moves.
     openings: plan.openings.map((o) => ({ ...o, offset: s(o.offset) })),
-    rooms: plan.rooms.map((r) => ({ ...r, x: s(r.x), y: s(r.y), width: Math.max(300, s(r.width)), depth: Math.max(300, s(r.depth)) })),
+    rooms: plan.rooms.map((r) => ({ ...r, x: s(r.x), y: s(r.y), width: Math.max(300, s(r.width)), depth: Math.max(300, s(r.depth)), ...(r.outline ? { outline: r.outline.map(([x, y]) => [s(x), s(y)] as [number, number]) } : {}) })),
+    ...(plan.furniture ? { furniture: plan.furniture.map((f) => ({ ...f, x: s(f.x), y: s(f.y) })) } : {}),
+    ...(plan.underlay ? { underlay: { x: s(plan.underlay.x), y: s(plan.underlay.y), width: Math.max(500, s(plan.underlay.width)) } } : {}),
   };
 }
 
@@ -111,3 +132,35 @@ export function wallPieces(wall: Wall, openings: Opening[], ceilingHeight: numbe
 
 let counter = 0;
 export const newId = (prefix: string) => `${prefix}${Date.now().toString(36)}${(counter++).toString(36)}`;
+
+export type FurnitureItem = { key: string; planRoomId: string; name: string; widthMm: number; depthMm: number; heightMm: number };
+export type FurnitureSpot = FurnitureItem & { x: number; y: number; turned: boolean };
+
+// Where each piece of furniture sits on the plan, as the centre point of its footprint.
+// A piece the designer has placed stays where they put it. The rest are set out in rows inside their room.
+export function placeFurniture(plan: PlanGeometry, items: FurnitureItem[]): FurnitureSpot[] {
+  const saved = new Map((plan.furniture ?? []).map((f) => [f.key, f]));
+  const spots: FurnitureSpot[] = [];
+  for (const room of plan.rooms) {
+    const gap = 350;
+    let x = room.x + gap;
+    let y = room.y + gap;
+    let rowDepth = 0;
+    for (const item of items.filter((i) => i.planRoomId === room.id)) {
+      const placed = saved.get(item.key);
+      if (placed) {
+        spots.push({ ...item, x: placed.x, y: placed.y, turned: placed.turned });
+        continue;
+      }
+      if (x + item.widthMm > room.x + room.width - gap / 2 && x > room.x + gap) {
+        x = room.x + gap;
+        y += rowDepth + gap;
+        rowDepth = 0;
+      }
+      spots.push({ ...item, x: x + item.widthMm / 2, y: y + item.depthMm / 2, turned: false });
+      x += item.widthMm + gap;
+      rowDepth = Math.max(rowDepth, item.depthMm);
+    }
+  }
+  return spots;
+}

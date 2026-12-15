@@ -184,3 +184,97 @@ test("client pricing: a designer cannot change the policy", async ({ page }) => 
   await page.goto("/projects/new");
   await expect(page.getByLabel("Client Prices Are").filter(shown)).toHaveAttribute("aria-disabled", "true");
 });
+
+test("renders: one item can be changed in a finished render, and furniture can be placed on the plan", async ({ page }) => {
+  test.setTimeout(300_000);
+  await signIn(page, people.pm.email);
+  await page.goto("/suppliers/new");
+  await form(page, "Supplier details").getByLabel("Supplier Name").fill("Render Change Supplier");
+  await button(page, "Add Supplier").click();
+  await page.waitForURL(/\/suppliers\/[0-9a-f-]{36}$/);
+  await page.goto(`/catalogue/new?supplier=${page.url().split("/").pop()}`);
+  const product = form(page, "Product details");
+  await product.getByLabel("Product Name").fill("Change Test Sofa");
+  await product.getByLabel("Retail Price (AUD)").fill("4000");
+  await product.getByLabel("Width (mm)").fill("2400");
+  await product.getByLabel("Depth (mm)").fill("950");
+  await product.getByLabel("Height (mm)").fill("800");
+  await button(page, "Add Product").click();
+  await page.waitForURL(/\/catalogue\/[0-9a-f-]{36}$/);
+
+  await page.goto("/projects/new");
+  const create = page.locator("form", { has: page.getByRole("button", { name: "Create Project" }) }).filter(shown);
+  await create.getByLabel("Project Name").fill("Render Change Check");
+  await create.getByRole("button", { name: "Create Project" }).click();
+  await page.waitForURL(/\/projects\/[0-9a-f-]{36}$/);
+  const projectUrl = page.url();
+  await button(page, "Add a Room").click();
+  await form(page, "Add room").getByLabel("Room Name").fill("Lounge");
+  await form(page, "Add room").getByRole("button", { name: "Add Room" }).click();
+  await expect(button(page, "Edit Lounge")).toBeVisible();
+  await page.goto(`${projectUrl}/schedule`);
+  await button(page, "Add an item to Lounge").click();
+  await form(page, "Add item").getByLabel("What Is Needed").fill("Sofa");
+  await form(page, "Add item").getByRole("button", { name: "Add Item" }).click();
+  await button(page, "0 Options").click();
+  const search = page.getByRole("search", { name: "Search the catalogue" }).filter(shown);
+  await search.getByLabel("Add a Product From the Catalogue").fill("change test sofa");
+  await search.getByRole("button", { name: "Search" }).click();
+  await button(page, "Add Change Test Sofa as an option").click();
+  await button(page, "Select Change Test Sofa").click();
+
+  // A first render, then change one item in it.
+  await page.goto(`${projectUrl}/renders`);
+  await button(page, "Make Render").click();
+  await page.waitForURL(/\/renders\/[0-9a-f-]{36}$/);
+  const firstUrl = page.url();
+  await expect(page.getByRole("img", { name: "Render of Lounge" }).filter(shown)).toBeVisible({ timeout: 40_000 });
+  await button(page, "Change This Item").click();
+  await expect(text(page, "Choose the item to change")).toBeVisible();
+  await page.getByLabel("Item to Change").filter(shown).selectOption({ label: "Sofa: Change Test Sofa" });
+  await button(page, "Change This Item").click();
+  await page.waitForURL((url) => /\/renders\/[0-9a-f-]{36}$/.test(url.pathname) && url.toString() !== firstUrl);
+  await expect(page.getByRole("img", { name: "Before the Change" }).filter(shown)).toBeVisible({ timeout: 40_000 });
+  await expect(page.getByRole("img", { name: "Render of Lounge" }).filter(shown)).toBeVisible();
+  await page.getByText("Show the Full Instruction Given to AI").filter(shown).click();
+  await expect(text(page, /Change one thing only: the sofa\. Replace it with this product: Change Test Sofa/)).toBeVisible();
+  await expect(text(page, /Keep everything else exactly as it is in image 1/)).toBeVisible();
+  await page.goto(`${projectUrl}/renders`);
+  await expect(page.getByRole("link", { name: /Version 2/ }).filter(shown)).toContainText("One item changed");
+
+  // Deleting the first render keeps the picture the changed version was made from.
+  await page.goto(firstUrl);
+  await button(page, "Delete This Render").click();
+  await button(page, "Confirm Delete").click();
+  await page.waitForURL(/\/renders$/);
+  await page.getByRole("link", { name: /Version 1/ }).filter(shown).click();
+  await expect(page.getByRole("img", { name: "Before the Change" }).filter(shown)).toBeVisible();
+  const before = await page.request.get(`/api/renders/${page.url().split("/").pop()}/image?which=base`);
+  expect(before.status()).toBe(200);
+
+  // The selected sofa appears on a plan once its room is linked, and can be turned and placed.
+  await page.goto(`${projectUrl}/plans`);
+  await page.getByLabel("Plan Name", { exact: true }).filter(shown).fill("Layout");
+  await button(page, "Or Draw the Plan Yourself").click();
+  await page.waitForURL(/\/plans\/[0-9a-f-]{36}$/);
+  await expect(button(page, "Furniture Sofa, 2.4 m by 0.95 m")).toBeVisible();
+  await expect(text(page, /1 piece of furniture/)).toBeVisible();
+  await button(page, "Furniture Sofa, 2.4 m by 0.95 m").focus();
+  await page.keyboard.press("Enter");
+  await expect(button(page, "Put Back Automatically")).toBeDisabled();
+  await button(page, "Turn a Quarter").click();
+  await expect(button(page, "Put Back Automatically")).toBeEnabled();
+  await button(page, "Draw a Wall").click();
+  const drawing = page.getByRole("group", { name: "Floor plan drawing" }).filter(shown);
+  const box = (await drawing.boundingBox())!;
+  await page.mouse.click(box.x + box.width * 0.1, box.y + box.height * 0.9);
+  await page.mouse.click(box.x + box.width * 0.6, box.y + box.height * 0.91);
+  await button(page, "Save Plan").click();
+  await expect(text(page, "Plan saved")).toBeVisible();
+  await page.reload();
+  await button(page, "Furniture Sofa, 2.4 m by 0.95 m").focus();
+  await page.keyboard.press("Enter");
+  await expect(button(page, "Put Back Automatically")).toBeEnabled();
+  await page.getByRole("link", { name: "View in 3D" }).filter(shown).click();
+  await expect(text(page, "Each one is where you placed it on the plan.")).toBeVisible({ timeout: 30_000 });
+});

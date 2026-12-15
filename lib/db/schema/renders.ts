@@ -35,6 +35,10 @@ export const renders = pgTable(
     resultContentType: text("result_content_type"),
     status: renderStatus("status").notNull().default("generating"),
     error: text("error"),
+    // For a change to one item: the finished render being changed, and which item.
+    editOfPathname: text("edit_of_pathname"),
+    editOfContentType: text("edit_of_content_type"),
+    editSlotId: uuid("edit_slot_id"),
     // The render this one is a new version of, if any.
     parentId: uuid("parent_id"),
     createdBy: text("created_by").references(() => users.id, { onDelete: "set null" }),
