@@ -7,7 +7,7 @@ export default function HomePage() {
   return (
     <main className="flex min-h-dvh flex-col bg-foreground text-background">
       <header className="flex items-center justify-between px-6 py-6 sm:px-12">
-        <span className="font-heading text-2xl">AnjuStudio</span>
+        <span className="font-heading text-2xl">StudioAnju</span>
         <Link
           href={`${appUrl}/sign-in`}
           className="border border-background/40 px-5 py-2 text-sm tracking-wide transition-colors hover:bg-background hover:text-foreground"

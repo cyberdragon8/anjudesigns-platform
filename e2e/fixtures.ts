@@ -3,14 +3,14 @@ import { expect, type Page } from "@playwright/test";
 import { captureFile } from "../playwright.config";
 
 export const people = {
-  admin: { email: "e2e-admin@anjustudio.test", name: "Edie Admin", role: "studio_admin" },
-  designer: { email: "e2e-designer@anjustudio.test", name: "Dana Designer", role: "designer" },
-  client: { email: "e2e-client@anjustudio.test", name: "Casey Client", role: "client" },
+  admin: { email: "e2e-admin@studioanju.test", name: "Edie Admin", role: "studio_admin" },
+  designer: { email: "e2e-designer@studioanju.test", name: "Dana Designer", role: "designer" },
+  client: { email: "e2e-client@studioanju.test", name: "Casey Client", role: "client" },
   // These two work in a throwaway studio so project tests never touch real studio data.
-  pm: { email: "e2e-pm@anjustudio.test", name: "Parker Manager", role: "studio_admin" },
-  pmDesigner: { email: "e2e-pm-designer@anjustudio.test", name: "Devon Draft", role: "designer" },
+  pm: { email: "e2e-pm@studioanju.test", name: "Parker Manager", role: "studio_admin" },
+  pmDesigner: { email: "e2e-pm-designer@studioanju.test", name: "Devon Draft", role: "designer" },
   // Has a studio to itself, so its catalogue holds only what its own test adds.
-  sel: { email: "e2e-selections@anjustudio.test", name: "Sam Selector", role: "studio_admin" },
+  sel: { email: "e2e-selections@studioanju.test", name: "Sam Selector", role: "studio_admin" },
 } as const;
 
 export const testStudios = { main: "e2e-studio", other: "e2e-other-studio", selections: "e2e-selections-studio" } as const;

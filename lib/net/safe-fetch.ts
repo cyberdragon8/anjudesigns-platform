@@ -75,7 +75,7 @@ export async function safeFetch(input: string, options: SafeFetchOptions): Promi
     const response = await doFetch(url, {
       redirect: "manual",
       signal,
-      headers: { "User-Agent": options.userAgent ?? "Mozilla/5.0 (compatible; AnjuStudio/1.0; +https://anjustudio.com.au)", Accept: options.accept ?? "*/*", ...(options.headers ?? {}) },
+      headers: { "User-Agent": options.userAgent ?? "Mozilla/5.0 (compatible; StudioAnju/1.0; +https://studioanju.com.au)", Accept: options.accept ?? "*/*", ...(options.headers ?? {}) },
     });
     if (response.status >= 300 && response.status < 400) {
       const location = response.headers.get("location");

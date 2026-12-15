@@ -1,4 +1,4 @@
-# AnjuStudio
+# StudioAnju
 
 The interior design studio platform by Anju Designs. It runs a project from brief to delivered furniture: brief and budget, inspiration, a trade supplier catalogue, selections priced against budget and margin, floor plans and 3D, AI renders, client presentations and approvals, supplier ordering, and invoicing through Xero.
 

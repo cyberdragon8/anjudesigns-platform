@@ -4,7 +4,7 @@ import { FetchStatusError, safeFetch } from "@/lib/net/safe-fetch";
 import { sameSite } from "./login-form";
 import { AGENT, robotsAllows } from "./site";
 
-const userAgent = `Mozilla/5.0 (compatible; ${AGENT}/1.0; +https://anjustudio.com.au)`;
+const userAgent = `Mozilla/5.0 (compatible; ${AGENT}/1.0; +https://studioanju.com.au)`;
 
 // Oxylabs is used only here, as a proxy for supplier scraping, and only for suppliers that have it switched on.
 export function proxyConfigured() {

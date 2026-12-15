@@ -19,7 +19,7 @@ function baseUrl() {
   return "http://localhost:3000";
 }
 
-const rootDomain = process.env.NEXT_PUBLIC_ROOT_DOMAIN ?? "anjustudio.com.au";
+const rootDomain = process.env.NEXT_PUBLIC_ROOT_DOMAIN ?? "studioanju.com.au";
 
 export const auth = betterAuth({
   baseURL: baseUrl(),
@@ -74,7 +74,7 @@ export const auth = betterAuth({
       // A passkey is tied to the site address it was made on. Set PASSKEY_RP_ID if the address people use
       // is not the one in BETTER_AUTH_URL.
       rpID: process.env.PASSKEY_RP_ID || new URL(baseUrl()).hostname,
-      rpName: "AnjuStudio",
+      rpName: "StudioAnju",
       registration: {
         // The person is told by email whenever a passkey is added, so one added by someone else is noticed.
         async afterVerification({ user }) {

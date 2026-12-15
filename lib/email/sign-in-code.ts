@@ -4,8 +4,8 @@ import { layout, sendEmail } from "./index";
 export async function sendSignInCode(to: string, code: string) {
   await sendEmail({
     to,
-    subject: `Your AnjuStudio Sign In Code: ${code}`,
-    text: `Your AnjuStudio sign in code is ${code}. It expires in 10 minutes. If you did not ask for this code you can ignore this email.`,
+    subject: `Your StudioAnju Sign In Code: ${code}`,
+    text: `Your StudioAnju sign in code is ${code}. It expires in 10 minutes. If you did not ask for this code you can ignore this email.`,
     html: layout(
       "Your Sign In Code",
       `<p style="margin:0 0 20px">Enter this code to finish signing in. It expires in 10 minutes.</p>

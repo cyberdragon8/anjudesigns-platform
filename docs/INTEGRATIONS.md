@@ -1,6 +1,6 @@
 # Outside Services
 
-Each service AnjuStudio depends on: what it is used for, where the code is, how it is set up, and whether it has been proven against the real thing. Settings are listed in [ENVIRONMENT.md](ENVIRONMENT.md).
+Each service StudioAnju depends on: what it is used for, where the code is, how it is set up, and whether it has been proven against the real thing. Settings are listed in [ENVIRONMENT.md](ENVIRONMENT.md).
 
 | Service | Used for | Proven against the real service |
 |---|---|---|
@@ -85,5 +85,5 @@ Each service AnjuStudio depends on: what it is used for, where the code is, how 
 ## Supplier Websites
 
 - **Code:** `lib/scraping/`.
-- **Manners:** identifies itself as `AnjuStudioBot`, obeys `robots.txt`, and spaces its requests.
+- **Manners:** identifies itself as `StudioAnjuBot`, obeys `robots.txt`, and spaces its requests.
 - **What worked for the first twelve suppliers** is recorded in [STATUS.md](STATUS.md).

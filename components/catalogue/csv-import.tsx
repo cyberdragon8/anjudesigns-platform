@@ -81,7 +81,7 @@ export function CsvImport({ suppliers, defaultSupplierId, template }: { supplier
           {fileError ?? (
             <>
               A CSV file up to 2 MB.{" "}
-              <a href={`data:text/csv;charset=utf-8,${encodeURIComponent(template)}`} download="anjustudio-price-list-template.csv" className="text-foreground underline underline-offset-4">
+              <a href={`data:text/csv;charset=utf-8,${encodeURIComponent(template)}`} download="studioanju-price-list-template.csv" className="text-foreground underline underline-offset-4">
                 Download a Template
               </a>
             </>

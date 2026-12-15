@@ -96,7 +96,7 @@ describe("what is sent to Xero", () => {
   it("builds contacts and batch payments", () => {
     expect(contactPayload({ name: " GlobeWest ", email: "orders@example.com", phone: null, address: null, isSupplier: true })).toEqual({ Name: "GlobeWest", EmailAddress: "orders@example.com", IsSupplier: true });
     expect(contactPayload({ name: "June Bell", email: null, phone: "0400 000 000", address: "2 Example St", isSupplier: false })).toMatchObject({ IsCustomer: true, Phones: [{ PhoneType: "DEFAULT", PhoneNumber: "0400 000 000" }], Addresses: [{ AddressType: "STREET", AddressLine1: "2 Example St" }] });
-    expect(batchPaymentPayload({ bankAccountId: "bank-1", date: "2026-12-14", reference: "AnjuStudio", bills: [{ xeroInvoiceId: "b1", amountDueCents: 431_500 }] })).toEqual({ Account: { AccountID: "bank-1" }, Date: "2026-12-14", Reference: "AnjuStudio", Payments: [{ Invoice: { InvoiceID: "b1" }, Amount: 4315 }] });
+    expect(batchPaymentPayload({ bankAccountId: "bank-1", date: "2026-12-14", reference: "StudioAnju", bills: [{ xeroInvoiceId: "b1", amountDueCents: 431_500 }] })).toEqual({ Account: { AccountID: "bank-1" }, Date: "2026-12-14", Reference: "StudioAnju", Payments: [{ Invoice: { InvoiceID: "b1" }, Amount: 4315 }] });
   });
 });
 

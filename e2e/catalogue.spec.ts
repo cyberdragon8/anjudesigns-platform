@@ -198,7 +198,7 @@ test("catalogue: manual products, trade cost precedence, price list import and i
   await expect(text(page, /Cost based on: Supplier discount, 10% off retail/)).toBeVisible();
 
   // Another studio's supplier cannot be opened or used.
-  const [anjuStudioSupplier] = await db.insert(suppliers).values({ studioId: JSON.parse(readFileSync("/tmp/anjustudio-e2e-state.json", "utf8")).otherStudioId, name: "Other Studio Supplier" }).returning();
+  const [anjuStudioSupplier] = await db.insert(suppliers).values({ studioId: JSON.parse(readFileSync("/tmp/studioanju-e2e-state.json", "utf8")).otherStudioId, name: "Other Studio Supplier" }).returning();
   await page.goto(`/suppliers/${anjuStudioSupplier.id}`);
   await expect(text(page, "That page is not here.")).toBeVisible();
   await page.goto("/suppliers");

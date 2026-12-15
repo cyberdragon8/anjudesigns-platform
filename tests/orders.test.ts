@@ -45,11 +45,11 @@ describe("purchase order helpers", () => {
 describe("reply addresses", () => {
   const token = "abcdefghijklmnopqrstuvwx";
   it("tags the reply address when inbound mail is set up, and falls back to the designer otherwise", () => {
-    expect(replyAddress(token, "mail.anjustudio.com.au", "anju@example.com")).toBe(`orders+${token}@mail.anjustudio.com.au`);
+    expect(replyAddress(token, "mail.studioanju.com.au", "anju@example.com")).toBe(`orders+${token}@mail.studioanju.com.au`);
     expect(replyAddress(token, undefined, "anju@example.com")).toBe("anju@example.com");
   });
   it("finds the request token in an address and ignores anything else", () => {
-    expect(tokenFromAddress(`Orders <orders+${token.toUpperCase()}@mail.anjustudio.com.au>`)).toBe(token);
+    expect(tokenFromAddress(`Orders <orders+${token.toUpperCase()}@mail.studioanju.com.au>`)).toBe(token);
     for (const bad of ["orders@mail.example", "orders+short@mail.example", "sales+abcdefghijklmnopqrstuvwx@mail.example", `orders+${token}!@x`]) expect(tokenFromAddress(bad), bad).toBeNull();
   });
   it("keeps what the supplier wrote and drops the quoted message", () => {

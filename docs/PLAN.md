@@ -1,4 +1,4 @@
-# AnjuStudio: Interior Design Platform Build Plan
+# StudioAnju: Interior Design Platform Build Plan
 
 ## Context
 
@@ -6,7 +6,7 @@ Anju Designs needs one system to run an interior design project from brief to de
 
 Decisions confirmed with Mark (14 Dec 2026):
 
-- **Name:** AnjuStudio (working name). Marketing site on `www.`, app on `app.`. Domains owned: .com.au, .com, .au. Plan assumes `anjustudio.com.au` is primary and the other two redirect (confirm at domain setup).
+- **Name:** StudioAnju (renamed from AnjuStudio on 15 Dec 2026). Marketing site on `www.`, app on `app.`. Primary domain `studioanju.com.au`; `studioanju.com` and `studioanju.au` are also owned and redirect to it.
 - **Tenancy:** multi-tenant ready. One studio at launch, every table carries `studio_id`. No self-serve signup or billing yet.
 - **Renders:** AI photoreal images plus a navigable 3D floor plan viewer built from ingested plans.
 - **Scraping:** mix of public retail sites and trade login portals.
@@ -184,7 +184,7 @@ Each phase ends deployed to production behind login and usable on its own. Each 
 - MessageMedia API key and secret, and the sender ID.
 - First list of trade suppliers with site URLs, discount terms and any trade logins.
 - A real past project (proposal, plans, room photos, inspiration) to use as the test fixture.
-- Confirmation of primary domain and whether to rename the repo and Vercel project to `anjustudio`.
+- Confirmation of primary domain and whether to rename the repo and Vercel project to `studioanju`.
 - Xero: a Xero developer app (client ID and secret), access to a demo company for testing, then the live Anju Designs organisation, plus the chart of accounts codes to map to.
 - Oxylabs credentials if and when a supplier site needs it.
 - Support inbox address for help requests, and a vector logo if one exists.

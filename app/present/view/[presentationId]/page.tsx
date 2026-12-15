@@ -8,13 +8,13 @@ import { getViewer } from "@/lib/presentations/access";
 import { loadSections } from "@/lib/presentations/content";
 
 export const instant = false;
-export const metadata: Metadata = { title: "Presentation", robots: { index: false, follow: false }, referrer: "no-referrer", appleWebApp: { capable: true, title: "AnjuStudio", statusBarStyle: "default" } };
+export const metadata: Metadata = { title: "Presentation", robots: { index: false, follow: false }, referrer: "no-referrer", appleWebApp: { capable: true, title: "StudioAnju", statusBarStyle: "default" } };
 
 function Unavailable() {
   return (
     <main className="flex min-h-dvh items-center justify-center px-6 py-16">
       <div className="w-full max-w-lg">
-        <p className="mb-10 font-heading text-2xl">AnjuStudio</p>
+        <p className="mb-10 font-heading text-2xl">StudioAnju</p>
         <h1 className="text-4xl">This Presentation Is Not Available</h1>
         <p className="mt-4 text-lg leading-relaxed">It may have been withdrawn, or your access may have ended. If you were sent a link, open it on the device you first used. Otherwise sign in, or ask your designer for a new link.</p>
         <a href="/sign-in" className="mt-8 inline-block underline underline-offset-4">
@@ -54,7 +54,7 @@ async function View({ params }: { params: Promise<{ presentationId: string }> })
 
 export default function PresentationViewPage({ params }: { params: Promise<{ presentationId: string }> }) {
   return (
-    <Suspense fallback={<div className="flex min-h-dvh items-center justify-center font-heading text-2xl text-muted-foreground">AnjuStudio</div>}>
+    <Suspense fallback={<div className="flex min-h-dvh items-center justify-center font-heading text-2xl text-muted-foreground">StudioAnju</div>}>
       <View params={params} />
     </Suspense>
   );

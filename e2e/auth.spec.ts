@@ -6,7 +6,7 @@ test("landing page links to sign in", async ({ page }) => {
   await expect(page.getByRole("heading", { level: 1 }).filter({ visible: true })).toContainText("Every room");
   await page.getByRole("link", { name: "Sign In" }).filter({ visible: true }).click();
   await expect(page).toHaveURL(/\/sign-in$/);
-  await expect(page).toHaveTitle("Sign In | AnjuStudio");
+  await expect(page).toHaveTitle("Sign In | StudioAnju");
 });
 
 test("signed out visitors are sent to sign in", async ({ page }) => {
@@ -32,7 +32,7 @@ test("email is validated in the browser before anything is sent", async ({ page 
 });
 
 test("an unknown email gets the same screen and no code", async ({ page }) => {
-  const stranger = "nobody@anjustudio.test";
+  const stranger = "nobody@studioanju.test";
   await page.goto("/sign-in");
   await page.getByLabel("Email Address").filter({ visible: true }).fill(stranger);
   await page.getByRole("button", { name: "Email Me a Code" }).filter({ visible: true }).click();

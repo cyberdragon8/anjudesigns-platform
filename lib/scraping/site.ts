@@ -85,7 +85,7 @@ export function chooseChildSitemaps(sitemaps: string[]): string[] {
   return product.length ? product.slice(0, 60) : sitemaps.slice(0, 10);
 }
 
-export const AGENT = "AnjuStudioBot";
+export const AGENT = "StudioAnjuBot";
 
 // Reads robots.txt and answers whether our crawler may fetch a path. Follows the longest matching rule.
 export function robotsAllows(robotsTxt: string, path: string, agent = AGENT): boolean {

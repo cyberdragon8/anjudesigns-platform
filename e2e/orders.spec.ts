@@ -7,7 +7,7 @@ const shown = { visible: true } as const;
 const form = (page: Page, name: string) => page.getByRole("form", { name }).filter(shown);
 const text = (page: Page, value: string | RegExp) => page.getByText(value).filter(shown);
 const button = (page: Page, name: string | RegExp) => page.getByRole("button", { name, exact: typeof name === "string" }).filter(shown);
-const supplierEmail = "orders@e2e-supplier.anjustudio.test";
+const supplierEmail = "orders@e2e-supplier.studioanju.test";
 
 function signed(body: string, id: string) {
   const timestamp = String(Math.floor(Date.now() / 1000));
@@ -99,13 +99,13 @@ test("ordering: stock check, supplier reply by webhook, purchase order and track
   // A stock check never shows what we pay, and no supplier email mentions retail or margin.
   for (const secret of ["$", "1,980", "3,300", "margin", "retail"]) expect(sent.text, secret).not.toContain(secret);
   expect(sent.attachments).toEqual([]);
-  expect(sent.replyTo).toMatch(/^orders\+[a-z0-9]{24}@mail\.anjustudio\.test$/);
+  expect(sent.replyTo).toMatch(/^orders\+[a-z0-9]{24}@mail\.studioanju\.test$/);
 
   // A sent request can no longer be edited.
   await expect(form(page, "Email to supplier")).toHaveCount(0);
 
   // The supplier's reply arrives by webhook. Unsigned or tampered requests are refused.
-  const event = { type: "email.received", data: { email_id: "e2e-reply-1", from: "Jordan Lee <jordan@e2e-supplier.anjustudio.test>", to: [sent.replyTo], subject: "Re: Stock Check: Order Check", text: "Hi,\n\nBoth chairs are in stock, about 3 weeks.\n\nOn Mon, 4 Jan 2027 at 9:12 am, Parker <p@x.co> wrote:\n> Hi Jordan," } };
+  const event = { type: "email.received", data: { email_id: "e2e-reply-1", from: "Jordan Lee <jordan@e2e-supplier.studioanju.test>", to: [sent.replyTo], subject: "Re: Stock Check: Order Check", text: "Hi,\n\nBoth chairs are in stock, about 3 weeks.\n\nOn Mon, 4 Jan 2027 at 9:12 am, Parker <p@x.co> wrote:\n> Hi Jordan," } };
   const body = JSON.stringify(event);
   expect((await page.request.post("/api/webhooks/resend-inbound", { data: body, headers: { "content-type": "application/json" } })).status()).toBe(401);
   const tampered = signed(body, "msg-tampered");
@@ -116,14 +116,14 @@ test("ordering: stock check, supplier reply by webhook, purchase order and track
   // The same reply delivered twice is stored once.
   expect(await (await page.request.post("/api/webhooks/resend-inbound", { data: body, headers: signed(body, "msg-2") })).json()).toEqual({ duplicate: true });
   // A reply to an address that matches no request is acknowledged and dropped.
-  const stray = JSON.stringify({ ...event, data: { ...event.data, email_id: "e2e-stray", to: ["orders+aaaaaaaaaaaaaaaaaaaaaaaa@mail.anjustudio.test"] } });
+  const stray = JSON.stringify({ ...event, data: { ...event.data, email_id: "e2e-stray", to: ["orders+aaaaaaaaaaaaaaaaaaaaaaaa@mail.studioanju.test"] } });
   expect(await (await page.request.post("/api/webhooks/resend-inbound", { data: stray, headers: signed(stray, "msg-3") })).json()).toEqual({ ignored: true });
 
   await page.reload();
   await expect(text(page, /Supplier has replied/)).toBeVisible();
   const messages = page.getByRole("list", { name: "Messages with the supplier" }).filter(shown);
   await expect(messages.getByRole("listitem")).toHaveCount(2);
-  await expect(messages).toContainText("From Jordan Lee <jordan@e2e-supplier.anjustudio.test>");
+  await expect(messages).toContainText("From Jordan Lee <jordan@e2e-supplier.studioanju.test>");
   await expect(messages).toContainText("Both chairs are in stock, about 3 weeks.");
   await expect(messages).not.toContainText("wrote:");
   await expect.poll(() => mailTo(people.pm.email).filter((m) => m.subject === "Supplier Reply: Stock Check: Order Check").length, { timeout: 15_000 }).toBe(1);

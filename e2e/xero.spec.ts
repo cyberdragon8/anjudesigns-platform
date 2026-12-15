@@ -9,7 +9,7 @@ const text = (page: Page, value: string | RegExp) => page.getByText(value).filte
 const button = (page: Page, name: string | RegExp) => page.getByRole("button", { name, exact: typeof name === "string" }).filter(shown);
 const region = (page: Page, name: string) => page.getByRole("region", { name }).filter(shown);
 const figure = (page: Page, label: string) => region(page, "Money summary").locator("div", { has: page.getByText(label, { exact: true }) }).locator("dd");
-const supplierEmail = "orders@e2e-xero-supplier.anjustudio.test";
+const supplierEmail = "orders@e2e-xero-supplier.studioanju.test";
 
 // Tells the app, as Xero would, that a document has changed.
 async function xeroSays(page: Page, xeroInvoiceId: string) {
