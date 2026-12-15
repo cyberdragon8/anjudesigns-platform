@@ -8,7 +8,8 @@ import { scrapeConfigs, scrapeRuns, supplierCredentials, suppliers, type ScrapeL
 import { FetchBlockedError, FetchStatusError } from "@/lib/net/safe-fetch";
 import { parseJsonLdProducts } from "./jsonld";
 import { parseShopifyProducts, SHOPIFY_PAGE_SIZE, shopifyFeedUrl } from "./shopify";
-import { looksLikeProductUrl, parseSitemap } from "./site";
+import { parseMetaProduct } from "./meta";
+import { chooseChildSitemaps, parseSitemap, productUrlsFromSitemap, sitemapCandidates, topLevelPages } from "./site";
 import { LoginError, signInToPortal } from "./session";
 import { allowedByRobots, fetchSupplierPage, loadRobots } from "./supplier-fetch";
 
@@ -16,7 +17,7 @@ import { allowedByRobots, fetchSupplierPage, loadRobots } from "./supplier-fetch
 export type ScrapeTask =
   | { type: "shopify"; startUrl: string; page: number }
   | { type: "sitemap"; url: string; depth: number }
-  | { type: "pages"; urls: string[] }
+  | { type: "pages"; urls: string[]; unsure?: boolean }
   | { type: "ai"; url: string };
 
 export type ScrapePlan = {
@@ -37,6 +38,8 @@ export type TaskResult = { seen: number; newTasks: ScrapeTask[] };
 
 // Thrown for problems that will not fix themselves on a retry.
 export class PermanentScrapeError extends Error {}
+// The site's robots rules do not allow this page. Another way in, such as the sitemap, may still be allowed.
+export class RobotsBlockedError extends PermanentScrapeError {}
 
 const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 const PAGE_BATCH = 10;
@@ -114,10 +117,10 @@ export async function beginRun(runId: string): Promise<ScrapePlan | null> {
   };
 }
 
-async function get(runId: string, plan: ScrapePlan, url: string, accept?: string) {
+async function get(runId: string, plan: ScrapePlan, url: string, accept?: string, maxBytes?: number) {
   const origin = new URL(url).origin;
-  if (!allowedByRobots(plan.robots[origin] ?? "", url)) throw new PermanentScrapeError(`The site's robots rules do not allow reading ${new URL(url).pathname}.`);
-  const page = await fetchSupplierPage(url, { useProxy: plan.useProxy, accept, session: plan.session ? { cookie: decryptSecret(plan.session.cookieEncrypted), host: plan.session.host } : null });
+  if (!allowedByRobots(plan.robots[origin] ?? "", url)) throw new RobotsBlockedError(`The site's robots rules do not allow reading ${new URL(url).pathname}.`);
+  const page = await fetchSupplierPage(url, { useProxy: plan.useProxy, accept, maxBytes, session: plan.session ? { cookie: decryptSecret(plan.session.cookieEncrypted), host: plan.session.host } : null });
   await record(runId, `Read ${new URL(url).pathname}${new URL(url).search}`, { pagesFetched: 1, proxyRequests: page.viaProxy ? 1 : 0 });
   return page;
 }
@@ -140,6 +143,10 @@ export async function processTask(runId: string, plan: ScrapePlan, task: ScrapeT
         const page = await get(runId, plan, shopifyFeedUrl(task.startUrl, task.page), "application/json");
         products = parseShopifyProducts(JSON.parse(page.text), origin);
       } catch (error) {
+        if (error instanceof RobotsBlockedError && task.page === 1 && !plan.session) {
+          await record(runId, "The site does not allow its product feed to be read. Looking for a sitemap instead.");
+          return { seen: 0, newTasks: sitemapTasks(plan, task.startUrl) };
+        }
         if (error instanceof PermanentScrapeError) throw error;
         // Not a Shopify store, or the feed is closed. Try the sitemap and page data instead.
         if (task.page === 1 && (error instanceof SyntaxError || (error instanceof FetchStatusError && error.status < 500))) {
@@ -149,7 +156,7 @@ export async function processTask(runId: string, plan: ScrapePlan, task: ScrapeT
             return { seen: 0, newTasks: [{ type: "ai", url: task.startUrl }] };
           }
           await record(runId, "No product feed found. Looking for a sitemap instead.");
-          return { seen: 0, newTasks: [{ type: "sitemap", url: `${origin}/sitemap.xml`, depth: 0 }] };
+          return { seen: 0, newTasks: sitemapTasks(plan, task.startUrl) };
         }
         throw error;
       }
@@ -160,7 +167,7 @@ export async function processTask(runId: string, plan: ScrapePlan, task: ScrapeT
             return { seen: 0, newTasks: [{ type: "ai", url: task.startUrl }] };
           }
           await record(runId, "The product feed was empty. Looking for a sitemap instead.");
-          return { seen: 0, newTasks: [{ type: "sitemap", url: `${origin}/sitemap.xml`, depth: 0 }] };
+          return { seen: 0, newTasks: sitemapTasks(plan, task.startUrl) };
         }
         return { seen: 0, newTasks: [] };
       }
@@ -170,17 +177,20 @@ export async function processTask(runId: string, plan: ScrapePlan, task: ScrapeT
     }
 
     if (task.type === "sitemap") {
-      const map = parseSitemap((await get(runId, plan, task.url, "application/xml,text/xml")).text);
+      // Product sitemaps of large ranges run to tens of megabytes.
+      const map = parseSitemap((await get(runId, plan, task.url, "application/xml,text/xml,application/gzip", 48 * 1024 * 1024)).text);
       if (map.sitemaps.length && task.depth < 2) {
-        // Prefer sitemaps that are clearly about products.
-        const ordered = [...map.sitemaps].sort((a, b) => Number(/product/i.test(b)) - Number(/product/i.test(a))).slice(0, 5);
-        return { seen: 0, newTasks: ordered.map((url) => ({ type: "sitemap", url, depth: task.depth + 1 })) };
+        return { seen: 0, newTasks: chooseChildSitemaps(map.sitemaps).map((url) => ({ type: "sitemap", url, depth: task.depth + 1 })) };
       }
       const origin = new URL(task.url).origin;
-      const urls = map.urls.filter((u) => u.startsWith(origin) && looksLikeProductUrl(u)).slice(0, plan.maxProducts);
-      await record(runId, `Found ${urls.length} product pages in the sitemap.`);
+      let urls = productUrlsFromSitemap(task.url, map.urls, origin).slice(0, plan.maxProducts);
+      // Some shops keep every product at the top level of the site with nothing in the address to tell
+      // them apart. Those pages are then all read, and only the ones that describe a product are kept.
+      const unsure = !urls.length;
+      if (unsure) urls = topLevelPages(map.urls, origin).slice(0, plan.maxProducts);
+      await record(runId, unsure && urls.length ? `Found ${urls.length} pages in the sitemap that may be products.` : `Found ${urls.length} product pages in the sitemap.`);
       const batches: ScrapeTask[] = [];
-      for (let i = 0; i < urls.length; i += PAGE_BATCH) batches.push({ type: "pages", urls: urls.slice(i, i + PAGE_BATCH) });
+      for (let i = 0; i < urls.length; i += PAGE_BATCH) batches.push({ type: "pages", urls: urls.slice(i, i + PAGE_BATCH), ...(unsure ? { unsure } : {}) });
       return { seen: 0, newTasks: batches };
     }
 
@@ -188,7 +198,12 @@ export async function processTask(runId: string, plan: ScrapePlan, task: ScrapeT
       const found = [];
       for (const url of task.urls) {
         try {
-          found.push(...parseJsonLdProducts((await get(runId, plan, url, "text/html")).text, url).slice(0, 1));
+          const page = await get(runId, plan, url, "text/html");
+          const structured = parseJsonLdProducts(page.text, url);
+          // The block that describes this page's own product is preferred over related products on the same page.
+          const own = structured.find((p) => p.url && new URL(p.url).pathname === new URL(url).pathname) ?? structured[0];
+          // Without a product block, the page's preview tags are used, but only where the page is known to be a product.
+          found.push(...(own ? [{ ...own, url }] : task.unsure ? [] : parseMetaProduct(page.text, url)));
         } catch (error) {
           if (error instanceof FetchStatusError && error.status >= 500) throw error;
           await record(runId, `Skipped ${new URL(url).pathname}: ${error instanceof Error ? error.message : "could not be read"}`);
@@ -210,6 +225,8 @@ export async function processTask(runId: string, plan: ScrapePlan, task: ScrapeT
     throw error;
   }
 }
+
+const sitemapTasks = (plan: ScrapePlan, startUrl: string): ScrapeTask[] => sitemapCandidates(startUrl, plan.robots[new URL(startUrl).origin] ?? "").map((url) => ({ type: "sitemap", url, depth: 0 }));
 
 export async function noteTaskFailure(runId: string, task: ScrapeTask, message: string) {
   const where = task.type === "shopify" ? `product feed page ${task.page}` : task.type === "pages" ? `${task.urls.length} product pages` : new URL(task.url).pathname;

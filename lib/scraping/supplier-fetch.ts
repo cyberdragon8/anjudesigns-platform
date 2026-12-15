@@ -1,4 +1,5 @@
 import "server-only";
+import { gunzipSync } from "node:zlib";
 import { FetchStatusError, safeFetch } from "@/lib/net/safe-fetch";
 import { sameSite } from "./login-form";
 import { AGENT, robotsAllows } from "./site";
@@ -38,7 +39,10 @@ export async function fetchSupplierPage(url: string, options: { useProxy: boolea
     headers: options.session && sameSite(url, options.session.host) ? { Cookie: options.session.cookie } : undefined,
     fetchImpl: viaProxy ? proxiedFetch : undefined,
   });
-  return { url: response.url, contentType: response.contentType, text: response.body.toString("utf8"), viaProxy };
+  // Sitemaps are often served as .gz files. Those are unpacked here, up to a fixed size.
+  const packed = response.body.length > 2 && response.body[0] === 0x1f && response.body[1] === 0x8b;
+  const body = packed ? gunzipSync(response.body, { maxOutputLength: 64 * 1024 * 1024 }) : response.body;
+  return { url: response.url, contentType: response.contentType, text: body.toString("utf8"), viaProxy };
 }
 
 // Loads the site's robots.txt once per run. A site with no robots file allows everything.
