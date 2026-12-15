@@ -65,3 +65,21 @@ export const rateLimits = pgTable("rate_limits", {
   // Milliseconds since 1970, when the current window started.
   lastRequest: bigint("last_request", { mode: "number" }).notNull(),
 });
+
+// Passkeys people have added to their account, managed by Better Auth. Only the public half of each key is
+// kept here. The private half never leaves the person's device or password manager.
+export const passkeys = pgTable("passkeys", {
+  id: text("id").primaryKey(),
+  name: text("name"),
+  publicKey: text("public_key").notNull(),
+  userId: text("user_id")
+    .notNull()
+    .references(() => users.id, { onDelete: "cascade" }),
+  credentialID: text("credential_id").notNull().unique(),
+  counter: integer("counter").notNull(),
+  deviceType: text("device_type").notNull(),
+  backedUp: boolean("backed_up").notNull(),
+  transports: text("transports"),
+  createdAt: timestamp("created_at", { withTimezone: true }).defaultNow(),
+  aaguid: text("aaguid"),
+});

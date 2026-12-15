@@ -9,6 +9,7 @@ import { HelpTip } from "@/components/help-tip";
 import { Button } from "@/components/ui/button";
 import { InputOTP, InputOTPGroup, InputOTPSlot } from "@/components/ui/input-otp";
 import { Label } from "@/components/ui/label";
+import { usePasskeySupport } from "@/components/security/passkey-manager";
 import { authClient } from "@/lib/auth/client";
 import { signInCodeSchema, signInEmailSchema, type SignInCodeInput, type SignInEmailInput } from "@/lib/validation/auth";
 
@@ -20,6 +21,9 @@ export function SignInForm() {
   const [email, setEmail] = useState<string | null>(null);
   const [wait, setWait] = useState(0);
   const [notice, setNotice] = useState<string | null>(null);
+  const passkeys = usePasskeySupport();
+  const [passkeyBusy, setPasskeyBusy] = useState(false);
+  const [passkeyError, setPasskeyError] = useState<string | null>(null);
 
   const emailForm = useForm<SignInEmailInput>({ resolver: zodResolver(signInEmailSchema), mode: "onTouched", defaultValues: { email: "" } });
   const codeForm = useForm<SignInCodeInput>({ resolver: zodResolver(signInCodeSchema), mode: "onSubmit", defaultValues: { code: "" } });
@@ -60,6 +64,19 @@ export function SignInForm() {
     router.refresh();
   });
 
+  async function signInWithPasskey() {
+    setPasskeyBusy(true);
+    setPasskeyError(null);
+    const result = await authClient.signIn.passkey().catch(() => ({ error: { status: 0 } }));
+    if (result?.error) {
+      setPasskeyBusy(false);
+      // Covers a closed prompt, a device with no passkey for this site, and a passkey that has been removed.
+      return setPasskeyError(result.error.status === 429 ? "Too many attempts. Wait a minute and try again." : "You were not signed in with a passkey. Try again, or use an email code instead.");
+    }
+    router.push("/dashboard");
+    router.refresh();
+  }
+
   if (!email) {
     return (
       <FormProvider {...emailForm}>
@@ -72,6 +89,20 @@ export function SignInForm() {
           <Button type="submit" size="lg" disabled={emailForm.formState.isSubmitting}>
             {emailForm.formState.isSubmitting ? "Sending Code" : "Email Me a Code"}
           </Button>
+          {passkeys ? (
+            <div className="grid gap-2 border-t border-border pt-6">
+              <Button type="button" variant="outline" size="lg" disabled={passkeyBusy} onClick={signInWithPasskey}>
+                {passkeyBusy ? "Waiting for Your Device" : "Sign In With a Passkey"}
+              </Button>
+              {passkeyError ? (
+                <p role="alert" className="text-sm font-medium text-destructive">
+                  {passkeyError}
+                </p>
+              ) : (
+                <p className="text-sm text-muted-foreground">For accounts that have added one under Security.</p>
+              )}
+            </div>
+          ) : null}
           <p className="text-sm text-muted-foreground">Accounts are by invitation. If you do not have one yet, ask your designer or studio admin.</p>
         </form>
       </FormProvider>

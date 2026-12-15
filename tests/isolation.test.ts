@@ -12,6 +12,7 @@ const shared: Record<string, string> = {
   accounts: "Managed by the sign in library.",
   verifications: "One time codes, managed by the sign in library.",
   rate_limits: "Request counters keyed by address or person.",
+  passkeys: "Belong to a person, not a studio. Managed by the sign in library.",
   studios: "The studios themselves.",
 };
 

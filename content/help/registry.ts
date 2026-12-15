@@ -27,6 +27,14 @@ export const helpArticles: HelpArticle[] = [
     keywords: ["login", "code", "otp", "password", "email", "expired"],
   },
   {
+    slug: "passkeys",
+    title: "Signing In With a Passkey",
+    summary: "Use your fingerprint, face or device PIN instead of an email code.",
+    category: "Basics",
+    audience: "everyone",
+    keywords: ["passkey", "face id", "touch id", "fingerprint", "biometric", "security", "login", "password manager"],
+  },
+  {
     slug: "roles-and-permissions",
     title: "Roles and Permissions",
     summary: "What studio admins, designers and clients can each see and do.",
@@ -265,6 +273,7 @@ export const routeHelp: Record<string, string> = {
   "/dashboard": "getting-started",
   "/settings/branding": "studio-branding",
   "/settings/team": "team",
+  "/settings/security": "passkeys",
   "/settings/accounting": "connecting-xero",
   "/projects/[projectId]/money": "invoices-and-bills",
   "/help": "getting-started",

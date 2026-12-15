@@ -332,6 +332,10 @@ export const tips = {
     text: "A batch payment groups several bills into one bank file. Xero records them as paid when the batch is made, so make it when you are ready to load the file into your bank.",
     article: "invoices-and-bills",
   },
+  "security.passkey_name": {
+    text: "A name that tells you which device or password manager holds this passkey, so you know which one to remove if a device is lost.",
+    article: "passkeys",
+  },
   "render.change": {
     text: "Changes one piece in this picture to the product now selected for that item, leaving the rest of the picture as it is.",
     article: "renders",
