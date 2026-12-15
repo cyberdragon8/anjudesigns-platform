@@ -1,0 +1,42 @@
+import { describe, expect, it } from "vitest";
+import { buildRenderPrompt, MAX_REFERENCE_IMAGES, type RenderItem } from "@/lib/renders/prompt";
+
+const item = (slot: string, hasImage: boolean, extra: Partial<RenderItem> = {}): RenderItem => ({ slot, quantity: 1, productName: `${slot} Product`, materials: null, colour: null, sizeText: null, hasImage, ...extra });
+const profile = { summary: "Warm and relaxed.", keywords: [], palette: [{ hex: "#e8dfd0", name: "Warm Sand" }], materials: ["oak", "linen"], avoid: ["high gloss"] };
+
+describe("buildRenderPrompt", () => {
+  it("tells the model to keep the real room when starting from a photo, and numbers the images in order", () => {
+    const { prompt, imageOrder } = buildRenderPrompt({ roomName: "Living Room", roomSize: "6 m by 4.6 m", baseKind: "photo", profile, items: [item("Sofa", true, { materials: "linen", colour: "oatmeal", sizeText: "2200 mm wide" }), item("Rug", false), item("Lamp", true, { quantity: 2 })], notes: "  Keep the fireplace.  " });
+    expect(imageOrder).toEqual(["The room as it is now", "Sofa: Sofa Product", "Lamp: Lamp Product"]);
+    expect(prompt).toContain("Image 1 is a photograph of a client's living room as it is today.");
+    expect(prompt).toContain("the same walls, windows, doors");
+    expect(prompt).toContain("- Sofa: Sofa Product (linen, oatmeal, 2200 mm wide). Image 2 shows this exact product.");
+    expect(prompt).toContain("- Rug: Rug Product.");
+    expect(prompt).not.toContain("Rug Product. Image");
+    expect(prompt).toContain("- 2 x Lamp: Lamp Product. Image 3 shows this exact product.");
+    expect(prompt).toContain("Colour palette: Warm Sand.");
+    expect(prompt).toContain("Avoid: high gloss.");
+    expect(prompt).toContain("Designer's notes: Keep the fireplace.");
+    expect(prompt).toContain("The room measures 6 m by 4.6 m.");
+  });
+  it("explains a 3D view and asks for real finishes", () => {
+    const { prompt, imageOrder } = buildRenderPrompt({ roomName: "Study", roomSize: null, baseKind: "view", profile: null, items: [], notes: null });
+    expect(imageOrder).toEqual(["View from the 3D plan"]);
+    expect(prompt).toContain("plain view from a 3D model of a study");
+    expect(prompt).toContain("Replace any plain boxes with the real furniture");
+    expect(prompt).not.toContain("Design direction");
+  });
+  it("works from words alone and starts product images at 1", () => {
+    const { prompt, imageOrder } = buildRenderPrompt({ roomName: "Bedroom", roomSize: null, baseKind: "none", profile, items: [item("Bed", true)], notes: null });
+    expect(imageOrder).toEqual(["Bed: Bed Product"]);
+    expect(prompt).toContain("Image 1 shows this exact product.");
+  });
+  it("never refers to more product images than the limit", () => {
+    const many = Array.from({ length: 10 }, (_, i) => item(`Item ${i + 1}`, true));
+    const { imageOrder } = buildRenderPrompt({ roomName: "Living Room", roomSize: null, baseKind: "photo", profile: null, items: many, notes: null });
+    expect(imageOrder).toHaveLength(1 + MAX_REFERENCE_IMAGES);
+  });
+  it("always forbids people and text", () => {
+    expect(buildRenderPrompt({ roomName: "Hall", roomSize: null, baseKind: "none", profile: null, items: [], notes: null }).prompt).toContain("No people, no text, no logos");
+  });
+});

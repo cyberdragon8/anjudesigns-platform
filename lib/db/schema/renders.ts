@@ -1,0 +1,44 @@
+import { index, jsonb, pgEnum, pgTable, text, timestamp, uuid } from "drizzle-orm/pg-core";
+import { users } from "./auth";
+import { projects, rooms } from "./projects";
+import { studios } from "./studio";
+
+export const renderStatus = pgEnum("render_status", ["generating", "ready", "failed"]);
+// photo: a photo of the room as it is now. view: a view captured from the 3D plan. none: from the description alone.
+export const renderBase = pgEnum("render_base", ["photo", "view", "none"]);
+
+export type RenderReference = { label: string; productName: string; used: boolean };
+
+export const renders = pgTable(
+  "renders",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    studioId: uuid("studio_id")
+      .notNull()
+      .references(() => studios.id, { onDelete: "cascade" }),
+    projectId: uuid("project_id")
+      .notNull()
+      .references(() => projects.id, { onDelete: "cascade" }),
+    roomId: uuid("room_id")
+      .notNull()
+      .references(() => rooms.id, { onDelete: "cascade" }),
+    baseKind: renderBase("base_kind").notNull(),
+    // The starting image in the private store. Kept with the render so before and after can be compared.
+    basePathname: text("base_pathname"),
+    baseContentType: text("base_content_type"),
+    notes: text("notes"),
+    // Exactly what the model was asked, and which product images were sent, for the record.
+    prompt: text("prompt"),
+    model: text("model"),
+    references: jsonb("references").$type<RenderReference[]>().notNull().default([]),
+    resultPathname: text("result_pathname"),
+    resultContentType: text("result_content_type"),
+    status: renderStatus("status").notNull().default("generating"),
+    error: text("error"),
+    // The render this one is a new version of, if any.
+    parentId: uuid("parent_id"),
+    createdBy: text("created_by").references(() => users.id, { onDelete: "set null" }),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [index("renders_room_idx").on(t.roomId, t.createdAt)],
+);

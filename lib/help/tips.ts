@@ -232,6 +232,18 @@ export const tips = {
     text: "Connects this space on the plan to a room in the project, so that room's selected furniture appears here in 3D.",
     article: "viewing-in-3d",
   },
+  "render.base": {
+    text: "A render that starts from a real photo or the 3D plan keeps the true shape of the room. A description only gives a typical room of that kind.",
+    article: "renders",
+  },
+  "render.notes": {
+    text: "Anything specific for this picture, such as time of day or a feature to show. The style profile and selected products are included automatically.",
+    article: "renders",
+  },
+  "render.fromView": {
+    text: "The picture of this exact view becomes the starting point, so walls, doors and windows stay where they really are.",
+    article: "renders",
+  },
 } as const;
 
 export type TipKey = keyof typeof tips;

@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { PlanViewerLoader } from "@/components/plans/plan-viewer-loader";
 import type { FurnitureBlock } from "@/components/plans/plan-viewer";
+import { CaptureView } from "@/components/renders/capture-view";
 import { PageHeader } from "@/components/shell/page-header";
 import { loadPlan } from "@/lib/plans/load";
 import { loadSchedule } from "@/lib/selection/queries";
@@ -63,7 +64,9 @@ export default async function PlanViewPage({ params }: { params: Promise<{ proje
               </Link>
             </p>
           ) : null}
-          <PlanViewerLoader plan={plan.geometry} furniture={furniture} />
+          <CaptureView projectId={project.id} rooms={schedule.rooms.map((r) => ({ id: r.id, name: r.name }))}>
+            <PlanViewerLoader plan={plan.geometry} furniture={furniture} />
+          </CaptureView>
           <div className="mt-6 grid max-w-3xl gap-2 text-sm text-muted-foreground">
             <p>
               {furniture.length === 0 ? "No furniture is shown yet." : furniture.length === 1 ? "1 selected piece is shown as a plain block at its true size." : `${furniture.length} selected pieces are shown as plain blocks at their true size.`} Blocks are placed in rows to show how much room they take up. They are not a furniture layout.

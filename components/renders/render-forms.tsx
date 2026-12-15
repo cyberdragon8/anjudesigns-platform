@@ -1,0 +1,211 @@
+"use client";
+
+import { useRouter } from "next/navigation";
+import { useEffect, useId, useState } from "react";
+import { toast } from "sonner";
+import { createRender, deleteRender, makeNewVersion } from "@/app/(app)/projects/render-actions";
+import { FormError } from "@/components/form/field";
+import { HelpTip } from "@/components/help-tip";
+import { Button } from "@/components/ui/button";
+import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
+import { cn } from "@/lib/utils";
+
+const failure = "That did not work. Check your connection and try again.";
+const selectClass = "h-9 w-full rounded-md border border-input bg-card px-3 text-sm";
+
+export type RenderRoom = { id: string; name: string; selected: number; photos: { id: string; label: string }[] };
+
+// Refreshes the page every few seconds while a render is being made.
+export function RenderWatcher() {
+  const router = useRouter();
+  useEffect(() => {
+    const timer = setInterval(() => router.refresh(), 4000);
+    return () => clearInterval(timer);
+  }, [router]);
+  return null;
+}
+
+function NotesField({ id, value, onChange, error }: { id: string; value: string; onChange: (v: string) => void; error: string | null }) {
+  return (
+    <div className="grid gap-1.5">
+      <div className="flex min-h-6 items-center gap-1.5">
+        <Label htmlFor={id}>Notes for This Render</Label>
+        <HelpTip tip="render.notes" />
+      </div>
+      <Textarea id={id} rows={3} maxLength={1000} value={value} onChange={(e) => onChange(e.target.value)} aria-invalid={error ? true : undefined} aria-describedby={`${id}-msg`} className="min-h-20 bg-card" />
+      <div className="min-h-5">
+        <p id={`${id}-msg`} role={error ? "alert" : undefined} className={error ? "text-sm font-medium text-destructive" : "text-sm text-muted-foreground"}>
+          {error ?? "Optional. For example, evening light, or show the fireplace lit"}
+        </p>
+      </div>
+    </div>
+  );
+}
+
+export function NewRender({ projectId, rooms, defaultRoomId }: { projectId: string; rooms: RenderRoom[]; defaultRoomId: string }) {
+  const router = useRouter();
+  const roomField = useId();
+  const baseField = useId();
+  const notesField = useId();
+  const [roomId, setRoomId] = useState(defaultRoomId);
+  const [base, setBase] = useState("");
+  const [notes, setNotes] = useState("");
+  const [roomError, setRoomError] = useState<string | null>(null);
+  const [formError, setFormError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const room = rooms.find((r) => r.id === roomId);
+  const notesError = notes.length > 1000 ? "Keep the notes under 1,000 characters" : null;
+
+  async function submit(e: React.FormEvent) {
+    e.preventDefault();
+    setFormError(null);
+    if (!room) return setRoomError("Choose a room");
+    if (notesError) return;
+    setBusy(true);
+    const result = await createRender(projectId, { roomId, notes, base: base ? { kind: "photo", itemId: base } : { kind: "none" } }).catch(() => null);
+    setBusy(false);
+    if (!result) return setFormError(failure);
+    if (!result.ok) return setFormError("formError" in result ? result.formError : "Check the fields above and try again.");
+    toast.success("Render started");
+    setNotes("");
+    router.push(`/projects/${projectId}/renders/${result.renderId}`);
+    router.refresh();
+  }
+
+  return (
+    <form onSubmit={submit} noValidate aria-label="Make a render" className="grid max-w-2xl gap-4">
+      <div className="grid gap-4 sm:grid-cols-2">
+        <div className="grid gap-1.5">
+          <div className="flex min-h-6 items-center">
+            <Label htmlFor={roomField}>Room</Label>
+          </div>
+          <select
+            id={roomField}
+            value={roomId}
+            aria-invalid={roomError ? true : undefined}
+            className={cn(selectClass, "aria-invalid:border-destructive")}
+            onChange={(e) => {
+              setRoomId(e.target.value);
+              setBase("");
+              setRoomError(null);
+            }}
+          >
+            <option value="" disabled>
+              Choose a room
+            </option>
+            {rooms.map((r) => (
+              <option key={r.id} value={r.id}>
+                {r.name}
+              </option>
+            ))}
+          </select>
+          <div className="min-h-5">
+            {roomError ? (
+              <p role="alert" className="text-sm font-medium text-destructive">
+                {roomError}
+              </p>
+            ) : room ? (
+              <p className="text-sm text-muted-foreground">{room.selected === 0 ? "No products are selected for this room yet, so the render will follow the style profile only." : room.selected === 1 ? "1 selected product will be shown." : `${room.selected} selected products will be shown.`}</p>
+            ) : null}
+          </div>
+        </div>
+        <div className="grid gap-1.5">
+          <div className="flex min-h-6 items-center gap-1.5">
+            <Label htmlFor={baseField}>Start From</Label>
+            <HelpTip tip="render.base" />
+          </div>
+          <select id={baseField} value={base} onChange={(e) => setBase(e.target.value)} className={selectClass}>
+            <option value="">A Description Only</option>
+            {(room?.photos ?? []).map((p) => (
+              <option key={p.id} value={p.id}>
+                Room Photo: {p.label}
+              </option>
+            ))}
+          </select>
+          <div className="min-h-5">
+            <p className="text-sm text-muted-foreground">To start from the floor plan, open its 3D view and choose Use This View for a Render.</p>
+          </div>
+        </div>
+      </div>
+      <NotesField id={notesField} value={notes} onChange={setNotes} error={notesError} />
+      <FormError message={formError} />
+      <div className="flex items-center gap-4">
+        <Button type="submit" size="lg" disabled={busy}>
+          {busy ? "Starting" : "Make Render"}
+        </Button>
+        <p className="text-sm text-muted-foreground">Takes about a minute.</p>
+      </div>
+    </form>
+  );
+}
+
+export function NewVersion({ projectId, renderId }: { projectId: string; renderId: string }) {
+  const router = useRouter();
+  const notesField = useId();
+  const [notes, setNotes] = useState("");
+  const [formError, setFormError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const notesError = notes.length > 1000 ? "Keep the notes under 1,000 characters" : null;
+
+  return (
+    <form
+      noValidate
+      aria-label="Make another version"
+      className="grid max-w-2xl gap-4"
+      onSubmit={async (e) => {
+        e.preventDefault();
+        if (notesError) return;
+        setFormError(null);
+        setBusy(true);
+        const result = await makeNewVersion(projectId, renderId, notes).catch(() => null);
+        setBusy(false);
+        if (!result) return setFormError(failure);
+        if (!result.ok) return setFormError("formError" in result ? result.formError : "Check the notes and try again.");
+        toast.success("New version started");
+        router.push(`/projects/${projectId}/renders/${result.renderId}`);
+        router.refresh();
+      }}
+    >
+      <NotesField id={notesField} value={notes} onChange={setNotes} error={notesError} />
+      <FormError message={formError} />
+      <div>
+        <Button type="submit" disabled={busy}>
+          {busy ? "Starting" : "Make Another Version"}
+        </Button>
+      </div>
+    </form>
+  );
+}
+
+export function DeleteRender({ projectId, renderId }: { projectId: string; renderId: string }) {
+  const router = useRouter();
+  const [confirming, setConfirming] = useState(false);
+  if (!confirming) {
+    return (
+      <button type="button" className="text-sm underline underline-offset-4" onClick={() => setConfirming(true)}>
+        Delete This Render
+      </button>
+    );
+  }
+  return (
+    <span className="flex items-center gap-5 text-sm">
+      <button
+        type="button"
+        className="font-medium text-destructive underline underline-offset-4"
+        onClick={async () => {
+          const result = await deleteRender(projectId, renderId).catch(() => null);
+          if (!result?.ok) return void toast.error("The render could not be deleted. Try again.");
+          toast.success("Render deleted");
+          router.push(`/projects/${projectId}/renders`);
+          router.refresh();
+        }}
+      >
+        Confirm Delete
+      </button>
+      <button type="button" className="underline underline-offset-4" onClick={() => setConfirming(false)}>
+        Keep
+      </button>
+    </span>
+  );
+}
