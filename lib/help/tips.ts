@@ -80,6 +80,42 @@ export const tips = {
     text: "Your design fee including GST. Leave it empty to keep fees out of the proposal.",
     article: "proposals",
   },
+  "inspiration.room": {
+    text: "Tie the image to one room, or leave it on the whole project. Room images shape that room's style profile.",
+    article: "inspiration",
+  },
+  "inspiration.link": {
+    text: "Paste the address of a web page. We find the images on it and you choose which to keep.",
+    article: "inspiration",
+  },
+  "inspiration.photo": {
+    text: "Photos of the room as it is now are kept apart from inspiration. They record what is there today and are used later for renders.",
+    article: "inspiration",
+  },
+  "inspiration.pinterest": {
+    text: "Paste the link to a public Pinterest board. Its most recent pins are imported, and new pins are added each night.",
+    article: "pinterest-boards",
+  },
+  "inspiration.describe": {
+    text: "Describe a look in words and AI makes concept images. They are ideas to react to, not real products.",
+    article: "inspiration",
+  },
+  "inspiration.moodboard": {
+    text: "The moodboard is the tidy selection you can show a client. Untick to keep an image for reference only.",
+    article: "style-profiles-and-moodboards",
+  },
+  "profile.summary": {
+    text: "The design direction in a few sentences. It guides furniture and finish suggestions later.",
+    article: "style-profiles-and-moodboards",
+  },
+  "profile.palette": {
+    text: "The colours that define the scheme. Write each on its own line as a hex code followed by a name.",
+    article: "style-profiles-and-moodboards",
+  },
+  "profile.avoid": {
+    text: "Styles, colours or materials the client does not want. These are kept out of suggestions.",
+    article: "style-profiles-and-moodboards",
+  },
 } as const;
 
 export type TipKey = keyof typeof tips;

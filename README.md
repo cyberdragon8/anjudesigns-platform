@@ -37,5 +37,7 @@ Without `RESEND_API_KEY`, sign in codes are printed to the terminal running `pnp
 - **Help:** every screen needs an entry in `routeHelp` (`content/help/registry.ts`) and every tooltip links to an article. `pnpm test` fails otherwise.
 - **Money:** integer cents only, through `lib/pricing`. The model never calculates prices.
 - **AI:** models are named in `lib/ai/models.ts` and called through the AI Gateway. Every AI result is a draft the designer accepts. Keep model output schemas to 16 or fewer nullable fields (a gateway limit). `AI_MOCK=1` returns fixed results for tests.
+- **User supplied links:** fetch them only with `safeFetch` (`lib/net/safe-fetch.ts`), which refuses private and internal addresses. Check stored images with `sniffImage`, never by file name.
+- **Stored files** are private. Serve them through a route that checks the studio, like `app/api/inspiration/[itemId]/image`.
 - **Element ids:** use `useId()`. Next.js keeps the previous page mounted but hidden, so fixed ids collide.
 - **Dynamic pages:** signed-in pages export `instant = false` because they depend on the session.
