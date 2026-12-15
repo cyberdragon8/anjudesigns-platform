@@ -20,8 +20,9 @@ export default defineConfig({
   globalTeardown: "./e2e/global-teardown.ts",
   use: { baseURL: `http://localhost:${port}`, trace: "retain-on-failure" },
   projects: [
-    { name: "desktop", use: { ...devices["Desktop Chrome"] } },
-    { name: "ipad", use: { ...devices["iPad Pro 11"], browserName: "chromium" }, testMatch: /shell\.spec\.ts/ },
+    { name: "desktop", use: { ...devices["Desktop Chrome"] }, testIgnore: /mobile\.spec\.ts/ },
+    { name: "ipad", use: { ...devices["iPad Pro 11"], browserName: "chromium" }, testMatch: /(shell|mobile)\.spec\.ts/ },
+    { name: "phone", use: { ...devices["iPhone 14"], browserName: "chromium" }, testMatch: /mobile\.spec\.ts/ },
   ],
   webServer: {
     command: `pnpm exec next dev -p ${port}`,

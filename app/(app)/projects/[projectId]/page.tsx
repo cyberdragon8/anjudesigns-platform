@@ -68,7 +68,7 @@ export default async function ProjectPage({ params }: { params: Promise<{ projec
       <div className="rise -mt-4 mb-10 flex flex-wrap items-center justify-between gap-4">
         <StageSelect projectId={project.id} stage={project.stage} />
         <p className="text-sm text-muted-foreground">
-          {formatDate(project.startDate)} to {formatDate(project.targetDate)}
+          {project.startDate || project.targetDate ? `${formatDate(project.startDate)} to ${formatDate(project.targetDate)}` : "No dates set"}
         </p>
       </div>
 

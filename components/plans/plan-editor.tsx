@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useId, useMemo, useRef, useState } from "react";
+import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
 import { savePlan } from "@/app/(app)/projects/plan-actions";
 import { FormError } from "@/components/form/field";
@@ -130,7 +130,20 @@ export function PlanEditor({
   const bounds = frozenView ?? planBounds(plan);
   const pad = Math.max(600, (bounds.maxX - bounds.minX) * 0.06);
   const view = { x: bounds.minX - pad, y: bounds.minY - pad, w: bounds.maxX - bounds.minX + pad * 2, h: bounds.maxY - bounds.minY + pad * 2 };
-  const unit = view.w / 1000; // one thousandth of the view, for sizes that should look the same at any zoom
+  // How many plan millimetres one screen pixel covers. Labels, handles and line weights are sized with it,
+  // so they stay readable and easy to grab whether the drawing is 350 pixels wide on a phone or 1,000 on a desk.
+  const [pixels, setPixels] = useState(1000);
+  useEffect(() => {
+    const el = svg.current;
+    if (!el) return;
+    const measure = () => setPixels(Math.max(280, el.clientWidth));
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, []);
+  // Narrow screens get slightly larger marks, since they are worked with a finger.
+  const unit = (view.w / pixels) * (pixels < 600 ? 1.15 : 1);
 
   const change = (next: PlanGeometry) => {
     setPlan(next);
