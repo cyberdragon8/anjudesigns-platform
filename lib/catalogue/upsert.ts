@@ -54,21 +54,25 @@ export async function upsertProducts(studioId: string, supplierId: string, incom
     }
 
     const known = new Map(existingVariants.filter((v) => v.productId === current!.id).map((v) => [v.externalId, v]));
+    // Options that are new are written together in one go. A first import of a large range is mostly these.
+    const fresh = [...new Map(item.variants.filter((v) => !known.has(v.externalId)).map((v) => [v.externalId, v])).values()];
+    for (let start = 0; start < fresh.length; start += 200) {
+      const rows = await db
+        .insert(productVariants)
+        .values(fresh.slice(start, start + 200).map((v) => ({ studioId, productId: current!.id, externalId: v.externalId, sku: v.sku, name: v.name, retailCents: v.retailCents, tradeCents: v.tradeCents, available: v.available })))
+        .onConflictDoNothing()
+        .returning({ id: productVariants.id, retailCents: productVariants.retailCents, tradeCents: productVariants.tradeCents });
+      const priced = rows.filter((r) => r.retailCents != null || r.tradeCents != null);
+      if (priced.length) await db.insert(priceSnapshots).values(priced.map((r) => ({ studioId, variantId: r.id, retailCents: r.retailCents, tradeCents: r.tradeCents, source })));
+    }
+
     for (const variant of item.variants) {
       const before = known.get(variant.externalId);
+      if (!before) continue;
       // A price that is missing from this import keeps its last known value. A public site does not show
       // trade prices and a signed in trade portal does not show retail, so each fills in its own side.
-      const tradeCents = variant.tradeCents ?? before?.tradeCents ?? null;
-      const retailCents = variant.retailCents ?? before?.retailCents ?? null;
-      if (!before) {
-        const [row] = await db
-          .insert(productVariants)
-          .values({ studioId, productId: current.id, externalId: variant.externalId, sku: variant.sku, name: variant.name, retailCents, tradeCents, available: variant.available })
-          .onConflictDoNothing()
-          .returning({ id: productVariants.id });
-        if (row && (retailCents != null || tradeCents != null)) await db.insert(priceSnapshots).values({ studioId, variantId: row.id, retailCents, tradeCents, source });
-        continue;
-      }
+      const tradeCents = variant.tradeCents ?? before.tradeCents ?? null;
+      const retailCents = variant.retailCents ?? before.retailCents ?? null;
       const priceChanged = before.retailCents !== retailCents || before.tradeCents !== tradeCents;
       if (priceChanged || before.available !== variant.available || before.sku !== variant.sku || before.name !== variant.name) {
         await db.update(productVariants).set({ sku: variant.sku, name: variant.name, retailCents, tradeCents, available: variant.available, updatedAt: now }).where(eq(productVariants.id, before.id));
