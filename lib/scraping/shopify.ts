@@ -1,3 +1,4 @@
+import { parseDimensions } from "./dimensions";
 import { parseMoney } from "@/lib/pricing/money";
 import { clip, stripHtml, type ScrapedProduct } from "./types";
 
@@ -39,6 +40,7 @@ export function parseShopifyProducts(json: unknown, origin: string): ScrapedProd
       brand: clip(p.vendor, 120),
       category: clip(p.product_type, 120),
       description: clip(stripHtml(p.body_html), 4000),
+      sizes: parseDimensions(stripHtml(p.body_html)),
       url: `${origin}/products/${p.handle}`,
       imageUrl: clip(p.images?.[0]?.src, 1000),
       variants,

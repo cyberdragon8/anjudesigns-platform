@@ -1,4 +1,5 @@
 import { parseMoney } from "@/lib/pricing/money";
+import { parseDimensions } from "./dimensions";
 import { clip, stripHtml, type ScrapedProduct, type ScrapedVariant } from "./types";
 
 // Many shops describe each product in a schema.org "Product" block inside the page. This reads those blocks.
@@ -14,6 +15,22 @@ function collect(node: unknown, found: Node[]) {
   const n = node as Node;
   if (isType(n, "Product") || isType(n, "ProductGroup")) found.push(n);
   if (n["@graph"]) collect(n["@graph"], found);
+}
+
+// A picture can be given as an address, as an object holding one, or as a list of either. Addresses that
+// start with // or / are completed from the page's own address.
+function pictureOf(value: unknown, pageUrl: string): string | null {
+  for (const entry of asArray(value as unknown[])) {
+    const raw = typeof entry === "string" ? entry : entry && typeof entry === "object" ? (text((entry as Node).url) ?? text((entry as Node).contentUrl)) : null;
+    if (!raw?.trim()) continue;
+    try {
+      const resolved = new URL(raw.trim(), pageUrl);
+      if (resolved.protocol === "http:" || resolved.protocol === "https:") return resolved.toString();
+    } catch {
+      // Not an address. Try the next one.
+    }
+  }
+  return null;
 }
 
 function offerVariant(offer: Node, fallbackId: string, index: number): ScrapedVariant {
@@ -51,21 +68,26 @@ export function parseJsonLdProducts(html: string, pageUrl: string): ScrapedProdu
     const offerNodes = isType(node, "ProductGroup") ? asArray(node.hasVariant as Node[]).flatMap((v) => asArray(v.offers as Node[]).map((o) => ({ ...o, name: o.name ?? v.name, sku: o.sku ?? v.sku }))) : asArray(node.offers as Node[]).flatMap((o) => (isType(o, "AggregateOffer") && o.offers ? asArray(o.offers as Node[]) : [o]));
     const variants = offerNodes.map((o, i) => offerVariant(o, externalId, i));
     if (!variants.length) variants.push({ externalId, sku: clip(sku, 80), name: "Standard", retailCents: null, tradeCents: null, available: true });
-    const image = asArray(node.image as unknown[])[0];
+    // A product sold in several options often carries its pictures on the options, not on the product itself.
+    const picture = pictureOf(node.image, pageUrl) ?? asArray(node.hasVariant as Node[]).map((v) => pictureOf(v.image, pageUrl)).find(Boolean) ?? null;
     let absoluteUrl: string;
     try {
       absoluteUrl = new URL(url, pageUrl).toString();
     } catch {
       absoluteUrl = pageUrl;
     }
+    // Sizes may be listed as named properties of the product, or written into its description.
+    const properties = asArray(node.additionalProperty as Node[]).map((p) => `${text(p.name) ?? ""} ${text(p.value) ?? ""}`).join(". ");
+    const description = stripHtml(text(node.description));
     out.push({
+      sizes: parseDimensions(properties) ?? parseDimensions(description),
       externalId: externalId.slice(0, 300),
       name: name.slice(0, 200),
       brand: clip(text(node.brand), 120),
       category: clip(text(node.category), 120),
       description: clip(stripHtml(text(node.description)), 4000),
       url: absoluteUrl,
-      imageUrl: clip(typeof image === "string" ? image : text((image as Node | undefined)?.url), 1000),
+      imageUrl: clip(picture, 1000),
       variants,
     });
   }
