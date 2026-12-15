@@ -84,8 +84,10 @@ export async function saveProject(projectId: string | null, input: unknown) {
     brief: blank(d.brief),
     scope: blank(d.scope),
     constraints: blank(d.constraints),
-    // Only people who manage margin policy can change the target margin.
-    ...(can(actor(ctx), "studio.manage_pricing_policy") ? { targetMarginBps: percentToBps(d.targetMargin) } : {}),
+    // Only people who manage margin policy can change the target margin or how client prices are set.
+    ...(can(actor(ctx), "studio.manage_pricing_policy")
+      ? { targetMarginBps: percentToBps(d.targetMargin), sellPolicy: d.sellPolicy, sellAdjustBps: d.sellPolicy === "retail" ? 0 : percentToBps(d.sellAdjust) }
+      : {}),
   };
 
   if (projectId) {

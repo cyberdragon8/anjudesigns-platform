@@ -1,10 +1,13 @@
 import { z } from "zod";
+import { moneyText } from "./projects";
 
 export const slotSchema = z.object({
   name: z.string().trim().min(2, "Enter what is needed, like Sofa").max(80, "Keep the name under 80 characters"),
   searchTerms: z.string().trim().max(120, "Keep this under 120 characters"),
   quantity: z.string().trim().refine((v) => /^\d+$/.test(v) && Number(v) >= 1 && Number(v) <= 200, "Enter a quantity between 1 and 200"),
   notes: z.string().trim().max(500, "Keep the note under 500 characters"),
+  // Optional exact client price for one, including GST.
+  clientPrice: moneyText,
 });
 export type SlotInput = z.infer<typeof slotSchema>;
 

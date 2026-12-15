@@ -46,6 +46,9 @@ export const projects = pgTable(
     gstInclusive: boolean("gst_inclusive").notNull().default(true),
     // Target studio margin in basis points (2500 = 25%).
     targetMarginBps: integer("target_margin_bps").notNull().default(2500),
+    // How the client's price is set: "retail", "markup" (trade cost plus a percentage) or "discount" (retail less a percentage).
+    sellPolicy: text("sell_policy").notNull().default("retail"),
+    sellAdjustBps: integer("sell_adjust_bps").notNull().default(0),
     startDate: date("start_date"),
     targetDate: date("target_date"),
     createdBy: text("created_by").references(() => users.id, { onDelete: "set null" }),

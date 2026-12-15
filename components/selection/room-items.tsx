@@ -29,11 +29,11 @@ export type OptionRow = {
   locked: boolean;
   warning: string | null;
 };
-export type SlotRow = { id: string; name: string; quantity: number; searchTerms: string; notes: string; summary: string; total: string | null; margin: string | null; options: OptionRow[] };
+export type SlotRow = { id: string; name: string; quantity: number; searchTerms: string; notes: string; clientPrice: string; summary: string; total: string | null; margin: string | null; options: OptionRow[] };
 
 const link = "text-sm underline underline-offset-4 disabled:text-muted-foreground disabled:no-underline";
 
-function SlotForm({ projectId, roomId, slotId, initial, onDone }: { projectId: string; roomId: string; slotId: string | null; initial: SlotInput; onDone: () => void }) {
+function SlotForm({ projectId, roomId, slotId, initial, canSeeCosts, onDone }: { projectId: string; roomId: string; slotId: string | null; initial: SlotInput; canSeeCosts: boolean; onDone: () => void }) {
   const router = useRouter();
   const [formError, setFormError] = useState<string | null>(null);
   const form = useForm<SlotInput>({ resolver: zodResolver(slotSchema), mode: "onTouched", defaultValues: initial });
@@ -54,7 +54,10 @@ function SlotForm({ projectId, roomId, slotId, initial, onDone }: { projectId: s
           <TextField<SlotInput> name="quantity" label="Quantity" inputMode="numeric" autoComplete="off" />
           <TextField<SlotInput> name="searchTerms" label="Search Words" tip="schedule.searchWords" maxLength={120} placeholder="For example, 3 seater linen" autoComplete="off" />
         </div>
-        <TextField<SlotInput> name="notes" label="Note" maxLength={500} autoComplete="off" />
+        <div className={canSeeCosts ? "grid gap-4 sm:grid-cols-[1fr_14rem]" : ""}>
+          <TextField<SlotInput> name="notes" label="Note" maxLength={500} autoComplete="off" />
+          {canSeeCosts ? <TextField<SlotInput> name="clientPrice" label="Client Price Each (AUD)" tip="schedule.clientPrice" inputMode="decimal" autoComplete="off" hint="Leave empty to use the project's pricing" /> : null}
+        </div>
         <FormError message={formError} />
         <div className="flex items-center gap-4">
           <Button type="submit" disabled={form.formState.isSubmitting}>
@@ -173,7 +176,7 @@ function SlotCard({ projectId, roomId, slot, canSeeCosts }: { projectId: string;
   }
 
   if (editing) {
-    return <SlotForm projectId={projectId} roomId={roomId} slotId={slot.id} initial={{ name: slot.name, quantity: String(slot.quantity), searchTerms: slot.searchTerms, notes: slot.notes }} onDone={() => setEditing(false)} />;
+    return <SlotForm projectId={projectId} roomId={roomId} slotId={slot.id} initial={{ name: slot.name, quantity: String(slot.quantity), searchTerms: slot.searchTerms, notes: slot.notes, clientPrice: slot.clientPrice }} canSeeCosts={canSeeCosts} onDone={() => setEditing(false)} />;
   }
 
   return (
@@ -355,7 +358,7 @@ export function RoomItems({ projectId, roomId, roomName, slots, canSeeCosts }: {
       </div>
       {adding ? (
         <div className="mt-4">
-          <SlotForm projectId={projectId} roomId={roomId} slotId={null} initial={{ name: "", quantity: "1", searchTerms: "", notes: "" }} onDone={() => setAdding(false)} />
+          <SlotForm projectId={projectId} roomId={roomId} slotId={null} initial={{ name: "", quantity: "1", searchTerms: "", notes: "", clientPrice: "" }} canSeeCosts={canSeeCosts} onDone={() => setAdding(false)} />
         </div>
       ) : ideas ? null : (
         <div className="mt-4 flex flex-wrap items-center gap-4">

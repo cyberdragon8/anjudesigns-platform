@@ -169,3 +169,29 @@ describe("schedule figures", () => {
     expect(marginBps(emptyTotals())).toBeNull();
   });
 });
+
+import { sellPrice } from "@/lib/selection/figures";
+
+describe("client price policies", () => {
+  const base = { retailCents: 200_000, costCents: 120_000, overrideCents: null };
+  it("sells at retail by default", () => {
+    expect(sellPrice({ ...base, policy: { policy: "retail", adjustBps: 0 } })).toBe(200_000);
+  });
+  it("marks up from trade cost, which can land under or over retail", () => {
+    expect(sellPrice({ ...base, policy: { policy: "markup", adjustBps: 3000 } })).toBe(156_000);
+    expect(sellPrice({ ...base, policy: { policy: "markup", adjustBps: 10000 } })).toBe(240_000);
+    expect(sellPrice({ ...base, costCents: null, policy: { policy: "markup", adjustBps: 3000 } })).toBeNull();
+  });
+  it("discounts from retail", () => {
+    expect(sellPrice({ ...base, policy: { policy: "discount", adjustBps: 1000 } })).toBe(180_000);
+    expect(sellPrice({ ...base, retailCents: null, policy: { policy: "discount", adjustBps: 1000 } })).toBeNull();
+  });
+  it("lets an exact item price win over any policy", () => {
+    expect(sellPrice({ ...base, overrideCents: 175_000, policy: { policy: "markup", adjustBps: 3000 } })).toBe(175_000);
+  });
+  it("carries the policy through to margin before GST", () => {
+    // Cost $3,300 (40% off $5,500), sold at cost plus 30% = $4,290. Before GST: $3,900 less $3,000.
+    const f = optionFigures({ retailCents: 550_000, tradeCents: null, brand: null, category: null, supplierDiscountBps: 4000, rules: [], policy: { policy: "markup", adjustBps: 3000 } });
+    expect(f).toMatchObject({ sellCents: 429_000, costCents: 330_000, marginExGstCents: 90_000 });
+  });
+});

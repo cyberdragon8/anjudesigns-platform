@@ -6,9 +6,9 @@ import { RoomItems, type SlotRow } from "@/components/selection/room-items";
 import { PageHeader } from "@/components/shell/page-header";
 import { can } from "@/lib/auth/permissions";
 import { summariseBudget } from "@/lib/pricing/budget";
-import { formatMoney, formatPercent } from "@/lib/pricing/money";
+import { formatMoney, formatPercent, moneyInputValue } from "@/lib/pricing/money";
 import { loadProject } from "@/lib/projects/load";
-import { againstBudget, marginBps } from "@/lib/selection/figures";
+import { againstBudget, marginBps, sellPolicyText } from "@/lib/selection/figures";
 import { loadSchedule, type ScheduleSlot } from "@/lib/selection/queries";
 
 // Every screen here needs the signed-in session, so it renders on the server per request.
@@ -49,6 +49,7 @@ export default async function SchedulePage({ params }: { params: Promise<{ proje
       quantity: slot.quantity,
       searchTerms: slot.searchTerms ?? "",
       notes: slot.notes ?? "",
+      clientPrice: moneyInputValue(slot.sellOverrideCents),
       summary: chosen ? `${chosen.productName}, ${chosen.supplierName}${chosen.locked ? ", locked" : ""}` : slot.options.length ? "Nothing selected yet" : "No options yet",
       total: chosen?.figures.sellCents != null ? formatMoney(chosen.figures.sellCents * slot.quantity) : null,
       margin: chosen?.figures.marginExGstCents != null ? formatMoney(chosen.figures.marginExGstCents * slot.quantity) : null,
@@ -80,6 +81,14 @@ export default async function SchedulePage({ params }: { params: Promise<{ proje
       <div className="mt-6">
         <PageHeader title="Selections" intro="What each room needs, the products being considered, and what the mix means for budget and margin." route="/projects/[projectId]/schedule" />
       </div>
+      {canSeeCosts ? (
+        <p className="-mt-4 mb-8 text-sm text-muted-foreground">
+          Client prices on this project are {sellPolicyText(schedule.policy)}, unless an item has its own client price.{" "}
+          <Link href={`/projects/${project.id}/edit`} className="text-foreground underline underline-offset-4">
+            Change
+          </Link>
+        </p>
+      ) : null}
 
       <section className="rise">
         <dl className={`grid gap-px border border-border bg-border sm:grid-cols-2 ${canSeeCosts ? "lg:grid-cols-3" : "lg:grid-cols-2"}`}>

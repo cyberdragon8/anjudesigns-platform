@@ -29,7 +29,7 @@ export default async function NewProjectPage() {
           projectId={null}
           clients={clients.map((c) => ({ id: c.id, name: c.name }))}
           canEditMargin={can({ platformRole: ctx.user.platformRole, role: ctx.role }, "studio.manage_pricing_policy")}
-          initial={{ name: "", clientId: "", newClientName: "", siteAddress: "", budget: "", gstInclusive: true, targetMargin: "25", startDate: "", targetDate: "", brief: "", scope: "", constraints: "" }}
+          initial={{ name: "", clientId: "", newClientName: "", siteAddress: "", budget: "", gstInclusive: true, targetMargin: "25", sellPolicy: "retail", sellAdjust: "", startDate: "", targetDate: "", brief: "", scope: "", constraints: "" }}
         />
       </section>
     </>

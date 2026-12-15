@@ -82,13 +82,17 @@ export function SelectField<T extends FieldValues>({
   placeholder,
   options,
   allowEmpty,
-}: BaseProps<T> & { placeholder: string; options: readonly { value: string; label: string }[]; allowEmpty?: boolean }) {
+  disabled,
+}: BaseProps<T> & { placeholder: string; options: readonly { value: string; label: string }[]; allowEmpty?: boolean; disabled?: boolean }) {
   const { register, error, id, aria } = useField<T>(name, hint);
   return (
     <FieldFrame id={id} label={label} tip={tip} hint={hint} error={error}>
       <select
         {...aria}
-        className="h-9 w-full rounded-md border border-input bg-card px-3 text-sm aria-invalid:border-destructive"
+        // A locked choice stays readable and is still submitted, so it uses pointer and focus blocking, not the disabled attribute.
+        aria-disabled={disabled || undefined}
+        tabIndex={disabled ? -1 : undefined}
+        className={cn("h-9 w-full rounded-md border border-input bg-card px-3 text-sm aria-invalid:border-destructive", disabled && "pointer-events-none text-muted-foreground")}
         {...register(name)}
       >
         <option value="" disabled={!allowEmpty}>

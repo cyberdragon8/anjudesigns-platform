@@ -65,7 +65,11 @@ export const projectSchema = z
     clientId: z.string(),
     newClientName: z.string().trim().max(120, "Keep the name under 120 characters"),
     targetMargin: percentText,
+    sellPolicy: z.enum(["retail", "markup", "discount"], "Choose how client prices are set"),
+    sellAdjust: z.string().trim().refine((v) => v === "" || (/^\d{1,3}(\.\d{1,2})?$/.test(v) && Number(v) <= 300), "Enter a percentage, like 30 or 12.5"),
   })
+  .refine((v) => v.sellPolicy === "retail" || (v.sellAdjust !== "" && Number(v.sellAdjust) > 0), { path: ["sellAdjust"], message: "Enter the percentage to use" })
+  .refine((v) => v.sellPolicy !== "discount" || Number(v.sellAdjust || 0) <= 90, { path: ["sellAdjust"], message: "A discount off retail can be 90% at most" })
   .refine((v) => v.clientId !== "new" || v.newClientName.length >= 2, { path: ["newClientName"], message: "Enter the new client's name" })
   .refine(datesInOrder, datesMessage);
 export type ProjectInput = z.infer<typeof projectSchema>;

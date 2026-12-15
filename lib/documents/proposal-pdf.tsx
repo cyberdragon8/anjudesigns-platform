@@ -10,7 +10,7 @@ type Props = {
   dateText: string;
   primaryColor: string;
   accentColor: string;
-  logo: Buffer | null;
+  logo: { data: Buffer; format: "png" | "jpg" } | null;
 };
 
 const styles = StyleSheet.create({
@@ -57,7 +57,7 @@ function ProposalDocument({ content, studioName, clientName, siteAddress, dateTe
     <Document title={content.title} author={studioName}>
       <Page size="A4" style={styles.page}>
         {/* eslint-disable-next-line jsx-a11y/alt-text -- PDF image, not HTML */}
-        {logo ? <Image src={{ data: logo, format: "png" }} style={styles.logo} /> : <Text style={{ ...styles.wordmark, color: primaryColor }}>{studioName}</Text>}
+        {logo ? <Image src={logo} style={styles.logo} /> : <Text style={{ ...styles.wordmark, color: primaryColor }}>{studioName}</Text>}
         <Text style={{ ...styles.kicker, color: accentColor }}>Interior Design Proposal</Text>
         <Text style={{ ...styles.title, color: primaryColor }}>{content.title}</Text>
         {clientName ? <Text style={styles.meta}>Prepared for {clientName}</Text> : null}
