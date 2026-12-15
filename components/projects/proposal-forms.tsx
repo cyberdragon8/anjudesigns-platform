@@ -34,7 +34,7 @@ export function ProposalStart({ projectId, isNewVersion }: { projectId: string; 
 
   return (
     <FormProvider {...form}>
-      <form onSubmit={onSubmit} noValidate aria-label="Write a proposal" className="grid max-w-2xl gap-6">
+      <form onSubmit={onSubmit} noValidate aria-label="Write a proposal" className="grid max-w-2xl gap-4">
         <TextAreaField<ProposalNotesInput> name="notes" label="Notes for This Proposal" tip="proposal.notes" rows={5} className="min-h-32" hint="Optional. The project brief, scope, rooms and dates are used automatically" />
         <TextField<ProposalNotesInput> name="designFee" label="Design Fee Including GST (AUD)" tip="proposal.fee" inputMode="decimal" autoComplete="off" className="max-w-xs" />
         <FormError message={formError} />
@@ -81,7 +81,7 @@ export function ProposalEditor({ projectId, proposalId, initial }: { projectId: 
 
   return (
     <FormProvider {...form}>
-      <form onSubmit={onSubmit} noValidate aria-label="Edit proposal" className="grid max-w-3xl gap-6">
+      <form onSubmit={onSubmit} noValidate aria-label="Edit proposal" className="grid max-w-3xl gap-4">
         <TextField<ProposalContentInput> name="title" label="Proposal Title" maxLength={160} autoComplete="off" />
         {sections.fields.map((section, i) => (
           <div key={section.id} className="grid gap-4 border border-border bg-card p-5">

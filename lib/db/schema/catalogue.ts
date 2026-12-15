@@ -1,0 +1,180 @@
+import { boolean, index, integer, jsonb, pgEnum, pgTable, text, timestamp, unique, uuid, vector } from "drizzle-orm/pg-core";
+import { EMBEDDING_DIMENSIONS } from "./inspiration";
+import { studios } from "./studio";
+
+// structured: product feeds and page data. html_ai: read pages with AI. browser: a signed-in browser for trade portals.
+export const scrapeTier = pgEnum("scrape_tier", ["structured", "html_ai", "browser"]);
+export const scrapeSchedule = pgEnum("scrape_schedule", ["off", "daily", "weekly", "monthly"]);
+export const scrapeStatus = pgEnum("scrape_status", ["queued", "running", "succeeded", "partial", "failed"]);
+export const productSource = pgEnum("product_source", ["manual", "csv", "scrape"]);
+export const pricingRuleMatch = pgEnum("pricing_rule_match", ["category", "brand"]);
+
+const studioId = () =>
+  uuid("studio_id")
+    .notNull()
+    .references(() => studios.id, { onDelete: "cascade" });
+const stamp = (name: string) => timestamp(name, { withTimezone: true });
+
+export const suppliers = pgTable(
+  "suppliers",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    studioId: studioId(),
+    name: text("name").notNull(),
+    website: text("website"),
+    contactName: text("contact_name"),
+    orderEmail: text("order_email"),
+    phone: text("phone"),
+    accountNumber: text("account_number"),
+    notes: text("notes"),
+    // Trade discount off retail in basis points (4000 = 40% off). Used when no rule or trade price applies.
+    defaultDiscountBps: integer("default_discount_bps").notNull().default(0),
+    leadTimeDays: integer("lead_time_days"),
+    freightNote: text("freight_note"),
+    active: boolean("active").notNull().default(true),
+    createdAt: stamp("created_at").notNull().defaultNow(),
+    updatedAt: stamp("updated_at").notNull().defaultNow(),
+  },
+  (t) => [index("suppliers_studio_idx").on(t.studioId, t.name)],
+);
+
+// Trade portal sign in details, encrypted with a key held outside the database.
+export const supplierCredentials = pgTable("supplier_credentials", {
+  supplierId: uuid("supplier_id")
+    .primaryKey()
+    .references(() => suppliers.id, { onDelete: "cascade" }),
+  studioId: studioId(),
+  loginUrl: text("login_url"),
+  usernameEncrypted: text("username_encrypted").notNull(),
+  passwordEncrypted: text("password_encrypted").notNull(),
+  updatedAt: stamp("updated_at").notNull().defaultNow(),
+});
+
+export const pricingRules = pgTable(
+  "pricing_rules",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    studioId: studioId(),
+    supplierId: uuid("supplier_id")
+      .notNull()
+      .references(() => suppliers.id, { onDelete: "cascade" }),
+    matchType: pricingRuleMatch("match_type").notNull(),
+    // Compared without regard to case.
+    matchValue: text("match_value").notNull(),
+    discountBps: integer("discount_bps").notNull(),
+    createdAt: stamp("created_at").notNull().defaultNow(),
+  },
+  (t) => [unique("pricing_rules_unique").on(t.supplierId, t.matchType, t.matchValue)],
+);
+
+export const products = pgTable(
+  "products",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    studioId: studioId(),
+    supplierId: uuid("supplier_id")
+      .notNull()
+      .references(() => suppliers.id, { onDelete: "cascade" }),
+    // The supplier's own id for the product (handle, SKU or page address). Keeps imports from duplicating.
+    externalId: text("external_id").notNull(),
+    name: text("name").notNull(),
+    brand: text("brand"),
+    category: text("category"),
+    description: text("description"),
+    url: text("url"),
+    imageUrl: text("image_url"),
+    widthMm: integer("width_mm"),
+    depthMm: integer("depth_mm"),
+    heightMm: integer("height_mm"),
+    materials: text("materials"),
+    colour: text("colour"),
+    source: productSource("source").notNull(),
+    // Set when a scrape no longer finds the product. Cleared if it comes back.
+    discontinuedAt: stamp("discontinued_at"),
+    lastSeenAt: stamp("last_seen_at"),
+    embedding: vector("embedding", { dimensions: EMBEDDING_DIMENSIONS }),
+    createdAt: stamp("created_at").notNull().defaultNow(),
+    updatedAt: stamp("updated_at").notNull().defaultNow(),
+  },
+  (t) => [unique("products_supplier_external").on(t.supplierId, t.externalId), index("products_studio_idx").on(t.studioId, t.name)],
+);
+
+export const productVariants = pgTable(
+  "product_variants",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    studioId: studioId(),
+    productId: uuid("product_id")
+      .notNull()
+      .references(() => products.id, { onDelete: "cascade" }),
+    externalId: text("external_id").notNull(),
+    sku: text("sku"),
+    // Option name such as "3 Seater / Oatmeal". "Standard" when the product has one form.
+    name: text("name").notNull().default("Standard"),
+    // Retail price including GST, in cents.
+    retailCents: integer("retail_cents"),
+    // A trade price given by the supplier, including GST. When set it wins over discount rules.
+    tradeCents: integer("trade_cents"),
+    available: boolean("available").notNull().default(true),
+    updatedAt: stamp("updated_at").notNull().defaultNow(),
+  },
+  (t) => [unique("variants_product_external").on(t.productId, t.externalId), index("variants_sku_idx").on(t.studioId, t.sku)],
+);
+
+export const priceSnapshots = pgTable(
+  "price_snapshots",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    studioId: studioId(),
+    variantId: uuid("variant_id")
+      .notNull()
+      .references(() => productVariants.id, { onDelete: "cascade" }),
+    retailCents: integer("retail_cents"),
+    tradeCents: integer("trade_cents"),
+    source: productSource("source").notNull(),
+    capturedAt: stamp("captured_at").notNull().defaultNow(),
+  },
+  (t) => [index("price_snapshots_variant_idx").on(t.variantId, t.capturedAt)],
+);
+
+export const scrapeConfigs = pgTable("scrape_configs", {
+  supplierId: uuid("supplier_id")
+    .primaryKey()
+    .references(() => suppliers.id, { onDelete: "cascade" }),
+  studioId: studioId(),
+  tier: scrapeTier("tier").notNull().default("structured"),
+  // Pages to start from: the shop home page, a collection page or a sitemap.
+  startUrls: jsonb("start_urls").$type<string[]>().notNull().default([]),
+  schedule: scrapeSchedule("schedule").notNull().default("off"),
+  // Route requests through the Oxylabs proxy. Paid by usage, so off unless a site blocks direct requests.
+  useProxy: boolean("use_proxy").notNull().default(false),
+  maxProducts: integer("max_products").notNull().default(500),
+  nextRunAt: stamp("next_run_at"),
+  updatedAt: stamp("updated_at").notNull().defaultNow(),
+});
+
+export type ScrapeLogEntry = { at: string; message: string };
+
+export const scrapeRuns = pgTable(
+  "scrape_runs",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    studioId: studioId(),
+    supplierId: uuid("supplier_id")
+      .notNull()
+      .references(() => suppliers.id, { onDelete: "cascade" }),
+    status: scrapeStatus("status").notNull().default("queued"),
+    trigger: text("trigger").notNull().default("manual"),
+    startedAt: stamp("started_at").notNull().defaultNow(),
+    finishedAt: stamp("finished_at"),
+    pagesFetched: integer("pages_fetched").notNull().default(0),
+    productsSeen: integer("products_seen").notNull().default(0),
+    productsNew: integer("products_new").notNull().default(0),
+    pricesChanged: integer("prices_changed").notNull().default(0),
+    discontinued: integer("discontinued").notNull().default(0),
+    proxyRequests: integer("proxy_requests").notNull().default(0),
+    log: jsonb("log").$type<ScrapeLogEntry[]>().notNull().default([]),
+    error: text("error"),
+  },
+  (t) => [index("scrape_runs_supplier_idx").on(t.supplierId, t.startedAt)],
+);

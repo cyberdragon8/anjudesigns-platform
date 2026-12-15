@@ -34,7 +34,7 @@ export function ClientForm({ clientId, initial }: { clientId: string | null; ini
 
   return (
     <FormProvider {...form}>
-      <form onSubmit={onSubmit} noValidate className="grid max-w-xl gap-6">
+      <form onSubmit={onSubmit} noValidate className="grid max-w-xl gap-4">
         <TextField<ClientInput> name="name" label="Client Name" maxLength={120} autoComplete="off" />
         <TextField<ClientInput> name="email" label="Email Address" type="email" inputMode="email" tip="client.email" autoComplete="off" />
         <TextField<ClientInput> name="phone" label="Phone" type="tel" inputMode="tel" autoComplete="off" />

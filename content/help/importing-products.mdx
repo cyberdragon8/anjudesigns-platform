@@ -1,0 +1,44 @@
+AnjuStudio can read a supplier's website, bring in their products and prices, and check back on a schedule.
+
+## Setting It Up
+
+Open the supplier and go to **Product Import**.
+
+1. **Pages to Start From.** Usually just the shop's home page. To bring in one range only, use that collection's page.
+2. **How to Read the Site.**
+   - *Product Feed and Page Data* is the fastest and most accurate. It works for most online shops, including every Shopify store.
+   - *Read Pages With AI* is for sites with no product data. Give it the listing pages you want read. It is slower and reads only the pages you list.
+   - *Signed In Trade Portal* is for prices behind a login. See below.
+3. **Check for Changes.** Choose daily, weekly or monthly, or only when you ask.
+4. **Most Products per Import.** A safety cap. Raise it for a large range.
+
+Save the settings, then choose **Import Products Now**. The activity log updates as it works, and you can leave the page.
+
+## What Each Import Does
+
+- Adds new products with their options, codes, images and retail prices.
+- Records every price change in the product's price history.
+- Marks products the supplier no longer lists as **discontinued**. They are never deleted, because they may be on a project. This only happens after a complete, clean import.
+- Never overwrites a trade price you entered by hand.
+
+Running an import twice does not create duplicates.
+
+## Being a Good Visitor
+
+Imports identify themselves, follow each site's robots rules, pause between pages and stop at your product cap. If a site's rules do not allow reading its products, the import says so and stops. Ask the supplier for a price list instead and [import that](/help/price-lists).
+
+Before importing from a supplier, check your trade agreement allows it. A price list or data feed from the supplier is always the better option when one is offered.
+
+## If a Site Blocks the Import
+
+Some sites turn away automated visitors. If an import fails for that reason, the proxy can be switched on for that supplier. It routes requests through a paid service, so it is off by default and its use is counted in each import's summary. The proxy needs to be connected for your studio first. Contact support.
+
+## Trade Portals Behind a Login
+
+If trade prices only show after signing in, save your trade account login under **Trade Portal Login**. It is encrypted and never shown again. Signed in imports are set up supplier by supplier, because every portal is different, so contact support after saving the login.
+
+## Reading the Result
+
+- **Finished:** everything was read.
+- **Finished with gaps:** some pages failed or the cap was reached. Products that were read are saved. Nothing is marked discontinued.
+- **Failed:** nothing could be read. The message says why.

@@ -7,6 +7,12 @@ import { isIP } from "node:net";
 
 export class FetchBlockedError extends Error {}
 
+export class FetchStatusError extends FetchBlockedError {
+  constructor(public status: number) {
+    super(`That link could not be opened (the site answered ${status}).`);
+  }
+}
+
 export function isPrivateAddress(address: string): boolean {
   const version = isIP(address);
   if (version === 4) {
@@ -47,15 +53,27 @@ export async function assertPublicUrl(input: string | URL): Promise<URL> {
 
 export type SafeResponse = { url: string; contentType: string; body: Buffer };
 
-export async function safeFetch(input: string, options: { maxBytes: number; accept?: string; timeoutMs?: number }): Promise<SafeResponse> {
+type FetchLike = (url: URL, init: { redirect: "manual"; signal: AbortSignal; headers: Record<string, string> }) => Promise<Response>;
+
+export type SafeFetchOptions = {
+  maxBytes: number;
+  accept?: string;
+  timeoutMs?: number;
+  userAgent?: string;
+  // Lets a caller route the request another way (for example through a proxy). Address checks still apply.
+  fetchImpl?: FetchLike;
+};
+
+export async function safeFetch(input: string, options: SafeFetchOptions): Promise<SafeResponse> {
+  const doFetch: FetchLike = options.fetchImpl ?? ((url, init) => fetch(url, init));
   let url = await assertPublicUrl(input);
   const signal = AbortSignal.timeout(options.timeoutMs ?? 15000);
 
   for (let hop = 0; hop < 5; hop++) {
-    const response = await fetch(url, {
+    const response = await doFetch(url, {
       redirect: "manual",
       signal,
-      headers: { "User-Agent": "Mozilla/5.0 (compatible; AnjuStudio/1.0; +https://anjustudio.com.au)", Accept: options.accept ?? "*/*" },
+      headers: { "User-Agent": options.userAgent ?? "Mozilla/5.0 (compatible; AnjuStudio/1.0; +https://anjustudio.com.au)", Accept: options.accept ?? "*/*" },
     });
     if (response.status >= 300 && response.status < 400) {
       const location = response.headers.get("location");
@@ -63,7 +81,7 @@ export async function safeFetch(input: string, options: { maxBytes: number; acce
       url = await assertPublicUrl(new URL(location, url));
       continue;
     }
-    if (!response.ok) throw new FetchBlockedError(`That link could not be opened (the site answered ${response.status}).`);
+    if (!response.ok) throw new FetchStatusError(response.status);
 
     const declared = Number(response.headers.get("content-length") ?? 0);
     if (declared > options.maxBytes) throw new FetchBlockedError("That file is too large.");

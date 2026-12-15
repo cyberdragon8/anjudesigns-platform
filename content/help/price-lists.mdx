@@ -1,0 +1,33 @@
+If a supplier sends you a price list, you can import it instead of typing products in.
+
+## Preparing the File
+
+The file must be a **CSV**. In Excel or Numbers, use Save As or Export and choose CSV. On the import page, **Download a Template** gives you a file with the right headings.
+
+The first row is headings. Only `name` is required. These are recognised:
+
+| Column | What Goes in It |
+| --- | --- |
+| name | Product name. Rows with the same name become options of one product |
+| sku | The supplier's product code |
+| variant | The option, for example 3 Seater / Oatmeal |
+| brand, category | Used for discount rules and filtering |
+| retail_price, trade_price | Dollars including GST, for example 3499.00 |
+| description, materials, colour | Free text |
+| url, image_url | Full web links |
+| width_mm, depth_mm, height_mm | Whole millimetres |
+
+Up to 5,000 rows and 2 MB per file.
+
+## Importing
+
+1. Go to **Catalogue**, then **Import a Price List**.
+2. Choose the supplier and the file, then **Check This File**.
+3. Read the summary. It tells you how many products and options were found and lists anything to check, by line number.
+4. Choose **Import** to save. Nothing is saved before this step.
+
+Rows with a problem in one field keep the rest of the row. For example, a price that cannot be read is left empty and the product is still imported. Rows with no name are skipped.
+
+## Importing Again
+
+Import an updated list for the same supplier at any time. Products are matched by name and options by code, so prices are updated and nothing is duplicated. Each price change is kept in the product's price history.

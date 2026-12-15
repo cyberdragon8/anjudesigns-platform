@@ -48,7 +48,7 @@ export function SupportForm({ email }: { email: string }) {
 
   return (
     <FormProvider {...form}>
-      <form onSubmit={onSubmit} noValidate className="grid max-w-xl gap-6">
+      <form onSubmit={onSubmit} noValidate className="grid max-w-xl gap-4">
         <SelectField<SupportRequestInput> name="topic" label="Topic" tip="support.topic" placeholder="Choose a topic" options={supportTopics} />
         <TextField<SupportRequestInput> name="subject" label="Subject" maxLength={120} placeholder="A short summary" />
         <TextAreaField<SupportRequestInput> name="message" label="How Can We Help?" tip="support.message" rows={7} className="min-h-40" maxLength={5000} hint={`We will reply to ${email}`} />

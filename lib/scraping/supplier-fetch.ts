@@ -1,0 +1,53 @@
+import "server-only";
+import { FetchStatusError, safeFetch } from "@/lib/net/safe-fetch";
+import { AGENT, robotsAllows } from "./site";
+
+const userAgent = `Mozilla/5.0 (compatible; ${AGENT}/1.0; +https://anjustudio.com.au)`;
+
+// Oxylabs is used only here, as a proxy for supplier scraping, and only for suppliers that have it switched on.
+export function proxyConfigured() {
+  return Boolean(process.env.OXYLABS_USERNAME && process.env.OXYLABS_PASSWORD);
+}
+
+// The proxy client is loaded only when a supplier actually uses it.
+async function proxiedFetch(target: URL, init: { redirect: "manual"; signal: AbortSignal; headers: Record<string, string> }): Promise<Response> {
+  const { fetch: proxyFetch, ProxyAgent } = await import("undici");
+  const endpoint = process.env.OXYLABS_ENDPOINT ?? "pr.oxylabs.io:7777";
+  const dispatcher = new ProxyAgent({ uri: `http://${endpoint}`, token: `Basic ${Buffer.from(`${process.env.OXYLABS_USERNAME}:${process.env.OXYLABS_PASSWORD}`).toString("base64")}` });
+  try {
+    const response = await proxyFetch(target, { ...init, dispatcher });
+    // Read the body now so the proxy connection can be closed.
+    return new Response(await response.arrayBuffer(), { status: response.status, headers: Object.fromEntries(response.headers.entries()) });
+  } finally {
+    await dispatcher.close().catch(() => undefined);
+  }
+}
+
+export type SupplierPage = { url: string; contentType: string; text: string; viaProxy: boolean };
+
+export async function fetchSupplierPage(url: string, options: { useProxy: boolean; accept?: string; maxBytes?: number }): Promise<SupplierPage> {
+  const viaProxy = options.useProxy && proxyConfigured();
+  const response = await safeFetch(url, {
+    maxBytes: options.maxBytes ?? 12 * 1024 * 1024,
+    accept: options.accept ?? "text/html,application/json,application/xml",
+    timeoutMs: 30000,
+    userAgent,
+    fetchImpl: viaProxy ? proxiedFetch : undefined,
+  });
+  return { url: response.url, contentType: response.contentType, text: response.body.toString("utf8"), viaProxy };
+}
+
+// Loads the site's robots.txt once per run. A site with no robots file allows everything.
+export async function loadRobots(origin: string, useProxy: boolean): Promise<string> {
+  try {
+    return (await fetchSupplierPage(`${origin}/robots.txt`, { useProxy, accept: "text/plain", maxBytes: 512 * 1024 })).text;
+  } catch (error) {
+    if (error instanceof FetchStatusError && error.status >= 400 && error.status < 500) return "";
+    throw error;
+  }
+}
+
+export const allowedByRobots = (robots: string, url: string) => {
+  const u = new URL(url);
+  return robotsAllows(robots, u.pathname + u.search);
+};

@@ -45,3 +45,7 @@ next-env.d.ts
 # tests
 /test-results
 /playwright-report
+/.swc
+
+# workflow (generated)
+/app/.well-known

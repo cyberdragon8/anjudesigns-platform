@@ -33,5 +33,5 @@ export default async function globalSetup() {
   const [otherClient] = await db.insert(clients).values({ studioId: other.id, name: "Other Studio Client" }).returning();
   const [otherProject] = await db.insert(projects).values({ studioId: other.id, clientId: otherClient.id, name: otherStudioProjectName, budgetCents: 99_000_00 }).returning();
 
-  writeFileSync(stateFile, JSON.stringify({ mainStudioId: main.id, otherProjectId: otherProject.id, otherClientId: otherClient.id }));
+  writeFileSync(stateFile, JSON.stringify({ mainStudioId: main.id, otherStudioId: other.id, otherProjectId: otherProject.id, otherClientId: otherClient.id }));
 }

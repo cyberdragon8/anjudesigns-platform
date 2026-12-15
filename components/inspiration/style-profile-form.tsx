@@ -51,7 +51,7 @@ export function StyleProfileForm({ projectId, roomId, initial, hasSaved }: { pro
 
   return (
     <FormProvider {...form}>
-      <form onSubmit={onSubmit} noValidate aria-label="Style profile" className="grid max-w-3xl gap-6">
+      <form onSubmit={onSubmit} noValidate aria-label="Style profile" className="grid max-w-3xl gap-4">
         <div className="flex flex-wrap items-center gap-4">
           <Button type="button" variant="outline" onClick={draft} disabled={drafting || isSubmitting}>
             {drafting ? "Drafting" : hasSaved ? "Redraft From Inspiration" : "Draft From Inspiration"}
