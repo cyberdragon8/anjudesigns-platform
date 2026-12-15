@@ -158,6 +158,18 @@ export default async function ProjectPage({ params }: { params: Promise<{ projec
       </section>
 
       <section className="mt-14">
+        <h2 className="text-2xl">Selections</h2>
+        <p className="mt-3">
+          <span className="text-muted-foreground">{rooms.length ? "Choose furniture and finishes for each room and see budget and margin as you go. " : "Add rooms first, then choose products for each one. "}</span>
+          {rooms.length ? (
+            <Link href={`/projects/${project.id}/schedule`} className="underline underline-offset-4">
+              Open Selections
+            </Link>
+          ) : null}
+        </p>
+      </section>
+
+      <section className="mt-14">
         <h2 className="text-2xl">Proposal</h2>
         <p className="mt-3">
           {proposal ? (
