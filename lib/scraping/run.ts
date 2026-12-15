@@ -276,7 +276,7 @@ export async function finishRun(runId: string, plan: ScrapePlan, outcome: { fail
     for (let i = 0; i < 3; i++) {
       const result = await fillMissingSizes(plan.studioId, plan.supplierId, { limit: 40, useProxy: plan.useProxy });
       sized += result.sized;
-      if (result.checked < 40) break;
+      if (result.stopped || result.checked < 40) break;
     }
   } catch (error) {
     console.error("Reading product sizes failed", error);

@@ -1,6 +1,7 @@
 import "server-only";
 import { and, eq, isNotNull, isNull, sql } from "drizzle-orm";
 import { db } from "@/lib/db";
+import { FetchStatusError } from "@/lib/net/safe-fetch";
 import { products } from "@/lib/db/schema";
 import { parseDimensions } from "./dimensions";
 import { parseJsonLdProducts } from "./jsonld";
@@ -13,7 +14,7 @@ const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 // page. This reads the pages of products that still have no sizes and fills in what it finds. Each page is
 // tried once a month at most, so pages that show no sizes are not read on every import.
 // Returns how many products it looked at, so a caller can keep going until it returns fewer than the limit.
-export async function fillMissingSizes(studioId: string, supplierId: string, options: { limit?: number; useProxy?: boolean } = {}): Promise<{ checked: number; sized: number }> {
+export async function fillMissingSizes(studioId: string, supplierId: string, options: { limit?: number; useProxy?: boolean; delayMs?: number } = {}): Promise<{ checked: number; sized: number; stopped: boolean }> {
   const limit = options.limit ?? 40;
   const rows = await db
     .select({ id: products.id, url: products.url })
@@ -34,6 +35,7 @@ export async function fillMissingSizes(studioId: string, supplierId: string, opt
 
   const robots = new Map<string, string>();
   let sized = 0;
+  let checked = 0;
   for (const row of rows) {
     let sizes: ReturnType<typeof parseDimensions> = null;
     try {
@@ -43,13 +45,17 @@ export async function fillMissingSizes(studioId: string, supplierId: string, opt
         const page = await fetchSupplierPage(row.url!, { useProxy: options.useProxy ?? false, accept: "text/html" });
         sizes = parseJsonLdProducts(page.text, row.url!)[0]?.sizes ?? parseDimensions(stripHtml(page.text));
       }
-    } catch {
-      // A page that cannot be read is marked as tried and left for next month.
+    } catch (error) {
+      // The site is refusing or struggling. Stop here and leave the rest untried, so they are read another
+      // day and not written off for a month.
+      if (error instanceof FetchStatusError && (error.status === 403 || error.status === 429 || error.status >= 500)) return { checked, sized, stopped: true };
+      // Any other page that cannot be read is marked as tried and left for next month.
       sizes = null;
     }
     await db.update(products).set({ ...(sizes ?? {}), sizeCheckedAt: new Date() }).where(and(eq(products.studioId, studioId), eq(products.id, row.id)));
+    checked++;
     if (sizes) sized++;
-    await wait(600);
+    await wait(options.delayMs ?? 600);
   }
-  return { checked: rows.length, sized };
+  return { checked, sized, stopped: false };
 }

@@ -4,11 +4,11 @@ Where the build stands as of 14 December 2026. This page goes out of date fastes
 
 ## In One Paragraph
 
-Every phase of [the plan](PLAN.md) is built except the public marketing site, which is on hold, and the privacy and terms pages, which need legal input. Nothing is merged or live. The work is a stack of eighteen pull requests plus this documentation. Several outside services have not yet been proven against the real thing, and a code review for bugs was started and paused.
+Every phase of [the plan](PLAN.md) is built except the public marketing site, which is on hold, and the privacy and terms pages, which need legal input. Nothing is merged or live. The work is a stack of twenty pull requests. Several outside services have not yet been proven against the real thing, and a code review for bugs was started and paused.
 
 ## Pull Requests
 
-Each is based on the one before. Merge in number order. All database migrations (0000 to 0014) are already applied to the shared database.
+Each is based on the one before. Merge in number order. All database migrations (0000 to 0015) are already applied to the shared database.
 
 | # | Branch | What it adds |
 |---|---|---|
@@ -31,6 +31,7 @@ Each is based on the one before. Merge in number order. All database migrations 
 | 17 | `mobile-sweep` | Phone and tablet menu, touch sizes, device audit |
 | 18 | `passkeys` | Passkey sign in |
 | 19 | `documentation` | This documentation |
+| 20 | `import-pictures` | Imports read product sizes, and pictures in more of the shapes shops use |
 
 ## Last Test Results
 
@@ -74,24 +75,32 @@ The studio's first real project and its twelve trade suppliers are loaded into t
 
 ### Supplier Imports
 
-A full import was run for each supplier on 14 December 2026 using the importer's own functions. What worked for each site:
+A full import was run for each supplier on 14 and 15 December 2026 using the importer's own functions. Counts are from the database on 15 December.
 
-| Supplier | How it is read | Products | Notes |
-|---|---|---|---|
-| Castlery | Country sitemap named in `robots.txt`, product blocks | 1,302 | |
-| Coco Republic | Product sitemap, product blocks | 1,392 | |
-| RJ Living | Sitemap (the product feed is closed to crawlers), product blocks | 4,071 | 46,279 options. **Only 415 pictures were copied to storage. Picture copying stopped early and needs rerunning** |
-| Satara Living | Top level pages from a compressed sitemap, product blocks | About 1,560 | A few early duplicates may remain |
-| Zenn Design | Product feed | 721 | |
-| Cosh Living | Product feed | 607 | |
-| Casa Blanco | Sitemap, product blocks | 323 | |
-| MCM House | Product feed | 247 | 4,166 options |
-| Rachel Donath | Product feed | 142 | |
-| Grazia and Co | Product sitemap, link preview tags | 111 | **No prices on the site. Needs a price list or manual prices** |
-| Nomi | Sitemap, link preview tags | 87 | **No prices on the site. Needs a price list or manual prices** |
-| GlobeWest | Product sitemap, product blocks | About 3,025 expected | **Still importing when this was written** |
+| Supplier | How it is read | Products | Options | With prices | Pictures stored | With sizes |
+|---|---|---|---|---|---|---|
+| RJ Living | Sitemap (the product feed is closed to crawlers), product blocks | 4,071 | 46,279 | All | 4,031 | 8 (a size pass was started on 15 December) |
+| GlobeWest | Product sitemap, product blocks | 3,010 | 3,880 | All | All | 1,652 |
+| Satara Living | Top level pages from a compressed sitemap, product blocks | 1,557 | 1,557 | All | All | 1,533 |
+| Coco Republic | Product sitemap, product blocks | 1,392 | 1,392 | All | All | 5 |
+| Castlery | Country sitemap named in `robots.txt`, product blocks | 1,302 | 1,302 | All | All | 1,253 |
+| Zenn Design | Product feed | 721 | 3,398 | All | All | 59 |
+| Cosh Living | Product feed | 607 | 607 | All | All | 433 |
+| Casa Blanco | Sitemap, product blocks | 323 | 786 | All | 322 | 0 |
+| MCM House | Product feed, pages read for sizes | 247 | 4,166 | All | All | 236 |
+| Rachel Donath | Product feed, pages read for sizes | 142 | 198 | All | All | 105 |
+| Grazia and Co | Product sitemap, link preview tags | 111 | 111 | **None** | 96 | 89 |
+| Nomi | Sitemap, link preview tags | 87 | 87 | **None** | 87 | 24 |
+| **Total** | | **13,570** | **63,763** | 13,372 | 13,514 | 5,397 |
 
-All imports are set to run on request only. Turn on a schedule per supplier on its screen once the results have been looked over.
+What still needs a person:
+
+- **Grazia and Co and Nomi publish no prices.** They need a price list or manual prices.
+- **Coco Republic, Casa Blanco and Zenn Design mostly publish no sizes.** Every page was read. Sizes need a price list or manual entry.
+- **GlobeWest** publishes sizes on about half its range.
+- **RJ Living** does publish sizes. Its site challenged automated requests after the first 4,000 page import and let the importer back in some hours later. Read it gently, and stop if it objects.
+
+All imports are set to run on request only. Turn on a schedule per supplier on its screen once the results have been looked over. Each scheduled import also reads the pages of up to 120 products that still have no sizes.
 
 ## Needed to Go Live
 
