@@ -14,7 +14,7 @@ export default async function HelpPage() {
   const ctx = await requireContext();
   return (
     <>
-      <PageHeader title="Help Centre" intro="Guides for every part of AnjuStudio. Look for the question mark beside any field for a quick tip." route="/help-index">
+      <PageHeader title="Help Centre" intro="Guides for every part of StudioAnju. Look for the question mark beside any field for a quick tip." route="/help-index">
         <Link href="/help/support" className="bg-primary px-4 py-2 text-primary-foreground">
           Contact Support
         </Link>

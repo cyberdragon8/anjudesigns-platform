@@ -9,7 +9,7 @@ import { otherStudioProjectName, people, testStudios } from "./fixtures";
 
 config({ path: ".env.local" });
 
-export const stateFile = "/tmp/anjustudio-e2e-state.json";
+export const stateFile = "/tmp/studioanju-e2e-state.json";
 
 export default async function globalSetup() {
   rmSync(captureFile, { force: true });
@@ -20,7 +20,7 @@ export default async function globalSetup() {
 
   // Start clean in case an earlier run was interrupted.
   await db.delete(studios).where(inArray(studios.slug, Object.values(testStudios)));
-  await db.delete(users).where(like(users.email, "%@anjustudio.test"));
+  await db.delete(users).where(like(users.email, "%@studioanju.test"));
 
   const [main] = await db.insert(studios).values({ name: "E2E Studio", slug: testStudios.main }).returning();
   const [other] = await db.insert(studios).values({ name: "E2E Other Studio", slug: testStudios.other }).returning();

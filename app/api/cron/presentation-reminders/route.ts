@@ -26,7 +26,7 @@ export async function GET(request: Request) {
     )
     .limit(50);
 
-  const origin = `https://app.${process.env.NEXT_PUBLIC_ROOT_DOMAIN ?? "anjustudio.com.au"}`;
+  const origin = `https://app.${process.env.NEXT_PUBLIC_ROOT_DOMAIN ?? "studioanju.com.au"}`;
   let sent = 0;
   for (const { presentation, studioName } of due) {
     await db.update(presentations).set({ reminderSentAt: new Date() }).where(eq(presentations.id, presentation.id));

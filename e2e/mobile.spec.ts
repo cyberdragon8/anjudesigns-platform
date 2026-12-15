@@ -145,7 +145,7 @@ test("every main screen fits and is comfortable to use by touch", async ({ page 
     findings.push(...(await inspect(page, path)));
   }
 
-  writeFileSync(`/tmp/anjustudio-mobile-${tag}.json`, JSON.stringify(findings, null, 1));
+  writeFileSync(`/tmp/studioanju-mobile-${tag}.json`, JSON.stringify(findings, null, 1));
   expect(findings.filter((f) => f.kind === "overflow"), "nothing runs off the side of the screen").toEqual([]);
   expect(findings.filter((f) => f.kind === "small"), "controls are tall enough to tap").toEqual([]);
 });

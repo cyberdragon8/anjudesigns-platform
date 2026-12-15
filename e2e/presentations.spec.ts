@@ -7,7 +7,7 @@ const shown = { visible: true } as const;
 const form = (page: Page, name: string) => page.getByRole("form", { name }).filter(shown);
 const text = (page: Page, value: string | RegExp) => page.getByText(value).filter(shown);
 const button = (page: Page, name: string | RegExp) => page.getByRole("button", { name, exact: typeof name === "string" }).filter(shown);
-const client = { name: "Priya Client", email: "e2e-invited-client@anjustudio.test" };
+const client = { name: "Priya Client", email: "e2e-invited-client@studioanju.test" };
 
 async function clientSignIn(page: Page) {
   const before = mailTo(client.email).length;

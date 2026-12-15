@@ -82,7 +82,7 @@ describe("site helpers", () => {
     expect(robotsAllows(robots, "/admin/settings")).toBe(false);
     expect(robotsAllows(robots, "/admin/public/page")).toBe(true);
     expect(robotsAllows(robots, "/collections/all?sort=price")).toBe(false);
-    expect(robotsAllows("User-agent: AnjuStudioBot\nDisallow: /\n\nUser-agent: *\nAllow: /", "/products/a")).toBe(false);
+    expect(robotsAllows("User-agent: StudioAnjuBot\nDisallow: /\n\nUser-agent: *\nAllow: /", "/products/a")).toBe(false);
     expect(robotsAllows("", "/anything")).toBe(true);
   });
 });

@@ -5,7 +5,7 @@ export default function GlobalError({ error, reset }: { error: Error & { digest?
   return (
     <html lang="en-AU">
       <body style={{ margin: 0, minHeight: "100vh", display: "flex", flexDirection: "column", justifyContent: "center", padding: "0 24px", background: "#f7f3ed", color: "#1a1714", fontFamily: "Georgia, serif" }}>
-        <title>Something Went Wrong | AnjuStudio</title>
+        <title>Something Went Wrong | StudioAnju</title>
         <h1 style={{ fontSize: 40, fontWeight: 500, margin: 0 }}>Something went wrong on our side.</h1>
         <p style={{ fontSize: 18, maxWidth: 560, color: "#5f574e", fontFamily: "system-ui, sans-serif" }}>Try again. If it keeps happening, let your designer or our support team know.</p>
         {error.digest ? <p style={{ fontSize: 14, color: "#5f574e", fontFamily: "system-ui, sans-serif" }}>Reference: {error.digest}</p> : null}

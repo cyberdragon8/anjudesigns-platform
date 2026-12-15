@@ -1,6 +1,6 @@
 # Development
 
-How to run AnjuStudio locally, the rules the code follows, and how to add to it.
+How to run StudioAnju locally, the rules the code follows, and how to add to it.
 
 ## Setting Up
 

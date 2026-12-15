@@ -40,7 +40,7 @@ export async function POST(request: Request) {
   if (found.status === "sent") await db.update(supplierRequests).set({ status: "replied", updatedAt: new Date() }).where(eq(supplierRequests.id, found.id));
   if (found.createdBy) {
     const [designer] = await db.select({ email: users.email }).from(users).where(eq(users.id, found.createdBy)).limit(1);
-    const link = `https://app.${process.env.NEXT_PUBLIC_ROOT_DOMAIN ?? "anjustudio.com.au"}/projects/${found.projectId}/orders/${found.id}`;
+    const link = `https://app.${process.env.NEXT_PUBLIC_ROOT_DOMAIN ?? "studioanju.com.au"}/projects/${found.projectId}/orders/${found.id}`;
     if (designer) {
       await sendEmail({ to: designer.email, subject: `Supplier Reply: ${found.subject}`, text: `${from} replied:\n\n${text}\n\nOpen the request:\n${link}`, html: layout("A Supplier Has Replied", `<p style="margin:0 0 12px">${escapeHtml(from)} replied to "${escapeHtml(found.subject)}".</p><p style="margin:0 0 20px;padding-left:14px;border-left:2px solid #c4453f;white-space:pre-line">${escapeHtml(text.slice(0, 2000))}</p><p style="margin:0"><a href="${link}">Open the request</a></p>`) }).catch((error) => console.error("Reply notice failed", error));
     }

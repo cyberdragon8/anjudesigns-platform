@@ -14,7 +14,7 @@ Every environment variable the app reads. Set them in Vercel for Production and 
 | `BLOB_READ_WRITE_TOKEN` | Private file store. Added by the Blob integration | Uploads and stored pictures fail |
 | `CREDENTIALS_KEY` | 32 random bytes, base64. Encrypts supplier logins and Xero tokens | Saving a supplier login or connecting Xero fails. **If this key is lost, supplier logins must be re-entered and Xero reconnected** |
 | `CRON_SECRET` | Vercel sends it with scheduled jobs | Scheduled jobs answer 401 and do nothing |
-| `NEXT_PUBLIC_ROOT_DOMAIN` | The domain, such as `anjustudio.com.au`. `app.` and `www.` are derived from it | Defaults to `anjustudio.com.au` |
+| `NEXT_PUBLIC_ROOT_DOMAIN` | The domain, such as `studioanju.com.au`. `app.` and `www.` are derived from it | Defaults to `studioanju.com.au` |
 
 AI calls authenticate to the Vercel AI Gateway automatically on Vercel. Locally, `vercel env pull` provides the token.
 
@@ -22,7 +22,7 @@ AI calls authenticate to the Vercel AI Gateway automatically on Vercel. Locally,
 
 | Variable | What it is | Without it |
 |---|---|---|
-| `BETTER_AUTH_URL` | The address people use, such as `https://app.anjustudio.com.au` | Worked out from Vercel's own variables, which is right for previews. **Set it for production before anyone adds a passkey** |
+| `BETTER_AUTH_URL` | The address people use, such as `https://app.studioanju.com.au` | Worked out from Vercel's own variables, which is right for previews. **Set it for production before anyone adds a passkey** |
 | `PASSKEY_RP_ID` | The site name passkeys are tied to | The host in `BETTER_AUTH_URL` |
 | `BOTID_ENFORCE` | `1` to block sign in code requests judged automated | They are logged, not blocked |
 
@@ -31,7 +31,7 @@ AI calls authenticate to the Vercel AI Gateway automatically on Vercel. Locally,
 | Variable | What it is | Without it |
 |---|---|---|
 | `RESEND_API_KEY` | Sends all email | Locally, emails print to the terminal. **In production, sending throws, so nobody can sign in** |
-| `EMAIL_FROM` | The From line | `AnjuStudio <no-reply@anjustudio.com.au>` |
+| `EMAIL_FROM` | The From line | `StudioAnju <no-reply@studioanju.com.au>` |
 | `SUPPORT_EMAIL` | Where support requests are sent | Requests are saved but nobody is emailed |
 | `INBOUND_EMAIL_DOMAIN` | Domain for supplier reply addresses (`orders+token@...`) | Replies go to the designer's own inbox and are not filed on the order |
 | `RESEND_WEBHOOK_SECRET` | Checks inbound reply webhooks | Inbound replies are refused |

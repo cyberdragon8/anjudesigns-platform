@@ -3,7 +3,7 @@ import { assertPublicUrl, FetchBlockedError } from "@/lib/net/safe-fetch";
 import { CookieJar, findLoginForm, hasPasswordBox, sameSite } from "./login-form";
 import { AGENT } from "./site";
 
-const userAgent = `Mozilla/5.0 (compatible; ${AGENT}/1.0; +https://anjustudio.com.au)`;
+const userAgent = `Mozilla/5.0 (compatible; ${AGENT}/1.0; +https://studioanju.com.au)`;
 
 export class LoginError extends Error {}
 

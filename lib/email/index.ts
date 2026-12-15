@@ -4,7 +4,7 @@ import { Resend } from "resend";
 
 type Email = { to: string; subject: string; html: string; text: string; replyTo?: string; fromName?: string; attachments?: { filename: string; content: Buffer }[] };
 
-const from = process.env.EMAIL_FROM ?? "AnjuStudio <no-reply@anjustudio.com.au>";
+const from = process.env.EMAIL_FROM ?? "StudioAnju <no-reply@studioanju.com.au>";
 
 export async function sendEmail(email: Email): Promise<void> {
   // End to end tests capture outgoing mail to a file instead of sending it. Never active in production.
@@ -43,7 +43,7 @@ export function layout(title: string, body: string) {
   return `<!doctype html><html><body style="margin:0;background:#f7f3ed;font-family:Helvetica,Arial,sans-serif;color:#1a1714">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr><td align="center" style="padding:40px 16px">
 <table role="presentation" width="480" cellpadding="0" cellspacing="0" style="max-width:480px;background:#fffdf9;border:1px solid #e2dacd">
-<tr><td style="padding:32px 36px 8px;font-family:Georgia,serif;font-size:22px">AnjuStudio</td></tr>
+<tr><td style="padding:32px 36px 8px;font-family:Georgia,serif;font-size:22px">StudioAnju</td></tr>
 <tr><td style="padding:8px 36px 0;font-family:Georgia,serif;font-size:26px;line-height:1.25">${escapeHtml(title)}</td></tr>
 <tr><td style="padding:16px 36px 36px;font-size:15px;line-height:1.6">${body}</td></tr>
 </table></td></tr></table></body></html>`;

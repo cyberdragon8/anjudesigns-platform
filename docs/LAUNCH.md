@@ -1,6 +1,6 @@
 # Launch Runbook
 
-What has to be true before real clients use AnjuStudio, and how to look after it once they do. Work through it top to bottom.
+What has to be true before real clients use StudioAnju, and how to look after it once they do. Work through it top to bottom.
 
 ## 1. Merge the Work
 
@@ -40,9 +40,9 @@ SEED_ADMIN_EMAILS=first@example.com,second@example.com pnpm db:seed
 
 ## 4. Domains
 
-Attach `app.` and `www.` of the chosen domain to the Vercel project and set `NEXT_PUBLIC_ROOT_DOMAIN` to it. The other two domains redirect to it. The marketing site on `www.` is not built yet. It shows a holding page with a sign in link.
+Attach `app.studioanju.com.au`, `www.studioanju.com.au` and `studioanju.com.au` to the Vercel project. `NEXT_PUBLIC_ROOT_DOMAIN` defaults to `studioanju.com.au`. Attach `studioanju.com` and `studioanju.au` (with their `www.`) as redirects to `www.studioanju.com.au`. The marketing site on `www.` is not built yet. It shows a holding page with a sign in link.
 
-Passkeys belong to the web address they were made on. Set `BETTER_AUTH_URL` to `https://app.<your domain>` before people start adding them. Passkeys made on a preview address or on the temporary `vercel.app` address will not work on the final one. People can still sign in with an email code and add a new passkey.
+Passkeys belong to the web address they were made on. Set `BETTER_AUTH_URL` to `https://app.studioanju.com.au` before people start adding them. Passkeys made on a preview address or on the temporary `vercel.app` address will not work on the final one. People can still sign in with an email code and add a new passkey.
 
 ## 5. Check on a Preview Before Going Live
 

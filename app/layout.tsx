@@ -10,7 +10,7 @@ const display = Cormorant_Garamond({ variable: "--font-display", subsets: ["lati
 const body = Hanken_Grotesk({ variable: "--font-body", subsets: ["latin"] });
 
 export const metadata: Metadata = {
-  title: { default: "AnjuStudio", template: "%s | AnjuStudio" },
+  title: { default: "StudioAnju", template: "%s | StudioAnju" },
   description: "The interior design studio platform by Anju Designs. Briefs, sourcing, renders, client approvals and ordering in one place.",
   icons: { icon: "/brand/anju-designs-mark.png" },
 };

@@ -7,7 +7,7 @@ const text = (page: Page, value: string | RegExp) => page.getByText(value).filte
 const button = (page: Page, name: string | RegExp) => page.getByRole("button", { name, exact: typeof name === "string" }).filter(shown);
 const figure = (page: Page, label: string) => page.locator("dl > div", { hasText: label }).locator("dd").filter(shown).first();
 const png = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==", "base64");
-const newbie = { name: "Nina Newhire", email: "e2e-new-designer@anjustudio.test" };
+const newbie = { name: "Nina Newhire", email: "e2e-new-designer@studioanju.test" };
 
 async function codeSignIn(page: Page, email: string) {
   const codes = () => mailTo(email).filter((m) => m.subject.includes("Sign In Code"));
@@ -43,7 +43,7 @@ test("team: add a designer, change role, safeguards, and removal signs them out"
   await invite.getByLabel("Email Address").fill(newbie.email);
   await button(page, "Add to Team").click();
   await expect(text(page, "Added to the team and emailed")).toBeVisible();
-  expect(mailTo(newbie.email).at(-1)!.subject).toBe("You Have Been Added to E2E Studio on AnjuStudio");
+  expect(mailTo(newbie.email).at(-1)!.subject).toBe("You Have Been Added to E2E Studio on StudioAnju");
 
   // The new designer can sign in and run projects, but cannot manage the team or branding.
   const context = await browser.newContext();

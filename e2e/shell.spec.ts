@@ -13,7 +13,7 @@ test("dashboard shows studio, role and a working help tip", async ({ page }) => 
   await expect(page.getByRole("link", { name: "Learn More" }).filter({ visible: true })).toHaveAttribute("href", "/help/roles-and-permissions");
   await page.keyboard.press("Escape");
   await page.getByRole("link", { name: "Help for This Page" }).filter({ visible: true }).click();
-  await expect(page.getByRole("heading", { level: 1 }).filter({ visible: true })).toHaveText("Getting Started With AnjuStudio");
+  await expect(page.getByRole("heading", { level: 1 }).filter({ visible: true })).toHaveText("Getting Started With StudioAnju");
 });
 
 test("branding form validates colours and saves", async ({ page }) => {

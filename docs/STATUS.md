@@ -79,7 +79,7 @@ A full import was run for each supplier on 14 and 15 December 2026 using the imp
 
 | Supplier | How it is read | Products | Options | With prices | Pictures stored | With sizes |
 |---|---|---|---|---|---|---|
-| RJ Living | Sitemap (the product feed is closed to crawlers), product blocks | 4,071 | 46,279 | All | 4,031 | 8 (a size pass was started on 15 December) |
+| RJ Living | Sitemap (the product feed is closed to crawlers), product blocks | 4,071 | 46,279 | All | 4,031 | 3,050 |
 | GlobeWest | Product sitemap, product blocks | 3,010 | 3,880 | All | All | 1,652 |
 | Satara Living | Top level pages from a compressed sitemap, product blocks | 1,557 | 1,557 | All | All | 1,533 |
 | Coco Republic | Product sitemap, product blocks | 1,392 | 1,392 | All | All | 5 |
@@ -91,7 +91,7 @@ A full import was run for each supplier on 14 and 15 December 2026 using the imp
 | Rachel Donath | Product feed, pages read for sizes | 142 | 198 | All | All | 105 |
 | Grazia and Co | Product sitemap, link preview tags | 111 | 111 | **None** | 96 | 89 |
 | Nomi | Sitemap, link preview tags | 87 | 87 | **None** | 87 | 24 |
-| **Total** | | **13,570** | **63,763** | 13,372 | 13,514 | 5,397 |
+| **Total** | | **13,570** | **63,763** | 13,372 | 13,514 | 8,439 |
 
 What still needs a person:
 

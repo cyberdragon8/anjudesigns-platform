@@ -1,6 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 
-const rootDomain = process.env.NEXT_PUBLIC_ROOT_DOMAIN ?? "anjustudio.com.au";
+const rootDomain = process.env.NEXT_PUBLIC_ROOT_DOMAIN ?? "studioanju.com.au";
 const appPaths = ["/present", "/dashboard", "/projects", "/clients", "/catalogue", "/suppliers", "/portal", "/settings", "/help", "/sign-in"];
 const protectedPaths = ["/dashboard", "/projects", "/clients", "/catalogue", "/suppliers", "/portal", "/settings", "/help"];
 const sessionCookies = ["better-auth.session_token", "__Secure-better-auth.session_token"];

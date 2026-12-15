@@ -1,10 +1,10 @@
 # Architecture
 
-How AnjuStudio is put together and why. Written against the code as of 14 December 2026. For what each screen does see [FEATURES.md](FEATURES.md). For tables see [DATA-MODEL.md](DATA-MODEL.md).
+How StudioAnju is put together and why. Written against the code as of 14 December 2026. For what each screen does see [FEATURES.md](FEATURES.md). For tables see [DATA-MODEL.md](DATA-MODEL.md).
 
 ## What It Is
 
-AnjuStudio runs an interior design project from brief to delivered furniture: brief and budget, inspiration, supplier catalogue, selections priced against budget and margin, floor plans and 3D, AI renders, client presentations and approvals, supplier ordering, and invoicing through Xero.
+StudioAnju runs an interior design project from brief to delivered furniture: brief and budget, inspiration, supplier catalogue, selections priced against budget and margin, floor plans and 3D, AI renders, client presentations and approvals, supplier ordering, and invoicing through Xero.
 
 It is one Next.js application, one Postgres database and one private file store. There are no separate services to run.
 

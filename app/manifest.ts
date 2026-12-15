@@ -3,8 +3,8 @@ import type { MetadataRoute } from "next";
 // Lets a client add the presentation to their iPad home screen and open it full screen like an app.
 export default function manifest(): MetadataRoute.Manifest {
   return {
-    name: "AnjuStudio",
-    short_name: "AnjuStudio",
+    name: "StudioAnju",
+    short_name: "StudioAnju",
     description: "Interior design presentations from your designer.",
     start_url: "/sign-in",
     display: "standalone",

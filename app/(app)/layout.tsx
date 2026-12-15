@@ -8,7 +8,7 @@ import { requireContext } from "@/lib/auth/session";
 // The session is read at request time, so the signed-in shell streams in behind a Suspense boundary.
 export default function AppLayout({ children }: { children: ReactNode }) {
   return (
-    <Suspense fallback={<div className="flex min-h-dvh items-center justify-center font-heading text-2xl text-muted-foreground">AnjuStudio</div>}>
+    <Suspense fallback={<div className="flex min-h-dvh items-center justify-center font-heading text-2xl text-muted-foreground">StudioAnju</div>}>
       <Shell>{children}</Shell>
     </Suspense>
   );
@@ -43,7 +43,7 @@ async function Shell({ children }: { children: ReactNode }) {
     <div className="flex min-h-dvh flex-col lg:flex-row">
       <aside className="sticky top-0 hidden h-dvh w-64 shrink-0 flex-col overflow-y-auto border-r border-sidebar-border bg-sidebar px-5 py-8 lg:flex">
         <Link href="/dashboard" className="px-3 font-heading text-[28px] leading-none">
-          AnjuStudio
+          StudioAnju
         </Link>
         <p className="mt-2 px-3 text-sm text-muted-foreground">{ctx.studio.name}</p>
         <div className="mt-10 flex-1">
@@ -59,7 +59,7 @@ async function Shell({ children }: { children: ReactNode }) {
       {/* Phones and upright tablets get a top bar with a menu. Wider screens get the side menu. */}
       <header className="sticky top-0 z-30 flex items-center justify-between border-b border-sidebar-border bg-sidebar px-5 py-2 lg:hidden">
         <Link href="/dashboard" className="font-heading text-2xl">
-          AnjuStudio
+          StudioAnju
         </Link>
         <MobileMenu items={items} userName={ctx.user.name} roleLabel={roleLabels[ctx.role]} studioName={ctx.studio.name} />
       </header>

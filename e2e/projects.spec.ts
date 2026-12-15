@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import { expect, test, type Page } from "@playwright/test";
 import { otherStudioProjectName, people, signIn } from "./fixtures";
 
-const state = () => JSON.parse(readFileSync("/tmp/anjustudio-e2e-state.json", "utf8")) as { otherProjectId: string; otherClientId: string };
+const state = () => JSON.parse(readFileSync("/tmp/studioanju-e2e-state.json", "utf8")) as { otherProjectId: string; otherClientId: string };
 const errors = (page: Page) => page.locator("p[role=alert]:visible");
 const figure = (page: Page, label: string) => page.locator("dl > div", { hasText: label }).locator("dd").filter({ visible: true });
 

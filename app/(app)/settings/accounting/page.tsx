@@ -18,7 +18,7 @@ const notices: Record<string, { text: string; good: boolean }> = {
   expired: { text: "That took too long or was started somewhere else. Start the connection again.", good: false },
   failed: { text: "Xero could not be connected just now. Try again shortly.", good: false },
   "no-organisation": { text: "No Xero organisation was chosen. Start again and pick the organisation to connect.", good: false },
-  "not-set-up": { text: "Xero has not been set up for AnjuStudio yet. Contact support.", good: false },
+  "not-set-up": { text: "Xero has not been set up for StudioAnju yet. Contact support.", good: false },
 };
 
 export default async function AccountingPage({ searchParams }: { searchParams: Promise<{ xero?: string }> }) {
@@ -51,7 +51,7 @@ export default async function AccountingPage({ searchParams }: { searchParams: P
       <section className="rise" aria-label="Xero connection">
         <h2 className="text-2xl">Xero</h2>
         {!xeroConfigured() ? (
-          <p className="mt-3 max-w-2xl text-muted-foreground">Xero has not been set up for AnjuStudio yet. Once it has, a studio admin can connect the studio&apos;s Xero organisation here.</p>
+          <p className="mt-3 max-w-2xl text-muted-foreground">Xero has not been set up for StudioAnju yet. Once it has, a studio admin can connect the studio&apos;s Xero organisation here.</p>
         ) : connection ? (
           <div className="mt-4 grid gap-px border border-border bg-border sm:grid-cols-2">
             <div className="bg-card p-6">
