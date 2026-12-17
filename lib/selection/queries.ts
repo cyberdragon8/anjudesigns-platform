@@ -1,5 +1,5 @@
 import "server-only";
-import { and, asc, cosineDistance, eq, ilike, inArray, isNotNull, isNull, or, sql } from "drizzle-orm";
+import { and, asc, cosineDistance, eq, ilike, inArray, isNotNull, isNull, notIlike, or, sql } from "drizzle-orm";
 import { db } from "@/lib/db";
 import { pricingRules, products, productVariants, projects, rooms, roomSlots, slotOptions, suppliers } from "@/lib/db/schema";
 import { addToTotals, emptyTotals, optionFigures, type OptionFigures, type SellPolicy, type Totals } from "./figures";
@@ -162,6 +162,9 @@ export async function findCandidates(studioId: string, input: { words: string[];
         eq(suppliers.active, true),
         isNull(products.discontinuedAt),
         text,
+        // Fabric swatches and samples are sold by some suppliers but are never a piece for a room.
+        notIlike(products.name, "%swatch%"),
+        notIlike(products.name, "%sample%"),
         // A piece wider or deeper than the room's longest wall cannot fit. Unknown sizes are kept.
         input.maxSizeMm ? sql`coalesce(${products.widthMm}, 0) <= ${input.maxSizeMm} and coalesce(${products.depthMm}, 0) <= ${input.maxSizeMm}` : undefined,
         sql`exists (select 1 from ${productVariants} v where v.product_id = ${products.id} and v.retail_cents is not null and v.available)`,

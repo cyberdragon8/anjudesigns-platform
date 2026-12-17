@@ -12,7 +12,8 @@ import { safeFetch } from "@/lib/net/safe-fetch";
 import { getRoom } from "@/lib/projects/queries";
 import { loadSchedule } from "@/lib/selection/queries";
 import { readPrivateFile } from "@/lib/storage";
-import { buildEditPrompt, buildRenderPrompt, MAX_REFERENCE_IMAGES, type RenderItem } from "./prompt";
+import { buildEditPrompt, buildRenderPrompt, MAX_REFERENCE_IMAGES, textThenImages, type RenderItem } from "./prompt";
+import { readinessProblem, roomReadiness } from "./readiness";
 
 // Every query takes the studio id and filters on it.
 
@@ -42,10 +43,14 @@ export async function generateRender(studioId: string, renderId: string) {
     if (!room) throw new Error("Room no longer exists");
 
     const [roomProfile, projectProfile, schedule] = await Promise.all([getStyleProfile(studioId, render.projectId, room.id), getStyleProfile(studioId, render.projectId, null), loadSchedule(studioId, render.projectId)]);
-    const chosen = (schedule.rooms.find((r) => r.id === room.id)?.slots ?? []).flatMap((slot) => {
-      const option = slot.options.find((o) => o.selected);
-      return option ? [{ slot, option }] : [];
-    });
+    // Only products the studio can buy go into a render. A new render needs one for every item in the room.
+    const slots = schedule.rooms.find((r) => r.id === room.id)?.slots ?? [];
+    const readiness = roomReadiness(slots);
+    if (!render.editOfPathname && !readiness.canRender) {
+      await db.update(renders).set({ status: "failed", error: readinessProblem(readiness) }).where(where);
+      return;
+    }
+    const chosen = readiness.ready.map(({ slotId, option }) => ({ slot: slots.find((x) => x.id === slotId)!, option }));
     const details = chosen.length
       ? await db
           .select({ id: products.id, materials: products.materials, colour: products.colour })
@@ -89,16 +94,16 @@ export async function generateRender(studioId: string, renderId: string) {
       const editPrompt = buildEditPrompt({ roomName: room.name, item, notes: render.notes });
       const editImages: RenderImage[] = [{ data: await readPrivateFile(render.editOfPathname), contentType: render.editOfContentType }];
       if (fetched[index]) editImages.push(fetched[index]!);
-      const edited = await renderRoom(editPrompt, editImages);
+      const edited = await renderRoom(textThenImages(editPrompt, editImages.length), editImages);
       const saved = await storeImage(studioId, render.projectId, edited);
       await db
         .update(renders)
-        .set({ status: "ready", prompt: editPrompt, model: models.render, references: [{ label: item.slot, productName: item.productName, used: Boolean(fetched[index]) }], resultPathname: saved.blobPathname, resultContentType: saved.contentType, error: null })
+        .set({ status: "ready", prompt: editPrompt, model: models.render, references: [{ label: item.slot, productName: item.productName, supplierName: chosen[index].option.supplierName, used: Boolean(fetched[index]) }], resultPathname: saved.blobPathname, resultContentType: saved.contentType, error: null })
         .where(where);
       return;
     }
 
-    const { prompt } = buildRenderPrompt({ roomName: room.name, roomSize: formatDimensions(room.lengthMm, room.widthMm, room.heightMm), baseKind: render.baseKind, profile: (roomProfile ?? projectProfile)?.content ?? null, items, notes: render.notes });
+    const { prompt, parts } = buildRenderPrompt({ roomName: room.name, roomSize: formatDimensions(room.lengthMm, room.widthMm, room.heightMm), baseKind: render.baseKind, profile: (roomProfile ?? projectProfile)?.content ?? null, items, notes: render.notes });
 
     const images: RenderImage[] = [];
     if (render.baseKind !== "none") {
@@ -107,8 +112,8 @@ export async function generateRender(studioId: string, renderId: string) {
     }
     for (const image of fetched) if (image) images.push(image);
 
-    const references: RenderReference[] = chosen.map(({ slot, option }, i) => ({ label: slot.name, productName: option.productName, used: Boolean(fetched[i]) }));
-    const picture = await renderRoom(prompt, images);
+    const references: RenderReference[] = chosen.map(({ slot, option }, i) => ({ label: slot.name, productName: option.productName, supplierName: option.supplierName, used: Boolean(fetched[i]) }));
+    const picture = await renderRoom(parts, images);
     const stored = await storeImage(studioId, render.projectId, picture);
     await db.update(renders).set({ status: "ready", prompt, model: models.render, references, resultPathname: stored.blobPathname, resultContentType: stored.contentType, error: null }).where(where);
   } catch (error) {

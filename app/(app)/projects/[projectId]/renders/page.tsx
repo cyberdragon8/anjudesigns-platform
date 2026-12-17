@@ -7,6 +7,7 @@ import { listInspiration } from "@/lib/inspiration/queries";
 import { loadProject } from "@/lib/projects/load";
 import { listRenders } from "@/lib/renders/generate";
 import { RENDER_CAPTION } from "@/lib/renders/prompt";
+import { roomReadiness } from "@/lib/renders/readiness";
 import { loadSchedule } from "@/lib/selection/queries";
 
 // Every screen here needs the signed-in session, so it renders on the server per request.
@@ -23,7 +24,7 @@ export default async function RendersPage({ params, searchParams }: { params: Pr
   const rooms = schedule.rooms.map((room) => ({
     id: room.id,
     name: room.name,
-    selected: room.slots.filter((s) => s.options.some((o) => o.selected)).length,
+    ...(({ total, ready, missing, unavailable }) => ({ total, products: ready.map((r) => ({ item: r.slot, product: r.option.productName, supplier: r.option.supplierName })), missing, unavailable }))(roomReadiness(room.slots)),
     photos: inspiration.filter((i) => i.source === "photo" && i.roomId === room.id).map((i, n) => ({ id: i.id, label: i.title ?? `Photo ${n + 1}` })),
   }));
   const generating = renders.some((r) => r.status === "generating");
@@ -35,7 +36,7 @@ export default async function RendersPage({ params, searchParams }: { params: Pr
         {project.name}
       </Link>
       <div className="mt-6">
-        <PageHeader title="Renders" intro="Photoreal pictures of each room with the selected products and style." route="/projects/[projectId]/renders" />
+        <PageHeader title="Renders" intro="Photoreal pictures of each room showing only the products selected from your suppliers." route="/projects/[projectId]/renders" />
       </div>
 
       {rooms.length === 0 ? (

@@ -79,7 +79,7 @@ On a phone or an upright tablet the menu is behind a Menu button. Everything abo
 - **For:** showing the client what a room could look like.
 - **Screens:** `/projects/[id]/renders`, `/projects/[id]/renders/[id]`.
 - **Code:** `lib/renders/`, `lib/ai/render-room.ts`, `components/renders/`.
-- **Know this:** a render starts from a photo of the room, a view captured from the 3D plan, or a description, and uses the selected products' pictures as references. One item can be changed in a finished render without redoing the rest. Every render carries a caption saying it is indicative.
+- **Know this:** a render only shows real catalogue products. It is refused until every item in the room has a selected product that is still sold and in stock (`lib/renders/readiness.ts`), and Fill From Catalogue picks the best match for any empty item. The AI is told to add nothing else. It starts from a photo of the room, a view captured from the 3D plan, or a description, and each product's supplier picture is sent straight after its name, up to twelve. One item can be changed in a finished render without redoing the rest. Every render carries a caption saying it is indicative.
 
 ## Client Presentations
 

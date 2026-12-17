@@ -1,9 +1,11 @@
 "use client";
 
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useId, useState } from "react";
 import { toast } from "sonner";
 import { changeOneItem, createRender, deleteRender, makeNewVersion } from "@/app/(app)/projects/render-actions";
+import { fillRoomFromCatalogue } from "@/app/(app)/projects/selection-actions";
 import { FormError } from "@/components/form/field";
 import { HelpTip } from "@/components/help-tip";
 import { Button } from "@/components/ui/button";
@@ -14,7 +16,90 @@ import { cn } from "@/lib/utils";
 const failure = "That did not work. Check your connection and try again.";
 const selectClass = "h-9 w-full rounded-md border border-input bg-card px-3 text-sm";
 
-export type RenderRoom = { id: string; name: string; selected: number; photos: { id: string; label: string }[] };
+export type RenderRoom = {
+  id: string;
+  name: string;
+  total: number;
+  products: { item: string; product: string; supplier: string }[];
+  missing: string[];
+  unavailable: string[];
+  photos: { id: string; label: string }[];
+};
+
+const joinNames = (names: string[]) => (names.length <= 1 ? names.join("") : `${names.slice(0, -1).join(", ")} and ${names.at(-1)}`);
+
+// What will be in the render, and what is stopping it. Renders only show products the studio can buy.
+function RoomProducts({ projectId, room }: { projectId: string; room: RenderRoom }) {
+  const router = useRouter();
+  const [busy, setBusy] = useState(false);
+  const [result, setResult] = useState<string | null>(null);
+  const blocked = room.missing.length + room.unavailable.length;
+
+  async function fill() {
+    setBusy(true);
+    setResult(null);
+    const outcome = await fillRoomFromCatalogue(projectId, room.id).catch(() => null);
+    setBusy(false);
+    if (!outcome) return setResult(failure);
+    if (!outcome.ok) return setResult(outcome.formError);
+    setResult(
+      outcome.notFound.length
+        ? `Nothing suitable in the catalogue for ${joinNames(outcome.notFound)}. Add a product by hand on the Selections page, add a supplier that sells it, or remove the item.`
+        : null,
+    );
+    if (outcome.filled.length) toast.success(`${outcome.filled.length} ${outcome.filled.length === 1 ? "product" : "products"} chosen from your catalogue`);
+    router.refresh();
+  }
+
+  if (!room.total) {
+    return (
+      <div className="border border-border bg-card p-5 text-sm">
+        <p className="font-medium">This room has no items yet.</p>
+        <p className="mt-1 text-muted-foreground">
+          A render only shows products from your suppliers.{" "}
+          <Link href={`/projects/${projectId}/schedule`} className="text-foreground underline underline-offset-4">
+            Add the items this room needs
+          </Link>{" "}
+          first.
+        </p>
+      </div>
+    );
+  }
+
+  return (
+    <div className="border border-border bg-card p-5 text-sm" aria-label="Products in this render">
+      <p className="font-medium">
+        {room.products.length} of {room.total} items have a product from your suppliers.
+      </p>
+      {room.products.length ? (
+        <ul className="mt-3 grid gap-1">
+          {room.products.map((p) => (
+            <li key={p.item}>
+              <span className="text-muted-foreground">{p.item}:</span> {p.product}, {p.supplier}
+            </li>
+          ))}
+        </ul>
+      ) : null}
+      {blocked ? (
+        <div className="mt-4 grid gap-3">
+          <p role="status">
+            {room.missing.length ? `Needs a product: ${joinNames(room.missing)}.` : null} {room.unavailable.length ? `No longer available to buy: ${joinNames(room.unavailable)}.` : null}
+          </p>
+          <div className="flex flex-wrap items-center gap-4">
+            <Button type="button" variant="outline" disabled={busy} onClick={fill}>
+              {busy ? "Choosing Products" : "Fill From Catalogue"}
+            </Button>
+            <Link href={`/projects/${projectId}/schedule`} className="underline underline-offset-4">
+              Choose on the Selections Page
+            </Link>
+          </div>
+          {busy ? <p className="text-muted-foreground">Searching your catalogue for each item. This can take up to a minute.</p> : null}
+          {result ? <p className="font-medium text-destructive">{result}</p> : null}
+        </div>
+      ) : null}
+    </div>
+  );
+}
 
 // Refreshes the page every few seconds while a render is being made.
 export function RenderWatcher() {
@@ -55,6 +140,7 @@ export function NewRender({ projectId, rooms, defaultRoomId }: { projectId: stri
   const [formError, setFormError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const room = rooms.find((r) => r.id === roomId);
+  const ready = Boolean(room && room.total > 0 && !room.missing.length && !room.unavailable.length);
   const notesError = notes.length > 1000 ? "Keep the notes under 1,000 characters" : null;
 
   async function submit(e: React.FormEvent) {
@@ -105,8 +191,6 @@ export function NewRender({ projectId, rooms, defaultRoomId }: { projectId: stri
               <p role="alert" className="text-sm font-medium text-destructive">
                 {roomError}
               </p>
-            ) : room ? (
-              <p className="text-sm text-muted-foreground">{room.selected === 0 ? "No products are selected for this room yet, so the render will follow the style profile only." : room.selected === 1 ? "1 selected product will be shown." : `${room.selected} selected products will be shown.`}</p>
             ) : null}
           </div>
         </div>
@@ -128,10 +212,11 @@ export function NewRender({ projectId, rooms, defaultRoomId }: { projectId: stri
           </div>
         </div>
       </div>
+      {room ? <RoomProducts projectId={projectId} room={room} /> : null}
       <NotesField id={notesField} value={notes} onChange={setNotes} error={notesError} />
       <FormError message={formError} />
       <div className="flex items-center gap-4">
-        <Button type="submit" size="lg" disabled={busy}>
+        <Button type="submit" size="lg" disabled={busy || (room ? !ready : false)}>
           {busy ? "Starting" : "Make Render"}
         </Button>
         <p className="text-sm text-muted-foreground">Takes about a minute.</p>

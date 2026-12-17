@@ -13,6 +13,7 @@ import { getProject, getRoom } from "@/lib/projects/queries";
 import { loadSchedule } from "@/lib/selection/queries";
 import { jobs } from "@/lib/jobs/start";
 import { getRender } from "@/lib/renders/generate";
+import { readinessProblem, roomReadiness } from "@/lib/renders/readiness";
 import { projectPrefix, readPrivateFile } from "@/lib/storage";
 
 const fail = (formError: string) => ({ ok: false as const, formError });
@@ -39,6 +40,12 @@ async function scope(projectId: string) {
   return found ? { ctx, project: found.project } : null;
 }
 
+// A render may only show products the studio can buy, so every item in the room needs one first.
+async function notReady(ctx: StudioContext, projectId: string, roomId: string) {
+  const room = (await loadSchedule(ctx.studio.id, projectId)).rooms.find((r) => r.id === roomId);
+  return readinessProblem(roomReadiness(room?.slots ?? []));
+}
+
 async function busy(ctx: StudioContext, roomId: string) {
   const rows = await db
     .select({ id: renders.id, createdAt: renders.createdAt })
@@ -57,6 +64,8 @@ export async function createRender(projectId: string, input: unknown) {
   const s = await scope(projectId);
   const room = s ? await getRoom(s.ctx.studio.id, projectId, parsed.data.roomId) : null;
   if (!s || !room) return missing;
+  const problem = await notReady(s.ctx, projectId, room.id);
+  if (problem) return fail(problem);
   if (await busy(s.ctx, room.id)) return fail("A render for this room is already being made. Wait for it to finish.");
 
   const { base } = parsed.data;
@@ -95,6 +104,8 @@ export async function makeNewVersion(projectId: string, renderId: string, notesI
   const s = await scope(projectId);
   const previous = s && uuid.safeParse(renderId).success ? await getRender(s.ctx.studio.id, renderId) : null;
   if (!s || !previous || previous.projectId !== projectId) return missing;
+  const problem = await notReady(s.ctx, projectId, previous.roomId);
+  if (problem) return fail(problem);
   if (await busy(s.ctx, previous.roomId)) return fail("A render for this room is already being made. Wait for it to finish.");
 
   const [row] = await db
@@ -135,7 +146,9 @@ export async function changeOneItem(projectId: string, renderId: string, input: 
   if (previous.status !== "ready" || !previous.resultPathname || !previous.resultContentType) return fail("Only a finished render can be changed.");
   const room = (await loadSchedule(s.ctx.studio.id, projectId)).rooms.find((r) => r.id === previous.roomId);
   const slot = room?.slots.find((x) => x.id === parsed.data.slotId);
-  if (!slot?.options.some((o) => o.selected)) return { ok: false as const, fieldErrors: { slotId: ["That item has no product selected. Select one on the Selections page first."] } };
+  const chosen = slot?.options.find((o) => o.selected);
+  if (!slot || !chosen) return { ok: false as const, fieldErrors: { slotId: ["That item has no product selected. Select one on the Selections page first."] } };
+  if (chosen.discontinued || !chosen.available) return { ok: false as const, fieldErrors: { slotId: ["The product selected for that item is no longer available to buy. Select another on the Selections page."] } };
   if (await busy(s.ctx, previous.roomId)) return fail("A render for this room is already being made. Wait for it to finish.");
 
   const [row] = await db

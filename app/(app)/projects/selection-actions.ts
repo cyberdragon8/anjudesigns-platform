@@ -15,7 +15,8 @@ import { optimise, type OptRoom } from "@/lib/pricing/optimise";
 import { getProject, getRoom } from "@/lib/projects/queries";
 import { parseMoney } from "@/lib/pricing/money";
 import { againstBudget } from "@/lib/selection/figures";
-import { findCandidates, getSlot, loadSchedule } from "@/lib/selection/queries";
+import { findCandidates, getSlot, loadSchedule, type ScheduleOption } from "@/lib/selection/queries";
+import { buyable } from "@/lib/renders/readiness";
 import { catalogueSearchSchema, minFitSchema, slotSchema, suggestedSlotsSchema } from "@/lib/validation/selection";
 import { blank } from "@/lib/validation/projects";
 
@@ -120,39 +121,82 @@ export async function addSuggestedSlots(projectId: string, roomId: string, input
 
 const words = (text: string) => text.toLowerCase().split(/[^a-z0-9]+/).filter(Boolean);
 
+type FindContext = { ctx: StudioContext; project: { brief: string | null }; room: { id: string; name: string; lengthMm: number | null; widthMm: number | null; heightMm: number | null }; slot: { id: string; name: string; searchTerms: string | null; quantity: number; notes: string | null } };
+
 // Searches the catalogue for products that suit the item and the room's style, and saves them as options to consider.
+async function findOptionsFor({ ctx, project, room, slot }: FindContext, profile: Awaited<ReturnType<typeof profileFor>>) {
+  const embedding = profile?.embedding ?? (await embedText([slot.name, slot.searchTerms, project.brief].filter(Boolean).join(". ")));
+  const longestWall = Math.max(room.lengthMm ?? 0, room.widthMm ?? 0) || null;
+  // Match on the item's name first, so "Sofa" finds sofas rather than everything made of linen.
+  // The search words are the fallback for when the name finds nothing.
+  const search = (list: string[]) => findCandidates(ctx.studio.id, { words: list, embedding, maxSizeMm: longestWall, limit: 24 });
+  let candidates = await search(words(slot.name));
+  if (!candidates.length && slot.searchTerms) candidates = await search(words(slot.searchTerms));
+  if (!candidates.length) return { added: 0, message: `Nothing in the catalogue matches "${slot.name}". Try different search words on the item, or add products from more suppliers.` };
+
+  const picks = await rankProducts({ item: slot.name, quantity: slot.quantity, roomName: room.name, roomSize: formatDimensions(room.lengthMm, room.widthMm, room.heightMm), notes: slot.notes, profile: profile?.content ?? null, brief: project.brief, candidates });
+  if (!picks.length) return { added: 0, message: `The catalogue has products matching those words, but none are a good "${slot.name}" for this room. Try different search words.` };
+
+  for (const pick of picks) {
+    await db
+      .insert(slotOptions)
+      .values({ studioId: ctx.studio.id, slotId: slot.id, variantId: pick.variantId, fitScore: pick.fitScore, reason: pick.reason, source: "ai" })
+      .onConflictDoUpdate({ target: [slotOptions.slotId, slotOptions.variantId], set: { fitScore: pick.fitScore, reason: pick.reason } });
+  }
+  return { added: picks.length, message: null };
+}
+
 // Nothing is selected for the designer.
 export async function findOptions(projectId: string, slotId: string) {
   const s = await slotScope(projectId, slotId);
   if (!s) return missing;
-  const { ctx, slot, room, project } = s;
-  const profile = await profileFor(ctx, projectId, room.id);
-
+  const profile = await profileFor(s.ctx, projectId, s.room.id);
   try {
-    const embedding = profile?.embedding ?? (await embedText([slot.name, slot.searchTerms, project.brief].filter(Boolean).join(". ")));
-    const longestWall = Math.max(room.lengthMm ?? 0, room.widthMm ?? 0) || null;
-    // Match on the item's name first, so "Sofa" finds sofas rather than everything made of linen.
-    // The search words are the fallback for when the name finds nothing.
-    const search = (list: string[]) => findCandidates(ctx.studio.id, { words: list, embedding, maxSizeMm: longestWall, limit: 24 });
-    let candidates = await search(words(slot.name));
-    if (!candidates.length && slot.searchTerms) candidates = await search(words(slot.searchTerms));
-    if (!candidates.length) return { ok: true as const, added: 0, message: `Nothing in the catalogue matches "${slot.name}". Try different search words on the item, or add products from more suppliers.` };
-
-    const picks = await rankProducts({ item: slot.name, quantity: slot.quantity, roomName: room.name, roomSize: formatDimensions(room.lengthMm, room.widthMm, room.heightMm), notes: slot.notes, profile: profile?.content ?? null, brief: project.brief, candidates });
-    if (!picks.length) return { ok: true as const, added: 0, message: `The catalogue has products matching those words, but none are a good "${slot.name}" for this room. Try different search words.` };
-
-    for (const pick of picks) {
-      await db
-        .insert(slotOptions)
-        .values({ studioId: ctx.studio.id, slotId, variantId: pick.variantId, fitScore: pick.fitScore, reason: pick.reason, source: "ai" })
-        .onConflictDoUpdate({ target: [slotOptions.slotId, slotOptions.variantId], set: { fitScore: pick.fitScore, reason: pick.reason } });
-    }
-    await log(ctx, "schedule.options_found", projectId, { slot: slot.name, count: picks.length, usedProfile: Boolean(profile) });
-    return { ok: true as const, added: picks.length, message: profile ? null : "No style profile is saved yet, so these were matched on the brief alone. Save a style profile for better matches." };
+    const found = await findOptionsFor(s, profile);
+    if (found.added) await log(s.ctx, "schedule.options_found", projectId, { slot: s.slot.name, count: found.added, usedProfile: Boolean(profile) });
+    return { ok: true as const, added: found.added, message: found.message ?? (profile ? null : "No style profile is saved yet, so these were matched on the brief alone. Save a style profile for better matches.") };
   } catch (error) {
     console.error("Finding options failed", error);
     return fail("Options could not be found just now. Try again in a moment.");
   }
+}
+
+// Gives every item in a room that has no buyable product the best match from the catalogue, so the room can be rendered
+// with real products. Items the designer already chose are left alone. The designer can change any pick afterwards.
+export async function fillRoomFromCatalogue(projectId: string, roomId: string) {
+  const s = await projectScope(projectId);
+  const room = s && ids(roomId) ? await getRoom(s.ctx.studio.id, projectId, roomId) : null;
+  if (!s || !room) return missing;
+  const schedule = await loadSchedule(s.ctx.studio.id, projectId);
+  const slots = schedule.rooms.find((r) => r.id === roomId)?.slots ?? [];
+  const usable = (o: ScheduleOption) => buyable(o) && o.figures.sellCents != null;
+  const open = slots.filter((slot) => !slot.options.some((o) => o.selected && buyable(o)));
+  if (!open.length) return { ok: true as const, filled: [], notFound: [] };
+
+  const profile = await profileFor(s.ctx, projectId, roomId);
+  try {
+    // Items with nothing worth choosing yet get options from the catalogue first. Done side by side to save time.
+    await Promise.all(open.filter((slot) => !slot.options.some(usable)).map((slot) => findOptionsFor({ ctx: s.ctx, project: s.project, room, slot }, profile)));
+  } catch (error) {
+    console.error("Filling a room failed", error);
+    return fail("Products could not be found just now. Try again in a moment.");
+  }
+
+  const fresh = (await loadSchedule(s.ctx.studio.id, projectId)).rooms.find((r) => r.id === roomId)?.slots ?? [];
+  const filled: { item: string; product: string; supplier: string }[] = [];
+  const notFound: string[] = [];
+  for (const slot of fresh.filter((x) => open.some((o) => o.id === x.id))) {
+    // The best fit wins. Between equal fits, the lower client price.
+    const best = slot.options.filter(usable).sort((a, b) => b.fitScore - a.fitScore || a.figures.sellCents! - b.figures.sellCents!)[0];
+    if (!best) {
+      notFound.push(slot.name);
+      continue;
+    }
+    await setSelection(s.ctx, slot.id, best.id, false);
+    filled.push({ item: slot.name, product: best.productName, supplier: best.supplierName });
+  }
+  await log(s.ctx, "schedule.room_filled", projectId, { room: room.name, filled: filled.length, notFound: notFound.length });
+  return { ok: true as const, filled, notFound };
 }
 
 export async function searchCatalogue(projectId: string, input: unknown) {
