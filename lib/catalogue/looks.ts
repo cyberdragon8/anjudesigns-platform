@@ -1,0 +1,89 @@
+import "server-only";
+import { embedMany } from "ai";
+import { and, eq, isNull, or, sql } from "drizzle-orm";
+import { describeProduct, lookText, type ProductLook } from "@/lib/ai/describe-product";
+import { aiMocked, models } from "@/lib/ai/models";
+import { db } from "@/lib/db";
+import { EMBEDDING_DIMENSIONS, products } from "@/lib/db/schema";
+import { sniffImage } from "@/lib/inspiration/image-type";
+import { readPrivateFile } from "@/lib/storage";
+
+// Part of every import: each new or changed product has its photo looked at by AI and gets a type, colours,
+// materials, style words and a look vector. Until then it is not proposed for any room.
+
+// Anthropic accepts images up to 5 MB. Larger photos are described from their words instead.
+const MAX_IMAGE_BYTES = 5 * 1024 * 1024;
+const PARALLEL = 8;
+
+async function photoOf(row: { imageBlobPathname: string | null }) {
+  if (!row.imageBlobPathname) return null;
+  try {
+    const data = await readPrivateFile(row.imageBlobPathname);
+    const type = sniffImage(data);
+    if (!type || type.contentType === "image/gif" || data.length > MAX_IMAGE_BYTES) return null;
+    return { data, contentType: type.contentType };
+  } catch {
+    return null;
+  }
+}
+
+// Describes up to `limit` products that have no look yet. Returns how many were described, so a caller looping
+// until fewer than `limit` come back stops when the AI is failing rather than retrying the same products.
+// A product waits until its photo has been copied, or copying has been tried, so the photo is used when there is one.
+export async function describeMissingLooks(studioId: string, supplierId: string | null, limit = 40): Promise<number> {
+  const rows = await db
+    .select({ id: products.id, name: products.name, category: products.category, description: products.description, imageBlobPathname: products.imageBlobPathname, materials: products.materials, colour: products.colour })
+    .from(products)
+    .where(
+      and(
+        eq(products.studioId, studioId),
+        supplierId ? eq(products.supplierId, supplierId) : sql`true`,
+        isNull(products.lookedAt),
+        or(sql`${products.imageBlobPathname} is not null`, sql`${products.imageCheckedAt} is not null`, isNull(products.imageUrl)),
+      ),
+    )
+    .limit(limit);
+  if (!rows.length) return 0;
+
+  const looks = new Map<string, ProductLook>();
+  const queue = [...rows];
+  await Promise.all(
+    Array.from({ length: Math.min(PARALLEL, queue.length) }, async () => {
+      for (let row = queue.shift(); row; row = queue.shift()) {
+        try {
+          looks.set(row.id, await describeProduct({ name: row.name, category: row.category, description: row.description, image: await photoOf(row) }));
+        } catch (error) {
+          // Left for the next run.
+          console.error("Describing a product failed", row.id, error instanceof Error ? error.message : error);
+        }
+      }
+    }),
+  );
+
+  const done = rows.filter((r) => looks.has(r.id));
+  if (!done.length) return 0;
+  const texts = done.map((r) => lookText(looks.get(r.id)!, r.name));
+  const vectors = aiMocked()
+    ? texts.map((t) => Array.from({ length: EMBEDDING_DIMENSIONS }, (_, j) => (j === t.length % EMBEDDING_DIMENSIONS ? 1 : 0)))
+    : (await embedMany({ model: models.embedding, values: texts })).embeddings;
+
+  const now = new Date();
+  for (const [i, row] of done.entries()) {
+    const look = looks.get(row.id)!;
+    await db
+      .update(products)
+      .set({
+        productType: look.productType,
+        placeable: look.placeable,
+        styleTags: look.styleTags,
+        lookDescription: look.description,
+        lookEmbedding: vectors[i],
+        lookedAt: now,
+        // Fill gaps only. A supplier's own wording wins.
+        ...(row.materials ? {} : look.materials.length ? { materials: look.materials.join(", ") } : {}),
+        ...(row.colour ? {} : look.colours.length ? { colour: look.colours.join(", ") } : {}),
+      })
+      .where(eq(products.id, row.id));
+  }
+  return done.length;
+}

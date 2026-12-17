@@ -45,13 +45,15 @@ export async function upsertProducts(studioId: string, supplierId: string, incom
       // Sizes read from the page fill gaps only.
       const gaps = item.sizes && !item.extras ? { ...(current.widthMm == null && item.sizes.widthMm != null ? { widthMm: item.sizes.widthMm } : {}), ...(current.depthMm == null && item.sizes.depthMm != null ? { depthMm: item.sizes.depthMm } : {}), ...(current.heightMm == null && item.sizes.heightMm != null ? { heightMm: item.sizes.heightMm } : {}) } : {};
       if (Object.keys(gaps).length || item.pageRead) await db.update(products).set({ ...gaps, ...(item.pageRead ? { sizeCheckedAt: now } : {}), ...(Object.keys(gaps).length ? { updatedAt: now } : {}) }).where(eq(products.id, current.id));
+      // A new name, description or photo means the product's look is described again before it is proposed.
+      const lookChanged = current.name !== item.name || current.description !== item.description || current.imageUrl !== item.imageUrl;
       const textChanged = current.name !== item.name || current.brand !== item.brand || current.category !== item.category || current.description !== item.description;
       if (textChanged || item.extras || current.url !== item.url || current.imageUrl !== item.imageUrl || current.discontinuedAt) {
         // The embedding is cleared when the wording changes so it is rebuilt.
         await db
           .update(products)
           // A new image address means our stored copy is out of date.
-          .set({ ...details, discontinuedAt: null, updatedAt: now, ...(textChanged || item.extras ? { embedding: null } : {}), ...(current.imageUrl !== item.imageUrl ? { imageBlobPathname: null, imageContentType: null, imageCheckedAt: null } : {}) })
+          .set({ ...details, discontinuedAt: null, updatedAt: now, ...(textChanged || item.extras ? { embedding: null } : {}), ...(current.imageUrl !== item.imageUrl ? { imageBlobPathname: null, imageContentType: null, imageCheckedAt: null } : {}), ...(lookChanged ? { lookedAt: null, lookEmbedding: null } : {}) })
           .where(eq(products.id, current.id));
       }
     }

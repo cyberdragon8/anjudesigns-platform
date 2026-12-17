@@ -1,13 +1,14 @@
 import type { Metadata, Viewport } from "next";
-import { Cormorant_Garamond, Hanken_Grotesk } from "next/font/google";
+import { Instrument_Sans, Instrument_Serif } from "next/font/google";
 import { Analytics } from "@vercel/analytics/next";
 import { SpeedInsights } from "@vercel/speed-insights/next";
 import { Toaster } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import "./globals.css";
 
-const display = Cormorant_Garamond({ variable: "--font-display", subsets: ["latin"], weight: ["400", "500", "600"] });
-const body = Hanken_Grotesk({ variable: "--font-body", subsets: ["latin"] });
+// A crisp editorial serif for headings and a clean grotesk for everything you read and tap.
+const display = Instrument_Serif({ variable: "--font-display", subsets: ["latin"], weight: "400", style: ["normal", "italic"] });
+const body = Instrument_Sans({ variable: "--font-body", subsets: ["latin"] });
 
 export const metadata: Metadata = {
   title: { default: "Studio Anju", template: "%s | Studio Anju" },
@@ -15,7 +16,7 @@ export const metadata: Metadata = {
   icons: { icon: "/brand/studio-anju-mark.png" },
 };
 
-export const viewport: Viewport = { themeColor: "#f7f3ed" };
+export const viewport: Viewport = { themeColor: "#f4f2ee" };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (

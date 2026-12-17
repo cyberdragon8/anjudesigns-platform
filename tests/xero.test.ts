@@ -25,11 +25,11 @@ describe("money for Xero", () => {
 });
 
 describe("invoice drafts", () => {
-  const base = { projectName: "Norwich St", items };
+  const base = { projectName: "Paddington Terrace", items };
   it("takes a deposit as a percentage of everything selected", () => {
     const draft = draftInvoice({ ...base, request: { kind: "deposit", basis: "percent", percentBps: 5000 }, alreadyInvoicedCents: 0 });
-    expect(draft).toMatchObject({ ok: true, title: "Deposit: Norwich St", totalCents: 350_000 });
-    if (draft.ok) expect(draft.lines).toEqual([{ slotId: null, description: "Deposit for Norwich St (50% of the furniture and finishes selected)", quantity: 1, unitCents: 350_000 }]);
+    expect(draft).toMatchObject({ ok: true, title: "Deposit: Paddington Terrace", totalCents: 350_000 });
+    if (draft.ok) expect(draft.lines).toEqual([{ slotId: null, description: "Deposit for Paddington Terrace (50% of the furniture and finishes selected)", quantity: 1, unitCents: 350_000 }]);
   });
   it("takes a progress payment as a set amount", () => {
     expect(draftInvoice({ ...base, request: { kind: "progress", basis: "amount", amountCents: 100_000 }, alreadyInvoicedCents: 350_000 })).toMatchObject({ ok: true, totalCents: 100_000 });
@@ -73,9 +73,9 @@ describe("bill drafts", () => {
 describe("what is sent to Xero", () => {
   const lines = [{ description: "Deposit", quantity: 1, unitCents: 350_000 }];
   it("builds a sales invoice with GST inclusive amounts, the mapped account and project tracking", () => {
-    const payload = invoicePayload({ contactId: "c1", lines, issueDate: "2026-12-14", dueDate: "2026-12-28", reference: "Deposit: Norwich St", projectName: "Norwich St", mapping, xeroInvoiceId: null });
+    const payload = invoicePayload({ contactId: "c1", lines, issueDate: "2026-12-14", dueDate: "2026-12-28", reference: "Deposit: Paddington Terrace", projectName: "Paddington Terrace", mapping, xeroInvoiceId: null });
     expect(payload).toMatchObject({ Type: "ACCREC", Contact: { ContactID: "c1" }, Date: "2026-12-14", DueDate: "2026-12-28", LineAmountTypes: "Inclusive", CurrencyCode: "AUD", Status: "AUTHORISED", BrandingThemeID: "theme-1" });
-    expect(payload.LineItems).toEqual([{ Description: "Deposit", Quantity: 1, UnitAmount: 3500, AccountCode: "200", TaxType: "OUTPUT", Tracking: [{ Name: "Project", Option: "Norwich St" }] }]);
+    expect(payload.LineItems).toEqual([{ Description: "Deposit", Quantity: 1, UnitAmount: 3500, AccountCode: "200", TaxType: "OUTPUT", Tracking: [{ Name: "Project", Option: "Paddington Terrace" }] }]);
     expect(payload).not.toHaveProperty("InvoiceID");
   });
   it("sends a draft when the studio does not approve as it sends, and the Xero id when updating", () => {
@@ -89,13 +89,13 @@ describe("what is sent to Xero", () => {
     expect(() => billPayload({ contactId: "c1", lines, issueDate: "2026-12-14", dueDate: "2026-12-28", supplierReference: "x", projectName: "P", mapping: { ...mapping, purchasesAccountCode: null }, xeroInvoiceId: null, approved: false })).toThrow(/accounting settings/);
   });
   it("builds a bill awaiting approval, then approved", () => {
-    const input = { contactId: "s1", lines, issueDate: "2026-12-14", dueDate: "2027-01-13", supplierReference: "GW-10443", projectName: "Norwich St", mapping, xeroInvoiceId: null };
+    const input = { contactId: "s1", lines, issueDate: "2026-12-14", dueDate: "2027-01-13", supplierReference: "GW-10443", projectName: "Paddington Terrace", mapping, xeroInvoiceId: null };
     expect(billPayload({ ...input, approved: false })).toMatchObject({ Type: "ACCPAY", InvoiceNumber: "GW-10443", Status: "SUBMITTED", LineItems: [{ AccountCode: "310", TaxType: "INPUT" }] });
     expect(billPayload({ ...input, approved: true, xeroInvoiceId: "bill-1" })).toMatchObject({ InvoiceID: "bill-1", Status: "AUTHORISED" });
   });
   it("builds contacts and batch payments", () => {
     expect(contactPayload({ name: " GlobeWest ", email: "orders@example.com", phone: null, address: null, isSupplier: true })).toEqual({ Name: "GlobeWest", EmailAddress: "orders@example.com", IsSupplier: true });
-    expect(contactPayload({ name: "June Bell", email: null, phone: "0400 000 000", address: "2 Example St", isSupplier: false })).toMatchObject({ IsCustomer: true, Phones: [{ PhoneType: "DEFAULT", PhoneNumber: "0400 000 000" }], Addresses: [{ AddressType: "STREET", AddressLine1: "2 Example St" }] });
+    expect(contactPayload({ name: "Jordan Example", email: null, phone: "0400 000 000", address: "2 Example St", isSupplier: false })).toMatchObject({ IsCustomer: true, Phones: [{ PhoneType: "DEFAULT", PhoneNumber: "0400 000 000" }], Addresses: [{ AddressType: "STREET", AddressLine1: "2 Example St" }] });
     expect(batchPaymentPayload({ bankAccountId: "bank-1", date: "2026-12-14", reference: "Studio Anju", bills: [{ xeroInvoiceId: "b1", amountDueCents: 431_500 }] })).toEqual({ Account: { AccountID: "bank-1" }, Date: "2026-12-14", Reference: "Studio Anju", Payments: [{ Invoice: { InvoiceID: "b1" }, Amount: 4315 }] });
   });
 });

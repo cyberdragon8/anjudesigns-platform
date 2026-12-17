@@ -11,6 +11,7 @@
   --font-mono: var(--font-geist-mono);
   --font-heading: var(--font-display);
   --color-brand: var(--brand);
+  --color-brand-soft: var(--brand-soft);
   --color-paper: var(--paper);
   --color-sidebar-ring: var(--sidebar-ring);
   --color-sidebar-border: var(--sidebar-border);
@@ -51,41 +52,46 @@
 }
 
 :root {
-  /* Warm paper and ink, taken from the Studio Anju wordmark. Coral accent from the studio website. */
-  --paper: #f7f3ed;
-  --brand: #c4453f;
-  --background: #f7f3ed;
-  --foreground: #1a1714;
-  --card: #fffdf9;
-  --card-foreground: #1a1714;
-  --popover: #fffdf9;
-  --popover-foreground: #1a1714;
-  --primary: #1a1714;
-  --primary-foreground: #f7f3ed;
-  --secondary: #efe9e0;
-  --secondary-foreground: #1a1714;
-  --muted: #efe9e0;
-  --muted-foreground: #5f574e;
-  --accent: #efe9e0;
-  --accent-foreground: #1a1714;
-  --destructive: #a8281f;
-  --border: #ddd4c6;
-  --input: #cfc5b5;
-  --ring: #1a1714;
-  --chart-1: #1a1714;
-  --chart-2: #c4453f;
-  --chart-3: #8a7f72;
-  --chart-4: #b9ad9c;
-  --chart-5: #ddd4c6;
-  --radius: 0.25rem;
-  --sidebar: #f1ebe2;
-  --sidebar-foreground: #1a1714;
-  --sidebar-primary: #1a1714;
-  --sidebar-primary-foreground: #f7f3ed;
-  --sidebar-accent: #e6dfd3;
-  --sidebar-accent-foreground: #1a1714;
-  --sidebar-border: #ddd4c6;
-  --sidebar-ring: #1a1714;
+  /* Studio Anju: a light stone canvas, white surfaces, true ink, and one terracotta accent used sparingly. */
+  --paper: #f4f2ee;
+  --brand: #b0482b;
+  /* The accent on the ink rail, light enough to read on it. */
+  --brand-soft: #e3a184;
+  --background: #f4f2ee;
+  --foreground: #141311;
+  --card: #ffffff;
+  --card-foreground: #141311;
+  --popover: #ffffff;
+  --popover-foreground: #141311;
+  --primary: #141311;
+  --primary-foreground: #faf9f6;
+  --secondary: #ebe8e2;
+  --secondary-foreground: #141311;
+  --muted: #ece9e3;
+  --muted-foreground: #615c54;
+  --accent: #ebe8e2;
+  --accent-foreground: #141311;
+  --destructive: #a3261c;
+  --border: #e2ded6;
+  --input: #d6d1c7;
+  --ring: #141311;
+  --chart-1: #141311;
+  --chart-2: #b0482b;
+  --chart-3: #8a8378;
+  --chart-4: #bdb5a8;
+  --chart-5: #e2ded6;
+  --radius: 0.75rem;
+  /* The side rail is ink, so the work on the canvas stands out. */
+  --sidebar: #141311;
+  --sidebar-foreground: #f4f2ee;
+  --sidebar-primary: #f4f2ee;
+  --sidebar-primary-foreground: #141311;
+  --sidebar-accent: #24221f;
+  --sidebar-accent-foreground: #ffffff;
+  --sidebar-border: #2b2926;
+  --sidebar-ring: #f4f2ee;
+  --shadow-soft: 0 1px 2px rgb(20 19 17 / 0.04), 0 12px 32px -16px rgb(20 19 17 / 0.12);
+  --shadow-lift: 0 2px 4px rgb(20 19 17 / 0.05), 0 24px 48px -20px rgb(20 19 17 / 0.22);
 }
 
 @layer base {
@@ -103,8 +109,37 @@
 @layer base {
   h1, h2, h3 {
     font-family: var(--font-heading);
+    font-weight: 400;
+    letter-spacing: -0.015em;
+    line-height: 1.05;
+  }
+  body {
+    font-feature-settings: "ss01", "cv11";
+  }
+  /* Panels across the app share one surface: white, a hairline edge, rounded corners and soft depth. */
+  [class~="bg-card"][class~="border"] {
+    border-radius: 1rem;
+    box-shadow: var(--shadow-soft);
+  }
+  /* Links that act as buttons share the button shape. */
+  a[class~="bg-primary"] {
+    border-radius: 9999px;
     font-weight: 500;
-    letter-spacing: -0.01em;
+    box-shadow: 0 1px 2px rgb(20 19 17 / 0.12);
+    transition: background-color 0.2s;
+  }
+  a[class~="bg-primary"]:hover {
+    background-color: color-mix(in oklch, var(--primary), white 15%);
+  }
+  /* Grids of figures drawn with hairlines between cells become one rounded panel. */
+  [class~="gap-px"][class~="bg-border"] {
+    border-radius: 1rem;
+    overflow: hidden;
+    box-shadow: var(--shadow-soft);
+  }
+  /* Figures line up in columns without looking like code. */
+  dd, td, .tabular {
+    font-variant-numeric: tabular-nums;
   }
   :focus-visible {
     outline: 2px solid var(--ring);
@@ -125,8 +160,16 @@
 .prose-help th { text-align: left; font-weight: 600; border-bottom: 1px solid var(--foreground); padding: 0.5rem 0.75rem 0.5rem 0; }
 .prose-help td { border-bottom: 1px solid var(--border); padding: 0.6rem 0.75rem 0.6rem 0; vertical-align: top; }
 
-@keyframes rise { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
-.rise { animation: rise 0.5s cubic-bezier(0.2, 0.7, 0.2, 1) both; }
+@keyframes rise { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+.rise { animation: rise 0.6s cubic-bezier(0.2, 0.7, 0.2, 1) both; }
+
+/* Small label above a heading. */
+.eyebrow { font-size: 0.72rem; font-weight: 600; letter-spacing: 0.16em; text-transform: uppercase; color: var(--muted-foreground); }
+
+/* A card that lifts a little when it can be opened. */
+.card-link { transition: transform 0.25s cubic-bezier(0.2, 0.7, 0.2, 1), box-shadow 0.25s; }
+.card-link:hover { transform: translateY(-2px); box-shadow: var(--shadow-lift); }
+@media (prefers-reduced-motion: reduce) { .card-link, .card-link:hover { transition: none; transform: none; } }
 @media (prefers-reduced-motion: reduce) { .rise { animation: none; } }
 
 /* Touch screens. Controls are tall enough to tap comfortably, and text in fields is 16px so iPhones do not

@@ -236,8 +236,12 @@ export const tips = {
     text: "A render that starts from a real photo or the 3D plan keeps the true shape of the room. A description only gives a typical room of that kind.",
     article: "renders",
   },
+  "schemes.steer": {
+    text: "Plain words the AI takes into account, such as a style, a colour to avoid or a piece to keep. It still only uses real products from your suppliers.",
+    article: "room-schemes",
+  },
   "render.notes": {
-    text: "Anything specific for this picture, such as time of day or a feature to show. The style profile and selected products are included automatically.",
+    text: "Anything specific for this picture, such as time of day or a feature to show. Only the room's chosen products are shown.",
     article: "renders",
   },
   "render.fromView": {

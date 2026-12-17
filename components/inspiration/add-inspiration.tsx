@@ -21,7 +21,7 @@ type Props = { projectId: string; rooms: Room[]; roomId: string };
 type Result = { ok: true } | { ok: false; fieldErrors: Record<string, string[] | undefined> } | { ok: false; formError: string };
 
 const failure = "That did not work. Check your connection and try again.";
-const selectClass = "h-9 w-full rounded-md border border-input bg-card px-3 text-sm";
+const selectClass = "h-11 w-full rounded-xl border border-input bg-card px-3.5 text-sm";
 
 function RoomSelect({ id, rooms, value, onChange }: { id: string; rooms: Room[]; value: string; onChange: (v: string) => void }) {
   return (

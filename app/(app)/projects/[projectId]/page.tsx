@@ -158,6 +158,24 @@ export default async function ProjectPage({ params }: { params: Promise<{ projec
       </section>
 
       <section className="mt-14">
+        <h2 className="text-2xl">Room Schemes</h2>
+        <p className="mt-3 text-muted-foreground">
+          {rooms.length ? "Have the AI furnish each room three ways from your suppliers' products, drawn from the inspiration, then choose one." : "Add rooms first, then have the AI propose schemes for each one."}
+        </p>
+        {rooms.length ? (
+          <ul aria-label="Room schemes" className="mt-3 flex flex-wrap gap-x-6 gap-y-2">
+            {rooms.map((r) => (
+              <li key={r.id}>
+                <Link href={`/projects/${project.id}/rooms/${r.id}/schemes`} className="underline underline-offset-4">
+                  {r.name}
+                </Link>
+              </li>
+            ))}
+          </ul>
+        ) : null}
+      </section>
+
+      <section className="mt-14">
         <h2 className="text-2xl">Selections</h2>
         <p className="mt-3">
           <span className="text-muted-foreground">{rooms.length ? "Choose furniture and finishes for each room and see budget and margin as you go. " : "Add rooms first, then choose products for each one. "}</span>
@@ -182,7 +200,7 @@ export default async function ProjectPage({ params }: { params: Promise<{ projec
       <section className="mt-14">
         <h2 className="text-2xl">Renders</h2>
         <p className="mt-3">
-          <span className="text-muted-foreground">Photoreal pictures of each room with the selected products and style. </span>
+          <span className="text-muted-foreground">Photoreal pictures of each room showing only its chosen products. </span>
           <Link href={`/projects/${project.id}/renders`} className="underline underline-offset-4">
             Open Renders
           </Link>

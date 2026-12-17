@@ -100,10 +100,22 @@ export const products = pgTable(
     discontinuedAt: stamp("discontinued_at"),
     lastSeenAt: stamp("last_seen_at"),
     embedding: vector("embedding", { dimensions: EMBEDDING_DIMENSIONS }),
+    // What the product is and looks like, read from its photo by AI during import (lib/catalogue/looks.ts).
+    // A product is not proposed for a room until this is done.
+    productType: text("product_type"),
+    placeable: boolean("placeable").notNull().default(true),
+    styleTags: text("style_tags").array(),
+    lookDescription: text("look_description"),
+    lookEmbedding: vector("look_embedding", { dimensions: EMBEDDING_DIMENSIONS }),
+    lookedAt: stamp("looked_at"),
     createdAt: stamp("created_at").notNull().defaultNow(),
     updatedAt: stamp("updated_at").notNull().defaultNow(),
   },
-  (t) => [unique("products_supplier_external").on(t.supplierId, t.externalId), index("products_studio_idx").on(t.studioId, t.name)],
+  (t) => [
+    unique("products_supplier_external").on(t.supplierId, t.externalId),
+    index("products_studio_idx").on(t.studioId, t.name),
+    index("products_type_idx").on(t.studioId, t.productType),
+  ],
 );
 
 export const productVariants = pgTable(

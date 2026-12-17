@@ -12,7 +12,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { cn } from "@/lib/utils";
 
 const failure = "That did not work. Check your connection and try again.";
-const selectClass = "h-9 w-full rounded-md border border-input bg-card px-3 text-sm";
+const selectClass = "h-11 w-full rounded-xl border border-input bg-card px-3.5 text-sm";
 
 export type RenderRoom = { id: string; name: string; selected: number; photos: { id: string; label: string }[] };
 
@@ -106,7 +106,7 @@ export function NewRender({ projectId, rooms, defaultRoomId }: { projectId: stri
                 {roomError}
               </p>
             ) : room ? (
-              <p className="text-sm text-muted-foreground">{room.selected === 0 ? "No products are selected for this room yet, so the render will follow the style profile only." : room.selected === 1 ? "1 selected product will be shown." : `${room.selected} selected products will be shown.`}</p>
+              <p className={room.selected === 0 ? "text-sm font-medium" : "text-sm text-muted-foreground"}>{room.selected === 0 ? "No products are chosen for this room yet. Propose schemes for it and choose one first." : room.selected === 1 ? "1 chosen product will be shown, and nothing else." : `${room.selected} chosen products will be shown, and nothing else.`}</p>
             ) : null}
           </div>
         </div>
@@ -131,7 +131,7 @@ export function NewRender({ projectId, rooms, defaultRoomId }: { projectId: stri
       <NotesField id={notesField} value={notes} onChange={setNotes} error={notesError} />
       <FormError message={formError} />
       <div className="flex items-center gap-4">
-        <Button type="submit" size="lg" disabled={busy}>
+        <Button type="submit" size="lg" disabled={busy || room?.selected === 0}>
           {busy ? "Starting" : "Make Render"}
         </Button>
         <p className="text-sm text-muted-foreground">Takes about a minute.</p>

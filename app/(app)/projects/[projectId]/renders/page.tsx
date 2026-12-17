@@ -23,7 +23,7 @@ export default async function RendersPage({ params, searchParams }: { params: Pr
   const rooms = schedule.rooms.map((room) => ({
     id: room.id,
     name: room.name,
-    selected: room.slots.filter((s) => s.options.some((o) => o.selected)).length,
+    selected: room.slots.filter((s) => s.options.some((o) => o.selected && o.available && !o.discontinued)).length,
     photos: inspiration.filter((i) => i.source === "photo" && i.roomId === room.id).map((i, n) => ({ id: i.id, label: i.title ?? `Photo ${n + 1}` })),
   }));
   const generating = renders.some((r) => r.status === "generating");

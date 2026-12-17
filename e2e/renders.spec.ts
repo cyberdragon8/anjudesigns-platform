@@ -27,19 +27,52 @@ test("renders: from a description, new versions, from the 3D plan, and privacy",
     await expect(button(page, `Edit ${name}`)).toBeVisible();
   }
 
-  // A room must be chosen.
+  // A room must be chosen, and a room with no products cannot be rendered: renders only show real products.
   await page.goto(`${projectUrl}/renders`);
   await button(page, "Make Render").click();
   await expect(text(page, "Choose a room")).toBeVisible();
   await field(page, "Room").selectOption({ label: "Living Room" });
-  await expect(text(page, "No products are selected for this room yet")).toBeVisible();
+  await expect(text(page, "No products are chosen for this room yet. Propose schemes for it and choose one first.")).toBeVisible();
+  await expect(button(page, "Make Render")).toBeDisabled();
+
+  // Choose a real product for each room.
+  await page.goto("/suppliers/new");
+  await page.getByRole("form", { name: "Supplier details" }).filter(shown).getByLabel("Supplier Name").fill("Render Check Supplier");
+  await button(page, "Add Supplier").click();
+  await page.waitForURL(/\/suppliers\/[0-9a-f-]{36}$/);
+  const supplierId = page.url().split("/").pop();
+  for (const name of ["Zebrawood Armchair", "Quillon Desk"]) {
+    await page.goto(`/catalogue/new?supplier=${supplierId}`);
+    const product = page.getByRole("form", { name: "Product details" }).filter(shown);
+    await product.getByLabel("Product Name").fill(name);
+    await product.getByLabel("Retail Price (AUD)").fill("1500");
+    await button(page, "Add Product").click();
+    await page.waitForURL(/\/catalogue\/[0-9a-f-]{36}$/);
+  }
+  await page.goto(`${projectUrl}/schedule`);
+  for (const [room, item, product] of [["Living Room", "Armchair", "Zebrawood Armchair"], ["Study", "Desk", "Quillon Desk"]]) {
+    await button(page, `Add an item to ${room}`).click();
+    await page.getByRole("form", { name: "Add item" }).filter(shown).getByLabel("What Is Needed").fill(item);
+    await page.getByRole("form", { name: "Add item" }).filter(shown).getByRole("button", { name: "Add Item" }).click();
+    const region = page.getByRole("region", { name: room }).filter(shown);
+    await region.getByRole("button", { name: "0 Options" }).click();
+    const search = region.getByRole("search", { name: "Search the catalogue" });
+    await search.getByLabel("Add a Product From the Catalogue").fill(product.toLowerCase());
+    await search.getByRole("button", { name: "Search" }).click();
+    await region.getByRole("button", { name: `Add ${product} as an option` }).click();
+    await region.getByRole("button", { name: `Select ${product}` }).click();
+    await expect(region.getByRole("button", { name: `Select ${product}` })).toHaveCount(0);
+  }
+  await page.goto(`${projectUrl}/renders`);
+  await field(page, "Room").selectOption({ label: "Living Room" });
+  await expect(text(page, "1 chosen product will be shown, and nothing else.")).toBeVisible();
   await field(page, "Notes for This Render").fill("Evening light.");
   await button(page, "Make Render").click();
   await page.waitForURL(/\/renders\/[0-9a-f-]{36}$/);
   const firstUrl = page.url();
   await expect(page.getByRole("img", { name: "Render of Living Room" }).filter(shown)).toBeVisible({ timeout: 40_000 });
   await expect(text(page, "Indicative visualisation only.")).toBeVisible();
-  await expect(text(page, "None were selected for this room, so the render follows the style profile only.")).toBeVisible();
+  await expect(text(page, /Armchair: Zebrawood Armchair from Render Check Supplier/)).toBeVisible();
   await expect(text(page, "Evening light.")).toBeVisible();
   await page.getByText("Show the Full Instruction Given to AI").filter(shown).click();
   await expect(text(page, /No people, no text, no logos/)).toBeVisible();
@@ -69,8 +102,6 @@ test("renders: from a description, new versions, from the 3D plan, and privacy",
   await expect(living.getByRole("link", { name: /Version 2/ })).toBeVisible();
   await expect(living.getByRole("link", { name: /Version 1/ })).toContainText("From a description");
 
-  // Change One Item only appears when the room has a selected product, and asks which item.
-  await expect(page.getByRole("heading", { name: "Change One Item" }).filter(shown)).toHaveCount(0);
 
   // From the 3D plan: draw a wall, open the 3D view, capture it.
   await page.goto(`${projectUrl}/plans`);

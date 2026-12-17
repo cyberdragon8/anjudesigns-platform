@@ -1,13 +1,15 @@
 import { index, jsonb, pgEnum, pgTable, text, timestamp, uuid } from "drizzle-orm/pg-core";
 import { users } from "./auth";
 import { projects, rooms } from "./projects";
+import { roomSchemes } from "./schemes";
 import { studios } from "./studio";
 
 export const renderStatus = pgEnum("render_status", ["generating", "ready", "failed"]);
 // photo: a photo of the room as it is now. view: a view captured from the 3D plan. none: from the description alone.
 export const renderBase = pgEnum("render_base", ["photo", "view", "none"]);
 
-export type RenderReference = { label: string; productName: string; used: boolean };
+// supplierName is missing on renders made before 18 Dec 2026.
+export type RenderReference = { label: string; productName: string; supplierName?: string; used: boolean };
 
 export const renders = pgTable(
   "renders",
@@ -22,6 +24,8 @@ export const renders = pgTable(
     roomId: uuid("room_id")
       .notNull()
       .references(() => rooms.id, { onDelete: "cascade" }),
+    // Set when the render shows a proposed scheme rather than the room's chosen selections.
+    schemeId: uuid("scheme_id").references(() => roomSchemes.id, { onDelete: "cascade" }),
     baseKind: renderBase("base_kind").notNull(),
     // The starting image in the private store. Kept with the render so before and after can be compared.
     basePathname: text("base_pathname"),

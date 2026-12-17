@@ -55,7 +55,7 @@ test("a wrong code is rejected, the right code signs in once, and sign out works
 
   await page.getByLabel("Sign In Code").filter({ visible: true }).fill(code);
   await page.waitForURL("**/dashboard");
-  await expect(page.getByRole("heading", { level: 1 }).filter({ visible: true })).toHaveText("Welcome, Edie");
+  await expect(page.getByRole("heading", { level: 1 }).filter({ visible: true })).toHaveText(/^Good (morning|afternoon|evening), Edie$/);
 
   await page.getByRole("button", { name: "Sign Out" }).filter({ visible: true }).first().click();
   await expect(page).toHaveURL(/\/sign-in$/);

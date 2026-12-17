@@ -26,7 +26,7 @@ On a phone or an upright tablet the menu is behind a Menu button. Everything abo
 |---|---|---|
 | Brief | Create the project, or upload the client's proposal and let AI draft the brief, rooms and budget for you to accept | Project page, Documents |
 | Concept | Collect inspiration, agree a style | Inspiration, Moodboard |
-| Selection | Say what each room needs, find products, see budget and margin | Selections |
+| Selection | The AI proposes three schemes per room from real supplier products; choose one and fine tune it, then see budget and margin | Room Schemes, Selections |
 | Presentation | Draw or upload the plan, make renders, build a presentation, send it | Floor Plans, Renders, Presentations |
 | Approved | The client comments and approves | The presentation itself |
 | Ordering | Check stock, send purchase orders, track delivery, invoice the client, record supplier bills | Ordering, Invoices and Bills |
@@ -58,7 +58,14 @@ On a phone or an upright tablet the menu is behind a Menu button. Everything abo
 - **For:** knowing what can be bought, at what price, and what the studio pays.
 - **Screens:** `/suppliers`, `/suppliers/[id]`, `/catalogue`, `/catalogue/[id]`, `/catalogue/import`.
 - **Code:** `lib/catalogue/`, `lib/scraping/`, `lib/pricing/trade.ts`, `workflows/scrape-supplier.ts`.
-- **Know this:** a supplier has a default trade discount and optional rules by brand or category. Products arrive by website import (on a schedule if wanted), CSV price list, or by hand. A signed in trade portal import saves what it finds as trade prices. Pictures are copied into the studio's own storage.
+- **Know this:** a supplier has a default trade discount and optional rules by brand or category. Products arrive by website import (on a schedule if wanted), CSV price list, or by hand. A signed in trade portal import saves what it finds as trade prices. Pictures are copied into the studio's own storage. Every new or changed product is then looked at by AI from its photo (`lib/catalogue/looks.ts`, Claude Haiku): its type from a fixed list (`lib/catalogue/product-types.ts`), colours, materials, style words and a look vector. This runs at the end of every import and after manual or CSV adds, and a product is not proposed for any room until it is done. Swatches, samples, covers and spare parts are marked as never proposable.
+
+## Room Schemes
+
+- **For:** furnishing a room. The AI proposes, the designer chooses.
+- **Screens:** `/projects/[id]/rooms/[roomId]/schemes` (three schemes side by side), `/projects/[id]/schemes/[id]` (fine tune one).
+- **Code:** `lib/schemes/`, `lib/ai/schemes.ts`, `app/(app)/projects/scheme-actions.ts`, `components/schemes/`, `proposeSchemesWorkflow` in `workflows/jobs.ts`.
+- **Know this:** proposing plans what the room needs and three distinct directions from the inspiration, brief and budget. For each direction every piece gets the closest looking real products of the right type (described, placeable, priced, in stock, not discontinued, fits the room), and the AI picks the best and three alternatives from that numbered list only. `lib/schemes/rules.ts` drops anything not offered and keeps the scheme within the room budget with the existing optimiser. A final AI review can swap pieces for their own alternatives. Each scheme is rendered from its products. The designer can swap, lock and re-pick. Choosing a scheme copies it into `room_slots` and `slot_options`, so Selections and everything after it work as before.
 
 ## Selections, Budget and Margin
 
@@ -79,7 +86,7 @@ On a phone or an upright tablet the menu is behind a Menu button. Everything abo
 - **For:** showing the client what a room could look like.
 - **Screens:** `/projects/[id]/renders`, `/projects/[id]/renders/[id]`.
 - **Code:** `lib/renders/`, `lib/ai/render-room.ts`, `components/renders/`.
-- **Know this:** a render starts from a photo of the room, a view captured from the 3D plan, or a description, and uses the selected products' pictures as references. One item can be changed in a finished render without redoing the rest. Every render carries a caption saying it is indicative.
+- **Know this:** a render only shows real products: a scheme's pieces, or the room's chosen products that can still be bought. A room with none cannot be rendered. Each product's supplier photo is sent straight after its name, up to twelve, and the AI is told to add nothing that is not listed. A render starts from a photo of the room, a view captured from the 3D plan, or a description. One item can be changed in a finished render without redoing the rest. Every render carries a caption saying it is indicative.
 
 ## Client Presentations
 

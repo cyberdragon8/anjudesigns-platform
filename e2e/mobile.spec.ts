@@ -106,6 +106,19 @@ test("every main screen fits and is comfortable to use by touch", async ({ page 
   await page.waitForURL(/\/plans\/[0-9a-f-]{36}$/);
   const plan = new URL(page.url()).pathname;
 
+  // Schemes for the lounge, proposed from the catalogue once the sofa has been described from its photo.
+  const lounge = page.getByRole("list", { name: "Room schemes" }).filter(shown).getByRole("link", { name: "Lounge" });
+  await page.goto(project);
+  const schemes = (await lounge.getAttribute("href"))!;
+  await expect(async () => {
+    await page.goto(schemes);
+    await button(page, "Propose Schemes").click();
+    await expect(page.getByRole("article", { name: "Warm Minimal scheme" }).filter(shown).getByText("1 of 1")).toBeVisible({ timeout: 30_000 });
+  }).toPass({ timeout: 120_000 });
+  await page.getByRole("article", { name: "Warm Minimal scheme" }).filter(shown).getByRole("link", { name: "Open and Fine Tune" }).click();
+  await page.waitForURL(/\/schemes\/[0-9a-f-]{36}$/);
+  const scheme = new URL(page.url()).pathname;
+
   // A presentation with a furniture screen and a note, opened the way a client sees it.
   await page.goto(`${project}/presentations`);
   await button(page, "Create Presentation").click();
@@ -123,7 +136,7 @@ test("every main screen fits and is comfortable to use by touch", async ({ page 
 
   const paths = [
     "/dashboard", "/projects", "/projects/new", project, `${project}/edit`, `${project}/schedule`, `${project}/inspiration`, `${project}/moodboard`, `${project}/plans`, plan, `${plan}/view`,
-    `${project}/renders`, `${project}/presentations`, builder, deck, `${project}/orders`, `${project}/money`, `${project}/proposal`,
+    `${project}/renders`, schemes, scheme, `${project}/presentations`, builder, deck, `${project}/orders`, `${project}/money`, `${project}/proposal`,
     "/clients", "/clients/new", "/catalogue", "/catalogue/new", "/catalogue/import", productUrl, "/suppliers", "/suppliers/new", supplierUrl,
     "/settings/team", "/settings/branding", "/settings/accounting", "/settings/security", "/help", "/help/connecting-xero", "/help/trade-pricing", "/help/support",
   ];

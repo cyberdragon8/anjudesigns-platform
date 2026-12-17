@@ -164,7 +164,7 @@ export default function PlanViewer({ plan, furniture }: { plan: PlanGeometry; fu
           <label htmlFor={selectId} className="text-sm font-medium">
             View
           </label>
-          <select id={selectId} value={inside} onChange={(e) => enter(e.target.value)} className="h-9 rounded-md border border-input bg-card px-3 text-sm">
+          <select id={selectId} value={inside} onChange={(e) => enter(e.target.value)} className="h-10 rounded-xl border border-input bg-card px-3 text-sm">
             <option value="">Whole Plan From Above</option>
             {plan.rooms.map((r) => (
               <option key={r.id} value={r.id}>

@@ -163,6 +163,14 @@ export const helpArticles: HelpArticle[] = [
     keywords: ["catalogue", "catalog", "product", "search", "filter", "add", "price history", "size"],
   },
   {
+    slug: "room-schemes",
+    title: "Room Schemes",
+    summary: "Have the AI furnish a room three different ways from your suppliers' products, then choose and fine tune one.",
+    category: "Selections",
+    audience: "studio",
+    keywords: ["scheme", "propose", "ai", "inspiration", "furnish", "options", "alternatives", "swap", "lock", "re-pick", "repick", "choose"],
+  },
+  {
     slug: "selections",
     title: "Choosing Products for Each Room",
     summary: "List what each room needs, find products that suit the style, and select them.",
@@ -297,6 +305,8 @@ export const routeHelp: Record<string, string> = {
   "/catalogue/import": "price-lists",
   "/catalogue/[productId]": "trade-pricing",
   "/projects/[projectId]/schedule": "selections",
+  "/projects/[projectId]/rooms/[roomId]/schemes": "room-schemes",
+  "/projects/[projectId]/schemes/[schemeId]": "room-schemes",
   "/projects/[projectId]/presentations": "presentations",
   "/projects/[projectId]/presentations/[presentationId]": "presentations",
   "/portal": "viewing-a-presentation",

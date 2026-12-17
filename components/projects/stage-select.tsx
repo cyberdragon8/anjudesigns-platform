@@ -23,7 +23,7 @@ export function StageSelect({ projectId, stage }: { projectId: string; stage: St
         id={id}
         value={value}
         disabled={pending}
-        className="h-9 rounded-md border border-input bg-card px-3 text-sm font-medium"
+        className="h-10 rounded-xl border border-input bg-card px-3 text-sm font-medium"
         onChange={(e) => {
           const next = e.target.value as Stage;
           const previous = value;

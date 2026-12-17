@@ -5,13 +5,13 @@ import { useId, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 
-const selectClass = "h-9 w-full rounded-md border border-input bg-card px-3 text-sm";
+const selectClass = "h-11 w-full rounded-xl border border-input bg-card px-3.5 text-sm";
 
-export function CatalogueFilters({ suppliers, categories }: { suppliers: { id: string; name: string }[]; categories: string[] }) {
+export function CatalogueFilters({ suppliers, types }: { suppliers: { id: string; name: string }[]; types: { key: string; name: string }[] }) {
   const router = useRouter();
   const pathname = usePathname();
   const params = useSearchParams();
-  const ids = { q: useId(), supplier: useId(), category: useId(), status: useId() };
+  const ids = { q: useId(), supplier: useId(), type: useId(), status: useId() };
   const [q, setQ] = useState(params.get("q") ?? "");
 
   function apply(changes: Record<string, string>) {
@@ -54,14 +54,14 @@ export function CatalogueFilters({ suppliers, categories }: { suppliers: { id: s
         </select>
       </div>
       <div className="grid gap-1.5">
-        <label htmlFor={ids.category} className="text-sm font-medium">
-          Category
+        <label htmlFor={ids.type} className="text-sm font-medium">
+          Type
         </label>
-        <select id={ids.category} className={selectClass} value={params.get("category") ?? ""} onChange={(e) => apply({ category: e.target.value })}>
-          <option value="">All Categories</option>
-          {categories.map((c) => (
-            <option key={c} value={c}>
-              {c}
+        <select id={ids.type} className={selectClass} value={params.get("type") ?? ""} onChange={(e) => apply({ type: e.target.value })}>
+          <option value="">All Types</option>
+          {types.map((t) => (
+            <option key={t.key} value={t.key}>
+              {t.name}
             </option>
           ))}
         </select>
