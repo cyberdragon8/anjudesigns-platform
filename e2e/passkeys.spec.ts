@@ -34,7 +34,7 @@ test("passkeys: add one, sign in with it, rename it, remove it, and fall back to
   await expect(list.getByRole("listitem")).toHaveCount(1);
   await expect(list).toContainText("Test Laptop");
   expect((await cdp.send("WebAuthn.getCredentials", { authenticatorId })).credentials).toHaveLength(1);
-  await expect.poll(() => mailTo(people.designer.email).slice(before).map((m) => m.subject), { timeout: 15_000 }).toContain("A Passkey Was Added to Your StudioAnju Account");
+  await expect.poll(() => mailTo(people.designer.email).slice(before).map((m) => m.subject), { timeout: 15_000 }).toContain("A Passkey Was Added to Your Studio Anju Account");
 
   // Rename it.
   await button(page, "Rename Test Laptop").click();

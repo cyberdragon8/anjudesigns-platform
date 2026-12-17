@@ -71,7 +71,7 @@ These work in tests against stand ins. Each needs a check before it is relied on
 
 ## The First Real Job
 
-The studio's first real project and its twelve trade suppliers are loaded into the shared database under the Anju Designs studio. No client details are kept in this repository. Nobody can sign in to see it until the studio's admins are seeded (`pnpm db:seed`).
+The studio's first real project and its twelve trade suppliers are loaded into the shared database under the Studio Anju studio. No client details are kept in this repository. Nobody can sign in to see it until the studio's admins are seeded (`pnpm db:seed`).
 
 ### Supplier Imports
 

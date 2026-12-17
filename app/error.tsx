@@ -6,7 +6,7 @@ import Link from "next/link";
 export default function PageError({ error, reset }: { error: Error & { digest?: string }; reset: () => void }) {
   return (
     <main className="flex min-h-dvh flex-col items-start justify-center px-6 sm:px-12">
-      <p className="text-sm uppercase tracking-[0.3em] text-muted-foreground">StudioAnju</p>
+      <p className="text-sm uppercase tracking-[0.3em] text-muted-foreground">Studio Anju</p>
       <h1 className="mt-4 max-w-2xl text-5xl leading-[1.08]">Something went wrong on our side.</h1>
       <p className="mt-5 max-w-xl text-lg text-muted-foreground">Your work up to your last save is safe. Try again, and if it keeps happening, contact support and quote the reference below.</p>
       {error.digest ? <p className="mt-4 text-sm text-muted-foreground">Reference: {error.digest}</p> : null}

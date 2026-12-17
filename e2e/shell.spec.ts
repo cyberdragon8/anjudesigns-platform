@@ -6,19 +6,19 @@ test.beforeEach(async ({ page }) => {
 });
 
 test("dashboard shows studio, role and a working help tip", async ({ page }) => {
-  await expect(page.getByText("Anju Designs").filter({ visible: true }).first()).toBeVisible();
+  await expect(page.getByText("Studio Anju").filter({ visible: true }).first()).toBeVisible();
   await expect(page.getByText("Studio Admin").filter({ visible: true }).first()).toBeVisible();
   await page.getByRole("button", { name: "More information" }).filter({ visible: true }).first().click();
   await expect(page.getByText("Clients never see trade costs or studio margin.").filter({ visible: true })).toBeVisible();
   await expect(page.getByRole("link", { name: "Learn More" }).filter({ visible: true })).toHaveAttribute("href", "/help/roles-and-permissions");
   await page.keyboard.press("Escape");
   await page.getByRole("link", { name: "Help for This Page" }).filter({ visible: true }).click();
-  await expect(page.getByRole("heading", { level: 1 }).filter({ visible: true })).toHaveText("Getting Started With StudioAnju");
+  await expect(page.getByRole("heading", { level: 1 }).filter({ visible: true })).toHaveText("Getting Started With Studio Anju");
 });
 
 test("branding form validates colours and saves", async ({ page }) => {
   await page.goto("/settings/branding");
-  await expect(page.getByAltText("Anju Designs logo on a light background").filter({ visible: true })).toBeVisible();
+  await expect(page.getByAltText("Studio Anju logo on a light background").filter({ visible: true })).toBeVisible();
   const primary = page.getByLabel("Primary Colour").filter({ visible: true });
   const save = page.getByRole("button", { name: "Save Branding" }).filter({ visible: true });
   await expect(save).toBeDisabled();

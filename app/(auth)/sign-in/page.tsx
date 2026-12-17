@@ -8,13 +8,13 @@ export default function SignInPage() {
   return (
     <main className="grid min-h-dvh lg:grid-cols-[1.1fr_1fr]">
       <aside className="hidden flex-col justify-between bg-foreground p-12 text-background lg:flex">
-        <span className="font-heading text-2xl">StudioAnju</span>
+        <span className="font-heading text-2xl">Studio Anju</span>
         <p className="max-w-md font-heading text-5xl leading-[1.08]">Every room, from first brief to final delivery.</p>
-        <Image src="/brand/anju-designs-logo-white.png" alt="Anju Designs" width={129} height={30} />
+        <Image src="/brand/studio-anju-logo-white.png" alt="Studio Anju" width={150} height={30} />
       </aside>
       <section className="flex items-center justify-center px-6 py-16">
         <div className="rise w-full max-w-sm">
-          <span className="font-heading text-2xl lg:hidden">StudioAnju</span>
+          <span className="font-heading text-2xl lg:hidden">Studio Anju</span>
           <SignInForm />
         </div>
       </section>

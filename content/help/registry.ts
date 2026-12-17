@@ -12,7 +12,7 @@ export type HelpArticle = {
 export const helpArticles: HelpArticle[] = [
   {
     slug: "getting-started",
-    title: "Getting Started With StudioAnju",
+    title: "Getting Started With Studio Anju",
     summary: "A short tour of the workspace and where to find things.",
     category: "Basics",
     audience: "studio",
@@ -133,7 +133,7 @@ export const helpArticles: HelpArticle[] = [
   {
     slug: "trade-pricing",
     title: "Trade Pricing and Discount Rules",
-    summary: "How StudioAnju works out what each product costs you and what you keep.",
+    summary: "How Studio Anju works out what each product costs you and what you keep.",
     category: "Suppliers and Products",
     audience: "studio",
     keywords: ["discount", "trade", "price", "margin", "rule", "brand", "category", "retail", "cost"],
@@ -173,7 +173,7 @@ export const helpArticles: HelpArticle[] = [
   {
     slug: "best-margin-within-budget",
     title: "Best Margin Within Budget",
-    summary: "Let StudioAnju pick the mix of products that earns the most while staying in budget.",
+    summary: "Let Studio Anju pick the mix of products that earns the most while staying in budget.",
     category: "Selections",
     audience: "studio",
     keywords: ["optimise", "optimize", "margin", "budget", "profit", "best mix", "lock", "style fit", "supplier"],

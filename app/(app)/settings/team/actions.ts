@@ -48,9 +48,9 @@ export async function inviteTeamMember(input: unknown) {
   try {
     await sendEmail({
       to: email,
-      subject: `You Have Been Added to ${ctx.studio.name} on StudioAnju`,
-      text: `Hi ${parsed.data.name.split(" ")[0]},\n\n${ctx.user.name} has added you to ${ctx.studio.name} on StudioAnju.\n\nSign in with this email address:\n${link}\n\nThere is no password. We will email you a one time code.`,
-      html: layout("You Have Been Added to the Team", `<p style="margin:0 0 12px">Hi ${escapeHtml(parsed.data.name.split(" ")[0])},</p><p style="margin:0 0 20px">${escapeHtml(ctx.user.name)} has added you to ${escapeHtml(ctx.studio.name)} on StudioAnju.</p><p style="margin:0 0 20px"><a href="${link}" style="background:#1a1714;color:#f7f3ed;padding:12px 22px;text-decoration:none;display:inline-block">Sign In</a></p><p style="margin:0;color:#6b635a">Sign in with this email address. There is no password. We will email you a one time code.</p>`),
+      subject: `You Have Been Added to ${ctx.studio.name} on Studio Anju`,
+      text: `Hi ${parsed.data.name.split(" ")[0]},\n\n${ctx.user.name} has added you to ${ctx.studio.name} on Studio Anju.\n\nSign in with this email address:\n${link}\n\nThere is no password. We will email you a one time code.`,
+      html: layout("You Have Been Added to the Team", `<p style="margin:0 0 12px">Hi ${escapeHtml(parsed.data.name.split(" ")[0])},</p><p style="margin:0 0 20px">${escapeHtml(ctx.user.name)} has added you to ${escapeHtml(ctx.studio.name)} on Studio Anju.</p><p style="margin:0 0 20px"><a href="${link}" style="background:#1a1714;color:#f7f3ed;padding:12px 22px;text-decoration:none;display:inline-block">Sign In</a></p><p style="margin:0;color:#6b635a">Sign in with this email address. There is no password. We will email you a one time code.</p>`),
     });
   } catch (error) {
     console.error("Team invite email failed", error);

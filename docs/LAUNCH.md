@@ -1,6 +1,6 @@
 # Launch Runbook
 
-What has to be true before real clients use StudioAnju, and how to look after it once they do. Work through it top to bottom.
+What has to be true before real clients use Studio Anju, and how to look after it once they do. Work through it top to bottom.
 
 ## 1. Merge the Work
 

@@ -14,7 +14,7 @@ export default function ShareLinkPage({ params }: { params: Promise<{ token: str
   return (
     <main className="flex min-h-dvh items-center justify-center px-6 py-16">
       <div className="rise w-full max-w-lg">
-        <p className="mb-10 font-heading text-2xl">StudioAnju</p>
+        <p className="mb-10 font-heading text-2xl">Studio Anju</p>
         <Suspense fallback={<p className="text-muted-foreground">Loading</p>}>
           <Opener params={params} />
         </Suspense>

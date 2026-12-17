@@ -1,6 +1,6 @@
 # Security
 
-What protects StudioAnju and its data, where each protection lives in the code, and what is still to do. Read with [ARCHITECTURE.md](ARCHITECTURE.md).
+What protects Studio Anju and its data, where each protection lives in the code, and what is still to do. Read with [ARCHITECTURE.md](ARCHITECTURE.md).
 
 ## What Is Being Protected
 
