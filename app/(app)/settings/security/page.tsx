@@ -19,7 +19,7 @@ export default async function SecurityPage() {
 
   return (
     <>
-      <PageHeader title="Security" intro="How you sign in to StudioAnju." route="/settings/security" />
+      <PageHeader title="Security" intro="How you sign in to Studio Anju." route="/settings/security" />
 
       <section className="rise" aria-label="Email codes">
         <h2 className="text-2xl">Email Codes</h2>

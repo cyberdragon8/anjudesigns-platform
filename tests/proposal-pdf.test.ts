@@ -18,7 +18,7 @@ describe("renderProposalPdf", () => {
   it("produces a PDF file", async () => {
     const pdf = await renderProposalPdf({
       content: { title: "Interior Design Proposal", sections: [{ heading: "Scope of Work", body: "Intro.\n\n- Concept\n- Selection" }] },
-      studioName: "Anju Designs",
+      studioName: "Studio Anju",
       clientName: "Priya Raman",
       siteAddress: null,
       dateText: "14 Dec 2026",

@@ -15,7 +15,7 @@ export default async function globalSetup() {
   rmSync(captureFile, { force: true });
   rmSync(smsCaptureFile, { force: true });
 
-  const [anju] = await db.select().from(studios).where(eq(studios.slug, "anju-designs")).limit(1);
+  const [anju] = await db.select().from(studios).where(eq(studios.slug, "studio-anju")).limit(1);
   if (!anju) throw new Error("Run pnpm db:seed first");
 
   // Start clean in case an earlier run was interrupted.

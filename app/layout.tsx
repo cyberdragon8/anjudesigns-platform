@@ -10,9 +10,9 @@ const display = Cormorant_Garamond({ variable: "--font-display", subsets: ["lati
 const body = Hanken_Grotesk({ variable: "--font-body", subsets: ["latin"] });
 
 export const metadata: Metadata = {
-  title: { default: "StudioAnju", template: "%s | StudioAnju" },
-  description: "The interior design studio platform by Anju Designs. Briefs, sourcing, renders, client approvals and ordering in one place.",
-  icons: { icon: "/brand/anju-designs-mark.png" },
+  title: { default: "Studio Anju", template: "%s | Studio Anju" },
+  description: "The interior design platform for Studio Anju. Briefs, sourcing, renders, client approvals and ordering in one place.",
+  icons: { icon: "/brand/studio-anju-mark.png" },
 };
 
 export const viewport: Viewport = { themeColor: "#f7f3ed" };

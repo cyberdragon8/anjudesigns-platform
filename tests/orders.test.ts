@@ -7,12 +7,12 @@ const lines: DraftLine[] = [
   { roomName: "Living Room", itemName: "Sofa", productName: "Alba Sofa, 3 Seater", sku: "AL-3", quantity: 1, unitCostCents: 330_000 },
   { roomName: "Living Room", itemName: "Armchair", productName: "Tate Chair", sku: null, quantity: 2, unitCostCents: 120_050 },
 ];
-const base = { studioName: "Anju Designs", supplierName: "Maker and Co", contactName: "Jordan Lee", projectName: "Paddington Terrace", accountNumber: "T-1042", senderName: "Anju", lines };
+const base = { studioName: "Studio Anju", supplierName: "Maker and Co", contactName: "Jordan Lee", projectName: "Paddington Terrace", accountNumber: "T-1042", senderName: "Anju", lines };
 
 describe("supplier request wording", () => {
   it("asks about stock without quoting our prices", () => {
     const draft = standardDraft({ ...base, kind: "availability", poNumber: null });
-    expect(draft.subject).toBe("Stock Check: Paddington Terrace (Anju Designs)");
+    expect(draft.subject).toBe("Stock Check: Paddington Terrace (Studio Anju)");
     expect(draft.body).toContain("Hi Jordan,");
     expect(draft.body).toContain("1. Alba Sofa, 3 Seater (code AL-3), quantity 1\n2. Tate Chair, quantity 2");
     expect(draft.body).toContain("Our trade account number is T-1042.");
@@ -20,7 +20,7 @@ describe("supplier request wording", () => {
   });
   it("places an order with the purchase order number and agreed prices", () => {
     const draft = standardDraft({ ...base, kind: "order", poNumber: "PO-2027-0003", contactName: null, accountNumber: null });
-    expect(draft.subject).toBe("Purchase Order PO-2027-0003: Paddington Terrace (Anju Designs)");
+    expect(draft.subject).toBe("Purchase Order PO-2027-0003: Paddington Terrace (Studio Anju)");
     expect(draft.body).toContain("Hi Maker and Co team,");
     expect(draft.body).toContain("quantity 2, $1,200.50 each");
     expect(draft.body).not.toContain("account number");

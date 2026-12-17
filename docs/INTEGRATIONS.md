@@ -1,6 +1,6 @@
 # Outside Services
 
-Each service StudioAnju depends on: what it is used for, where the code is, how it is set up, and whether it has been proven against the real thing. Settings are listed in [ENVIRONMENT.md](ENVIRONMENT.md).
+Each service Studio Anju depends on: what it is used for, where the code is, how it is set up, and whether it has been proven against the real thing. Settings are listed in [ENVIRONMENT.md](ENVIRONMENT.md).
 
 | Service | Used for | Proven against the real service |
 |---|---|---|

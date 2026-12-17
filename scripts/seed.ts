@@ -12,17 +12,17 @@ async function main() {
 
   const [studio] = await db
     .insert(studios)
-    .values({ name: "Anju Designs", slug: "anju-designs" })
-    .onConflictDoUpdate({ target: studios.slug, set: { name: "Anju Designs" } })
+    .values({ name: "Studio Anju", slug: "studio-anju" })
+    .onConflictDoUpdate({ target: studios.slug, set: { name: "Studio Anju" } })
     .returning();
 
   await db
     .insert(studioBranding)
     .values({
       studioId: studio.id,
-      logoUrl: "/brand/anju-designs-logo.png",
-      logoOnDarkUrl: "/brand/anju-designs-logo-white.png",
-      markUrl: "/brand/anju-designs-mark.png",
+      logoUrl: "/brand/studio-anju-logo.png",
+      logoOnDarkUrl: "/brand/studio-anju-logo-white.png",
+      markUrl: "/brand/studio-anju-mark.png",
     })
     .onConflictDoNothing();
 

@@ -2,11 +2,11 @@
 
 ## Context
 
-Anju Designs needs one system to run an interior design project from brief to delivered furniture. Today that work is spread across proposals, inspiration links, plans, supplier websites, spreadsheets and email. The platform ingests the brief, inspiration and plans, uses AI to recommend finishes and furniture from trade suppliers, prices everything against the client budget while protecting studio margin, produces room renders, presents them to clients for approval, and turns approved selections into supplier availability and order requests.
+Studio Anju (formerly Anju Designs) needs one system to run an interior design project from brief to delivered furniture. Today that work is spread across proposals, inspiration links, plans, supplier websites, spreadsheets and email. The platform ingests the brief, inspiration and plans, uses AI to recommend finishes and furniture from trade suppliers, prices everything against the client budget while protecting studio margin, produces room renders, presents them to clients for approval, and turns approved selections into supplier availability and order requests.
 
 Decisions confirmed with Mark (14 Dec 2026):
 
-- **Name:** StudioAnju (renamed from AnjuStudio on 15 Dec 2026). Marketing site on `www.`, app on `app.`. Primary domain `studioanju.com.au`; `studioanju.com` and `studioanju.au` are also owned and redirect to it.
+- **Name:** Studio Anju (renamed from AnjuStudio on 15 Dec 2026). Marketing site on `www.`, app on `app.`. Primary domain `studioanju.com.au`; `studioanju.com` and `studioanju.au` are also owned and redirect to it.
 - **Tenancy:** multi-tenant ready. One studio at launch, every table carries `studio_id`. No self-serve signup or billing yet.
 - **Renders:** AI photoreal images plus a navigable 3D floor plan viewer built from ingested plans.
 - **Scraping:** mix of public retail sites and trade login portals.

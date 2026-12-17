@@ -27,6 +27,6 @@ export default async function globalTeardown() {
   await db.delete(verifications).where(like(verifications.identifier, "%@studioanju.test"));
   await db.delete(users).where(like(users.email, "%@studioanju.test"));
 
-  const [studio] = await db.select().from(studios).where(eq(studios.slug, "anju-designs")).limit(1);
+  const [studio] = await db.select().from(studios).where(eq(studios.slug, "studio-anju")).limit(1);
   if (studio) await db.update(studioBranding).set({ primaryColor: "#1a1714", accentColor: "#c4453f" }).where(eq(studioBranding.studioId, studio.id));
 }

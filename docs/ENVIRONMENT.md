@@ -31,7 +31,7 @@ AI calls authenticate to the Vercel AI Gateway automatically on Vercel. Locally,
 | Variable | What it is | Without it |
 |---|---|---|
 | `RESEND_API_KEY` | Sends all email | Locally, emails print to the terminal. **In production, sending throws, so nobody can sign in** |
-| `EMAIL_FROM` | The From line | `StudioAnju <no-reply@studioanju.com.au>` |
+| `EMAIL_FROM` | The From line | `Studio Anju <no-reply@studioanju.com.au>` |
 | `SUPPORT_EMAIL` | Where support requests are sent | Requests are saved but nobody is emailed |
 | `INBOUND_EMAIL_DOMAIN` | Domain for supplier reply addresses (`orders+token@...`) | Replies go to the designer's own inbox and are not filed on the order |
 | `RESEND_WEBHOOK_SECRET` | Checks inbound reply webhooks | Inbound replies are refused |

@@ -1,6 +1,6 @@
 # What It Does
 
-Each part of StudioAnju: what it is for, where to find it in the app, and where its code lives. The help centre inside the app (`content/help/`) explains each screen to the people using it. This document is for whoever maintains it.
+Each part of Studio Anju: what it is for, where to find it in the app, and where its code lives. The help centre inside the app (`content/help/`) explains each screen to the people using it. This document is for whoever maintains it.
 
 ## Finding Your Way Around
 

@@ -6,7 +6,7 @@ test("landing page links to sign in", async ({ page }) => {
   await expect(page.getByRole("heading", { level: 1 }).filter({ visible: true })).toContainText("Every room");
   await page.getByRole("link", { name: "Sign In" }).filter({ visible: true }).click();
   await expect(page).toHaveURL(/\/sign-in$/);
-  await expect(page).toHaveTitle("Sign In | StudioAnju");
+  await expect(page).toHaveTitle("Sign In | Studio Anju");
 });
 
 test("signed out visitors are sent to sign in", async ({ page }) => {

@@ -241,7 +241,7 @@ export async function payBills(studioId: string, billIds: string[]): Promise<{ p
   const ids = payable.map((b) => b.id).sort();
   try {
     const today = new Date().toISOString().slice(0, 10);
-    const payload = batchPaymentPayload({ bankAccountId: connection.bankAccountId, date: today, reference: "StudioAnju", bills: payable.map((b) => ({ xeroInvoiceId: b.xeroInvoiceId!, amountDueCents: b.totalCents - b.amountPaidCents })) });
+    const payload = batchPaymentPayload({ bankAccountId: connection.bankAccountId, date: today, reference: "Studio Anju", bills: payable.map((b) => ({ xeroInvoiceId: b.xeroInvoiceId!, amountDueCents: b.totalCents - b.amountPaidCents })) });
     const result = await xero<{ BatchPayments?: { BatchPaymentID?: string }[] }>(studioId, "POST", "/BatchPayments", { BatchPayments: [payload] }, { idempotencyKey: `batch-${today}-${ids.join("").slice(0, 90)}` });
     const batchId = result.BatchPayments?.[0]?.BatchPaymentID ?? null;
     await db.update(bills).set({ xeroBatchPaymentId: batchId }).where(and(eq(bills.studioId, studioId), inArray(bills.id, ids)));
