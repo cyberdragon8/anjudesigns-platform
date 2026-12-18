@@ -4,18 +4,21 @@ import { useRouter } from "next/navigation";
 import { useEffect, useId, useRef, useState } from "react";
 import { toast } from "sonner";
 import { addComment, approveEverything, decide, recordOpen } from "@/app/present/actions";
+import { endLiveSession, setLiveScreen } from "@/app/present/live/actions";
 import { Button } from "@/components/ui/button";
 import { Pill, Stat } from "@/components/ui/panel";
 import { Textarea } from "@/components/ui/textarea";
 import type { ClientItem, Decision, Section } from "@/lib/presentations/content";
+import { decisionToast, displayCode, type LiveState } from "@/lib/presentations/live";
 import { decisionTargets, sizeText, tally, type Change, type Target } from "@/lib/presentations/summary";
 import { formatMoney } from "@/lib/pricing/money";
 import { RENDER_CAPTION } from "@/lib/renders/prompt";
 import { cn } from "@/lib/utils";
 import { BeforeAfter } from "./before-after";
 import { Lightbox, useFocusReturn } from "./lightbox";
+import { FollowBar, JoinCard, PresenterBar, useLivePoll, type LiveProps } from "./live";
 
-type Props = { presentationId: string; title: string; intro: string | null; studioName: string; logoUrl: string | null; projectName: string; viewerName: string; canDecide: boolean; preview: boolean; sections: Section[]; initialScreen?: number };
+type Props = { presentationId: string; title: string; intro: string | null; studioName: string; logoUrl: string | null; projectName: string; viewerName: string; canDecide: boolean; preview: boolean; sections: Section[]; initialScreen?: number; live?: LiveProps };
 type Zoom = (src: string, alt: string) => void;
 
 const when = new Intl.DateTimeFormat("en-AU", { day: "numeric", month: "short", hour: "numeric", minute: "2-digit", timeZone: "Australia/Brisbane" });
@@ -512,17 +515,84 @@ export function Deck(props: Props) {
   const [zoom, setZoom] = useState<{ src: string; alt: string } | null>(null);
   const [sheet, setSheet] = useState<{ sectionId: string; slotId: string } | null>(null);
   const overlay = contents || zoom !== null || sheet !== null;
-  const go = (next: number) => setIndex(Math.max(0, Math.min(total - 1, next)));
   const refresh = () => router.refresh();
+
+  // Presenting live. The presenter's screen is sent to the server as it changes. A follower's deck jumps to the
+  // presenter's screen while following; moving on their own switches to looking around until Follow Again.
+  const live = props.live;
+  const presenter = live?.role === "presenter";
+  const follower = live?.role === "follower";
+  const isLive = Boolean(live);
+  const [following, setFollowing] = useState(true);
+  const [ended, setEnded] = useState(false);
+  const [followers, setFollowers] = useState(live?.initialFollowers ?? 0);
+  const [showJoin, setShowJoin] = useState(true);
+  const [ending, setEnding] = useState(false);
+  const remote = useRef<{ screen: number | null; decisionAt: string | null }>({ screen: null, decisionAt: live?.initialDecisionAt ?? null });
+  const clamp = (n: number) => Math.max(0, Math.min(total - 1, n));
+  const go = (next: number) => {
+    if (follower) setFollowing(false);
+    setIndex(clamp(next));
+  };
+  const followingRef = useRef(following);
+  useEffect(() => {
+    followingRef.current = following;
+  });
+
+  useLivePoll(
+    live && !ended ? live.sessionId : null,
+    (state: LiveState) => {
+      if (typeof state.followers === "number") setFollowers(state.followers);
+      if (state.lastDecisionAt !== remote.current.decisionAt) {
+        remote.current.decisionAt = state.lastDecisionAt;
+        if (presenter && state.lastDecision) toast(decisionToast(state.lastDecision));
+        refresh();
+      }
+      if (follower && state.screen !== remote.current.screen) {
+        remote.current.screen = state.screen;
+        if (followingRef.current) setIndex(clamp(state.screen));
+      }
+      if (state.endedAt) {
+        setEnded(true);
+        if (presenter && live?.exitHref) router.push(live.exitHref);
+      }
+    },
+    () => setEnded(true),
+  );
+
+  // Send the presenter's screen, after a short pause so flicking through several screens sends only the last.
+  useEffect(() => {
+    if (!presenter || !live || ended) return;
+    const timer = setTimeout(() => void setLiveScreen(live.sessionId, index).catch(() => undefined), 150);
+    return () => clearTimeout(timer);
+  }, [presenter, live, ended, index]);
+
+  const followAgain = () => {
+    setFollowing(true);
+    if (remote.current.screen !== null) setIndex(clamp(remote.current.screen));
+  };
+  const endSession = async () => {
+    if (!live) return;
+    setEnding(true);
+    const result = await endLiveSession(live.sessionId).catch(() => null);
+    if (!result?.ok) {
+      setEnding(false);
+      return void toast.error("The session did not end. Check your connection and try again.");
+    }
+    setEnded(true);
+    if (document.fullscreenElement) void document.exitFullscreen().catch(() => undefined);
+    toast.success("Live session ended");
+    router.push(live.exitHref ?? "/dashboard");
+  };
 
   useEffect(() => {
     void recordOpen(props.presentationId);
   }, [props.presentationId]);
 
   // Escape closes whatever is on top. Arrows change screen only when nothing is open over the deck.
-  const state = useRef({ overlay, zoom, sheet, contents });
+  const state = useRef({ overlay, zoom, sheet, contents, follower });
   useEffect(() => {
-    state.current = { overlay, zoom, sheet, contents };
+    state.current = { overlay, zoom, sheet, contents, follower };
   });
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
@@ -535,8 +605,10 @@ export function Deck(props: Props) {
       }
       const target = event.target as HTMLElement;
       if (now.overlay || event.defaultPrevented || target.closest("textarea, input, select, [role=slider]")) return;
-      if (event.key === "ArrowRight" || event.key === "PageDown") setIndex((i) => Math.min(total - 1, i + 1));
-      if (event.key === "ArrowLeft" || event.key === "PageUp") setIndex((i) => Math.max(0, i - 1));
+      const step = event.key === "ArrowRight" || event.key === "PageDown" ? 1 : event.key === "ArrowLeft" || event.key === "PageUp" ? -1 : 0;
+      if (!step) return;
+      if (now.follower) setFollowing(false);
+      setIndex((i) => Math.max(0, Math.min(total - 1, i + step)));
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
@@ -544,13 +616,15 @@ export function Deck(props: Props) {
 
   useEffect(() => {
     frame.current?.scrollTo({ top: 0 });
+    // Live, the place comes from the session, so the address is left alone.
+    if (isLive) return;
     // Keep the place in the address without adding a history entry for every screen.
     const url = new URL(window.location.href);
     if (url.searchParams.get("s") !== String(index + 1)) {
       url.searchParams.set("s", String(index + 1));
       window.history.replaceState(window.history.state, "", url);
     }
-  }, [index]);
+  }, [index, isLive]);
 
   const section = index === 0 || index === total - 1 ? null : props.sections[index - 1];
   const targets = decisionTargets(props.sections);
@@ -580,7 +654,7 @@ export function Deck(props: Props) {
         <div className="flex items-center justify-between gap-4 px-5 py-2 sm:px-10">
           <span className="min-w-0 truncate font-heading text-[1.4rem] leading-none">{props.studioName}</span>
           <div className="flex shrink-0 items-center gap-5 text-sm">
-            {props.preview ? <span className="rounded-full bg-foreground px-3 py-1 text-xs font-medium text-background">Preview</span> : null}
+            {props.preview && !presenter ? <span className="rounded-full bg-foreground px-3 py-1 text-xs font-medium text-background">Preview</span> : null}
             <button type="button" className={cn(link, "min-h-11")} aria-haspopup="dialog" aria-expanded={contents} onClick={() => setContents(true)}>
               Contents
             </button>
@@ -596,6 +670,10 @@ export function Deck(props: Props) {
             </button>
           </div>
         </div>
+        {presenter && live ? (
+          <PresenterBar live={live} followers={followers} screenText={`Screen ${index + 1} of ${total}`} showJoin={showJoin} onToggleJoin={() => setShowJoin((v) => !v)} onEnd={endSession} ending={ending} />
+        ) : null}
+        {follower ? <FollowBar following={following} ended={ended} onLookAround={() => setFollowing(false)} onFollow={followAgain} /> : null}
         <div aria-hidden className="h-0.5 bg-foreground/[0.06]">
           <div className="h-full bg-brand transition-[width] duration-500 ease-out" style={{ width: `${((index + 1) / total) * 100}%` }} />
         </div>
@@ -621,7 +699,13 @@ export function Deck(props: Props) {
                 <p className="text-xs font-semibold uppercase tracking-[0.28em] text-brand">{props.projectName}</p>
                 <h1 className="mt-4 text-[3.25rem] leading-[1] sm:text-7xl lg:text-8xl">{props.title}</h1>
                 {props.intro ? <p className="mt-8 max-w-xl whitespace-pre-line text-lg leading-relaxed text-foreground/80 sm:text-xl">{props.intro}</p> : null}
-                <p className="mt-10 border-t border-foreground/10 pt-6 text-muted-foreground">Prepared for {props.viewerName}. Swipe or use Next to begin.</p>
+                {presenter && live?.code ? (
+                  <p className="mt-10 border-t border-foreground/10 pt-6 text-lg text-muted-foreground lg:text-xl">
+                    Follow along on your phone at {live.joinHost}/present/live with code <span className="font-semibold tracking-[0.18em] text-foreground">{displayCode(live.code)}</span>
+                  </p>
+                ) : (
+                  <p className="mt-10 border-t border-foreground/10 pt-6 text-muted-foreground">Prepared for {props.viewerName}. Swipe or use Next to begin.</p>
+                )}
               </div>
             </div>
           )}
@@ -654,6 +738,7 @@ export function Deck(props: Props) {
       ) : null}
       {sheet && sheetItem ? <ItemSheet item={sheetItem} sectionId={sheet.sectionId} props={props} onClose={() => setSheet(null)} onDone={refresh} onZoom={(src, alt) => setZoom({ src, alt })} /> : null}
       {zoom ? <Lightbox src={zoom.src} alt={zoom.alt} onClose={() => setZoom(null)} /> : null}
+      {presenter && live && showJoin && !ended ? <JoinCard live={live} followers={followers} onHide={() => setShowJoin(false)} /> : null}
     </div>
   );
 }

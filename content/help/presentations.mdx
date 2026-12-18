@@ -73,6 +73,52 @@ When you publish, the studio stores its own copy of every product picture the pr
 A [one time link](/help/one-time-links) opens the presentation without signing in.
 </Callout>
 
+## Presenting Live
+
+Run the presentation on the studio TV or your iPad while the clients follow on their own phones. When they approve something or ask for changes, you see it on your screen straight away.
+
+<Flow label="Presenting live" steps={[
+  { title: "Present Live", text: "From a published presentation.", icon: "presentation" },
+  { title: "Clients Join", text: "Scan the QR code or enter the code.", icon: "smartphone" },
+  { title: "They Follow", text: "Their phones move with your screen.", icon: "users" },
+  { title: "Decisions Land", text: "Approvals show up as you present.", icon: "thumbs-up" },
+]} />
+
+<Steps>
+  <Step title="Choose Present Live">
+    It sits beside **Withdraw From Clients** once the presentation is published. The deck opens full screen, where the browser allows it, with a dark strip across the top.
+  </Step>
+  <Step title="Let the Clients Join">
+    A card shows a QR code and a 6 digit join code. Clients scan the QR code with their phone camera, or go to /present/live and type the code. **Hide** puts the card away, and **Show Join Code** brings it back.
+  </Step>
+  <Step title="Present as Usual">
+    Use **Next**, the arrow keys, a swipe or **Contents**. Everyone following jumps to the screen you are on. The strip shows how many are following.
+  </Step>
+  <Step title="Choose End Session">
+    Followers are told the session has ended and can keep looking through the presentation on their own. You go back to the presentation's page.
+  </Step>
+</Steps>
+
+<UiMock caption="The strip across the top while you present live, with the join code, how many are following and End Session.">
+  <MockRow>
+    <MockButton variant="text">Presenting Live</MockButton>
+    <MockButton variant="text">Join code 482 913</MockButton>
+    <MockButton variant="text">3 following</MockButton>
+    <MockButton>Show Join Code</MockButton>
+    <MockButton variant="primary" highlight>End Session</MockButton>
+  </MockRow>
+</UiMock>
+
+<Callout type="note" title="Who Can Join">
+The code alone does not open anything. A client must be signed in as a client on this project, or have opened a [one time link](/help/one-time-links) for this presentation on that phone first. Each session gets a new code, and the code stops working when you end the session.
+</Callout>
+
+When a client approves something or asks for changes, a message appears on your screen with who and what, and the item updates in place. You also get the usual email.
+
+<Callout type="tip" title="Following and Looking Around">
+A client who wants a closer look can tap **Look Around** and browse freely. **Follow Again** takes them back to your screen. Moving to another screen on their phone does the same as Look Around.
+</Callout>
+
 ## Comments and Decisions
 
 On each section the client can comment, **Approve**, or **Ask for Changes** with a note. On a furniture section they can also decide item by item.
