@@ -7,6 +7,7 @@ import { useState } from "react";
 import { Logo, LogoMark } from "@/components/brand/logo";
 import { cn } from "@/lib/utils";
 import { isActive, navIcons, SignOutButton, type NavItem } from "./nav";
+import { InboxBell } from "./inbox-bell";
 import { GROUPS_COOKIE, RAIL_COOKIE } from "./nav-cookies";
 import { ThemeToggle } from "./theme-toggle";
 
@@ -27,6 +28,7 @@ export function Sidebar({
   studioName,
   initialCollapsed,
   initialClosed,
+  inboxCount,
 }: {
   items: NavItem[];
   userName: string;
@@ -35,6 +37,8 @@ export function Sidebar({
   studioName: string;
   initialCollapsed: boolean;
   initialClosed: string[];
+  /** New items in the inbox, or null for people who have no inbox. */
+  inboxCount: number | null;
 }) {
   const pathname = usePathname();
   const [collapsed, setCollapsed] = useState(initialCollapsed);
@@ -73,16 +77,19 @@ export function Sidebar({
             </>
           )}
         </Link>
-        <button
-          type="button"
-          onClick={toggleRail}
-          aria-label={collapsed ? "Open the side menu" : "Collapse the side menu"}
-          aria-expanded={!collapsed}
-          title={collapsed ? "Open the side menu" : "Collapse the side menu"}
-          className="flex size-9 pointer-coarse:size-11 shrink-0 items-center justify-center rounded-lg text-sidebar-foreground/55 transition-colors hover:bg-sidebar-accent hover:text-sidebar-foreground"
-        >
-          {collapsed ? <PanelLeftOpen aria-hidden className="size-[18px]" strokeWidth={1.6} /> : <PanelLeftClose aria-hidden className="size-[18px]" strokeWidth={1.6} />}
-        </button>
+        <div className={cn("flex shrink-0 items-center", collapsed ? "flex-col gap-3" : "gap-0.5")}>
+          {inboxCount !== null ? <InboxBell count={inboxCount} placement="sidebar" /> : null}
+          <button
+            type="button"
+            onClick={toggleRail}
+            aria-label={collapsed ? "Open the side menu" : "Collapse the side menu"}
+            aria-expanded={!collapsed}
+            title={collapsed ? "Open the side menu" : "Collapse the side menu"}
+            className="flex size-9 pointer-coarse:size-11 shrink-0 items-center justify-center rounded-lg text-sidebar-foreground/55 transition-colors hover:bg-sidebar-accent hover:text-sidebar-foreground"
+          >
+            {collapsed ? <PanelLeftOpen aria-hidden className="size-[18px]" strokeWidth={1.6} /> : <PanelLeftClose aria-hidden className="size-[18px]" strokeWidth={1.6} />}
+          </button>
+        </div>
       </div>
 
       <nav aria-label="Main" className={cn("mt-8 flex flex-1 flex-col", collapsed ? "gap-3" : "gap-4")}>

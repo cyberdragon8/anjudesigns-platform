@@ -1,10 +1,14 @@
-import { ArrowUpRight, Check, Plus } from "lucide-react";
+import { ArrowUpRight, Check, Inbox, Plus } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { HelpTip } from "@/components/help-tip";
+import { InboxItemLink } from "@/components/inbox/inbox-item";
 import { PageHeader } from "@/components/shell/page-header";
+import { Panel } from "@/components/ui/panel";
 import { can, roleLabels } from "@/lib/auth/permissions";
 import { requireContext } from "@/lib/auth/session";
+import { inboxFeed } from "@/lib/inbox/feed";
+import { isUnread, whenLabel } from "@/lib/inbox/group";
 import { formatMoney } from "@/lib/pricing/money";
 import { studioOverview } from "@/lib/studio/overview";
 import { setupSteps } from "@/lib/studio/setup";
@@ -19,16 +23,6 @@ const zone = "Australia/Brisbane";
 function greeting(now: Date) {
   const hour = Number(new Intl.DateTimeFormat("en-AU", { hour: "numeric", hourCycle: "h23", timeZone: zone }).format(now));
   return hour < 12 ? "Good morning" : hour < 18 ? "Good afternoon" : "Good evening";
-}
-
-function Figure({ label, value, note }: { label: string; value: string; note: string }) {
-  return (
-    <div className="rounded-2xl border border-border bg-card p-6 shadow-[var(--shadow-soft)]">
-      <p className="eyebrow">{label}</p>
-      <p className="mt-3 font-heading text-5xl leading-none">{value}</p>
-      <p className="mt-2 text-sm text-muted-foreground">{note}</p>
-    </div>
-  );
 }
 
 export default async function DashboardPage() {
@@ -52,7 +46,11 @@ export default async function DashboardPage() {
   }
 
   const isStudio = can(actor, "projects.manage");
-  const [overview, steps] = await Promise.all([isStudio ? studioOverview(ctx.studio.id) : null, can(actor, "studio.manage_branding") ? setupSteps(ctx.studio.id) : []]);
+  const [overview, steps, feed] = await Promise.all([
+    isStudio ? studioOverview(ctx.studio.id) : null,
+    can(actor, "studio.manage_branding") ? setupSteps(ctx.studio.id) : [],
+    isStudio ? inboxFeed(ctx, { limit: 5, now }) : null,
+  ]);
   const remaining = steps.filter((s) => !s.done).length;
 
   return (
@@ -70,12 +68,38 @@ export default async function DashboardPage() {
         {ctx.studio.name}, signed in as {roleLabels[ctx.role]} <HelpTip tip="dashboard.role" />
       </p>
 
-      {overview ? (
-        <section aria-label="Studio at a glance" className="rise grid gap-4 sm:grid-cols-3" style={{ animationDelay: "60ms" }}>
-          <Figure label="Projects in Progress" value={String(overview.inProgress)} note="Not yet complete" />
-          <Figure label="Products Ready to Propose" value={overview.proposableProducts.toLocaleString("en-AU")} note={`Described from their photos, from ${overview.suppliers} suppliers`} />
-          <Figure label="Rooms With a Chosen Scheme" value={String(overview.chosenSchemes)} note="Furnished from real supplier products" />
-        </section>
+      {feed ? (
+        <Panel
+          title="Needs You"
+          description={feed.unreadCount > 0 ? `${feed.unreadCount} new since you last looked.` : "The latest things waiting on you across every project."}
+          action={
+            <Link href="/inbox" className="inline-flex min-h-11 items-center gap-1 text-muted-foreground hover:text-foreground pointer-fine:min-h-0">
+              Open Inbox <ArrowUpRight aria-hidden className="size-4" />
+            </Link>
+          }
+          flush
+          className="rise"
+        >
+          {feed.items.length ? (
+            <ul aria-label="Needs you" className="divide-y divide-border/70" style={{ animationDelay: "60ms" }}>
+              {feed.items.map((item) => (
+                <li key={item.id}>
+                  <InboxItemLink item={item} when={whenLabel(item.at, now)} unread={isUnread(item, feed.seenAt)} />
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <div className="flex items-center gap-4 px-6 py-6 sm:px-8">
+              <span aria-hidden className="flex size-10 shrink-0 items-center justify-center rounded-full bg-muted text-foreground/60">
+                <Inbox className="size-[18px]" strokeWidth={1.6} />
+              </span>
+              <div>
+                <p className="font-medium">All Caught Up</p>
+                <p className="text-sm text-muted-foreground">Client comments, supplier replies and finished work show here as they happen.</p>
+              </div>
+            </div>
+          )}
+        </Panel>
       ) : null}
 
       {overview ? (
