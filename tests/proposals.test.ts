@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { conversionIds, derivedId, projectFromAgreement, projectNameFor, roomTypeFor } from "@/lib/proposals/convert";
-import { defaultClauses, defaultProposalSettings } from "@/lib/proposals/defaults";
+import { defaultClauseByKey, defaultClauses, defaultFeeText, defaultProposalSettings, defaultTerms, legacyFeeText, libraryClause } from "@/lib/proposals/defaults";
 import { feeBreakdown, feeHeadline, listText, numberWords, roundToStep, suggestFee } from "@/lib/proposals/fees";
 import { contentFromForm, formFromContent, roomsFromText } from "@/lib/proposals/form";
 import {
@@ -16,8 +16,8 @@ import {
   unknownPlaceholders,
   withTypeDefaults,
 } from "@/lib/proposals/render";
-import { expiryChoices, proposalSettingsFrom } from "@/lib/proposals/settings";
-import type { AgreementContent, ProposalSettings } from "@/lib/proposals/types";
+import { expiryChoices, libraryToSave, mergeClauses, proposalSettingsFrom } from "@/lib/proposals/settings";
+import { clauseGroups, proposalTypes, type AgreementContent, type ProposalSettings } from "@/lib/proposals/types";
 import { documentHash } from "@/lib/signatures/document";
 import { agreementFormSchema } from "@/lib/validation/proposals";
 
@@ -164,15 +164,19 @@ describe("blocks", () => {
 });
 
 describe("clauses", () => {
-  it("starts every clause from the library, on or off as the studio set it", () => {
+  it("starts every clause from the library, on when it is on by default for that type, Definitions first", () => {
+    const base = { summary: "", recommended: false, baseVersion: 1 };
     const library = [
-      { key: "a", heading: "A", body: "Text", enabledByDefault: true },
-      { key: "b", heading: "B", body: "Text", enabledByDefault: false },
+      { ...base, key: "a", heading: "A", body: "Text", group: "Procurement" as const, enabledByDefault: true, types: ["furniture_styling" as const] },
+      { ...base, key: "b", heading: "B", body: "Text", group: "Fees and Payment" as const, enabledByDefault: false, types: [...proposalTypes] },
+      { ...base, key: "definitions", heading: "Definitions", body: "Text", group: "General" as const, enabledByDefault: true, types: [...proposalTypes] },
     ];
-    expect(clausesFromLibrary(library)).toEqual([
-      { key: "a", heading: "A", body: "Text", enabled: true },
+    expect(clausesFromLibrary(library, "furniture_styling")).toEqual([
+      { key: "definitions", heading: "Definitions", body: "Text", enabled: true },
       { key: "b", heading: "B", body: "Text", enabled: false },
+      { key: "a", heading: "A", body: "Text", enabled: true },
     ]);
+    expect(clausesFromLibrary(library, "interiors_finishes").find((c) => c.key === "a")?.enabled).toBe(false);
   });
 
   it("keeps only clauses that are switched on and have words, in order", () => {
@@ -186,12 +190,82 @@ describe("clauses", () => {
     expect(picked.map((c) => c.key)).toEqual(["a", "e"]);
   });
 
-  it("ships the studio's standard terms with every clause on", () => {
-    expect(defaultClauses.length).toBeGreaterThanOrEqual(24);
-    expect(defaultClauses.every((c) => c.enabledByDefault && c.body.trim().length > 20)).toBe(true);
+  it("ships a full, grouped standard library with summaries and no broken words", () => {
+    expect(defaultClauses.length).toBeGreaterThanOrEqual(45);
     expect(new Set(defaultClauses.map((c) => c.key)).size).toBe(defaultClauses.length);
+    for (const c of defaultClauses) {
+      expect(clauseGroups, c.key).toContain(c.group);
+      expect(c.summary.length, c.key).toBeGreaterThan(10);
+      expect(c.body.trim().length, c.key).toBeGreaterThan(40);
+      expect(c.types.length, c.key).toBeGreaterThan(0);
+      // Title Case headings, no long dashes.
+      expect(c.heading.split(" ").every((w) => /^[A-Z(]/.test(w) || ["and", "of", "to", "the", "for", "on", "by"].includes(w)), c.heading).toBe(true);
+    }
+    expect(JSON.stringify(defaultClauses)).not.toMatch(/[\u2013\u2014]/);
     // The scanned original had broken words. None of them survive.
-    expect(JSON.stringify(defaultClauses)).not.toMatch(/[A-Z]ft|\uFB00|a\.ach|CoordinaD/);
+    expect(JSON.stringify(defaultClauses)).not.toMatch(/[A-Z]{2}ft|\uFB00|a\.ach|CoordinaD|ensuring all materials/);
+    expect(defaultClauses[0].key).toBe("definitions");
+  });
+
+  it("switches off only the optional clauses, and leaves the goods clauses off for Interiors and Finishes", () => {
+    expect(defaultClauses.filter((c) => !c.enabledByDefault).map((c) => c.key).sort()).toEqual(["arbitration", "cooling_off", "non_solicitation"]);
+    const finishes = clausesFromLibrary(defaultClauses, "interiors_finishes");
+    expect(finishes.find((c) => c.key === "returns")?.enabled).toBe(false);
+    expect(finishes.find((c) => c.key === "consumer_law")?.enabled).toBe(true);
+  });
+
+  it("drops the risky wording from the scanned agreement", () => {
+    const text = defaultClauses.map((c) => c.body).join("\n");
+    expect(text).not.toMatch(/"as is"/i);
+    expect(text).not.toMatch(/ACICA/);
+    expect(text).not.toMatch(/non-refundable and cannot be substituted/);
+    expect(defaultFeeText).toContain("To the extent the law allows");
+    expect(defaultClauseByKey.get("consumer_law")?.recommended).toBe(true);
+    expect(defaultClauseByKey.get("dispute_resolution")?.body).toMatch(/mediation[\s\S]*court/);
+  });
+});
+
+describe("saved clause libraries", () => {
+  const legacy = defaultClauses.filter((c) => c.version === 1 && !c.change).map((c) => ({ key: c.key, heading: c.heading, body: c.body, enabledByDefault: true }));
+
+  it("keeps the studio's own wording and flags clauses whose standard wording changed", () => {
+    const edited = { key: "termination", heading: "Termination", body: "Our own termination wording.", enabledByDefault: true };
+    const merged = mergeClauses([...legacy, edited]);
+    expect(merged.clauses.find((c) => c.key === "termination")?.body).toBe("Our own termination wording.");
+    expect(merged.notices).toContainEqual(expect.objectContaining({ key: "termination", kind: "updated" }));
+  });
+
+  it("adds new standard clauses in place, on or off as standard, and marks them new", () => {
+    const merged = mergeClauses(legacy);
+    const keys = merged.clauses.map((c) => c.key);
+    expect(keys).toContain("consumer_law");
+    expect(keys.indexOf("variations")).toBe(keys.indexOf("additional_design_work") + 1);
+    expect(merged.clauses.find((c) => c.key === "arbitration")?.enabledByDefault).toBe(false);
+    expect(merged.notices.filter((n) => n.kind === "new").map((n) => n.key)).toContain("privacy");
+  });
+
+  it("moves an unchanged clause on quietly, and never adds back one the studio removed", () => {
+    const old = defaultClauseByKey.get("termination")!;
+    const merged = mergeClauses([{ ...libraryClause(old), baseVersion: 1 }, { key: "privacy", removed: true }]);
+    expect(merged.notices.find((n) => n.key === "termination")).toBeUndefined();
+    expect(merged.clauses.find((c) => c.key === "termination")?.baseVersion).toBe(old.version);
+    expect(merged.clauses.map((c) => c.key)).not.toContain("privacy");
+    expect(merged.removed).toEqual(["privacy"]);
+  });
+
+  it("saves the library in agreement order with markers for removed standard clauses", () => {
+    const keep = defaultClauses.filter((c) => c.key !== "photography").map(libraryClause).reverse();
+    const saved = libraryToSave(keep);
+    expect(saved[0]).toMatchObject({ key: "definitions" });
+    expect(saved.at(-1)).toEqual({ key: "photography", removed: true });
+    expect(mergeClauses(saved).notices).toEqual([]);
+  });
+
+  it("moves payment terms still in the old wording to the new, and flags edited ones", () => {
+    const row = { studio: {}, hourlyRateCents: 20000, revisionRounds: 2, expiryDays: 14, feeRules: {}, projectText: "", clauses: null, types: {} };
+    expect(proposalSettingsFrom({ ...row, feeText: legacyFeeText }).feeText).toBe(defaultFeeText);
+    expect(proposalSettingsFrom({ ...row, feeText: "Our fee is non-refundable." }).feeTextNeedsReview).toBe(true);
+    expect(proposalSettingsFrom({ ...row, feeText: defaultFeeText }).feeTextNeedsReview).toBe(false);
   });
 });
 
@@ -206,7 +280,9 @@ describe("the rendered agreement", () => {
     expect(doc.designer).toContain("ABN 12 345 678 901");
     expect(doc.sections.map((s) => s.heading)).toEqual(["Project", "Design Fee", "Scope of Services", "Deliverables", "Furniture Budget"]);
     expect(doc.sections[1].lead).toBe("$8,500 + GST ($9,350 inclusive of GST)");
-    expect(doc.terms).toHaveLength(defaultClauses.length);
+    expect(doc.terms).toHaveLength(defaultClauses.filter((c) => c.enabledByDefault && c.types.includes("furniture_styling")).length);
+    expect(doc.terms[0]).toMatchObject({ number: 1, heading: "Definitions" });
+    expect(doc.terms.map((t) => t.number)).toEqual(doc.terms.map((_, i) => i + 1));
     expect(doc.signatures).toEqual({ client: "Alex and Sam Example", studio: "Example Interiors Pty Ltd", signatories: ["Designer One"] });
     expect(doc.footer).toEqual(["example.com", "07 0000 0000", "hello@example.com"]);
   });
@@ -216,6 +292,11 @@ describe("the rendered agreement", () => {
     expect(text).toContain("including the Living Room, Dining Room and Main Bedroom");
     expect(text).toContain("a maximum of two (2) times");
     expect(text).toContain("$200 + GST per hour");
+    expect(text).toContain("within seven (7) days of the invoice date");
+    expect(text).toContain("interest on the overdue amount at 10% a year");
+    expect(text).toContain("within two (2) business days");
+    expect(text).toContain("free for the first fourteen (14) days");
+    expect(text).toContain("1. DEFINITIONS");
     expect(text).toContain("A 50% deposit of the design fee");
     expect(text).toContain("This agreement is made on 18 December 2026 between Alex and Sam Example of 12 Sample Street");
     expect(text).not.toMatch(/\{[A-Za-z]+\}/);
@@ -352,7 +433,9 @@ describe("proposal settings", () => {
     expect(s.feeRules.perRoomCents.interiors_finishes).toBe(defaultProposalSettings.feeRules.perRoomCents.interiors_finishes);
     expect(s.projectText).toBe(defaultProposalSettings.projectText);
     expect(s.feeText).toBe("Pay on signing.");
-    expect(s.clauses).toEqual([{ key: "only_one", heading: "Only One", body: "Text", enabledByDefault: false }]);
+    expect(s.clauses.find((c) => c.key === "only_one")).toEqual({ key: "only_one", heading: "Only One", summary: "", body: "Text", group: "General", enabledByDefault: false, types: [...proposalTypes], recommended: false, baseVersion: 1 });
+    expect(s.clauses).toHaveLength(1 + defaultClauses.length);
+    expect(s.terms).toEqual(defaultTerms);
     expect(s.types.furniture_styling.budgetLabel).toBe("Styling Budget");
     expect(s.types.furniture_styling.scope).toEqual(defaultProposalSettings.types.furniture_styling.scope);
     expect(s.saved).toBe(true);

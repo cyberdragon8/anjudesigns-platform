@@ -1,5 +1,5 @@
-import { blankStudio, defaultProposalSettings } from "./defaults";
-import { proposalTypes, type FeeRules, type LibraryClause, type ProposalSettings, type ProposalType, type StudioParty, type TypeDefaults } from "./types";
+import { blankStudio, defaultClauseByKey, defaultClauses, defaultProposalSettings, defaultTerms, legacyFeeText, libraryClause, orderClauses } from "./defaults";
+import { isClauseGroup, isProposalType, proposalTypes, type ClauseNotice, type FeeRules, type LibraryClause, type ProposalSettings, type ProposalType, type StudioParty, type TermValues, type TypeDefaults } from "./types";
 
 // A studio's saved proposal settings, with the defaults filling anything missing or out of range. Pure, so
 // pages, actions and tests share it.
@@ -40,15 +40,81 @@ function feeRulesFrom(v: unknown): FeeRules {
   };
 }
 
-function clausesFrom(v: unknown): LibraryClause[] {
-  if (!Array.isArray(v)) return defaultProposalSettings.clauses;
-  return v.flatMap((c) => {
-    if (!c || typeof c !== "object") return [];
-    const o = c as Record<string, unknown>;
+export type MergedClauses = { clauses: LibraryClause[]; removed: string[]; notices: ClauseNotice[] };
+
+// A studio's saved clause library merged with the standard one, without losing anything the studio wrote:
+// - the studio's clauses keep their wording and order;
+// - standard clauses added since the studio last saved are added in their place, on or off as standard, and noted
+//   as new until the studio saves its library;
+// - standard clauses whose wording has changed since the studio accepted them are noted as updated, for the
+//   studio to accept or keep its own. A clause still word for word the same moves on quietly;
+// - standard clauses the studio removed stay removed.
+export function mergeClauses(v: unknown): MergedClauses {
+  if (!Array.isArray(v)) return { clauses: defaultClauses.map(libraryClause), removed: [], notices: [] };
+  const removed = new Set<string>();
+  const kept: LibraryClause[] = [];
+  const notices: ClauseNotice[] = [];
+  for (const raw of v) {
+    if (!raw || typeof raw !== "object") continue;
+    const o = raw as Record<string, unknown>;
+    if (o.removed === true && str(o.key)) {
+      removed.add(str(o.key));
+      continue;
+    }
     const heading = str(o.heading).trim();
-    if (!heading) return [];
-    return [{ key: str(o.key) || heading.toLowerCase().replace(/[^a-z0-9]+/g, "_"), heading, body: str(o.body), enabledByDefault: o.enabledByDefault !== false }];
+    if (!heading) continue;
+    const key = str(o.key) || heading.toLowerCase().replace(/[^a-z0-9]+/g, "_");
+    if (kept.some((c) => c.key === key)) continue;
+    const d = defaultClauseByKey.get(key);
+    const types = Array.isArray(o.types) ? o.types.filter(isProposalType) : null;
+    let baseVersion = int(o.baseVersion, 1, 1000, 1);
+    const body = str(o.body);
+    if (d && baseVersion < d.version) {
+      if (body === d.body && heading === d.heading) baseVersion = d.version;
+      else notices.push({ key, kind: "updated", heading: d.heading, change: d.change });
+    }
+    kept.push({
+      key,
+      heading,
+      summary: typeof o.summary === "string" ? o.summary : (d?.summary ?? ""),
+      body,
+      group: isClauseGroup(o.group) ? o.group : (d?.group ?? "General"),
+      enabledByDefault: o.enabledByDefault !== false,
+      types: types ?? (d ? [...d.types] : [...proposalTypes]),
+      recommended: typeof o.recommended === "boolean" ? o.recommended : (d?.recommended ?? false),
+      baseVersion,
+    });
+  }
+  // Standard clauses the studio has never seen go in after the standard clause before them.
+  const clauses = [...kept];
+  defaultClauses.forEach((d, i) => {
+    if (removed.has(d.key) || clauses.some((c) => c.key === d.key)) return;
+    const before = defaultClauses.slice(0, i).reverse().find((p) => clauses.some((c) => c.key === p.key));
+    const at = before ? clauses.findIndex((c) => c.key === before.key) + 1 : 0;
+    clauses.splice(at, 0, libraryClause(d));
+    notices.push({ key: d.key, kind: "new", heading: d.heading, change: d.change });
   });
+  return { clauses, removed: [...removed], notices };
+}
+
+// What a studio's library is saved as: its clauses in agreement order, and a marker for each standard clause it
+// took out, so that clause is not added back.
+export function libraryToSave(clauses: LibraryClause[], previouslyRemoved: string[] = []) {
+  const keys = new Set(clauses.map((c) => c.key));
+  const removed = [...new Set([...previouslyRemoved, ...defaultClauses.map((d) => d.key)])].filter((k) => !keys.has(k) && defaultClauseByKey.has(k));
+  return [...orderClauses(clauses), ...removed.map((key) => ({ key, removed: true as const }))];
+}
+
+function termsFrom(v: unknown): TermValues {
+  const o = (v && typeof v === "object" ? v : {}) as Record<string, unknown>;
+  const d = defaultTerms;
+  return {
+    paymentDays: int(o.paymentDays, 0, 120, d.paymentDays),
+    interestRateBps: int(o.interestRateBps, 0, 5000, d.interestRateBps),
+    damageReportDays: int(o.damageReportDays, 1, 60, d.damageReportDays),
+    storageDays: int(o.storageDays, 0, 365, d.storageDays),
+    noticeDays: int(o.noticeDays, 1, 90, d.noticeDays),
+  };
 }
 
 function typesFrom(v: unknown): Record<ProposalType, TypeDefaults> {
@@ -78,6 +144,9 @@ function typesFrom(v: unknown): Record<ProposalType, TypeDefaults> {
 export function proposalSettingsFrom(row: Row | null | undefined): ProposalSettings {
   if (!row) return defaultProposalSettings;
   const d = defaultProposalSettings;
+  const library = mergeClauses(row.clauses);
+  // Payment terms still word for word the old standard move to the new standard. Edited ones are flagged.
+  const feeText = !row.feeText || row.feeText === legacyFeeText ? d.feeText : row.feeText;
   return {
     studio: studioFrom(row.studio),
     hourlyRateCents: int(row.hourlyRateCents, 0, 10_000_000, d.hourlyRateCents),
@@ -85,8 +154,12 @@ export function proposalSettingsFrom(row: Row | null | undefined): ProposalSetti
     expiryDays: int(row.expiryDays, 1, 60, d.expiryDays),
     feeRules: feeRulesFrom(row.feeRules),
     projectText: row.projectText || d.projectText,
-    feeText: row.feeText || d.feeText,
-    clauses: clausesFrom(row.clauses),
+    feeText,
+    clauses: library.clauses,
+    removedClauseKeys: library.removed,
+    clauseNotices: library.notices,
+    feeTextNeedsReview: /non-?refundable/i.test(feeText) && !/law/i.test(feeText),
+    terms: termsFrom((row.feeRules as { terms?: unknown } | null)?.terms),
     types: typesFrom(row.types),
     saved: true,
   };

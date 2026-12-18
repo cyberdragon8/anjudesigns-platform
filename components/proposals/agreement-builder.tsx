@@ -169,13 +169,17 @@ function Clauses() {
         {clauses.fields.map((field, i) => {
           const heading = values?.[i]?.heading || "Untitled Clause";
           const enabled = values?.[i]?.enabled ?? true;
+          const number = enabled ? (values ?? []).slice(0, i + 1).filter((c) => c?.enabled && c.heading?.trim() && c.body?.trim()).length : null;
           const expanded = open === field.id;
           return (
             <li key={field.id} className="px-3 py-2 sm:px-4">
               <div className="flex items-center gap-2">
                 <label className="flex min-h-11 min-w-0 flex-1 cursor-pointer items-center gap-3">
                   <input type="checkbox" className="size-4 shrink-0 accent-[var(--foreground)]" {...register(`clauses.${i}.enabled`)} aria-label={`Include ${heading}`} />
-                  <span className={cn("truncate text-sm font-medium", !enabled && "text-muted-foreground line-through decoration-foreground/30")}>{heading}</span>
+                  <span className={cn("truncate text-sm font-medium", !enabled && "text-muted-foreground line-through decoration-foreground/30")}>
+                    {number ? `${number}. ` : ""}
+                    {heading}
+                  </span>
                 </label>
                 <button type="button" className={iconButton} disabled={i === 0} onClick={() => clauses.move(i, i - 1)} aria-label={`Move ${heading} up`}>
                   <ArrowUp aria-hidden className="size-4" />
@@ -455,6 +459,11 @@ export function AgreementBuilder({ agreementId, initial, base, types, suggestedF
             <div className="grid gap-x-4 sm:grid-cols-2">
               <TextField<AgreementForm> name="hourlyRate" label="Hourly Rate for Extra Work (AUD)" inputMode="decimal" autoComplete="off" hint="Before GST. Fills {hourlyRate}" />
               <TextField<AgreementForm> name="revisionRounds" label="Rounds of Revisions" inputMode="numeric" autoComplete="off" hint="Fills {revisionRounds}" />
+              <TextField<AgreementForm> name="paymentDays" label="Days to Pay an Invoice" inputMode="numeric" autoComplete="off" hint="Fills {paymentDays}" />
+              <TextField<AgreementForm> name="interestRate" label="Late Payment Interest (% a Year)" inputMode="decimal" autoComplete="off" hint="Fills {interestRate}" />
+              <TextField<AgreementForm> name="noticeDays" label="Notice Period (Days)" inputMode="numeric" autoComplete="off" hint="Fills {noticeDays}" />
+              <TextField<AgreementForm> name="damageReportDays" label="Business Days to Report Damage" inputMode="numeric" autoComplete="off" hint="Fills {damageDays}" />
+              <TextField<AgreementForm> name="storageDays" label="Days of Free Storage" inputMode="numeric" autoComplete="off" hint="Fills {storageDays}" />
             </div>
             <Clauses />
           </Part>

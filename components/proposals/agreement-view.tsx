@@ -73,6 +73,14 @@ export function AgreementView({ document: doc, signed, className }: { document: 
         ))}
       </div>
 
+      {doc.terms.length ? (
+        <p className="mt-5 text-sm">
+          <a href="#terms" className="underline underline-offset-4">
+            Go to the {doc.terms.length} terms and conditions
+          </a>
+        </p>
+      ) : null}
+
       {doc.sections.map((s, i) => (
         <section key={i} className="mt-8">
           <h3 className={cn(capsHeading, "mb-3 border-b border-border pb-2")}>{s.heading}</h3>
@@ -82,11 +90,14 @@ export function AgreementView({ document: doc, signed, className }: { document: 
       ))}
 
       {doc.terms.length ? (
-        <section aria-label="Terms and conditions" className="mt-10 border-t border-border pt-6">
+        <section id="terms" aria-label="Terms and conditions" className="mt-10 scroll-mt-6 border-t border-border pt-6">
           <h3 className="text-[1.6rem] leading-tight">Terms and Conditions</h3>
           {doc.terms.map((t, i) => (
-            <section key={i} className="mt-5">
-              <h4 className={cn(capsHeading, "mb-2")}>{t.heading}</h4>
+            <section key={i} className="mt-6">
+              <h4 className="mb-2 break-words text-[15px] font-semibold leading-snug">
+                {t.number ? <span className="mr-1.5 text-muted-foreground">{t.number}.</span> : null}
+                {t.heading}
+              </h4>
               <Blocks blocks={t.blocks} small />
             </section>
           ))}

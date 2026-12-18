@@ -73,6 +73,8 @@ export type AgreementContent = {
   budget: { label: string; cents: number | null; text: string };
   hourlyRateCents: number;
   revisionRounds: number;
+  // Missing on proposals started before these were added. The studio's defaults apply then.
+  terms?: TermValues;
   clauses: Clause[];
   // Raise the design fee deposit invoice on the project once this is signed.
   depositInvoice: boolean;
@@ -102,8 +104,45 @@ export type TypeDefaults = {
   budgetText: string;
 };
 
-// A clause in the studio's library, switched on or off by default for new proposals.
-export type LibraryClause = { key: string; heading: string; body: string; enabledByDefault: boolean };
+// The groups the clause library is shown in, in this order.
+export const clauseGroups = ["Fees and Payment", "Scope and Changes", "Procurement", "Site and Third Parties", "Design and Ownership", "Risk and Liability", "Ending the Agreement", "General"] as const;
+export type ClauseGroup = (typeof clauseGroups)[number];
+export const isClauseGroup = (value: unknown): value is ClauseGroup => typeof value === "string" && (clauseGroups as readonly string[]).includes(value);
+
+// A clause in the studio's library. It is switched on for new proposals of the listed types when enabledByDefault
+// is set. baseVersion is the version of the standard wording the studio last accepted, so a studio can be told
+// when the standard wording changes without losing its own edits.
+export type LibraryClause = {
+  key: string;
+  heading: string;
+  summary: string;
+  body: string;
+  group: ClauseGroup;
+  enabledByDefault: boolean;
+  types: ProposalType[];
+  recommended: boolean;
+  baseVersion: number;
+};
+
+// A clause as the app ships it: the current version of the standard wording, and what changed in it.
+export type DefaultClause = LibraryClause & { version: number; change: string | null };
+
+// Something in a studio's saved library that the standard wording has moved on from.
+export type ClauseNotice = { key: string; kind: "new" | "updated"; heading: string; change: string | null };
+
+// Numbers the terms use, set once in Proposal Settings and copied into each proposal.
+export type TermValues = {
+  // Days to pay an invoice.
+  paymentDays: number;
+  // Interest on overdue amounts, in basis points a year (1000 = 10% a year).
+  interestRateBps: number;
+  // Business days to report damage found on delivery.
+  damageReportDays: number;
+  // Days of free storage before storage costs apply.
+  storageDays: number;
+  // Days of written notice for late payment, fixing a breach and ending the agreement.
+  noticeDays: number;
+};
 
 export type ProposalSettings = {
   studio: StudioParty;
@@ -115,6 +154,13 @@ export type ProposalSettings = {
   projectText: string;
   feeText: string;
   clauses: LibraryClause[];
+  // Standard clauses the studio has taken out of its library, so they are not added back.
+  removedClauseKeys: string[];
+  // New and updated standard clauses waiting for the studio to look at.
+  clauseNotices: ClauseNotice[];
+  // The studio's payment terms still say the design fee is non-refundable, without the consumer law carve out.
+  feeTextNeedsReview: boolean;
+  terms: TermValues;
   types: Record<ProposalType, TypeDefaults>;
   saved: boolean;
 };
@@ -123,7 +169,7 @@ export type ProposalSettings = {
 
 export type Block = { type: "p"; text: string } | { type: "ul"; items: string[] } | { type: "h"; text: string };
 // lead is a line shown larger at the top of a section, such as the fee.
-export type DocSection = { heading: string; lead?: string; blocks: Block[] };
+export type DocSection = { heading: string; lead?: string; blocks: Block[]; number?: number };
 
 // The agreement exactly as the client reads and signs it: every placeholder filled, every amount worked out.
 // A copy of this is fingerprinted when it is sent, so it must only hold plain text and numbers.

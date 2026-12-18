@@ -146,11 +146,12 @@ function AgreementPdf({ doc, studioName, branding, signed }: Props) {
 
         {doc.sections.map((s, i) => (
           <View key={i} style={styles.section}>
-            <Text style={styles.heading} minPresenceAhead={50}>
-              {s.heading}
-            </Text>
-            {s.lead ? <Text style={[styles.lead, { fontFamily: serif }]}>{s.lead}</Text> : null}
-            <Blocks blocks={s.blocks} />
+            {/* The heading always travels with the start of its section, so it is never left alone at a page foot. */}
+            <View wrap={false}>
+              <Text style={styles.heading}>{s.heading}</Text>
+              {s.lead ? <Text style={[styles.lead, { fontFamily: serif }]}>{s.lead}</Text> : <Blocks blocks={s.blocks.slice(0, 1)} />}
+            </View>
+            <Blocks blocks={s.lead ? s.blocks : s.blocks.slice(1)} />
           </View>
         ))}
 
@@ -160,10 +161,14 @@ function AgreementPdf({ doc, studioName, branding, signed }: Props) {
             <Text style={[styles.termsTitle, { fontFamily: serif, color: branding.primaryColor }]}>Terms and Conditions</Text>
             {doc.terms.map((t, i) => (
               <View key={i} style={styles.term}>
-                <Text style={styles.termHeading} minPresenceAhead={36}>
-                  {t.heading}
-                </Text>
-                <Blocks blocks={t.blocks} small />
+                <View wrap={false}>
+                  <Text style={styles.termHeading}>
+                    {t.number ? `${t.number}. ` : ""}
+                    {t.heading}
+                  </Text>
+                  <Blocks blocks={t.blocks.slice(0, 1)} small />
+                </View>
+                <Blocks blocks={t.blocks.slice(1)} small />
               </View>
             ))}
           </View>

@@ -1,5 +1,6 @@
 import { moneyInputValue, parseMoney } from "@/lib/pricing/money";
-import type { AgreementContent, Clause, ProposalType, ScopeSection } from "./types";
+import { defaultTerms } from "./defaults";
+import type { AgreementContent, Clause, ProposalType, ScopeSection, TermValues } from "./types";
 
 // The builder's form values and the agreement content they stand for. Amounts are text in the form and whole
 // cents in the content. Pure, so the live preview can turn the form into the agreement as the designer types.
@@ -24,6 +25,11 @@ export type AgreementForm = {
   budgetText: string;
   hourlyRate: string;
   revisionRounds: string;
+  paymentDays: string;
+  interestRate: string;
+  damageReportDays: string;
+  storageDays: string;
+  noticeDays: string;
   clauses: Clause[];
   depositInvoice: boolean;
 };
@@ -63,6 +69,7 @@ export function formFromContent(content: AgreementContent, type: ProposalType): 
     budgetText: content.budget.text,
     hourlyRate: moneyInputValue(content.hourlyRateCents),
     revisionRounds: String(content.revisionRounds),
+    ...termsToForm({ ...defaultTerms, ...content.terms }),
     clauses: content.clauses.map((c) => ({ ...c })),
     depositInvoice: content.depositInvoice,
   };
@@ -102,7 +109,28 @@ export function contentFromForm(form: AgreementForm, base: AgreementContent): Ag
     budget: { label: form.budgetLabel, cents: form.budgetAmount.trim() === "" ? null : (budget ?? base.budget.cents), text: form.budgetText },
     hourlyRateCents: rate ?? base.hourlyRateCents,
     revisionRounds: wholeNumber(form.revisionRounds, 0, 10, base.revisionRounds),
+    terms: termsFromForm(form, { ...defaultTerms, ...base.terms }),
     clauses: form.clauses.map((c) => ({ key: c.key, heading: c.heading, body: c.body, enabled: Boolean(c.enabled) })),
     depositInvoice: form.depositInvoice,
+  };
+}
+
+// The numbers the terms use, between the form and the settings or content.
+export const termsToForm = (t: TermValues) => ({
+  paymentDays: String(t.paymentDays),
+  interestRate: percentText(t.interestRateBps),
+  damageReportDays: String(t.damageReportDays),
+  storageDays: String(t.storageDays),
+  noticeDays: String(t.noticeDays),
+});
+
+export function termsFromForm(f: { paymentDays: string; interestRate: string; damageReportDays: string; storageDays: string; noticeDays: string }, base: TermValues): TermValues {
+  const rate = Number(f.interestRate);
+  return {
+    paymentDays: wholeNumber(f.paymentDays, 0, 120, base.paymentDays),
+    interestRateBps: /^\d{1,2}(\.\d{1,2})?$/.test(f.interestRate.trim()) && rate <= 50 ? Math.round(rate * 100) : base.interestRateBps,
+    damageReportDays: wholeNumber(f.damageReportDays, 1, 60, base.damageReportDays),
+    storageDays: wholeNumber(f.storageDays, 0, 365, base.storageDays),
+    noticeDays: wholeNumber(f.noticeDays, 1, 90, base.noticeDays),
   };
 }

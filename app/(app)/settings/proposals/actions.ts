@@ -6,8 +6,10 @@ import { db } from "@/lib/db";
 import { audit } from "@/lib/db/audit";
 import { studioProposalSettings } from "@/lib/db/schema";
 import { parseMoney } from "@/lib/pricing/money";
-import { defaultProposalSettings } from "@/lib/proposals/defaults";
+import { defaultClauses, defaultProposalSettings, libraryClause } from "@/lib/proposals/defaults";
+import { termsFromForm } from "@/lib/proposals/form";
 import { getProposalSettings } from "@/lib/proposals/queries";
+import { libraryToSave } from "@/lib/proposals/settings";
 import type { ProposalSettings } from "@/lib/proposals/types";
 import { clauseLibrarySchema, feeDefaultsSchema, studioDetailsSchema, wordingSchema } from "@/lib/validation/proposals";
 
@@ -30,10 +32,10 @@ async function save(ctx: StudioContext, patch: Partial<Omit<ProposalSettings, "s
     hourlyRateCents: patch.hourlyRateCents ?? current.hourlyRateCents,
     revisionRounds: patch.revisionRounds ?? current.revisionRounds,
     expiryDays: patch.expiryDays ?? current.expiryDays,
-    feeRules: patch.feeRules ?? current.feeRules,
+    feeRules: { ...(patch.feeRules ?? current.feeRules), terms: patch.terms ?? current.terms },
     projectText: patch.projectText ?? current.projectText,
     feeText: patch.feeText ?? current.feeText,
-    clauses: patch.clauses ?? current.clauses,
+    clauses: libraryToSave(patch.clauses ?? current.clauses, patch.removedClauseKeys ?? current.removedClauseKeys),
     types: patch.types ?? current.types,
     updatedBy: ctx.user.id,
     updatedAt: new Date(),
@@ -90,6 +92,7 @@ export async function saveFeeDefaults(input: unknown) {
         minimumCents: parseMoney(d.minimum) ?? 0,
         roundToCents: current.feeRules.roundToCents,
       },
+      terms: termsFromForm(d, current.terms),
     },
     "fees",
   );
@@ -108,10 +111,10 @@ export async function saveClauseLibrary(input: unknown) {
   if (!parsed.success) return invalid(parsed.error);
   const seen = new Set<string>();
   const clauses = parsed.data.clauses.map((c, i) => {
-    let key = c.key || c.heading.toLowerCase().replace(/[^a-z0-9]+/g, "_").replace(/^_|_$/g, "") || `clause_${i}`;
+    let key = c.key || `custom_${c.heading.toLowerCase().replace(/[^a-z0-9]+/g, "_").replace(/^_|_$/g, "")}` || `clause_${i}`;
     while (seen.has(key)) key = `${key}_${i}`;
     seen.add(key);
-    return { key, heading: c.heading, body: c.body, enabledByDefault: c.enabledByDefault };
+    return { ...c, key, types: [...new Set(c.types)] };
   });
   return save(ctx, { clauses }, "clauses");
 }
@@ -120,5 +123,5 @@ export async function saveClauseLibrary(input: unknown) {
 export async function restoreStandardWording() {
   const ctx = await admin();
   const d = defaultProposalSettings;
-  return save(ctx, { projectText: d.projectText, feeText: d.feeText, types: d.types, clauses: d.clauses }, "restore");
+  return save(ctx, { projectText: d.projectText, feeText: d.feeText, types: d.types, clauses: defaultClauses.map(libraryClause), removedClauseKeys: [] }, "restore");
 }

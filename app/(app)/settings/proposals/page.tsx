@@ -6,6 +6,8 @@ import { Panel } from "@/components/ui/panel";
 import { requirePermission } from "@/lib/auth/session";
 import { getFinanceSettings } from "@/lib/finance/queries";
 import { moneyInputValue } from "@/lib/pricing/money";
+import { defaultClauses } from "@/lib/proposals/defaults";
+import { termsToForm } from "@/lib/proposals/form";
 import { getProposalSettings } from "@/lib/proposals/queries";
 import { percentText } from "@/lib/finance/settings";
 
@@ -37,13 +39,20 @@ export default async function ProposalSettingsPage() {
     perRoomFull: moneyInputValue(settings.feeRules.perRoomCents.full_interior_design),
     percent: percentText(settings.feeRules.percentBps),
     minimum: moneyInputValue(settings.feeRules.minimumCents),
+    ...termsToForm(settings.terms),
   };
   const wording = { projectText: settings.projectText, feeText: settings.feeText, types: settings.types };
   const clauses = { clauses: settings.clauses };
+  const changed = defaultClauses.filter((c) => c.version > 1);
+  const added = defaultClauses.filter((c) => c.version === 1 && c.change);
 
   return (
     <>
       <PageHeader title="Proposal Settings" intro="Your studio's details, fees and the standard wording every interior design agreement starts from. Each proposal can still be changed before it is sent." route="/settings/proposals" />
+
+      <p className="rise -mt-6 mb-6 max-w-3xl rounded-2xl bg-muted/70 px-5 py-4 text-[15px] leading-relaxed ring-1 ring-foreground/[0.07] sm:px-6">
+        <span className="font-semibold">A starting point, not legal advice.</span> The standard terms were drafted for an interior design studio in Queensland and have not been reviewed by a lawyer. Have your own lawyer review them, and your own changes, before you rely on them. Only your studio sees this note.
+      </p>
 
       {!s.legalName || !s.address ? (
         <p role="status" className="rise -mt-6 mb-8 max-w-3xl rounded-2xl bg-ochre/10 px-5 py-4 leading-relaxed ring-1 ring-ochre/25 sm:px-6">
@@ -73,8 +82,48 @@ export default async function ProposalSettingsPage() {
         <Panel className="rise" id="wording" title="Standard Wording" description="The opening paragraph, payment terms and the scope for each type of proposal." action={<RestoreWording />}>
           <WordingForm key={keyOf(wording)} initial={wording} />
         </Panel>
-        <Panel className="rise" id="clauses" title="Clause Library" description="The terms and conditions. Ticked clauses are included in new proposals. Each proposal can switch clauses on or off and change their wording.">
-          <ClauseLibraryForm key={keyOf(clauses)} initial={clauses} />
+        <Panel className="rise" id="what-changed" title="What Changed in the Standard Terms" description="The standard terms were reviewed in December 2026 against the Australian Consumer Law and good practice for a Queensland design studio.">
+          {settings.clauseNotices.length || settings.feeTextNeedsReview ? (
+            <p role="status" className="mb-4 rounded-xl bg-ochre/10 px-4 py-3 text-sm leading-relaxed ring-1 ring-ochre/25">
+              {settings.clauseNotices.filter((n) => n.kind === "updated").length ? `${settings.clauseNotices.filter((n) => n.kind === "updated").length} of your clauses have new standard wording to look at. ` : ""}
+              {settings.clauseNotices.filter((n) => n.kind === "new").length ? `${settings.clauseNotices.filter((n) => n.kind === "new").length} new clauses have been added to your library, marked New. Save the library to keep them. ` : ""}
+              {settings.feeTextNeedsReview ? "Your payment terms say the design fee is non-refundable without saying the law still applies. Change them under Standard Wording." : ""}
+            </p>
+          ) : null}
+          <details>
+            <summary className="cursor-pointer font-medium underline-offset-4 hover:underline">
+              {changed.length} clauses changed, {added.length} added
+            </summary>
+            <div className="mt-4 grid gap-5 sm:grid-cols-2">
+              <div>
+                <p className="mb-2 text-sm font-medium">Changed</p>
+                <ul className="grid gap-2 text-sm leading-relaxed">
+                  {changed.map((c) => (
+                    <li key={c.key}>
+                      <span className="font-medium">{c.heading}.</span> <span className="text-muted-foreground">{c.change}</span>
+                    </li>
+                  ))}
+                  <li>
+                    <span className="font-medium">Payment Terms.</span> <span className="text-muted-foreground">The design fee is not refundable only to the extent the law allows.</span>
+                  </li>
+                </ul>
+              </div>
+              <div>
+                <p className="mb-2 text-sm font-medium">Added</p>
+                <ul className="grid gap-1 text-sm leading-relaxed">
+                  {added.map((c) => (
+                    <li key={c.key}>
+                      {c.heading}
+                      {c.enabledByDefault ? "" : ", off by default"}
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            </div>
+          </details>
+        </Panel>
+        <Panel className="rise" id="clauses" title="Clause Library" description="The terms and conditions, by subject. Ticked clauses are included in new proposals of the types each is switched on for. Each proposal can switch clauses on or off and change their wording.">
+          <ClauseLibraryForm key={keyOf(clauses)} initial={clauses} newKeys={settings.clauseNotices.filter((n) => n.kind === "new").map((n) => n.key)} />
         </Panel>
       </div>
     </>

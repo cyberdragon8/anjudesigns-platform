@@ -1,6 +1,6 @@
 import { sql } from "drizzle-orm";
 import { index, integer, jsonb, pgTable, text, timestamp, uuid } from "drizzle-orm/pg-core";
-import type { AgreementContent, FeeRules, LibraryClause, ProposalType, StudioParty, TypeDefaults } from "@/lib/proposals/types";
+import type { AgreementContent, FeeRules, LibraryClause, ProposalType, StudioParty, TermValues, TypeDefaults } from "@/lib/proposals/types";
 import { users } from "./auth";
 import { clients, projects } from "./projects";
 import { studios } from "./studio";
@@ -82,10 +82,12 @@ export const studioProposalSettings = pgTable("studio_proposal_settings", {
   hourlyRateCents: integer("hourly_rate_cents").notNull().default(20000),
   revisionRounds: integer("revision_rounds").notNull().default(2),
   expiryDays: integer("expiry_days").notNull().default(14),
-  feeRules: jsonb("fee_rules").$type<FeeRules>().notNull(),
+  // The fee rules, and under terms the numbers the terms use (payment days, interest rate, notice periods).
+  feeRules: jsonb("fee_rules").$type<FeeRules & { terms?: TermValues }>().notNull(),
   projectText: text("project_text").notNull(),
   feeText: text("fee_text").notNull(),
-  clauses: jsonb("clauses").$type<LibraryClause[]>().notNull(),
+  // The clause library, with a marker for each standard clause the studio removed: { key, removed: true }.
+  clauses: jsonb("clauses").$type<(LibraryClause | { key: string; removed: true })[]>().notNull(),
   types: jsonb("types").$type<Record<ProposalType, TypeDefaults>>().notNull(),
   updatedBy: text("updated_by").references(() => users.id, { onDelete: "set null" }),
   updatedAt: stamp("updated_at").notNull().defaultNow(),

@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { parseMoney } from "@/lib/pricing/money";
-import { proposalTypes } from "@/lib/proposals/types";
+import { clauseGroups, proposalTypes } from "@/lib/proposals/types";
 import { emailField } from "./auth";
 
 const text = (max: number) => z.string().trim().max(max, `Keep this under ${max.toLocaleString("en-AU")} characters`);
@@ -33,6 +33,18 @@ const percentText = z
   .string()
   .trim()
   .refine((v) => /^\d{1,3}(\.\d{1,2})?$/.test(v) && Number(v) <= 100, "Enter a percentage between 0 and 100, like 50");
+
+// The numbers the terms use, as typed in a form.
+const termFields = {
+  paymentDays: wholeText(0, 120, "Enter between 0 and 120 days"),
+  interestRate: z
+    .string()
+    .trim()
+    .refine((v) => /^\d{1,2}(\.\d{1,2})?$/.test(v) && Number(v) <= 50, "Enter a yearly rate between 0 and 50, like 10"),
+  damageReportDays: wholeText(1, 60, "Enter between 1 and 60 business days"),
+  storageDays: wholeText(0, 365, "Enter between 0 and 365 days"),
+  noticeDays: wholeText(1, 90, "Enter between 1 and 90 days"),
+};
 
 const clause = z.object({
   key: text(80),
@@ -72,7 +84,8 @@ export const agreementFormSchema = z.object({
   budgetText: wording(1000),
   hourlyRate: moneyText.refine((v) => v !== "", "Enter your hourly rate"),
   revisionRounds: wholeText(0, 10, "Enter between 0 and 10 rounds"),
-  clauses: z.array(clause).max(60, "Keep to 60 clauses or fewer"),
+  ...termFields,
+  clauses: z.array(clause).max(80, "Keep to 80 clauses or fewer"),
   depositInvoice: z.boolean(),
 });
 export type AgreementFormInput = z.infer<typeof agreementFormSchema>;
@@ -119,6 +132,7 @@ export const feeDefaultsSchema = z.object({
   perRoomFull: moneyText,
   percent: percentText,
   minimum: moneyText,
+  ...termFields,
 });
 export type FeeDefaultsInput = z.infer<typeof feeDefaultsSchema>;
 
@@ -144,10 +158,15 @@ export const clauseLibrarySchema = z.object({
       z.object({
         key: text(80),
         heading: z.string().trim().min(2, "Give the clause a heading").max(120, "Keep the heading under 120 characters"),
+        summary: text(240),
         body: wording(8000).refine((v) => v.trim().length > 0, "Write the clause"),
+        group: z.enum(clauseGroups, "Choose a group"),
         enabledByDefault: z.boolean(),
+        types: z.array(z.enum(proposalTypes)).max(3),
+        recommended: z.boolean(),
+        baseVersion: z.number().int().min(1).max(1000),
       }),
     )
-    .max(60, "Keep to 60 clauses or fewer"),
+    .max(80, "Keep to 80 clauses or fewer"),
 });
 export type ClauseLibraryInput = z.infer<typeof clauseLibrarySchema>;

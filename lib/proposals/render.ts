@@ -1,4 +1,5 @@
 import { formatMoney, formatPercent } from "@/lib/pricing/money";
+import { defaultTerms, orderClauses } from "./defaults";
 import { feeBreakdown, feeHeadline, listText, numberWords } from "./fees";
 import { proposalTypeLabels, type AgreementContent, type AgreementDocument, type Block, type Clause, type DocSection, type LibraryClause, type ProposalSettings, type ProposalType } from "./types";
 
@@ -18,6 +19,7 @@ export function placeholderValues(content: AgreementContent, type: ProposalType)
   const fee = feeBreakdown(content.fee.exGstCents, content.fee.gstRegistered, content.fee.depositBps);
   const or = (value: string, label: string) => value.trim() || `[${label}]`;
   const rate = formatMoney(content.hourlyRateCents);
+  const terms = { ...defaultTerms, ...content.terms };
   return {
     clientName: or(content.client.name, "Client Name"),
     attention: or(content.client.attention || content.client.name, "Client Name"),
@@ -37,6 +39,11 @@ export function placeholderValues(content: AgreementContent, type: ProposalType)
     budget: content.budget.cents == null ? "[Budget]" : formatMoney(content.budget.cents),
     hourlyRate: content.fee.gstRegistered ? `${rate} + GST` : rate,
     revisionRounds: numberWords(content.revisionRounds),
+    paymentDays: numberWords(terms.paymentDays),
+    interestRate: `${formatPercent(terms.interestRateBps)} a year`,
+    damageDays: numberWords(terms.damageReportDays),
+    storageDays: numberWords(terms.storageDays),
+    noticeDays: numberWords(terms.noticeDays),
   };
 }
 
@@ -83,9 +90,10 @@ export function selectedClauses(clauses: Clause[]): Clause[] {
   return clauses.filter((c) => c.enabled && c.heading.trim() && c.body.trim());
 }
 
-// A new proposal's clauses: the studio's library, each on or off as the studio has set it.
-export function clausesFromLibrary(library: LibraryClause[]): Clause[] {
-  return library.map((c) => ({ key: c.key, heading: c.heading, body: c.body, enabled: c.enabledByDefault }));
+// A new proposal's clauses: the studio's library in agreement order, each switched on when the studio has it on by
+// default for this type of proposal.
+export function clausesFromLibrary(library: LibraryClause[], type: ProposalType): Clause[] {
+  return orderClauses(library).map((c) => ({ key: c.key, heading: c.heading, body: c.body, enabled: c.enabledByDefault && c.types.includes(type) }));
 }
 
 export function renderAgreement(content: AgreementContent, type: ProposalType): AgreementDocument {
@@ -110,7 +118,7 @@ export function renderAgreement(content: AgreementContent, type: ProposalType): 
     ...(content.budget.text.trim() ? [{ heading: content.budget.label.trim() || "Budget", blocks: blocks(content.budget.text) }] : []),
   ].filter((s) => s.blocks.length || s.lead);
 
-  const terms = selectedClauses(content.clauses).map((c) => ({ heading: fill(c.heading.trim()), blocks: blocks(c.body) }));
+  const terms = selectedClauses(content.clauses).map((c, i) => ({ number: i + 1, heading: fill(c.heading.trim()), blocks: blocks(c.body) }));
 
   const client = [values.clientName, content.client.attention.trim() ? `Attention: ${content.client.attention.trim()}` : "", content.client.address.trim() || content.siteAddress.trim(), content.client.phone.trim(), content.client.email.trim()].filter(Boolean);
   const designer = [values.studioLegalName, studio.abn.trim() ? `ABN ${studio.abn.trim()}` : "", studio.address.trim(), ...studio.contactLines.map((l) => l.trim()), studio.phone.trim(), studio.email.trim()].filter(Boolean);
@@ -134,7 +142,7 @@ const blockText = (b: Block) => (b.type === "ul" ? b.items.map((i) => `- ${i}`).
 
 // The agreement as plain text, kept with the project's documents so it can be searched and read without the PDF.
 export function agreementPlainText(doc: AgreementDocument): string {
-  const part = (s: DocSection) => [s.heading.toUpperCase(), s.lead ?? "", ...s.blocks.map(blockText)].filter(Boolean).join("\n\n");
+  const part = (s: DocSection) => [`${s.number ? `${s.number}. ` : ""}${s.heading.toUpperCase()}`, s.lead ?? "", ...s.blocks.map(blockText)].filter(Boolean).join("\n\n");
   return [
     doc.title.toUpperCase(),
     doc.dateText,
@@ -191,7 +199,8 @@ export function newAgreementContent(input: { settings: ProposalSettings; type: P
     budget: { label: t.budgetLabel, cents: facts.budgetCents, text: t.budgetText },
     hourlyRateCents: settings.hourlyRateCents,
     revisionRounds: settings.revisionRounds,
-    clauses: clausesFromLibrary(settings.clauses),
+    terms: { ...settings.terms },
+    clauses: clausesFromLibrary(settings.clauses, type),
     depositInvoice: true,
   };
 }
