@@ -136,7 +136,7 @@ export const helpArticles: HelpArticle[] = [
     summary: "Turn inspiration into a written design direction and a moodboard you can show.",
     category: "Inspiration",
     audience: "studio",
-    keywords: ["style", "profile", "palette", "colour", "color", "materials", "moodboard", "keywords", "avoid"],
+    keywords: ["style", "profile", "palette", "colour", "color", "materials", "moodboard", "keywords", "avoid", "board", "arrange", "canvas", "pdf", "swatch"],
   },
   {
     slug: "suppliers",
@@ -193,6 +193,14 @@ export const helpArticles: HelpArticle[] = [
     category: "Selections",
     audience: "studio",
     keywords: ["selection", "schedule", "ffe", "item", "option", "find options", "recommend", "style fit", "lock", "suggest"],
+  },
+  {
+    slug: "schedules",
+    title: "Schedules and Spec Sheets",
+    summary: "Download a branded furniture and finishes schedule for the client, the studio or the builder.",
+    category: "Selections",
+    audience: "studio",
+    keywords: ["schedule", "spec sheet", "specification", "pdf", "download", "ffe", "client copy", "studio copy", "trade copy", "builder", "finishes", "lead time"],
   },
   {
     slug: "best-margin-within-budget",

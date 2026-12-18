@@ -10,3 +10,4 @@ export * from "./presentations";
 export * from "./orders";
 export * from "./accounting";
 export * from "./schemes";
+export * from "./moodboards";

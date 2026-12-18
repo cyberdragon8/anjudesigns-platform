@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { HelpTip } from "@/components/help-tip";
 import { BudgetBar, budgetUse } from "@/components/projects/budget-bar";
+import { DownloadSchedule } from "@/components/selection/download-schedule";
 import { OptimisePanel } from "@/components/selection/optimise-panel";
 import { RoomItems, type SlotRow } from "@/components/selection/room-items";
 import { PageHeader } from "@/components/shell/page-header";
@@ -81,7 +82,9 @@ export default async function SchedulePage({ params }: { params: Promise<{ proje
         {project.name}
       </Link>
       <div className="mt-6">
-        <PageHeader title="Selections" intro="What each room needs, the products being considered, and what the mix means for budget and margin." route="/projects/[projectId]/schedule" />
+        <PageHeader title="Selections" intro="What each room needs, the products being considered, and what the mix means for budget and margin." route="/projects/[projectId]/schedule">
+          {chosenCount > 0 ? <DownloadSchedule projectId={project.id} canSeeCosts={canSeeCosts} /> : null}
+        </PageHeader>
       </div>
       {canSeeCosts ? (
         <p className="-mt-4 mb-8 text-sm text-muted-foreground">
@@ -176,6 +179,7 @@ export default async function SchedulePage({ params }: { params: Promise<{ proje
                         <BudgetBar use={budgetUse(roomSpent, room.budgetCents)} className="w-full sm:justify-items-end sm:[&>p]:text-right" barClassName="sm:w-56" />
                         {canSeeCosts && room.totals.items ? <p className="text-sm text-muted-foreground sm:text-right">Margin {formatMoney(room.totals.marginExGstCents)}</p> : null}
                         {late ? <Pill tone="warn">{late === 1 ? "1 Item Arrives After Target Date" : `${late} Items Arrive After Target Date`}</Pill> : null}
+                        {room.slots.some((slot) => slot.options.some((o) => o.selected)) ? <DownloadSchedule projectId={project.id} room={{ id: room.id, name: room.name }} canSeeCosts={canSeeCosts} size="sm" /> : null}
                       </div>
                     }
                   >

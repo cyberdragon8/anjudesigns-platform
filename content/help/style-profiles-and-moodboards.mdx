@@ -45,15 +45,62 @@ Write each colour as a hex code followed by a name, for example `#e8dfd0 Warm Sa
 
 ## The Moodboard
 
-**View Moodboard** shows a clean page with the style summary, palette and your chosen images, for the whole project or one room. It is designed for a large screen or an iPad.
+**View Moodboard** opens a board you arrange yourself, for the whole project or one room. The first time you open it, Studio Anju lays one out for you: a heading, your moodboard images in a tidy grid and the palette down the side. Move things from there. Every change saves itself a moment later.
+
+<Flow label="Arranging a board" steps={[
+  { title: "Choose a Shape", text: "Landscape A3, Portrait A4 or Square.", icon: "layout-grid" },
+  { title: "Add Things", text: "Images, selected products, colours and text.", icon: "images" },
+  { title: "Arrange", text: "Drag, resize, turn and layer.", icon: "move" },
+  { title: "Present or Download", text: "Show it in a presentation or as a PDF.", icon: "download" },
+]} />
+
+### Adding to the Board
+
+Use the **Add to the Board** panel beside the board:
+
+<ScreenMap label="What you can add" items={[
+  { name: "Images", text: "Inspiration images ticked to show on the moodboard.", icon: "images" },
+  { name: "Products", text: "Products selected on the Selections page, with their pictures.", icon: "sofa" },
+  { name: "Colours", text: "Swatches from the style profile's palette.", icon: "palette" },
+  { name: "Text", text: "Labels in the heading typeface, such as Warm and Layered.", icon: "pen-line" },
+]} />
+
+### Moving Things Around
+
+<Steps>
+<Step title="Select">
+Click or tap something to select it. Hold Shift to select more than one.
+</Step>
+<Step title="Move, Resize and Turn">
+Drag to move. Pull a corner handle to resize; pictures keep their shape unless you hold Shift. Drag the handle above an item to turn it.
+</Step>
+<Step title="Layer">
+**Bring Forward** and **Send Backward** change what sits on top. **Delete** removes the selection from the board only, never from your inspiration.
+</Step>
+</Steps>
+
+<ScreenMap label="Keyboard shortcuts" items={[
+  { name: "Undo and Redo", text: "Cmd Z and Shift Cmd Z, or Ctrl on Windows.", icon: "undo-2" },
+  { name: "Nudge", text: "Arrow keys. Hold Shift for bigger steps.", icon: "move" },
+  { name: "Layer", text: "] brings forward, [ sends backward.", icon: "layout-grid" },
+  { name: "Delete", text: "Delete or Backspace removes the selection.", icon: "circle-x" },
+]} />
+
+**Snap to Grid** lines things up on a soft grid of dots. Turn it off in the toolbar for free placement.
+
+<Callout type="tip" title="Working on an iPad">
+Everything works with a finger. Pinch with two fingers to zoom and move around the board.
+</Callout>
+
+### Showing and Sharing the Board
+
+Add a **Moodboard** section to a [presentation](/help/presentations) and the client sees your arranged board, scaled to fit their screen. A room's section shows that room's board; a section for the whole project shows the project board. Until you have arranged a board, the section shows the images in a simple grid.
+
+**Download PDF** makes a branded PDF: a cover with your logo and the project name, the board at its chosen size, then the palette and a materials list.
 
 <Compare
-  left={{ title: "Shown on the Moodboard", points: ["Inspiration images left ticked", "Your note under each image", "The style summary and palette"] }}
-  right={{ title: "Never Shown", points: ["Images with Show on the Moodboard unticked", "Photos of the room as it is now"] }}
+  left={{ title: "Can Go on the Board", points: ["Inspiration images left ticked", "Selected products", "The palette and your own text"] }}
+  right={{ title: "Never Offered", points: ["Images with Show on the Moodboard unticked", "Photos of the room as it is now"] }}
 />
 
-To keep an image for reference without showing it, open the image and untick **Show on the Moodboard**.
-
-<Callout type="warning" title="Notes Are Seen by the Client">
-A note you add to an image appears under it on the moodboard, so write it for the client's eyes.
-</Callout>
+To keep an image for reference without offering it, open the image and untick **Show on the Moodboard**.
