@@ -24,7 +24,7 @@ AI calls go through the Vercel AI Gateway. On Vercel the deployment is authentic
 | Variable | What It Does | Used In | Default |
 |---|---|---|---|
 | `DATABASE_URL_UNPOOLED` | Direct database connection for migrations | `drizzle.config.ts` | Falls back to `DATABASE_URL` |
-| `NEXT_PUBLIC_ROOT_DOMAIN` | The root domain. The `app.` and `www.` hosts are derived from it | `proxy.ts`, `lib/auth/index.ts`, `app/api/cron/presentation-reminders/route.ts`, `app/api/webhooks/resend-inbound/route.ts` | `studioanju.com.au` |
+| `NEXT_PUBLIC_ROOT_DOMAIN` | The root domain. The `app.` and `www.` hosts are derived from it | `proxy.ts`, `lib/auth/index.ts`, `lib/metadata/index.ts`, `app/api/cron/presentation-reminders/route.ts`, `app/api/webhooks/resend-inbound/route.ts` | `studioanju.com.au` |
 | `EMAIL_FROM` | The From line on outgoing email | `lib/email/index.ts` | A no-reply address on the root domain |
 | `NEXT_PUBLIC_APP_URL` | Address used by the Sign In link on the public holding page | `app/page.tsx` | Empty, so the link is relative. Leave unset unless the public site is served from a different address to the app |
 

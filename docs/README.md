@@ -87,6 +87,7 @@ Every document in this folder, with one line each. Start with the Overview group
 | Document | What It Is |
 |---|---|
 | [Routes](reference/routes.md) | Every page route and API route, its purpose and who can reach it |
+| [Page Titles and Metadata](reference/metadata.md) | Every page's title, description, robots and share tags, and the icons, manifest and share picture |
 | [Server Actions](reference/server-actions.md) | Every server action by file, with its permission |
 | [Webhooks and Cron](reference/webhooks-and-cron.md) | Every webhook and scheduled job, how each is verified and what it does |
 | [Environment Variables](ENVIRONMENT.md) | Every variable: name, required or optional, purpose and where it is used |
