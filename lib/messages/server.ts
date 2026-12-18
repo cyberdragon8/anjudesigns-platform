@@ -150,6 +150,8 @@ export async function emailDesigners(input: { studioId: string; studioName: stri
   for (const designer of await projectDesigners(input.studioId, input.projectId)) {
     try {
       await sendEmail({
+        kind: "client_message_notice",
+        studioId: input.studioId,
         to: designer.email,
         subject: `New Message From ${input.clientName}: ${input.projectName}`,
         text: `${input.clientName} sent a message about ${input.projectName}.\n\n"${input.body}"\n\nReply in Studio Anju:\n${link}`,
@@ -168,6 +170,9 @@ export async function emailClients(input: { studioId: string; studioName: string
     const first = member.name.split(" ")[0];
     try {
       await sendEmail({
+        kind: "portal_message",
+        studioId: input.studioId,
+        fromName: input.studioName,
         to: member.email,
         subject: `New Message From ${input.studioName}`,
         project: { studioId: input.studioId, projectId: input.projectId },

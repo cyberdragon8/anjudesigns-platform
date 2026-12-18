@@ -2,10 +2,12 @@ import "server-only";
 import { and, eq, sql } from "drizzle-orm";
 import { db } from "@/lib/db";
 import { contacts, mailAddressFlags, mailMessages } from "@/lib/db/schema";
+import { recordLogDelivery } from "@/lib/email/log";
+import type { LogStatus } from "@/lib/email/rules";
 import { parseMailboxList } from "./address";
 import { nextDeliveryStatus, type DeliveryStatus } from "./labels";
 
-// Delivery updates from the mail provider for messages the studio sent. A bounce or spam complaint also flags the
+// Delivery updates from the mail provider for every email the platform sent, matched on the provider's id. A bounce or spam complaint also flags the
 // address, so it shows on the contact and in the To box next time.
 
 const statusFor: Record<string, DeliveryStatus> = {
@@ -23,28 +25,37 @@ export async function recordDelivery(type: string, data: Record<string, unknown>
   const status = statusFor[type];
   const providerId = typeof data.email_id === "string" ? data.email_id : null;
   if (!status || !providerId) return { ignored: true };
-  const [message] = await db.select().from(mailMessages).where(eq(mailMessages.providerId, providerId)).limit(1);
-  if (!message) return { ignored: true };
-
   const reason = (data.bounce as { message?: string } | undefined)?.message ?? (data.failed as { reason?: string } | undefined)?.reason ?? (data.suppressed as { message?: string } | undefined)?.message ?? null;
-  const next = nextDeliveryStatus(message.deliveryStatus, status);
-  await db
-    .update(mailMessages)
-    .set({ deliveryStatus: next, deliveryDetail: next === status && reason ? String(reason).slice(0, 300) : message.deliveryDetail, updatedAt: new Date() })
-    .where(eq(mailMessages.id, message.id));
+  const detail = reason ? String(reason).slice(0, 300) : null;
 
-  if (status === "bounced" || status === "complained") {
-    const addresses = parseMailboxList(Array.isArray(data.to) ? (data.to as string[]) : message.toAddresses).map((b) => b.email);
-    const detail = status === "bounced" ? (reason ? String(reason).slice(0, 300) : "Mail to this address bounced.") : "This person marked an email as spam.";
+  // Every email the platform sends is in the Email Log, whatever it was: project mail, a sign in code, a reminder.
+  const logged = await recordLogDelivery(providerId, status as LogStatus, detail);
+  // Project mail also shows its delivery on the message itself.
+  const [message] = await db.select().from(mailMessages).where(eq(mailMessages.providerId, providerId)).limit(1);
+  if (!logged && !message) return { ignored: true };
+
+  if (message) {
+    const next = nextDeliveryStatus(message.deliveryStatus, status);
+    await db
+      .update(mailMessages)
+      .set({ deliveryStatus: next, deliveryDetail: next === status && detail ? detail : message.deliveryDetail, updatedAt: new Date() })
+      .where(eq(mailMessages.id, message.id));
+  }
+
+  const studioId = message?.studioId ?? logged?.studioId ?? null;
+  if (studioId && (status === "bounced" || status === "complained")) {
+    // The address is flagged for the studio. Optional messages stop going to it, and it shows on the contact.
+    const addresses = parseMailboxList(Array.isArray(data.to) ? (data.to as string[]) : (message?.toAddresses ?? logged?.to ?? [])).map((b) => b.email);
+    const note = status === "bounced" ? (detail ?? "Mail to this address bounced.") : "This person marked an email as spam.";
     for (const email of addresses) {
       await db
         .insert(mailAddressFlags)
-        .values({ studioId: message.studioId, email, status, detail })
-        .onConflictDoUpdate({ target: [mailAddressFlags.studioId, mailAddressFlags.email], set: { status, detail, at: new Date() } });
+        .values({ studioId, email, status, detail: note })
+        .onConflictDoUpdate({ target: [mailAddressFlags.studioId, mailAddressFlags.email], set: { status, detail: note, at: new Date() } });
       await db
         .update(contacts)
-        .set({ bouncedAt: new Date(), bounceReason: detail, updatedAt: new Date() })
-        .where(and(eq(contacts.studioId, message.studioId), sql`lower(${contacts.email}) = ${email}`));
+        .set({ bouncedAt: new Date(), bounceReason: note, updatedAt: new Date() })
+        .where(and(eq(contacts.studioId, studioId), sql`lower(${contacts.email}) = ${email}`));
     }
   }
   return { stored: true };

@@ -52,7 +52,7 @@ export async function sendPortalInvite(clientId: string, userId: string) {
   const s = await portalScope(clientId, userId);
   if (!s) return { ok: false as const, formError: "That person no longer has access to this client's projects." };
   const person = s.rows[0];
-  const sent = await emailPortalWelcome({ to: person.email, name: person.name, studioName: s.ctx.studio.name, projectNames: s.rows.map((r) => r.projectName) });
+  const sent = await emailPortalWelcome({ studioId: s.ctx.studio.id, to: person.email, name: person.name, studioName: s.ctx.studio.name, projectNames: s.rows.map((r) => r.projectName) });
   await audit({ studioId: s.ctx.studio.id, userId: s.ctx.user.id, action: "client.portal_invite_sent", targetType: "client", targetId: clientId, meta: { to: person.email } });
   return sent ? { ok: true as const } : { ok: false as const, formError: "The email could not be sent just now. Try again in a moment." };
 }
@@ -75,6 +75,6 @@ export async function sendPortalWelcomeFor(clientId: string, email: string) {
   const s = await portalScope(clientId, user.id);
   if (!s || s.ctx.studio.id !== ctx.studio.id) return { ok: false as const };
   const person = s.rows[0];
-  const sent = await emailPortalWelcome({ to: person.email, name: person.name, studioName: ctx.studio.name, projectNames: s.rows.map((r) => r.projectName) });
+  const sent = await emailPortalWelcome({ studioId: ctx.studio.id, to: person.email, name: person.name, studioName: ctx.studio.name, projectNames: s.rows.map((r) => r.projectName) });
   return { ok: sent };
 }

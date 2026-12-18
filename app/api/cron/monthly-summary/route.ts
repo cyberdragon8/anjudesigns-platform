@@ -4,13 +4,15 @@ import { audit } from "@/lib/db/audit";
 import { memberships, studios, users } from "@/lib/db/schema";
 import { sendMonthlySummary, type MonthlySummary } from "@/lib/email/monthly-summary";
 import { brisbaneDate } from "@/lib/finance/periods";
-import { EMAIL_SENT, monthlyEmailChoices, monthsSent, unsubscribeToken } from "@/lib/reports/email-preference";
+import { EMAIL_SENT, monthsSent } from "@/lib/reports/email-preference";
 import { lastMonth, periodQuery } from "@/lib/reports/periods";
 import { monthlySummaryLines } from "@/lib/reports/summary";
 
 export const maxDuration = 300;
 
 // Runs on the first of each month. Each studio admin who has not turned it off gets last month's headline figures.
+// The check for who has turned it off is made where every email is sent, which also notes in the Email Log each
+// one that was held back.
 // A person is sent each month once, so running it again the same day sends nothing new.
 export async function GET(request: Request) {
   const secret = process.env.CRON_SECRET;
@@ -34,8 +36,8 @@ export async function GET(request: Request) {
   let failed = 0;
   for (const [studioId, people] of byStudio) {
     try {
-      const [choices, already] = await Promise.all([monthlyEmailChoices(studioId, people.map((p) => p.userId)), monthsSent(studioId, month.key)]);
-      const due = people.filter((p) => choices.get(p.userId) !== false && !already.has(p.userId));
+      const already = await monthsSent(studioId, month.key);
+      const due = people.filter((p) => !already.has(p.userId));
       skipped += people.length - due.length;
       if (!due.length) continue;
       const { lines, previousLabel, period } = await monthlySummaryLines(studioId, month, now);
@@ -46,10 +48,13 @@ export async function GET(request: Request) {
           previousLabel,
           lines,
           reportsUrl: `${origin}/reports?${periodQuery({ ...period, key: "custom" })}`,
-          unsubscribeUrl: `${origin}/api/reports/unsubscribe?token=${encodeURIComponent(unsubscribeToken(studioId, person.userId))}`,
         };
         try {
-          await sendMonthlySummary(person, summary);
+          const result = await sendMonthlySummary(studioId, person, summary);
+          if (!result.ok) {
+            skipped += 1;
+            continue;
+          }
           await audit({ studioId, userId: null, action: EMAIL_SENT, targetType: "user", targetId: person.userId, meta: { month: month.key } });
           sent += 1;
         } catch (error) {

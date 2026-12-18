@@ -141,6 +141,13 @@ export async function deliverMessage(studioId: string, messageId: string, actor:
   }
 
   const { id: providerId } = await sendEmail({
+    // One person writing to another about a project: a service message, with the studio named underneath.
+    kind: "project_mail",
+    studioId,
+    // The message is already on the project's mail, so no second copy is kept there.
+    project: thread.projectId ? { studioId, projectId: thread.projectId, timeline: false } : undefined,
+    related: { type: "thread", id: thread.id },
+    triggeredBy: sender.id,
     to: message.toAddresses,
     cc: message.ccAddresses,
     bcc: message.bccAddresses,

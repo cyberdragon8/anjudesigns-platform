@@ -89,10 +89,11 @@ async function completeAgreement(request: SignatureRequest, signer: { name: stri
     // The PDF copy is made once the signer has their answer, so they are never kept waiting for it.
     after(() => storeSignedPdf(request.studioId, agreement, projectId, documentId, origin));
     if (conversion.portal === "invited" && conversion.portalEmail) {
-      await emailPortalWelcome({ to: conversion.portalEmail, name: signer.name, studioName: await studioNameFor(request.studioId), projectNames: [conversion.projectName], origin, signed: true });
+      await emailPortalWelcome({ studioId: request.studioId, to: conversion.portalEmail, name: signer.name, studioName: await studioNameFor(request.studioId), projectNames: [conversion.projectName], origin, signed: true });
     }
   }
   await notifyStudioOfAgreement({
+    studioId: request.studioId,
     sentBy: request.sentBy,
     title: request.title,
     clientName: agreement?.content.client.name ?? signer.name,
@@ -189,6 +190,7 @@ export async function declineDocument(ref: unknown, input: unknown) {
     await moveLead(request, "proposal_declined");
     const agreement = await getAgreement(request.studioId, request.targetId);
     await notifyStudioOfAgreement({
+      studioId: request.studioId,
       sentBy: request.sentBy,
       title: request.title,
       clientName: agreement?.content.client.name ?? viewer.name,

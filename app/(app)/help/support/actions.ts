@@ -30,6 +30,10 @@ export async function submitSupportRequest(input: unknown) {
     const details = `From: ${ctx.user.name} <${ctx.user.email}>\nStudio: ${ctx.studio.name}\nTopic: ${topicLabel}\nPage: ${pageUrl ?? "Not recorded"}\nReference: ${row.id}`;
     try {
       await sendEmail({
+        kind: "support_request",
+        studioId: ctx.studio.id,
+        triggeredBy: ctx.user.id,
+        related: { type: "support_request", id: row.id },
         to: inbox,
         replyTo: ctx.user.email,
         subject: `Support Request: ${subject}`,

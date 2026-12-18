@@ -1,6 +1,6 @@
-import { and, eq, gt, isNotNull, isNull, lte, or, sql } from "drizzle-orm";
+import { and, eq, gt, isNotNull, isNull, lte, ne, or, sql } from "drizzle-orm";
 import { db } from "@/lib/db";
-import { mailMessages, mailPreferences, mailThreads, projects, studios, users } from "@/lib/db/schema";
+import { mailMessages, mailPreferences, mailThreads, memberships, messagePreferences, projects, studios, users } from "@/lib/db/schema";
 import { escapeHtml, layout, para, sendEmail } from "@/lib/email";
 import { todayIn } from "@/lib/inbox/group";
 import { deliverMessage } from "@/lib/mail/send";
@@ -44,15 +44,21 @@ export async function GET(request: Request) {
   let digests = 0;
   if (hour >= 7) {
     const startOfToday = new Date(`${todayIn(now)}T00:00:00+10:00`);
+    // Everyone in a studio team who asked for the digest. The choice is read from the one store for all optional
+    // messages first, then from the older switch for anyone who has not changed it since. sendEmail checks again.
+    const choice = sql<boolean>`coalesce(${messagePreferences.subscribed}, ${mailPreferences.dailyDigest}, false)`;
     const people = await db
-      .select({ pref: mailPreferences, email: users.email, name: users.name, studioName: studios.name })
-      .from(mailPreferences)
-      .innerJoin(users, eq(mailPreferences.userId, users.id))
-      .innerJoin(studios, eq(mailPreferences.studioId, studios.id))
-      .where(and(eq(mailPreferences.dailyDigest, true), or(isNull(mailPreferences.lastDigestAt), lte(mailPreferences.lastDigestAt, startOfToday))))
+      .select({ studioId: memberships.studioId, userId: users.id, lastDigestAt: mailPreferences.lastDigestAt, email: users.email, name: users.name, studioName: studios.name })
+      .from(memberships)
+      .innerJoin(users, eq(memberships.userId, users.id))
+      .innerJoin(studios, eq(memberships.studioId, studios.id))
+      .leftJoin(mailPreferences, and(eq(mailPreferences.studioId, memberships.studioId), eq(mailPreferences.userId, memberships.userId)))
+      .leftJoin(messagePreferences, and(eq(messagePreferences.studioId, memberships.studioId), eq(messagePreferences.channel, "email"), eq(messagePreferences.kind, "mail_digest"), sql`${messagePreferences.address} = lower(${users.email})`))
+      .where(and(ne(memberships.role, "client"), sql`${choice} = true`, or(isNull(mailPreferences.lastDigestAt), lte(mailPreferences.lastDigestAt, startOfToday))))
       .limit(200);
     for (const person of people) {
-      const since = person.pref.lastDigestAt ?? new Date(now.getTime() - 86_400_000);
+      const pref = { studioId: person.studioId, userId: person.userId, lastDigestAt: person.lastDigestAt };
+      const since = pref.lastDigestAt ?? new Date(now.getTime() - 86_400_000);
       const counts = await db
         .select({ code: projects.code, name: projects.name, n: sql<number>`count(*)::int` })
         .from(mailMessages)
@@ -60,23 +66,28 @@ export async function GET(request: Request) {
         .leftJoin(projects, eq(mailThreads.projectId, projects.id))
         .where(
           and(
-            eq(mailMessages.studioId, person.pref.studioId),
+            eq(mailMessages.studioId, pref.studioId),
             eq(mailMessages.direction, "in"),
             gt(mailMessages.createdAt, since),
-            or(eq(mailThreads.assignedTo, person.pref.userId), isNull(mailThreads.assignedTo)),
+            or(eq(mailThreads.assignedTo, pref.userId), isNull(mailThreads.assignedTo)),
           ),
         )
         .groupBy(projects.code, projects.name);
-      await db.update(mailPreferences).set({ lastDigestAt: now }).where(eq(mailPreferences.id, person.pref.id));
+      await db
+        .insert(mailPreferences)
+        .values({ studioId: pref.studioId, userId: pref.userId, lastDigestAt: now })
+        .onConflictDoUpdate({ target: [mailPreferences.studioId, mailPreferences.userId], set: { lastDigestAt: now } });
       const total = counts.reduce((sum, c) => sum + c.n, 0);
       if (!total) continue;
       const lines = counts.map((c) => `${c.code ? `${c.code} ` : ""}${c.name ?? "Needs Sorting"}: ${c.n} new ${c.n === 1 ? "email" : "emails"}`);
       const link = `https://app.${process.env.NEXT_PUBLIC_ROOT_DOMAIN ?? "studioanju.com.au"}/mail`;
       await sendEmail({
+        kind: "mail_digest",
+        studioId: pref.studioId,
         to: person.email,
         subject: `Project Mail: ${total} New ${total === 1 ? "Email" : "Emails"}`,
         text: `Hi ${person.name.split(" ")[0]},\n\nNew project mail since your last digest:\n\n${lines.join("\n")}\n\nRead and reply in Studio Anju:\n${link}`,
-        html: layout("Your Project Mail", `${para(`New project mail since your last digest. Open Mail in ${escapeHtml(person.studioName)} to read and reply.`)}${para(lines.map(escapeHtml).join("<br>"), true)}`, { eyebrow: "Daily Digest", reason: "You asked for a daily digest of project mail. Turn it off in Settings, Email." }),
+        html: layout("Your Project Mail", `${para(`New project mail since your last digest. Open Mail in ${escapeHtml(person.studioName)} to read and reply.`)}${para(lines.map(escapeHtml).join("<br>"), true)}`, { eyebrow: "Daily Digest" }),
       }).catch((error: Error) => console.error("Mail digest failed", error.message));
       digests++;
     }
