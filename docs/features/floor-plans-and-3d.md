@@ -25,9 +25,9 @@ flowchart TD
   E -- Yes --> G[Draft plan opens in the editor]
   B -- Draw --> H[Blank plan with one rectangle per room]
   H --> G
-  G --> I[Check walls, openings and scale]
+  G --> I["Check walls, openings and scale"]
   I --> J[Link each space to a project room]
-  J --> K[Save, which makes the plan ready]
+  J --> K["Save, which makes the plan ready"]
   K --> L[Place selected furniture]
   L --> M[3D View]
   M --> N[Capture a view for a render]
@@ -180,7 +180,8 @@ Walls are split into solid blocks around their doors and windows (`wallPieces`).
 ## Edge Cases and Limits
 
 - **Curved walls are not supported.** Walls are straight lines between two points.
-- **Tracing works over image uploads.** The existing project notes say a PDF upload cannot be shown underneath for tracing. Not confirmed in code.
+- **Tracing works over image uploads only.** The editor is given the uploaded file as an underlay only when its content type is an image, so a PDF upload cannot be shown underneath for tracing.
+- **Version list.** The editor page lists the twelve most recent versions.
 - **One level per plan.** The AI is told to describe the main floor plan only when a sheet shows several.
 - **Scale may be a guess.** A plan with no printed dimensions has `scale_confirmed` of `no` until the designer sets the scale.
 - **Furniture needs a linked room.** A selected product only appears in the tray when the plan has a space linked to its project room.

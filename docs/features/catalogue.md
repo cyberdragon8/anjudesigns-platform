@@ -17,8 +17,8 @@ The catalogue is the studio's own list of products it can buy, drawn from its su
 ```mermaid
 flowchart TD
   A[Open Catalogue] --> B{How to find a product}
-  B -- Search --> C[Type words, a price or a size]
-  B -- Filter --> D[Choose supplier, type, colour, shape or size]
+  B -- Search --> C["Type words, a price or a size"]
+  B -- Filter --> D["Choose supplier, type, colour, shape or size"]
   C --> E[Results grid]
   D --> E
   E --> F[Quick view]

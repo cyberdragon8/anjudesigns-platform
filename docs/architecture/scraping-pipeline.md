@@ -193,7 +193,7 @@ flowchart TD
   A[Incoming product] --> B{Same supplier and external id exists}
   B -- No --> C[Insert product and options]
   B -- Yes --> D[Update changed details]
-  D --> E{Name, description or picture changed}
+  D --> E{"Name, description or picture changed"}
   E -- Yes --> F[Clear the look so it is described again]
   C --> G[Write a price snapshot for each priced option]
   D --> H{Price changed on an existing option}
