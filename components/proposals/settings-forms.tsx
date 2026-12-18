@@ -7,12 +7,13 @@ import { useState, type ReactNode } from "react";
 import { FormProvider, useFieldArray, useForm, useFormContext, useWatch, type FieldValues, type Path, type UseFormReturn } from "react-hook-form";
 import { toast } from "sonner";
 import { restoreStandardWording, saveClauseLibrary, saveFeeDefaults, saveStudioDetails, saveWording } from "@/app/(app)/settings/proposals/actions";
-import { applyServerErrors, FormError, genericFailure, SelectField, TextAreaField, TextField } from "@/components/form/field";
+import { applyServerErrors, EmailField, FormError, genericFailure, PhoneField, SelectField, TextAreaField, TextField } from "@/components/form/field";
 import { Button } from "@/components/ui/button";
 import { Pill, quietButton } from "@/components/ui/panel";
 import { defaultClauseByKey } from "@/lib/proposals/defaults";
 import { clauseGroups, proposalTypeLabels, proposalTypes, type ProposalType } from "@/lib/proposals/types";
 import { cn } from "@/lib/utils";
+import { formatAbn, formatAuPhone } from "@/lib/validation/common";
 import {
   clauseLibrarySchema,
   feeDefaultsSchema,
@@ -40,7 +41,8 @@ function useSave<T extends FieldValues>(form: UseFormReturn<T>, action: (values:
         if ("fieldErrors" in result) applyServerErrors<T>(form.setError, result.fieldErrors);
         return setFormError("formError" in result ? result.formError : "Some fields need fixing. Check the ones marked in red.");
       }
-      form.reset(values);
+      // The fields keep what was typed. The values sent are the tidied ones, such as a phone number in its stored form.
+      form.reset(form.getValues());
       toast.success(done);
       router.refresh();
     },
@@ -64,19 +66,19 @@ function SaveRow({ label, busy, dirty, error }: { label: string; busy: boolean; 
 }
 
 export function StudioDetailsForm({ initial }: { initial: StudioDetailsInput }) {
-  const form = useForm<StudioDetailsInput>({ resolver: zodResolver(studioDetailsSchema), mode: "onTouched", defaultValues: initial });
+  const form = useForm<StudioDetailsInput>({ resolver: zodResolver(studioDetailsSchema), mode: "onTouched", defaultValues: { ...initial, phone: formatAuPhone(initial.phone), abn: formatAbn(initial.abn) } });
   const { submit, formError } = useSave(form, saveStudioDetails, "Studio details saved");
   return (
     <FormProvider {...form}>
       <form onSubmit={submit} noValidate aria-label="Studio details" className="grid gap-4">
         <div className="grid gap-x-5 sm:grid-cols-2">
           <TextField<StudioDetailsInput> name="legalName" label="Legal Name" maxLength={200} autoComplete="off" hint="As it should appear on agreements, such as your company name" />
-          <TextField<StudioDetailsInput> name="abn" label="ABN" inputMode="numeric" autoComplete="off" hint="Optional" />
+          <TextField<StudioDetailsInput> name="abn" label="ABN" inputMode="numeric" maxLength={14} autoComplete="off" hint="Optional. 11 digits, as on the Australian Business Register" />
           <div className="sm:col-span-2">
             <TextField<StudioDetailsInput> name="address" label="Studio Address" maxLength={300} autoComplete="off" />
           </div>
-          <TextField<StudioDetailsInput> name="phone" label="Phone" type="tel" autoComplete="off" />
-          <TextField<StudioDetailsInput> name="email" label="Email" type="email" inputMode="email" autoComplete="off" />
+          <PhoneField<StudioDetailsInput> name="phone" label="Phone" autoComplete="tel" />
+          <EmailField<StudioDetailsInput> name="email" label="Email" autoComplete="email" />
           <div className="sm:col-span-2">
             <TextField<StudioDetailsInput> name="website" label="Website" autoComplete="off" hint="Shown at the foot of every page of the PDF" />
           </div>

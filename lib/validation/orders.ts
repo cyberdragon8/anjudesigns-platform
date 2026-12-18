@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { emailField } from "./auth";
+import { email } from "./common";
 
 export const startRequestSchema = z.object({
   supplierId: z.uuid("Choose a supplier"),
@@ -10,7 +10,7 @@ export const startRequestSchema = z.object({
 });
 
 export const requestEmailSchema = z.object({
-  toEmail: emailField,
+  toEmail: email,
   subject: z.string().trim().min(3, "Enter a subject").max(200, "Keep the subject under 200 characters"),
   body: z.string().trim().min(20, "Write the message, at least a sentence").max(8000, "Keep the message under 8,000 characters"),
 });

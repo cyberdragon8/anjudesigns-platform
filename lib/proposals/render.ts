@@ -2,6 +2,7 @@ import { formatMoney, formatPercent } from "@/lib/pricing/money";
 import { defaultTerms, orderClauses } from "./defaults";
 import { feeBreakdown, feeHeadline, listText, numberWords } from "./fees";
 import { proposalTypeLabels, type AgreementContent, type AgreementDocument, type Block, type Clause, type DocSection, type LibraryClause, type ProposalSettings, type ProposalType } from "./types";
+import { formatAbn, formatAuPhone } from "@/lib/validation/common";
 
 // Turns what the designer wrote into the agreement the client reads: placeholders filled, amounts worked out,
 // clauses chosen. Pure, so the live preview in the browser, the PDF, the signing page and the tests all
@@ -120,8 +121,8 @@ export function renderAgreement(content: AgreementContent, type: ProposalType): 
 
   const terms = selectedClauses(content.clauses).map((c, i) => ({ number: i + 1, heading: fill(c.heading.trim()), blocks: blocks(c.body) }));
 
-  const client = [values.clientName, content.client.attention.trim() ? `Attention: ${content.client.attention.trim()}` : "", content.client.address.trim() || content.siteAddress.trim(), content.client.phone.trim(), content.client.email.trim()].filter(Boolean);
-  const designer = [values.studioLegalName, studio.abn.trim() ? `ABN ${studio.abn.trim()}` : "", studio.address.trim(), ...studio.contactLines.map((l) => l.trim()), studio.phone.trim(), studio.email.trim()].filter(Boolean);
+  const client = [values.clientName, content.client.attention.trim() ? `Attention: ${content.client.attention.trim()}` : "", content.client.address.trim() || content.siteAddress.trim(), formatAuPhone(content.client.phone), content.client.email.trim()].filter(Boolean);
+  const designer = [values.studioLegalName, studio.abn.trim() ? `ABN ${formatAbn(studio.abn)}` : "", studio.address.trim(), ...studio.contactLines.map((l) => l.trim()), formatAuPhone(studio.phone), studio.email.trim()].filter(Boolean);
 
   return {
     kind: "agreement",
@@ -134,7 +135,7 @@ export function renderAgreement(content: AgreementContent, type: ProposalType): 
     sections,
     terms,
     signatures: { client: values.clientName, studio: values.studioLegalName, signatories: studio.signatories.map((s) => s.trim()).filter(Boolean) },
-    footer: [studio.website.trim(), studio.phone.trim(), studio.email.trim()].filter(Boolean),
+    footer: [studio.website.trim(), formatAuPhone(studio.phone), studio.email.trim()].filter(Boolean),
   };
 }
 

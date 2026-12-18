@@ -7,7 +7,7 @@ import { FormProvider, useForm } from "react-hook-form";
 import { toast } from "sonner";
 import { removePortalAccess, sendPortalInvite, sendPortalWelcomeFor } from "@/app/(app)/clients/actions";
 import { inviteClient } from "@/app/(app)/projects/presentation-actions";
-import { applyServerErrors, FormError, genericFailure, TextField } from "@/components/form/field";
+import { applyServerErrors, EmailField, FormError, genericFailure, PhoneField, TextField } from "@/components/form/field";
 import { Button } from "@/components/ui/button";
 import { Pill, quietButton } from "@/components/ui/panel";
 import { inviteSchema, type InviteInput } from "@/lib/validation/presentations";
@@ -126,8 +126,8 @@ export function PortalAccess({ clientId, people, projects, defaults }: { clientI
               <p className="font-medium">Give Someone Access</p>
               <div className="grid gap-x-4 sm:grid-cols-2">
                 <TextField<InviteInput> name="name" label="Client Name" maxLength={120} autoComplete="off" />
-                <TextField<InviteInput> name="email" label="Email Address" type="email" inputMode="email" autoComplete="off" />
-                <TextField<InviteInput> name="phone" label="Mobile for Texts" type="tel" inputMode="tel" autoComplete="off" hint="Optional" />
+                <EmailField<InviteInput> name="email" label="Email Address" />
+                <PhoneField<InviteInput> name="phone" label="Mobile for Texts" hint="Optional" kind="mobile" />
               </div>
               <fieldset className="grid gap-1">
                 <legend className="mb-1 text-sm font-medium">Projects They Can See</legend>

@@ -23,6 +23,7 @@ import { getClient, listProjects } from "@/lib/projects/queries";
 import { latestRequestByAgreement, listAgreements, requestsForAgreements } from "@/lib/proposals/queries";
 import { proposalTypeLabels } from "@/lib/proposals/types";
 import { cn } from "@/lib/utils";
+import { formatAuPhone, telHref } from "@/lib/validation/common";
 
 // Every screen here needs the signed-in session, so it renders on the server per request.
 export const instant = false;
@@ -158,9 +159,9 @@ export default async function ClientPage({ params }: { params: Promise<{ clientI
                   <Pill tone="warn">No Email</Pill>
                 )}
                 {client.phone ? (
-                  <a href={`tel:${client.phone.replace(/\s+/g, "")}`} className="inline-flex items-center gap-1.5 hover:text-foreground">
+                  <a href={telHref(client.phone)} className="inline-flex items-center gap-1.5 hover:text-foreground">
                     <Phone aria-hidden className="size-3.5" />
-                    {client.phone}
+                    {formatAuPhone(client.phone)}
                   </a>
                 ) : null}
                 {client.address ? (

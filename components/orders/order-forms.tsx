@@ -6,7 +6,7 @@ import { useId, useState } from "react";
 import { FormProvider, useForm } from "react-hook-form";
 import { toast } from "sonner";
 import { addPastedReply, deleteDraftRequest, saveRequestEmail, sendRequest, setLineStatus, setRequestClosed, startOrderFromRequest, startRequest } from "@/app/(app)/projects/order-actions";
-import { applyServerErrors, FormError, genericFailure, TextAreaField, TextField } from "@/components/form/field";
+import { applyServerErrors, EmailField, FormError, genericFailure, TextAreaField, TextField } from "@/components/form/field";
 import { HelpTip } from "@/components/help-tip";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
@@ -102,7 +102,7 @@ export function RequestEmailForm({ requestId, projectId, initial, isOrder }: { r
   return (
     <FormProvider {...form}>
       <form onSubmit={save} noValidate aria-label="Email to supplier" className="grid max-w-3xl gap-4">
-        <TextField<RequestEmailInput> name="toEmail" label="Send To" tip="order.to" type="email" inputMode="email" autoComplete="off" />
+        <EmailField<RequestEmailInput> name="toEmail" label="Send To" tip="order.to" />
         <TextField<RequestEmailInput> name="subject" label="Subject" maxLength={200} autoComplete="off" />
         <TextAreaField<RequestEmailInput> name="body" label="Message" rows={14} className="min-h-72" hint={isOrder ? "The purchase order is attached as a PDF when you send" : undefined} />
         <FormError message={formError} />

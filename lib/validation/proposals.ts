@@ -1,27 +1,12 @@
 import { z } from "zod";
-import { parseMoney } from "@/lib/pricing/money";
 import { clauseGroups, proposalTypes } from "@/lib/proposals/types";
-import { emailField } from "./auth";
+import { email, optionalAbn, optionalAuPhone, optionalEmail, optionalMoney, percent } from "./common";
 
 const text = (max: number) => z.string().trim().max(max, `Keep this under ${max.toLocaleString("en-AU")} characters`);
 // Wording keeps its own line breaks and spacing, so it is only limited in length.
 const wording = (max: number) => z.string().max(max, `Keep this under ${max.toLocaleString("en-AU")} characters`);
 
-const optionalEmail = z
-  .string()
-  .trim()
-  .max(254)
-  .refine((v) => v === "" || z.email().safeParse(v).success, "Enter a valid email address, like name@example.com");
-
-const optionalPhone = z
-  .string()
-  .trim()
-  .refine((v) => v === "" || /^[+()\d\s-]{6,20}$/.test(v), "Enter a phone number using digits, spaces, + or brackets");
-
-const moneyText = z
-  .string()
-  .trim()
-  .refine((v) => v === "" || parseMoney(v) !== null, "Enter an amount like 4500 or 4,500.50");
+const moneyText = optionalMoney("Enter an amount like 4500 or 4,500.50");
 
 const wholeText = (min: number, max: number, message: string) =>
   z
@@ -29,10 +14,7 @@ const wholeText = (min: number, max: number, message: string) =>
     .trim()
     .refine((v) => /^\d{1,3}$/.test(v) && Number(v) >= min && Number(v) <= max, message);
 
-const percentText = z
-  .string()
-  .trim()
-  .refine((v) => /^\d{1,3}(\.\d{1,2})?$/.test(v) && Number(v) <= 100, "Enter a percentage between 0 and 100, like 50");
+const percentText = percent({ message: "Enter a percentage between 0 and 100, like 50" });
 
 // The numbers the terms use, as typed in a form.
 const termFields = {
@@ -65,7 +47,7 @@ export const agreementFormSchema = z.object({
     name: z.string().trim().min(2, "Enter the client's name").max(160, "Keep the name under 160 characters"),
     attention: text(160),
     address: text(300),
-    phone: optionalPhone,
+    phone: optionalAuPhone,
     email: optionalEmail,
   }),
   siteAddress: text(300),
@@ -98,7 +80,7 @@ export type StartAgreementInput = z.infer<typeof startAgreementSchema>;
 
 export const sendAgreementSchema = z.object({
   name: z.string().trim().min(2, "Enter who is signing").max(120, "Keep the name under 120 characters"),
-  email: emailField,
+  email,
   days: z
     .string()
     .refine((v) => /^\d{1,2}$/.test(v) && Number(v) >= 1 && Number(v) <= 60, "Choose how long they have to sign"),
@@ -109,12 +91,9 @@ export type SendAgreementInput = z.infer<typeof sendAgreementSchema>;
 
 export const studioDetailsSchema = z.object({
   legalName: z.string().trim().min(2, "Enter the studio's legal name").max(200, "Keep the name under 200 characters"),
-  abn: z
-    .string()
-    .trim()
-    .refine((v) => v === "" || /^\d{11}$/.test(v.replace(/\s+/g, "")), "An ABN is 11 digits, like 12 345 678 901"),
+  abn: optionalAbn,
   address: text(300),
-  phone: text(40),
+  phone: optionalAuPhone,
   email: optionalEmail,
   website: text(200),
   contactLines: text(1200),

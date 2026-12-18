@@ -7,12 +7,13 @@ import { useState } from "react";
 import { FormProvider, useForm } from "react-hook-form";
 import { toast } from "sonner";
 import { createLead, readEnquiry, updateLead } from "@/app/(app)/leads/actions";
-import { applyServerErrors, FormError, genericFailure, SelectField, TextAreaField, TextField } from "@/components/form/field";
+import { applyServerErrors, EmailField, FormError, genericFailure, PhoneField, SelectField, TextAreaField, TextField } from "@/components/form/field";
 import { Button } from "@/components/ui/button";
 import { leadSources } from "@/lib/leads/pipeline";
 import { proposalTypeLabels, proposalTypes } from "@/lib/proposals/types";
 import { enquirySchema, leadSchema, type EnquiryInput, type LeadInput } from "@/lib/validation/leads";
 import { cn } from "@/lib/utils";
+import { formatAuPhone } from "@/lib/validation/common";
 
 export const emptyLead: LeadInput = { clientName: "", contactName: "", email: "", phone: "", siteAddress: "", source: "other", proposalType: "", rooms: "", budget: "", notes: "" };
 
@@ -23,8 +24,8 @@ function Fields({ compact }: { compact?: boolean }) {
     <div className={cn("grid gap-x-5 gap-y-1", compact ? "" : "sm:grid-cols-2")}>
       <TextField<LeadInput> name="clientName" label="Client Name" maxLength={120} autoComplete="off" hint="Who the agreement is with, such as a couple or a company" />
       <TextField<LeadInput> name="contactName" label="Contact Name" maxLength={120} autoComplete="off" hint="Optional. The person you talk to" />
-      <TextField<LeadInput> name="email" label="Email Address" type="email" inputMode="email" autoComplete="off" />
-      <TextField<LeadInput> name="phone" label="Phone" type="tel" inputMode="tel" autoComplete="off" />
+      <EmailField<LeadInput> name="email" label="Email Address" />
+      <PhoneField<LeadInput> name="phone" label="Phone" />
       <div className={compact ? "" : "sm:col-span-2"}>
         <TextField<LeadInput> name="siteAddress" label="Site Address" maxLength={300} autoComplete="off" hint="The home or site the work is for" />
       </div>
@@ -45,7 +46,7 @@ function Fields({ compact }: { compact?: boolean }) {
 export function LeadForm({ leadId, initial, compact }: { leadId: string | null; initial: LeadInput; compact?: boolean }) {
   const router = useRouter();
   const [formError, setFormError] = useState<string | null>(null);
-  const form = useForm<LeadInput>({ resolver: zodResolver(leadSchema), mode: "onTouched", defaultValues: initial });
+  const form = useForm<LeadInput>({ resolver: zodResolver(leadSchema), mode: "onTouched", defaultValues: { ...initial, phone: formatAuPhone(initial.phone) } });
 
   const submit = form.handleSubmit(async (values) => {
     setFormError(null);
@@ -53,7 +54,7 @@ export function LeadForm({ leadId, initial, compact }: { leadId: string | null; 
     if (!result) return setFormError(genericFailure);
     if (!result.ok) return "fieldErrors" in result ? applyServerErrors<LeadInput>(form.setError, result.fieldErrors) : setFormError(result.formError);
     if (leadId) {
-      form.reset(values);
+      form.reset(form.getValues());
       toast.success("Lead saved");
       router.refresh();
     } else if ("id" in result) {
@@ -92,7 +93,7 @@ export function NewLeadForm() {
     if (!result) return setFormError(genericFailure);
     if (!result.ok) return "fieldErrors" in result ? applyServerErrors<EnquiryInput>(enquiry.setError, result.fieldErrors) : undefined;
     const d = result.draft;
-    form.reset({ clientName: d.clientName, contactName: d.contactName === d.clientName ? "" : d.contactName, email: d.email, phone: d.phone, siteAddress: d.siteAddress, source: d.source, proposalType: d.proposalType, rooms: d.rooms.join(", "), budget: d.budget, notes: d.notes });
+    form.reset({ clientName: d.clientName, contactName: d.contactName === d.clientName ? "" : d.contactName, email: d.email, phone: formatAuPhone(d.phone), siteAddress: d.siteAddress, source: d.source, proposalType: d.proposalType, rooms: d.rooms.join(", "), budget: d.budget, notes: d.notes });
     setFilled(true);
     toast.success("Enquiry read. Check the details before adding the lead.");
   });

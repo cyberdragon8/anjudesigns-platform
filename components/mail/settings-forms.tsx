@@ -6,7 +6,7 @@ import { useState } from "react";
 import { FormProvider, useForm, useWatch, type FieldValues, type UseFormSetError } from "react-hook-form";
 import { toast } from "sonner";
 import { codeAllProjects, deleteTemplate, resetTemplate, savePreferences, saveSignature, saveStudioMail, saveTemplate, sendTestEmail } from "@/app/(app)/settings/email/actions";
-import { applyServerErrors, CheckboxField, FormError, genericFailure, SelectField, TextAreaField, TextField } from "@/components/form/field";
+import { applyServerErrors, CheckboxField, EmailField, FormError, genericFailure, PhoneField, SelectField, TextAreaField, TextField } from "@/components/form/field";
 import { Button } from "@/components/ui/button";
 import { ConfirmInline } from "@/components/ui/confirm-inline";
 import { Pill } from "@/components/ui/panel";
@@ -14,6 +14,7 @@ import { formatProjectCode } from "@/lib/mail/codes";
 import { mergeFields } from "@/lib/mail/merge";
 import { categoryLabels, type TemplateCategory } from "@/lib/mail/templates";
 import { signatureSchema, studioMailSchema, templateSchema, type SignatureFormInput, type StudioMailInput, type TemplateInput } from "@/lib/validation/mail";
+import { formatAuPhone } from "@/lib/validation/common";
 
 type Result = { ok: true } | { ok: false; fieldErrors?: Record<string, string[] | undefined>; formError?: string } | null;
 
@@ -55,7 +56,7 @@ export function StudioMailForm({ initial, nextNumber }: { initial: StudioMailInp
             { value: "studio", label: "The studio's name" },
           ]}
         />
-        <TextField<StudioMailInput> name="fromAddress" label="Send From" type="email" inputMode="email" hint="An address on your own domain, verified with Resend, such as projects@yourstudio.com.au" autoComplete="off" maxLength={200} />
+        <EmailField<StudioMailInput> name="fromAddress" label="Send From" hint="An address on your own domain, verified with Resend, such as projects@yourstudio.com.au" />
         <TextField<StudioMailInput> name="replyDomain" label="Reply Domain" hint="A subdomain for replies, such as reply.yourstudio.com.au" autoComplete="off" maxLength={200} spellCheck={false} />
         <div className="md:col-span-2">
           <CheckboxField<StudioMailInput> name="aiDrafts" label="Draft a Reply With AI for Each New Client or Supplier Email" />
@@ -96,7 +97,7 @@ export function CodeAllButton() {
 
 export function SignatureForm({ scope, initial }: { scope: "mine" | "studio"; initial: SignatureFormInput }) {
   const router = useRouter();
-  const form = useForm<SignatureFormInput>({ resolver: zodResolver(signatureSchema), mode: "onTouched", defaultValues: initial });
+  const form = useForm<SignatureFormInput>({ resolver: zodResolver(signatureSchema), mode: "onTouched", defaultValues: { ...initial, phone: formatAuPhone(initial.phone) } });
   const { formError, handle } = useSave<SignatureFormInput>(form.setError, () => {
     toast.success("Signature saved");
     router.refresh();
@@ -107,7 +108,7 @@ export function SignatureForm({ scope, initial }: { scope: "mine" | "studio"; in
       <form onSubmit={submit} noValidate aria-label={scope === "mine" ? "Your signature" : "Studio signature"} className="grid gap-x-6 gap-y-1 md:grid-cols-3">
         <TextField<SignatureFormInput> name="name" label={scope === "mine" ? "Your Name" : "Name"} hint={scope === "studio" ? "Replaced with each person's own name when used" : undefined} maxLength={120} autoComplete="off" />
         <TextField<SignatureFormInput> name="title" label="Title" maxLength={120} autoComplete="off" />
-        <TextField<SignatureFormInput> name="phone" label="Phone" type="tel" maxLength={60} autoComplete="off" />
+        <PhoneField<SignatureFormInput> name="phone" label="Phone" autoComplete="tel" />
         <div className="md:col-span-3">
           <TextAreaField<SignatureFormInput> name="extra" label="Anything Else" hint="Studio hours, an address or a short note. Shown under the name." rows={2} maxLength={600} />
         </div>

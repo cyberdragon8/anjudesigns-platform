@@ -1,16 +1,31 @@
 import { z } from "zod";
-import { isEmail } from "@/lib/mail/address";
+import { parseMailbox, splitAddresses } from "@/lib/mail/address";
 import { tradeTypes } from "@/lib/mail/labels";
+import { isEmailAddress, optionalAuPhone, optionalEmail } from "./common";
 
 // Project mail forms. Shared by the browser forms and the server actions, which always check again.
 
+export const MAX_RECIPIENTS = 50;
+
+/**
+ * What is wrong with a typed list of addresses, naming the first one that is not an address, or null when every
+ * one is fine. Each entry is a bare address or a name with the address in angle brackets.
+ */
+export function addressListError(value: string): string | null {
+  const parts = splitAddresses(value);
+  for (const part of parts) {
+    const box = parseMailbox(part);
+    if (!box || !isEmailAddress(box.email)) return `${part.slice(0, 80)} is not an email address like name@example.com`;
+  }
+  return parts.length > MAX_RECIPIENTS ? `Send to at most ${MAX_RECIPIENTS} people at once` : null;
+}
+
 const addressList = z.string().trim().max(4000, "That is too many addresses");
-const optionalEmail = (message: string) =>
-  z
-    .string()
-    .trim()
-    .max(200, "That email address is too long")
-    .refine((v) => v === "" || isEmail(v), message);
+const checked = (list: typeof addressList) =>
+  list.superRefine((value, ctx) => {
+    const message = addressListError(value);
+    if (message) ctx.addIssue({ code: "custom", message });
+  });
 
 export const uploadedFileSchema = z.object({
   pathname: z.string().min(1).max(600),
@@ -24,9 +39,9 @@ export const composeSchema = z.object({
   draftId: z.uuid().nullable(),
   projectId: z.uuid().nullable(),
   kind: z.enum(["client", "supplier", "trade", "other"]).nullable(),
-  to: addressList.min(3, "Add at least one address"),
-  cc: addressList,
-  bcc: addressList,
+  to: checked(addressList.min(1, "Add at least one address")),
+  cc: checked(addressList),
+  bcc: checked(addressList),
   subject: z.string().trim().min(2, "Enter a subject").max(250, "Keep the subject under 250 characters"),
   body: z.string().trim().min(2, "Write the message").max(30000, "Keep the message under 30,000 characters"),
   signature: z.string().max(60).nullable(),
@@ -46,7 +61,7 @@ export const studioMailSchema = z.object({
     .trim()
     .regex(/^[A-Za-z]{1,5}$/, "Use one to five letters, such as AD"),
   fromNameStyle: z.enum(["designer", "studio"]),
-  fromAddress: optionalEmail("Enter a valid email address, such as projects@yourstudio.com.au"),
+  fromAddress: optionalEmail,
   replyDomain: z
     .string()
     .trim()
@@ -60,7 +75,7 @@ export type StudioMailInput = z.infer<typeof studioMailSchema>;
 export const signatureSchema = z.object({
   name: z.string().trim().min(1, "Enter a name").max(120),
   title: z.string().trim().max(120),
-  phone: z.string().trim().max(60),
+  phone: optionalAuPhone,
   showLogo: z.boolean(),
   extra: z.string().trim().max(600, "Keep it under 600 characters"),
 });
@@ -78,8 +93,8 @@ export const tradeSchema = z.object({
   name: z.string().trim().min(2, "Enter their name").max(120),
   company: z.string().trim().max(160),
   tradeType: z.enum(tradeTypes, "Choose a trade"),
-  email: optionalEmail("Enter a valid email address"),
-  phone: z.string().trim().max(60),
+  email: optionalEmail,
+  phone: optionalAuPhone,
   notes: z.string().trim().max(2000),
 });
 export type TradeInput = z.infer<typeof tradeSchema>;

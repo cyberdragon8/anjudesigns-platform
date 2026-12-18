@@ -6,11 +6,12 @@ import { useId, useState } from "react";
 import { FormProvider, useForm } from "react-hook-form";
 import { toast } from "sonner";
 import { deleteTrade, linkTrade, saveTrade, unlinkTrade } from "@/app/(app)/mail/contacts/actions";
-import { applyServerErrors, FormError, genericFailure, SelectField, TextAreaField, TextField } from "@/components/form/field";
+import { applyServerErrors, EmailField, FormError, genericFailure, PhoneField, SelectField, TextAreaField, TextField } from "@/components/form/field";
 import { Button } from "@/components/ui/button";
 import { ConfirmInline } from "@/components/ui/confirm-inline";
 import { tradeTypes } from "@/lib/mail/labels";
 import { tradeSchema, type TradeInput } from "@/lib/validation/mail";
+import { formatAuPhone } from "@/lib/validation/common";
 
 const blank: TradeInput = { name: "", company: "", tradeType: "Builder", email: "", phone: "", notes: "" };
 
@@ -18,7 +19,7 @@ const blank: TradeInput = { name: "", company: "", tradeType: "Builder", email: 
 export function TradeForm({ contactId, initial, projectId, onDone }: { contactId?: string; initial?: TradeInput; projectId?: string; onDone?: () => void }) {
   const router = useRouter();
   const [error, setError] = useState<string | null>(null);
-  const form = useForm<TradeInput>({ resolver: zodResolver(tradeSchema), mode: "onTouched", defaultValues: initial ?? blank });
+  const form = useForm<TradeInput>({ resolver: zodResolver(tradeSchema), mode: "onTouched", defaultValues: initial ? { ...initial, phone: formatAuPhone(initial.phone) } : blank });
   const submit = form.handleSubmit(async (values) => {
     setError(null);
     const result = await saveTrade(contactId ?? null, values).catch(() => null);
@@ -40,8 +41,8 @@ export function TradeForm({ contactId, initial, projectId, onDone }: { contactId
         <TextField<TradeInput> name="name" label="Name" autoComplete="off" maxLength={120} />
         <TextField<TradeInput> name="company" label="Company" autoComplete="off" maxLength={160} />
         <SelectField<TradeInput> name="tradeType" label="Trade" placeholder="Choose a Trade" options={tradeTypes.map((t) => ({ value: t, label: t }))} />
-        <TextField<TradeInput> name="email" label="Email" type="email" inputMode="email" autoComplete="off" maxLength={200} />
-        <TextField<TradeInput> name="phone" label="Phone" type="tel" autoComplete="off" maxLength={60} />
+        <EmailField<TradeInput> name="email" label="Email" />
+        <PhoneField<TradeInput> name="phone" label="Phone" />
         <div className="sm:col-span-2">
           <TextAreaField<TradeInput> name="notes" label="Notes" rows={2} maxLength={2000} />
         </div>

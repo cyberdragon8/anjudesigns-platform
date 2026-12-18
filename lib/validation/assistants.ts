@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { optionalPercent } from "./common";
 import { moneyText } from "./projects";
 
 // Forms for meeting notes, project tasks and the budget rebalancer. Shared by the browser and the server.
@@ -55,10 +56,7 @@ export const rebalanceSchema = z.object({
   targetSaving: moneyText.refine((v) => v !== "", "Enter how much to save, like 1500"),
   roomIds: z.array(z.uuid()).max(200),
   // A whole percentage such as 25, or empty for no minimum.
-  minMargin: z
-    .string()
-    .trim()
-    .refine((v) => v === "" || (/^\d{1,2}(\.\d{1,2})?$/.test(v) && Number(v) <= 90), "Enter a percentage between 0 and 90, like 25"),
+  minMargin: optionalPercent({ max: 90, message: "Enter a percentage between 0 and 90, like 25" }),
   includeApproved: z.boolean(),
   keepRoomBudgets: z.boolean(),
   // Swaps the designer has already accepted, kept as they are when asking again.

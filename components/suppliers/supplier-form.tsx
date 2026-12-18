@@ -6,14 +6,15 @@ import { useState } from "react";
 import { FormProvider, useForm } from "react-hook-form";
 import { toast } from "sonner";
 import { saveSupplier } from "@/app/(app)/suppliers/actions";
-import { applyServerErrors, CheckboxField, FormError, genericFailure, TextAreaField, TextField } from "@/components/form/field";
+import { applyServerErrors, CheckboxField, EmailField, FormError, genericFailure, PhoneField, TextAreaField, TextField } from "@/components/form/field";
 import { Button } from "@/components/ui/button";
 import { supplierSchema, type SupplierInput } from "@/lib/validation/catalogue";
+import { formatAuPhone } from "@/lib/validation/common";
 
 export function SupplierForm({ supplierId, initial }: { supplierId: string | null; initial: SupplierInput }) {
   const router = useRouter();
   const [formError, setFormError] = useState<string | null>(null);
-  const form = useForm<SupplierInput>({ resolver: zodResolver(supplierSchema), mode: "onTouched", defaultValues: initial });
+  const form = useForm<SupplierInput>({ resolver: zodResolver(supplierSchema), mode: "onTouched", defaultValues: { ...initial, phone: formatAuPhone(initial.phone) } });
   const { isSubmitting, isDirty } = form.formState;
 
   const onSubmit = form.handleSubmit(async (values) => {
@@ -27,7 +28,7 @@ export function SupplierForm({ supplierId, initial }: { supplierId: string | nul
       }
       toast.success(supplierId ? "Supplier saved" : "Supplier added");
       if (supplierId) {
-        form.reset(values);
+        form.reset(form.getValues());
         router.refresh();
       } else {
         router.push(`/suppliers/${result.id}`);
@@ -58,8 +59,8 @@ export function SupplierForm({ supplierId, initial }: { supplierId: string | nul
         <fieldset className="grid gap-x-5 gap-y-2 border-t border-border/70 pt-5 @xl:grid-cols-2 @4xl:grid-cols-4">
           <legend className="eyebrow mb-3">Contact</legend>
           <TextField<SupplierInput> name="contactName" label="Contact Name" maxLength={120} autoComplete="off" />
-          <TextField<SupplierInput> name="phone" label="Phone" type="tel" inputMode="tel" autoComplete="off" />
-          <TextField<SupplierInput> name="orderEmail" label="Email for Orders" tip="supplier.orderEmail" type="email" inputMode="email" autoComplete="off" />
+          <PhoneField<SupplierInput> name="phone" label="Phone" />
+          <EmailField<SupplierInput> name="orderEmail" label="Email for Orders" tip="supplier.orderEmail" />
           <TextField<SupplierInput> name="accountNumber" label="Your Trade Account Number" maxLength={80} autoComplete="off" />
         </fieldset>
         <fieldset className="grid gap-2 border-t border-border/70 pt-5">

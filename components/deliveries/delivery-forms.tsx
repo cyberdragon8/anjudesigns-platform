@@ -6,11 +6,12 @@ import { useId, useState } from "react";
 import { FormProvider, useForm, useWatch } from "react-hook-form";
 import { toast } from "sonner";
 import { deleteEvent, removeFeedToken, resetFeedToken, saveEvent, saveLineDates, sendEventEmail } from "@/app/(app)/projects/delivery-actions";
-import { applyServerErrors, FormError, genericFailure, SelectField, TextAreaField, TextField } from "@/components/form/field";
+import { applyServerErrors, EmailField, FormError, genericFailure, PhoneField, SelectField, TextAreaField, TextField } from "@/components/form/field";
 import { Button } from "@/components/ui/button";
 import { dangerOutline, dangerSolid, quietButton } from "@/components/ui/panel";
 import { destinationLabels, destinations, eventKindLabels, eventKinds, eventStatusLabels, eventStatuses } from "@/lib/deliveries/calendar";
 import { eventEmailSchema, eventSchema, lineDatesSchema, type EventEmailInput, type EventInput, type LineDatesInput } from "@/lib/validation/deliveries";
+import { formatAuPhone } from "@/lib/validation/common";
 
 type Failure = { ok: false; fieldErrors?: Record<string, string[] | undefined>; formError?: string } | null;
 const options = <T extends string>(values: readonly T[], labels: Record<T, string>) => values.map((value) => ({ value, label: labels[value] }));
@@ -25,7 +26,7 @@ export function EventForm({ projectId, projects, people, eventId, initial, doneH
   const projectFieldId = useId();
   const [project, setProject] = useState(projectId ?? "");
   const [formError, setFormError] = useState<string | null>(null);
-  const form = useForm<EventInput>({ resolver: zodResolver(eventSchema), mode: "onTouched", defaultValues: initial });
+  const form = useForm<EventInput>({ resolver: zodResolver(eventSchema), mode: "onTouched", defaultValues: { ...initial, tradePhone: formatAuPhone(initial.tradePhone) } });
   const kind = useWatch({ control: form.control, name: "kind" });
 
   const submit = form.handleSubmit(async (values) => {
@@ -81,8 +82,8 @@ export function EventForm({ projectId, projects, people, eventId, initial, doneH
             <legend className="px-1 text-sm font-semibold">The Trade</legend>
             <TextField<EventInput> name="tradeName" label="Trade Name" maxLength={120} autoComplete="off" />
             <TextField<EventInput> name="tradeCompany" label="Company" maxLength={120} autoComplete="off" />
-            <TextField<EventInput> name="tradeEmail" label="Email" type="email" inputMode="email" autoComplete="off" />
-            <TextField<EventInput> name="tradePhone" label="Phone" type="tel" inputMode="tel" maxLength={40} autoComplete="off" />
+            <EmailField<EventInput> name="tradeEmail" label="Email" />
+            <PhoneField<EventInput> name="tradePhone" label="Phone" />
           </fieldset>
         ) : null}
         <div className="sm:col-span-2">
@@ -167,7 +168,7 @@ export function EventEmailForm({ eventId, audience, defaultTo, sentText }: { eve
           {audience === "trade" ? "Sends the date, time and address with a calendar file attached." : "Sends the date, time and address with a calendar file attached. It never mentions a price or a supplier."}
           {sentText ? ` Last sent ${sentText}.` : ""}
         </p>
-        <TextField<EventEmailInput> name="toEmail" label="Send To" type="email" inputMode="email" autoComplete="off" />
+        <EmailField<EventEmailInput> name="toEmail" label="Send To" />
         <TextAreaField<EventEmailInput> name="message" label="Anything to Add" rows={2} hint="Optional. For example, where to park or which door to use" />
         <FormError message={formError} />
         <div>

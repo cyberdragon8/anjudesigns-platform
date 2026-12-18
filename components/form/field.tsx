@@ -1,12 +1,13 @@
 "use client";
 
 import { useId, type ReactNode } from "react";
-import { get, useFormContext, type FieldValues, type Path } from "react-hook-form";
+import { get, useFormContext, type FieldValues, type Path, type PathValue } from "react-hook-form";
 import { HelpTip } from "@/components/help-tip";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import type { TipKey } from "@/lib/help/tips";
+import { formatAuMobile, formatAuPhone } from "@/lib/validation/common";
 import { cn } from "@/lib/utils";
 
 type BaseProps<T extends FieldValues> = {
@@ -61,6 +62,44 @@ export function TextField<T extends FieldValues>({ name, label, tip, hint, class
   return (
     <FieldFrame id={id} label={label} tip={tip} hint={hint} error={error}>
       <Input {...props} {...aria} className={cn("bg-card", className)} {...register(name)} />
+    </FieldFrame>
+  );
+}
+
+/**
+ * An email address. Other people's details are never offered from the browser's saved details, so autoComplete is
+ * off unless the field is for the person's own address, as on the sign in page.
+ */
+export function EmailField<T extends FieldValues>(props: BaseProps<T> & Omit<React.ComponentProps<"input">, "name" | "type">) {
+  return <TextField<T> type="email" inputMode="email" autoComplete="off" autoCapitalize="none" autoCorrect="off" spellCheck={false} maxLength={254} {...props} />;
+}
+
+/**
+ * An Australian phone number. `kind="mobile"` is for numbers that are sent text messages. On leaving the field a
+ * valid number is tidied to the way people read it, such as 0412 345 678. It is stored as +61412345678.
+ */
+export function PhoneField<T extends FieldValues>({ name, label, tip, hint, className, kind = "phone", ...props }: BaseProps<T> & { kind?: "phone" | "mobile" } & Omit<React.ComponentProps<"input">, "name" | "type">) {
+  const { register, error, id, aria } = useField<T>(name, hint);
+  const { setValue } = useFormContext<T>();
+  const field = register(name);
+  const tidy = kind === "mobile" ? formatAuMobile : formatAuPhone;
+  return (
+    <FieldFrame id={id} label={label} tip={tip} hint={hint} error={error}>
+      <Input
+        type="tel"
+        inputMode="tel"
+        autoComplete="off"
+        maxLength={20}
+        {...props}
+        {...aria}
+        className={cn("bg-card", className)}
+        {...field}
+        onBlur={(e) => {
+          const tidied = tidy(e.target.value);
+          if (tidied !== e.target.value) setValue(name, tidied as PathValue<T, Path<T>>, { shouldDirty: true });
+          return field.onBlur(e);
+        }}
+      />
     </FieldFrame>
   );
 }
