@@ -6,6 +6,7 @@ import { z } from "zod";
 import { db } from "@/lib/db";
 import { presentationComments, presentationDecisions, presentationEvents, presentationSections, presentationSessions, presentations, roomSlots, shareLinks, slotOptions } from "@/lib/db/schema";
 import { getViewer, viewerIds } from "@/lib/presentations/access";
+import { advanceWhenApproved } from "@/lib/projects/stage";
 import { appOrigin, notifyDesigner } from "@/lib/presentations/notify";
 import { hashToken, linkState, looksLikeToken, newToken, SESSION_COOKIE } from "@/lib/presentations/tokens";
 import { allowRequest, clientIp } from "@/lib/security/rate-limit";
@@ -95,6 +96,7 @@ export async function decide(presentationId: string, sectionId: string, slotId: 
 
   await db.insert(presentationDecisions).values({ studioId: presentation.studioId, presentationId, sectionId, slotId, decision: parsed.data.decision, note: parsed.data.note || null, decidedByName: viewer.name, ...viewerIds(viewer) });
   await db.insert(presentationEvents).values({ studioId: presentation.studioId, presentationId, kind: parsed.data.decision, viewerName: viewer.name, ...viewerIds(viewer) });
+  if (parsed.data.decision === "approved") await advanceWhenApproved(presentation.studioId, presentation.projectId, presentationId, viewerIds(viewer).userId);
   await notifyDesigner({ presentationId, viewerName: viewer.name, what: `${parsed.data.decision} ${itemName ? `${itemName} in ${section.title}` : section.title}`, detail: parsed.data.note || null, origin: await appOrigin() });
   return { ok: true as const };
 }

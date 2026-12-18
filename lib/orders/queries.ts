@@ -1,5 +1,5 @@
 import "server-only";
-import { and, asc, desc, eq } from "drizzle-orm";
+import { and, asc, desc, eq, inArray } from "drizzle-orm";
 import { db } from "@/lib/db";
 import { emailMessages, supplierRequestLines, supplierRequests, suppliers } from "@/lib/db/schema";
 import { loadSchedule } from "@/lib/selection/queries";
@@ -47,4 +47,27 @@ export async function getRequest(studioId: string, requestId: string) {
     db.select().from(emailMessages).where(and(eq(emailMessages.studioId, studioId), eq(emailMessages.requestId, requestId))).orderBy(asc(emailMessages.createdAt)),
   ]);
   return { ...rows[0], lines, messages };
+}
+
+export type RequestLine = typeof supplierRequestLines.$inferSelect;
+export type Supplier = typeof suppliers.$inferSelect;
+
+// The lines of many requests in one query, by request id. Every id asked for is in the result.
+export async function listRequestLines(studioId: string, requestIds: string[]): Promise<Map<string, RequestLine[]>> {
+  const byRequest = new Map<string, RequestLine[]>(requestIds.map((id) => [id, []]));
+  if (!requestIds.length) return byRequest;
+  const rows = await db
+    .select()
+    .from(supplierRequestLines)
+    .where(and(eq(supplierRequestLines.studioId, studioId), inArray(supplierRequestLines.requestId, requestIds)))
+    .orderBy(asc(supplierRequestLines.roomName), asc(supplierRequestLines.itemName));
+  for (const row of rows) byRequest.get(row.requestId)?.push(row);
+  return byRequest;
+}
+
+// Many suppliers in one query, by id. Ids from another studio are simply not found.
+export async function listSuppliersById(studioId: string, ids: string[]): Promise<Map<string, Supplier>> {
+  if (!ids.length) return new Map();
+  const rows = await db.select().from(suppliers).where(and(eq(suppliers.studioId, studioId), inArray(suppliers.id, [...new Set(ids)])));
+  return new Map(rows.map((r) => [r.id, r]));
 }

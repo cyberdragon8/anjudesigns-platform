@@ -105,6 +105,40 @@ test.describe("projects", () => {
     await expect(page.getByRole("row", { name: /Stage Check/ }).filter({ visible: true })).toContainText("Selection");
   });
 
+  test("the next step, room budget bars and activity follow the project", async ({ page }) => {
+    await createProject(page, "Flow Check", "");
+    const next = page.getByRole("region", { name: "Next step" }).filter({ visible: true });
+    await expect(next.getByRole("heading", { level: 2 })).toHaveText("Add the Budget");
+
+    await next.getByRole("link", { name: "Set the Budget" }).click();
+    await page.waitForURL(/\/edit$/);
+    await page.getByLabel("Client Budget (AUD)").filter({ visible: true }).fill("50000");
+    await page.getByRole("button", { name: "Save Project" }).filter({ visible: true }).click();
+    await page.waitForURL(/\/projects\/[0-9a-f-]{36}$/);
+    await expect(next.getByRole("heading", { level: 2 })).toHaveText("Add Rooms");
+
+    await page.getByRole("button", { name: "Add a Room" }).filter({ visible: true }).click();
+    const add = page.getByRole("form", { name: "Add room" }).filter({ visible: true });
+    await add.getByLabel("Room Name").filter({ visible: true }).fill("Living Room");
+    await add.getByLabel("Room Budget (AUD)").filter({ visible: true }).fill("20000");
+    await add.getByRole("button", { name: "Add Room" }).filter({ visible: true }).click();
+    await expect(page.getByRole("button", { name: "Edit Living Room" }).filter({ visible: true })).toBeVisible();
+    await expect(next.getByRole("heading", { level: 2 })).toHaveText("Add Inspiration");
+    await expect(next.getByRole("link", { name: "Collect Inspiration" })).toHaveAttribute("href", /\/inspiration$/);
+    // The room's budget bar, with nothing selected yet.
+    await expect(page.getByText("$0 selected of $20,000").filter({ visible: true })).toBeVisible();
+
+    // Activity, newest first, in plain words, grouped under today.
+    const activity = page.locator("#activity");
+    await expect(activity.getByRole("region", { name: "Today" })).toBeVisible();
+    await expect(activity.getByRole("listitem")).toHaveText([/Parker added a room/, /Parker updated the project details/, /Parker created the project/]);
+    await expect(activity.getByRole("link", { name: "Show All" })).toHaveCount(0);
+
+    await page.goto(`${page.url()}/activity`);
+    await expect(page.getByRole("heading", { level: 1 }).filter({ visible: true })).toHaveText("Activity");
+    await expect(page.getByText("Parker created the project").filter({ visible: true })).toBeVisible();
+  });
+
   test("pasted document becomes a reviewed draft before anything is saved", async ({ page }) => {
     await page.goto("/projects/new");
     const panel = page.getByRole("form", { name: "Import a document" }).filter({ visible: true });

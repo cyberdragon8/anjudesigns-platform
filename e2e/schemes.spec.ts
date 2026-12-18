@@ -92,6 +92,11 @@ test("schemes: the AI furnishes a room three ways from real products, and one is
   await page.goto(`${projectUrl}/schedule`);
   await expect(text(page, swapped.split(",")[0]).first()).toBeVisible();
   await expect(text(page, "Wool Rug").first()).toBeVisible();
+  // Choosing a scheme moves the project on to Selection by itself, and both show in the activity.
+  await page.goto(projectUrl);
+  await expect(page.getByLabel("Stage").filter(shown)).toHaveValue("selection");
+  await expect(text(page, "Parker chose the Warm Minimal scheme for the Study")).toBeVisible();
+  await expect(text(page, "The project moved on to Selection because a room scheme was chosen")).toBeVisible();
   await page.goto(projectUrl);
   await page.getByRole("list", { name: "Room schemes" }).filter(shown).getByRole("link", { name: "Study" }).click();
   await expect(page.getByRole("article", { name: "Warm Minimal scheme" }).filter(shown).getByText("Chosen", { exact: true })).toBeVisible();

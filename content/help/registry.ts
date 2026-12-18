@@ -292,6 +292,7 @@ export const routeHelp: Record<string, string> = {
   "/projects/new": "projects",
   "/projects/[projectId]": "projects",
   "/projects/[projectId]/edit": "projects",
+  "/projects/[projectId]/activity": "projects",
   "/projects/[projectId]/documents/[documentId]": "importing-a-document",
   "/projects/[projectId]/proposal": "proposals",
   "/projects/[projectId]/inspiration": "inspiration",

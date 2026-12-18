@@ -7,10 +7,12 @@ import { FormProvider, useForm } from "react-hook-form";
 import { toast } from "sonner";
 import { deleteRoom, saveRoom } from "@/app/(app)/projects/actions";
 import { applyServerErrors, FormError, genericFailure, TextAreaField, TextField } from "@/components/form/field";
+import { BudgetBar, type BudgetUse } from "@/components/projects/budget-bar";
 import { Button } from "@/components/ui/button";
 import { roomSchema, type RoomInput } from "@/lib/validation/projects";
 
-export type RoomRow = { id: string; name: string; type: string | null; dimensions: string | null; budget: string; notes: string | null; values: RoomInput };
+// spend: what is selected for the room against its budget, when there is something to show.
+export type RoomRow = { id: string; name: string; type: string | null; dimensions: string | null; budget: string; notes: string | null; values: RoomInput; spend?: BudgetUse | null };
 
 const empty: RoomInput = { name: "", type: "", length: "", width: "", height: "", budget: "", notes: "" };
 
@@ -117,6 +119,7 @@ export function RoomsManager({ projectId, rooms }: { projectId: string; rooms: R
                       </>
                     )}
                   </div>
+                  {room.spend ? <BudgetBar use={room.spend} className="basis-full" barClassName="sm:max-w-md" /> : null}
                 </div>
               )}
             </li>
