@@ -15,27 +15,74 @@ After a product is added, AI looks at its photo and notes what it is, its colour
 
 ## Finding Products
 
-Search by name, brand or product code. Narrow the list by **Supplier** or by **Type**, such as sofas or pendant lights.
+Type into **Search** the way you would describe a piece to a colleague. Search reads the words for you:
+
+<KeyFacts items={[
+  { label: "A price limit", value: "under 2k" },
+  { label: "A product type", value: "armchair" },
+  { label: "The look you want", value: "oat boucle" },
+]} />
+
+- **Prices:** under, below, less than, up to, over, above, more than, between 300 and 600, or 300 to 600. A k means thousands, and $ signs and commas are fine.
+- **Types:** the product types in the Type filter, plurals, and everyday words such as couch, nightstand, pendant or stool.
+- **Everything else** is matched by look and by name, brand, colour, material and description.
+
+So **oat boucle armchair under 2k** finds armchairs up to $2,000 retail with the closest oat boucle look first. A product code, such as **LS-2**, still finds that exact product. A line under the count shows what was read from your words.
+
+Results update as you type, a moment after you stop. Press Enter or choose **Search** to update straight away. Searching for a type, such as **bed**, shows that type first.
+
+Narrow the list with **Supplier**, **Type**, **Colour**, **Material** and **Price Range**. Prices are the retail price shown on each card. When both the words and the fields set a price, the narrower range is used. Each filter in use shows as a chip under the filters. Remove one with its cross, or choose **Clear All**.
+
+Use **Sort By** to order the list by **Best Match**, **Price Low to High**, **Price High to Low** or **Newest**.
 
 Set **Show** to **Discontinued** to see products a supplier has stopped listing.
 
-<UiMock title="Catalogue" caption="The filters along the top of the Catalogue: Search, Supplier, Type and Show, then the Search button.">
+<UiMock title="Catalogue" caption="The filters along the top of the Catalogue, then the Search button.">
   <MockRow>
-    <MockField label="Search" value="Name, brand or product code" />
+    <MockField label="Search" value="oat boucle armchair under 2k" />
     <MockField label="Supplier" value="All Suppliers" />
     <MockField label="Type" value="All Types" />
     <MockField label="Show" value="Current Products" />
   </MockRow>
-  <MockRow end>
+  <MockRow>
+    <MockField label="Colour" value="Any colour" />
+    <MockField label="Material" value="Any material" />
+    <MockField label="Price Range (AUD)" value="From, To" />
     <MockButton highlight>Search</MockButton>
   </MockRow>
 </UiMock>
+
+<Callout type="note" title="Searching by Look">
+Matching by look uses what AI noted from each product's photo. Products still waiting for that are found by their name, brand and code.
+</Callout>
+
+## Quick View and Add to Room
+
+Hover over a product, or tap it on a phone or iPad, and choose **Quick View**. A panel slides in with a large picture, the details, and the retail price, what it costs you and your margin for each option.
+
+<Steps>
+<Step title="Choose Quick View">
+On any product in the Catalogue.
+</Step>
+<Step title="Pick a Project and Room">
+Under **Add to Room**, choose the project, then the room.
+</Step>
+<Step title="Pick the Item">
+Choose an item the room already needs, such as Sofa, or choose **New Item** and give it a name.
+</Step>
+<Step title="Choose Add to Room">
+The product is added as an option for that item. Open Selections to compare and choose.
+</Step>
+</Steps>
+
+Adding a product never selects it. It sits with the other options until you choose it.
 
 ## The Product Page
 
 <ScreenMap label="Sections on a product page" items={[
   { name: "Prices and Margin", text: "Retail, what it costs you and your margin for each option, with how the cost was worked out. Set prices by hand here.", icon: "tag" },
   { name: "Details", text: "Brand, category, size in millimetres, materials and colour.", icon: "ruler" },
+  { name: "More Like This", text: "Eight products from your catalogue that look the most alike, matched from their photos.", icon: "images" },
   { name: "Price History", text: "Every price change and where it came from.", icon: "history" },
 ]} />
 

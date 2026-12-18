@@ -2,6 +2,7 @@ import { cookies } from "next/headers";
 import Link from "next/link";
 import { Logo } from "@/components/brand/logo";
 import { Suspense, type ReactNode } from "react";
+import { CommandPalette, TopBarSearchButton } from "@/components/shell/command-palette";
 import { MobileMenu } from "@/components/shell/mobile-menu";
 import { type NavItem } from "@/components/shell/nav";
 import { GROUPS_COOKIE, RAIL_COOKIE } from "@/components/shell/nav-cookies";
@@ -42,6 +43,8 @@ async function Shell({ children }: { children: ReactNode }) {
     { href: "/settings/security", label: "Security", icon: "security", group: "Account" },
     { href: "/help", label: "Help", icon: "help", group: "Account" },
   ];
+  // The command palette is for the studio. Clients never see it.
+  const canSearch = can(actor, "projects.manage");
   const initials = ctx.user.name
     .split(/\s+/)
     .map((w) => w[0])
@@ -59,6 +62,7 @@ async function Shell({ children }: { children: ReactNode }) {
         studioName={ctx.studio.name}
         initialCollapsed={jar.get(RAIL_COOKIE)?.value === "collapsed"}
         initialClosed={(jar.get(GROUPS_COOKIE)?.value ?? "").split(",").filter(Boolean)}
+        canSearch={canSearch}
       />
 
       {/* Phones and upright tablets get a top bar with a menu. Wider screens get the side menu. */}
@@ -66,12 +70,16 @@ async function Shell({ children }: { children: ReactNode }) {
         <Link href="/dashboard" className="py-2">
           <Logo tone="light" className="h-9" />
         </Link>
-        <MobileMenu items={items} userName={ctx.user.name} roleLabel={roleLabels[ctx.role]} studioName={ctx.studio.name} />
+        <div className="flex items-center gap-1">
+          {canSearch ? <TopBarSearchButton /> : null}
+          <MobileMenu items={items} userName={ctx.user.name} roleLabel={roleLabels[ctx.role]} studioName={ctx.studio.name} />
+        </div>
       </header>
 
       <main className="min-w-0 flex-1 px-5 pb-16 pt-8 sm:px-10 sm:pt-12 xl:px-14">
         <div className="mx-auto max-w-6xl">{children}</div>
       </main>
+      {canSearch ? <CommandPalette /> : null}
     </div>
   );
 }
