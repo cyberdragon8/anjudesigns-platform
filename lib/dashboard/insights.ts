@@ -62,7 +62,7 @@ export async function dashboardInsights(studioId: string, actor: Actor, now: Dat
       sub: startedThisMonth ? `${startedThisMonth} started this month` : "None started this month",
       delta: delta(running.length, activeBefore),
       deltaKind: "count",
-      against: `on ${activeBefore} a month ago`,
+      against: `from ${activeBefore} a month ago`,
       href: "/projects",
       trend: { values: months.map((m) => activeOn(dated, m.to < today ? m.to : today)), labels: months.map((m) => m.label), kind: "count" },
     },

@@ -90,7 +90,7 @@ export default async function ReportsPage({ searchParams }: { searchParams: Prom
                     <span className="min-w-0">
                       <span className="block text-sm text-muted-foreground">{h.label}</span>
                       <span className={cn("mt-1 block font-heading leading-none", featured ? "text-[2.6rem]" : "text-[2.1rem]")}>{h.value}</span>
-                      {h.delta ? <DeltaLine delta={h.delta} kind={h.deltaKind} upIsGood={h.upIsGood} against={h.previous ? `on ${h.previous}` : undefined} className="mt-2" /> : null}
+                      {h.delta ? <DeltaLine as="span" delta={h.delta} kind={h.deltaKind} upIsGood={h.upIsGood} against={h.previous ? `${h.deltaKind === "count" ? "from" : "on"} ${h.previous}` : undefined} className="mt-2" /> : null}
                       {h.note ? <span className="mt-1.5 block text-xs text-muted-foreground">{h.note}</span> : null}
                     </span>
                     {h.trend ? <Sparkline decorative values={h.trend} labels={h.trendLabels} label={h.label} format={(v) => (h.trendKind === "money" ? wholeMoney(v) : v.toLocaleString("en-AU"))} className={featured ? "h-14 w-[13rem]" : undefined} /> : null}

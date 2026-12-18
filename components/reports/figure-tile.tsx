@@ -9,15 +9,17 @@ import { cn } from "@/lib/utils";
  * How a figure moved against the comparison, in words with an arrow, so it never relies on colour. Green or red
  * only when the move is plainly good or bad news for the studio.
  */
-export function DeltaLine({ delta, kind = "percent", upIsGood, against, className }: { delta: Delta; kind?: DeltaKind; upIsGood?: boolean; against?: string; className?: string }) {
+export function DeltaLine({ delta, kind = "percent", upIsGood, against, as: Tag = "p", className }: { delta: Delta; kind?: DeltaKind; upIsGood?: boolean; against?: string; as?: "p" | "span"; className?: string }) {
   const Icon = delta.direction === "up" ? ArrowUpRight : delta.direction === "down" ? ArrowDownRight : ArrowRight;
   const good = upIsGood == null || delta.direction === "same" ? null : (delta.direction === "up") === upIsGood;
+  // "Same as $1,200" reads better than "Same on $1,200".
+  const tail = delta.direction === "same" && against ? against.replace(/^(on|from) /, "as ") : against;
   return (
-    <p className={cn("flex flex-wrap items-center gap-x-1 text-xs", good === true ? "text-[var(--success)]" : good === false ? "text-destructive" : "text-muted-foreground", className)}>
+    <Tag className={cn("flex flex-wrap items-center gap-x-1 text-xs", good === true ? "text-[var(--success)]" : good === false ? "text-destructive" : "text-muted-foreground", className)}>
       <Icon aria-hidden className="size-3.5 shrink-0" strokeWidth={2} />
       <span className="font-medium">{deltaWords(delta, kind)}</span>
-      {against ? <span className="text-muted-foreground">{against}</span> : null}
-    </p>
+      {tail ? <span className="text-muted-foreground">{tail}</span> : null}
+    </Tag>
   );
 }
 
@@ -39,7 +41,7 @@ export function FigureTile({ figure, against, trend, href, warn, className }: { 
         <span className="font-heading text-[1.7rem] leading-none sm:text-[1.95rem]">{figure.value}</span>
         {trend}
       </dd>
-      {figure.delta ? <DeltaLine delta={figure.delta} kind={figure.deltaKind} upIsGood={figure.upIsGood} against={against ?? (figure.previous ? `on ${figure.previous}` : undefined)} className="mt-2" /> : null}
+      {figure.delta ? <DeltaLine delta={figure.delta} kind={figure.deltaKind} upIsGood={figure.upIsGood} against={against ?? (figure.previous ? `${figure.deltaKind === "count" ? "from" : "on"} ${figure.previous}` : undefined)} className="mt-2" /> : null}
       {figure.sub ? <p className={cn("mt-1.5 text-xs", warn ? "font-medium text-destructive" : "text-muted-foreground")}>{figure.sub}</p> : null}
     </div>
   );

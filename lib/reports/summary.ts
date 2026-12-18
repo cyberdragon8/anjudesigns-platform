@@ -13,7 +13,7 @@ import type { Figure } from "./types";
 
 // Last month's headline figures for the monthly summary email, each with how it moved against the month before.
 
-const change = (f: Figure | undefined) => (f?.delta ? `${deltaWords(f.delta, f.deltaKind)} on ${f.previous ?? "the month before"}` : null);
+const change = (f: Figure | undefined) => (f?.delta ? `${deltaWords(f.delta, f.deltaKind)} ${f.deltaKind === "count" ? "from" : "on"} ${f.previous ?? "the month before"}` : null);
 
 export async function monthlySummaryLines(studioId: string, month: Month, now: Date): Promise<{ lines: SummaryLine[]; previousLabel: string; period: Period }> {
   const today = brisbaneDate(now);
@@ -41,7 +41,7 @@ export async function monthlySummaryLines(studioId: string, month: Month, now: D
     { label: "Projects Started", value: started?.value ?? "0", change: change(started) },
     { label: "Projects Completed", value: completed?.value ?? "0", change: change(completed) },
     { label: "Presentations Shared", value: shared?.value ?? "0", change: change(shared), detail: approval && approval.value !== "None Yet" ? `${approval.value} of decisions were approvals` : undefined },
-    { label: "AI Tasks Done", value: ai.toLocaleString("en-AU"), change: `${deltaWords(delta(ai, aiBefore), "count")} on ${aiBefore.toLocaleString("en-AU")}` },
+    { label: "AI Tasks Done", value: ai.toLocaleString("en-AU"), change: `${deltaWords(delta(ai, aiBefore), "count")} from ${aiBefore.toLocaleString("en-AU")}` },
   ];
   return { lines, previousLabel: monthsIn(comparison)[0]?.label ?? comparison.label, period };
 }
