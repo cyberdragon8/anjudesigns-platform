@@ -1,11 +1,13 @@
 import { Pencil } from "lucide-react";
 import Link from "next/link";
+import { DesignerPicker } from "@/components/projects/workspace/designer-picker";
 import { OnOverview, ProjectCrumbs, ProjectTabs, ProjectTitle, type ProjectTab } from "@/components/projects/workspace/project-chrome";
 import { HelpLink } from "@/components/shell/page-header";
 import { can } from "@/lib/auth/permissions";
 import { formatDate } from "@/lib/format";
 import { unreadText } from "@/lib/messages/unread";
 import { formatMoney } from "@/lib/pricing/money";
+import { listDesigners } from "@/lib/projects/designers";
 import { loadProject } from "@/lib/projects/load";
 import { loadWorkspaceSummary } from "@/lib/projects/workspace";
 import { accentSolid, stageAccent } from "@/lib/ui/accents";
@@ -24,7 +26,7 @@ const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one :
 export default async function ProjectLayout({ children, params }: LayoutProps<"/projects/[projectId]">) {
   const { ctx, project, client } = await loadProject(params);
   const showCosts = can({ platformRole: ctx.user.platformRole, role: ctx.role }, "projects.view_costs");
-  const summary = await loadWorkspaceSummary(ctx.studio.id, project.id, project.gstInclusive);
+  const [summary, designers] = await Promise.all([loadWorkspaceSummary(ctx.studio.id, project.id, project.gstInclusive), listDesigners(ctx.studio.id)]);
   const base = `/projects/${project.id}`;
 
   // Trade cost and margin are only for people allowed to see costs. Clients never reach project pages at all.
@@ -82,7 +84,11 @@ export default async function ProjectLayout({ children, params }: LayoutProps<"/
             </OnOverview>
           </div>
         </div>
-        <ul aria-label="Key facts" className="mt-4 flex flex-wrap gap-x-6 gap-y-1.5 text-sm">
+        <ul aria-label="Key facts" className="mt-4 flex flex-wrap items-center gap-x-6 gap-y-1.5 text-sm">
+          <li className="flex items-center gap-2">
+            <span className="text-muted-foreground">Designer</span>
+            <DesignerPicker projectId={project.id} value={project.assignedTo} designers={designers} />
+          </li>
           {facts.map((fact) => (
             <li key={fact.label} className="flex items-baseline gap-1.5">
               <span className="text-muted-foreground">{fact.label}</span>
