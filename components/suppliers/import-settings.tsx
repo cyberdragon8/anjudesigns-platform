@@ -3,10 +3,11 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
-import { FormProvider, useForm } from "react-hook-form";
+import { useForm } from "react-hook-form";
 import { toast } from "sonner";
 import { removeCredentials, saveCredentials, saveScrapeConfig, startImport } from "@/app/(app)/suppliers/actions";
 import { applyServerErrors, CheckboxField, FormError, genericFailure, SelectField, TextAreaField, TextField } from "@/components/form/field";
+import { FormPage } from "@/components/form/form-page";
 import { Button } from "@/components/ui/button";
 import { credentialsSchema, scheduleLabels, scrapeConfigSchema, tierLabels, type CredentialsInput, type ScrapeConfigInput } from "@/lib/validation/catalogue";
 
@@ -28,8 +29,7 @@ export function ImportSettingsForm({ supplierId, initial, proxyAvailable }: { su
   });
 
   return (
-    <FormProvider {...form}>
-      <form onSubmit={onSubmit} noValidate aria-label="Import settings" className="@container grid gap-5">
+    <FormPage form={form} onSubmit={onSubmit} label="Import settings" embedded bodyClassName="@container grid gap-5">
         <TextAreaField<ScrapeConfigInput> name="startUrls" label="Pages to Start From" tip="import.startUrls" rows={3} className="min-h-20" hint="One per line. Usually just the shop's home page, or a collection page" spellCheck={false} />
         <div className="grid gap-x-6 gap-y-4 @lg:grid-cols-2">
           <SelectField<ScrapeConfigInput> name="tier" label="How to Read the Site" tip="import.tier" placeholder="Choose" options={options(tierLabels)} />
@@ -47,8 +47,7 @@ export function ImportSettingsForm({ supplierId, initial, proxyAvailable }: { su
             {form.formState.isSubmitting ? "Saving" : "Save Import Settings"}
           </Button>
         </div>
-      </form>
-    </FormProvider>
+    </FormPage>
   );
 }
 
@@ -119,8 +118,7 @@ export function CredentialsForm({ supplierId, savedText }: { supplierId: string;
           </button>
         </p>
       ) : null}
-      <FormProvider {...form}>
-        <form onSubmit={onSubmit} noValidate aria-label="Trade login" className="grid gap-5">
+      <FormPage form={form} onSubmit={onSubmit} label="Trade login" embedded bodyClassName="grid gap-5">
           <TextField<CredentialsInput> name="loginUrl" label="Trade Portal Sign In Page" type="url" inputMode="url" placeholder="https://" autoComplete="off" />
           <div className="grid gap-5 @md:grid-cols-2">
             <TextField<CredentialsInput> name="username" label="Username or Email" tip="import.credentials" autoComplete="off" />
@@ -132,8 +130,7 @@ export function CredentialsForm({ supplierId, savedText }: { supplierId: string;
               {form.formState.isSubmitting ? "Saving" : savedText ? "Replace Saved Login" : "Save Trade Login"}
             </Button>
           </div>
-        </form>
-      </FormProvider>
+      </FormPage>
     </div>
   );
 }

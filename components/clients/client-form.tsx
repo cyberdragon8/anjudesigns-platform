@@ -3,11 +3,11 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { FormProvider, useForm } from "react-hook-form";
+import { useForm } from "react-hook-form";
 import { toast } from "sonner";
 import { saveClient } from "@/app/(app)/clients/actions";
-import { applyServerErrors, EmailField, FormError, genericFailure, PhoneField, TextAreaField, TextField } from "@/components/form/field";
-import { Button } from "@/components/ui/button";
+import { applyServerErrors, EmailField, genericFailure, PhoneField, TextAreaField, TextField } from "@/components/form/field";
+import { FormActions, FormPage, FormSection, Wide } from "@/components/form/form-page";
 import { clientSchema, type ClientInput } from "@/lib/validation/projects";
 import { formatAuPhone } from "@/lib/validation/common";
 
@@ -34,22 +34,21 @@ export function ClientForm({ clientId, initial }: { clientId: string | null; ini
   });
 
   return (
-    <FormProvider {...form}>
-      <form onSubmit={onSubmit} noValidate className="@container grid gap-4">
-        <TextField<ClientInput> name="name" label="Client Name" maxLength={120} autoComplete="off" />
-        <div className="grid gap-x-6 gap-y-4 @lg:grid-cols-2">
-          <EmailField<ClientInput> name="email" label="Email Address" tip="client.email" />
-          <PhoneField<ClientInput> name="phone" label="Phone" />
-        </div>
-        <TextField<ClientInput> name="address" label="Address" maxLength={300} autoComplete="off" />
-        <TextAreaField<ClientInput> name="notes" label="Notes" rows={4} hint="Only your studio can see these notes" />
-        <FormError message={formError} />
-        <div className="border-t border-border/70 pt-6">
-          <Button type="submit" size="lg" disabled={form.formState.isSubmitting}>
-            {form.formState.isSubmitting ? "Saving" : clientId ? "Save Client" : "Add Client"}
-          </Button>
-        </div>
-      </form>
-    </FormProvider>
+    <FormPage form={form} onSubmit={onSubmit} onCancel={clientId ? undefined : () => router.push("/clients")} label={clientId ? "Client details" : "New client"} embedded className="@container">
+      <FormSection title="Contact" description="Who the client is and how to reach them.">
+        <Wide>
+          <TextField<ClientInput> name="name" label="Client Name" maxLength={120} autoComplete="off" />
+        </Wide>
+        <EmailField<ClientInput> name="email" label="Email Address" tip="client.email" />
+        <PhoneField<ClientInput> name="phone" label="Phone" hint="A mobile, or a landline with its area code" />
+        <Wide>
+          <TextField<ClientInput> name="address" label="Address" maxLength={300} autoComplete="off" placeholder="Street, suburb, state and postcode" />
+        </Wide>
+      </FormSection>
+      <FormSection title="Notes" columns={1}>
+        <TextAreaField<ClientInput> name="notes" label="Notes" rows={4} count={4000} hint="Only your studio can see these notes" />
+      </FormSection>
+      <FormActions submitLabel={clientId ? "Save Client" : "Add Client"} error={formError} sticky={false} />
+    </FormPage>
   );
 }

@@ -8,6 +8,7 @@ import { FormProvider, useFieldArray, useForm, useWatch } from "react-hook-form"
 import { toast } from "sonner";
 import { applyVariationNow, billVariation, cancelVariation, deleteVariation, recordApproval, recordDecline, reopenVariation, saveVariation } from "@/app/(app)/projects/variation-actions";
 import { applyServerErrors, FormError, genericFailure, SelectField, TextAreaField, TextField } from "@/components/form/field";
+import { FormActions, FormPage } from "@/components/form/form-page";
 import { Button } from "@/components/ui/button";
 import { ConfirmInline } from "@/components/ui/confirm-inline";
 import { Pill, quietButton } from "@/components/ui/panel";
@@ -123,8 +124,7 @@ export function VariationForm({
   });
 
   return (
-    <FormProvider {...form}>
-      <form onSubmit={submit} noValidate aria-label={variationId ? "Edit variation" : "Raise a variation"} className="grid gap-6">
+    <FormPage form={form} onSubmit={submit} onCancel={() => router.push(`/projects/${projectId}/variations`)} label={variationId ? "Edit variation" : "Raise a variation"} embedded className="gap-6">
         <div className="grid gap-x-5 gap-y-1">
           <TextField<VariationInput> name="title" label="Title" maxLength={120} autoComplete="off" placeholder="For example, Swap the Sofa in the Living Room" />
           <TextAreaField<VariationInput> name="reason" label="Reason for the Change" rows={3} maxLength={2000} hint="The client reads this, so say it plainly." />
@@ -226,19 +226,8 @@ export function VariationForm({
         </section>
         <EffectLines effect={effect} budget={budget} margin={margin} />
 
-        <div className="grid gap-3">
-          <FormError message={formError} />
-          <div className="flex flex-wrap items-center gap-4">
-            <Button type="submit" size="lg" disabled={form.formState.isSubmitting}>
-              {form.formState.isSubmitting ? "Saving" : variationId ? "Save Variation" : "Save as Draft"}
-            </Button>
-            <Link href={`/projects/${projectId}/variations`} className={link}>
-              {variationId ? "Back to Variations" : "Cancel"}
-            </Link>
-          </div>
-        </div>
-      </form>
-    </FormProvider>
+        <FormActions submitLabel={variationId ? "Save Variation" : "Save as Draft"} error={formError} cancelLabel={variationId ? "Back to Variations" : "Cancel"} />
+    </FormPage>
   );
 }
 

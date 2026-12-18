@@ -47,6 +47,50 @@ Anything used for text messages must use `auMobile`. Today that is the Mobile fo
 
 A list of addresses (mail To, Cc and Bcc) is checked by `addressListError` in `lib/validation/mail.ts`. Each entry is a bare address or `Name <address>`, split by commas or semicolons. The message names the entry that is wrong, for example "sam@example is not an email address like name@example.com". At most 50 addresses in one field.
 
+## Page Layout
+
+Full page forms and edit screens share one layout, from `components/form/form-page.tsx`, so they all feel the same.
+
+| Component | What it does |
+| --- | --- |
+| `FormPage` | Wraps the form (it supplies `FormProvider`, `noValidate` and the accessible name). Ctrl or Cmd with S or Enter saves from anywhere in the form. Escape cancels when nothing has changed and nothing is open. Closing or reloading the tab with unsaved changes asks first, and so does Cancel. `aside` shows a summary beside the form on wide screens. `embedded` is for a form inside a panel that is already a card. `bodyClassName` is for a small form that lays out its own grid |
+| `FormSection` | A titled group of fields with a one line description. A card on a page, a ruled group when embedded. Fields sit two across from tablet width up and one across on a phone. `columns={1}` for long text |
+| `Wide` | Gives one field the full width of its section: addresses and long text |
+| `FormActions` | The one bar of actions: the form's error and "Unsaved Changes" on the left, Cancel then the primary button on the right. The primary button is named for the thing (Save Project) and shows progress while saving. `sticky` (the default) keeps the bar at the bottom of the screen until the end of the form, with a top border and safe area padding on phones. Fields scroll clear of it when they take the focus. `sticky={false}` for short forms and for pages that hold several forms. `requireChanges` keeps Save off until something changes |
+| `FormSummary` | Figures worked out live from the form, shown in `aside` |
+| `RowList` | A list kept as one item per line (scope, constraints), edited as rows with Add Item, remove and move up or down. Enter adds the next row. The saved text is unchanged: the items joined by new lines |
+
+Field extras in `components/form/field.tsx`:
+
+- `TextField` takes `before` and `after` to show a unit inside the field: `before="$"` for money, `after="%"`, `after="days"`, `after="mm"`. A field with a unit is sized for a short number. Keep the unit in the label too, as the label is the field's name.
+- `DateField` adds Today and Clear under the date.
+- `TextAreaField` takes `count` to show how much of the limit is used.
+
+Rules:
+
+1. Group fields into sections with a title and a one line description. Short fields go two across. Long text and addresses take the full width.
+2. One action bar, at the end, never repeated. Save and Cancel sit together on the right.
+3. Anything that deletes goes in a `DangerZone` (from `components/ui/panel.tsx`) after the form, never beside Save.
+4. After a save that stays on the page, call `form.reset(form.getValues())` so the unsaved notice clears and leaving the page no longer asks.
+5. Keep labels and button names stable. The e2e specs find fields and buttons by them.
+6. Do not give a helper button a name that contains a field's label. Finding the field by its label would find the button as well.
+
+Where the layout is used:
+
+| Screen | Sections | Action bar |
+| --- | --- | --- |
+| Project, new and edit | Project and Client, Dates, Budget and Pricing, Brief, Scope and Constraints, with an At a Glance summary beside it on wide screens | Sticky |
+| Client, new and edit | Contact, Notes | At the end |
+| Supplier, new and edit | Terms, Contact, Notes | Sticky |
+| Lead, new and edit | Who It Is For, The Work | Sticky |
+| Product, new and edit | Product, Code and Prices, Size and Finish, Description and Links | Sticky |
+| Calendar event | What and When, The Trade, Notes | At the end |
+| Variation | Its own line editor and totals | Sticky |
+| Proposal settings (four forms), email settings (three), accounting and finance settings (three), fee and hourly rate settings, style profile, support request | Their own field grids | At the end of each form |
+| Branding, import settings, trade login, supplier deposit, deposit defaults, trade contact, finish | Their own field grids and buttons | Keyboard saving and the leave warning only |
+
+Not moved onto it yet: the proposal builder (it has its own sticky save bar with the unsaved state, and its form context is shared with the preview and the send panel), Add From a Link review (a picture picker with its own layout), and the small inline and popover forms listed as "Inline" below, where a section and a bar would be heavier than the form.
+
 ## Every Form
 
 "RHF" means react-hook-form with the schema, checked on leaving a field and on submit. "Inline" means a small form that keeps its own state and checks with the same schema before anything is sent, with the message beside the field.
@@ -225,7 +269,7 @@ Small forms marked "Inline" above keep their own state where react-hook-form wou
 ## Adding a Form
 
 1. Write the schema in `lib/validation`, using the shared validators for any email, phone, ABN, postcode, link, money or percentage.
-2. Build the form with `useForm({ resolver: zodResolver(schema), mode: "onTouched" })`, `FormProvider`, `noValidate` and the field components.
+2. Build the form with `useForm({ resolver: zodResolver(schema), mode: "onTouched" })` and the field components, inside `FormPage` with `FormSection` and `FormActions` when it is a page or an edit screen (see Page Layout), or `FormProvider` and a `noValidate` form when it is a small inline one.
 3. In the server action, `safeParse` with the same schema, return `fieldErrors`, and save `parsed.data`.
 4. For a phone field, pass the stored number through `formatAuPhone` in `defaultValues`, and show it with `formatAuPhone` wherever it is displayed.
 5. Add a row to this page.

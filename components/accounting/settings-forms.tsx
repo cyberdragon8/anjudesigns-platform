@@ -3,11 +3,12 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { FormProvider, useForm } from "react-hook-form";
+import { useForm } from "react-hook-form";
 import { toast } from "sonner";
 import { checkXeroNow, disconnectXero, saveCardAccount, saveFinanceSettings, saveMapping } from "@/app/(app)/settings/accounting/actions";
 import { applyServerErrors, CheckboxField, FormError, genericFailure, SelectField, TextField } from "@/components/form/field";
-import { Button } from "@/components/ui/button";
+import { FormActions, FormPage } from "@/components/form/form-page";
+
 import { monthOptions } from "@/lib/finance/settings";
 import { cardAccountSchema, financeSettingsSchema, mappingSchema, type CardAccountInput, type FinanceSettingsInput, type MappingInput } from "@/lib/validation/accounting";
 import type { XeroChoices } from "@/lib/xero/sync";
@@ -100,8 +101,7 @@ export function MappingForm({ choices, initial }: { choices: XeroChoices; initia
   });
 
   return (
-    <FormProvider {...form}>
-      <form onSubmit={submit} noValidate aria-label="Accounts and tax" className="grid max-w-4xl gap-x-6 gap-y-4 sm:grid-cols-2">
+    <FormPage form={form} onSubmit={submit} label="Accounts and tax" embedded bodyClassName="grid max-w-4xl gap-x-6 gap-y-4 sm:grid-cols-2">
         <SelectField<MappingInput> name="salesAccountCode" label="Account for Client Invoices" tip="xero.sales_account" placeholder="Choose an account" options={choices.revenueAccounts} />
         <SelectField<MappingInput> name="salesTaxType" label="Tax Rate for Client Invoices" placeholder="Choose a tax rate" options={choices.salesTaxes} />
         <SelectField<MappingInput> name="purchasesAccountCode" label="Account for Supplier Bills" tip="xero.purchases_account" placeholder="Choose an account" options={choices.costAccounts} />
@@ -112,16 +112,10 @@ export function MappingForm({ choices, initial }: { choices: XeroChoices; initia
         <div className="self-center sm:col-span-2">
           <CheckboxField<MappingInput> name="approveInvoices" label="Approve Client Invoices as They Are Sent" tip="xero.approve_invoices" />
         </div>
-        <div className="grid gap-3 border-t border-border/70 pt-6 sm:col-span-2">
-          <FormError message={formError} />
-          <div>
-            <Button type="submit" disabled={form.formState.isSubmitting}>
-              {form.formState.isSubmitting ? "Saving" : "Save Accounting Settings"}
-            </Button>
-          </div>
+        <div className="sm:col-span-2">
+          <FormActions submitLabel="Save Accounting Settings" error={formError} sticky={false} />
         </div>
-      </form>
-    </FormProvider>
+    </FormPage>
   );
 }
 
@@ -143,8 +137,7 @@ export function CardAccountForm({ options, initial }: { options: { value: string
     router.refresh();
   });
   return (
-    <FormProvider {...form}>
-      <form onSubmit={submit} noValidate aria-label="Card payments account" className="grid max-w-xl gap-3">
+    <FormPage form={form} onSubmit={submit} label="Card payments account" embedded bodyClassName="grid max-w-xl gap-3">
         <SelectField<CardAccountInput>
           name="cardAccountId"
           label="Card Payments Account"
@@ -153,14 +146,8 @@ export function CardAccountForm({ options, initial }: { options: { value: string
           options={options}
           hint="Usually a clearing account for your payment provider. Card payments are recorded here in Xero."
         />
-        <FormError message={formError} />
-        <div>
-          <Button type="submit" disabled={form.formState.isSubmitting}>
-            {form.formState.isSubmitting ? "Saving" : "Save Card Payments Account"}
-          </Button>
-        </div>
-      </form>
-    </FormProvider>
+        <FormActions submitLabel="Save Card Payments Account" error={formError} sticky={false} />
+    </FormPage>
   );
 }
 
@@ -181,8 +168,7 @@ export function FinanceSettingsForm({ initial }: { initial: FinanceSettingsInput
     router.refresh();
   });
   return (
-    <FormProvider {...form}>
-      <form onSubmit={submit} noValidate aria-label="Finance settings" className="grid max-w-4xl gap-x-6 gap-y-4 sm:grid-cols-2">
+    <FormPage form={form} onSubmit={submit} label="Finance settings" embedded bodyClassName="grid max-w-4xl gap-x-6 gap-y-4 sm:grid-cols-2">
         <div className="self-center sm:col-span-2">
           <CheckboxField<FinanceSettingsInput> name="gstRegistered" label="Registered for GST" />
         </div>
@@ -196,18 +182,12 @@ export function FinanceSettingsForm({ initial }: { initial: FinanceSettingsInput
           ]}
         />
         <SelectField<FinanceSettingsInput> name="financialYearStartMonth" label="Financial Year Starts" placeholder="Choose a month" options={monthOptions} hint="July for most Australian businesses." />
-        <TextField<FinanceSettingsInput> name="paymentTermsDays" label="Payment Terms (Days)" inputMode="numeric" hint="Sets the due date on new client invoices." />
-        <TextField<FinanceSettingsInput> name="depositPercent" label="Deposit (%)" inputMode="decimal" hint="Suggested on a new deposit invoice." />
-        <div className="grid gap-3 border-t border-border/70 pt-6 sm:col-span-2">
-          <FormError message={formError} />
-          <div>
-            <Button type="submit" disabled={form.formState.isSubmitting}>
-              {form.formState.isSubmitting ? "Saving" : "Save Finance Settings"}
-            </Button>
-          </div>
+        <TextField<FinanceSettingsInput> name="paymentTermsDays" label="Payment Terms (Days)" inputMode="numeric" after="days" hint="Sets the due date on new client invoices." />
+        <TextField<FinanceSettingsInput> name="depositPercent" label="Deposit (%)" inputMode="decimal" after="%" hint="Suggested on a new deposit invoice." />
+        <div className="sm:col-span-2">
+          <FormActions submitLabel="Save Finance Settings" error={formError} sticky={false} />
         </div>
-      </form>
-    </FormProvider>
+    </FormPage>
   );
 }
 

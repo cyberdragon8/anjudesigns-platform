@@ -7,7 +7,8 @@ import { useState } from "react";
 import { FormProvider, useForm } from "react-hook-form";
 import { toast } from "sonner";
 import { createLead, readEnquiry, updateLead } from "@/app/(app)/leads/actions";
-import { applyServerErrors, EmailField, FormError, genericFailure, PhoneField, SelectField, TextAreaField, TextField } from "@/components/form/field";
+import { applyServerErrors, EmailField, genericFailure, PhoneField, SelectField, TextAreaField, TextField } from "@/components/form/field";
+import { FormActions, FormPage, FormSection, Wide } from "@/components/form/form-page";
 import { Button } from "@/components/ui/button";
 import { leadSources } from "@/lib/leads/pipeline";
 import { proposalTypeLabels, proposalTypes } from "@/lib/proposals/types";
@@ -20,25 +21,30 @@ export const emptyLead: LeadInput = { clientName: "", contactName: "", email: ""
 const typeOptions = proposalTypes.map((t) => ({ value: t, label: proposalTypeLabels[t] }));
 
 function Fields({ compact }: { compact?: boolean }) {
+  const columns = compact ? 1 : 2;
   return (
-    <div className={cn("grid gap-x-5 gap-y-1", compact ? "" : "sm:grid-cols-2")}>
-      <TextField<LeadInput> name="clientName" label="Client Name" maxLength={120} autoComplete="off" hint="Who the agreement is with, such as a couple or a company" />
-      <TextField<LeadInput> name="contactName" label="Contact Name" maxLength={120} autoComplete="off" hint="Optional. The person you talk to" />
-      <EmailField<LeadInput> name="email" label="Email Address" />
-      <PhoneField<LeadInput> name="phone" label="Phone" />
-      <div className={compact ? "" : "sm:col-span-2"}>
-        <TextField<LeadInput> name="siteAddress" label="Site Address" maxLength={300} autoComplete="off" hint="The home or site the work is for" />
-      </div>
-      <SelectField<LeadInput> name="source" label="How They Found You" placeholder="Choose" options={leadSources} />
-      <SelectField<LeadInput> name="proposalType" label="Proposal Type" placeholder="Not Sure Yet" options={typeOptions} allowEmpty />
-      <div className={compact ? "" : "sm:col-span-2"}>
-        <TextField<LeadInput> name="rooms" label="Rooms" maxLength={1500} autoComplete="off" hint="Separate rooms with commas, like Living Room, Dining Room, Main Bedroom" />
-      </div>
-      <TextField<LeadInput> name="budget" label="Budget Estimate (AUD)" inputMode="decimal" autoComplete="off" hint="Their rough budget, including GST" />
-      <div className={compact ? "" : "sm:col-span-2"}>
-        <TextAreaField<LeadInput> name="notes" label="Notes" rows={compact ? 5 : 6} className="min-h-32" hint="What they want, timing, anything from the first call. Used to draft the proposal" />
-      </div>
-    </div>
+    <>
+      <FormSection title="Who It Is For" columns={columns}>
+        <TextField<LeadInput> name="clientName" label="Client Name" maxLength={120} autoComplete="off" hint="Who the agreement is with, such as a couple or a company" />
+        <TextField<LeadInput> name="contactName" label="Contact Name" maxLength={120} autoComplete="off" hint="Optional. The person you talk to" />
+        <EmailField<LeadInput> name="email" label="Email Address" />
+        <PhoneField<LeadInput> name="phone" label="Phone" />
+        <Wide>
+          <TextField<LeadInput> name="siteAddress" label="Site Address" maxLength={300} autoComplete="off" hint="The home or site the work is for" />
+        </Wide>
+      </FormSection>
+      <FormSection title="The Work" columns={columns}>
+        <SelectField<LeadInput> name="source" label="How They Found You" placeholder="Choose" options={leadSources} />
+        <SelectField<LeadInput> name="proposalType" label="Proposal Type" placeholder="Not Sure Yet" options={typeOptions} allowEmpty />
+        <Wide>
+          <TextField<LeadInput> name="rooms" label="Rooms" maxLength={1500} autoComplete="off" hint="Separate rooms with commas, like Living Room, Dining Room, Main Bedroom" />
+        </Wide>
+        <TextField<LeadInput> name="budget" label="Budget Estimate (AUD)" inputMode="decimal" before="$" hint="Their rough budget, including GST" />
+        <Wide>
+          <TextAreaField<LeadInput> name="notes" label="Notes" rows={compact ? 5 : 6} className="min-h-32" count={6000} hint="What they want, timing, anything from the first call. Used to draft the proposal" />
+        </Wide>
+      </FormSection>
+    </>
   );
 }
 
@@ -64,18 +70,10 @@ export function LeadForm({ leadId, initial, compact }: { leadId: string | null; 
   });
 
   return (
-    <FormProvider {...form}>
-      <form onSubmit={submit} noValidate aria-label={leadId ? "Lead details" : "New lead"} className="grid gap-4">
-        <Fields compact={compact} />
-        <FormError message={formError} />
-        <div className="flex flex-wrap items-center gap-4 border-t border-border/70 pt-5">
-          <Button type="submit" size={compact ? "default" : "lg"} disabled={form.formState.isSubmitting || (Boolean(leadId) && !form.formState.isDirty)}>
-            {form.formState.isSubmitting ? "Saving" : leadId ? "Save Lead" : "Add Lead"}
-          </Button>
-          {leadId && form.formState.isDirty ? <p className="text-sm text-muted-foreground">You have unsaved changes.</p> : null}
-        </div>
-      </form>
-    </FormProvider>
+    <FormPage form={form} onSubmit={submit} label={leadId ? "Lead details" : "New lead"} embedded>
+      <Fields compact={compact} />
+      <FormActions submitLabel={leadId ? "Save Lead" : "Add Lead"} error={formError} requireChanges={Boolean(leadId)} />
+    </FormPage>
   );
 }
 
@@ -134,17 +132,10 @@ export function NewLeadForm() {
       <section aria-label="Lead details" className={cn("rounded-2xl bg-card p-6 shadow-[var(--shadow-soft)] ring-1 sm:p-8", filled ? "ring-brand/30" : "ring-foreground/[0.06]")}>
         <h2 className="text-[1.6rem] leading-tight">{filled ? "Check the Details" : "Lead Details"}</h2>
         <p className="mb-5 mt-1 text-[15px] text-muted-foreground">{filled ? "Read from the enquiry by AI. Fix anything it got wrong, then add the lead." : "Only the client name is needed. Everything else can be added later."}</p>
-        <FormProvider {...form}>
-          <form onSubmit={submit} noValidate aria-label="New lead" className="grid gap-4">
-            <Fields />
-            <FormError message={formError} />
-            <div className="border-t border-border/70 pt-5">
-              <Button type="submit" size="lg" disabled={form.formState.isSubmitting}>
-                {form.formState.isSubmitting ? "Adding" : "Add Lead"}
-              </Button>
-            </div>
-          </form>
-        </FormProvider>
+        <FormPage form={form} onSubmit={submit} onCancel={() => router.push("/leads")} label="New lead" embedded>
+          <Fields />
+          <FormActions submitLabel="Add Lead" busyLabel="Adding" error={formError} />
+        </FormPage>
       </section>
     </div>
   );

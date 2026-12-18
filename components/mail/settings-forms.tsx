@@ -3,10 +3,11 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { FormProvider, useForm, useWatch, type FieldValues, type UseFormSetError } from "react-hook-form";
+import { useForm, useWatch, type FieldValues, type UseFormSetError } from "react-hook-form";
 import { toast } from "sonner";
 import { codeAllProjects, deleteTemplate, resetTemplate, savePreferences, saveSignature, saveStudioMail, saveTemplate, sendTestEmail } from "@/app/(app)/settings/email/actions";
 import { applyServerErrors, CheckboxField, EmailField, FormError, genericFailure, PhoneField, SelectField, TextAreaField, TextField } from "@/components/form/field";
+import { FormActions, FormPage } from "@/components/form/form-page";
 import { Button } from "@/components/ui/button";
 import { ConfirmInline } from "@/components/ui/confirm-inline";
 import { Pill } from "@/components/ui/panel";
@@ -39,13 +40,13 @@ export function StudioMailForm({ initial, nextNumber }: { initial: StudioMailInp
   const form = useForm<StudioMailInput>({ resolver: zodResolver(studioMailSchema), mode: "onTouched", defaultValues: initial });
   const prefix = useWatch({ control: form.control, name: "codePrefix" });
   const { formError, handle } = useSave<StudioMailInput>(form.setError, () => {
+    form.reset(form.getValues());
     toast.success("Email settings saved");
     router.refresh();
   });
   const submit = form.handleSubmit(async (values) => handle(await saveStudioMail(values).catch(() => null)));
   return (
-    <FormProvider {...form}>
-      <form onSubmit={submit} noValidate aria-label="Studio email settings" className="grid gap-x-6 gap-y-1 md:grid-cols-2">
+    <FormPage form={form} onSubmit={submit} label="Studio email settings" embedded bodyClassName="grid gap-x-6 gap-y-1 md:grid-cols-2">
         <TextField<StudioMailInput> name="codePrefix" label="Project Code Letters" hint={/^[A-Za-z]{1,5}$/.test(prefix) ? `The next project gets ${formatProjectCode(prefix.toUpperCase(), nextNumber)}` : "One to five letters"} maxLength={5} autoComplete="off" spellCheck={false} />
         <SelectField<StudioMailInput>
           name="fromNameStyle"
@@ -64,14 +65,10 @@ export function StudioMailForm({ initial, nextNumber }: { initial: StudioMailInp
         <div className="md:col-span-2">
           <TextAreaField<StudioMailInput> name="voice" label="How the Studio Writes" hint="A few words AI follows when drafting, such as warm, relaxed and brief, first names, no exclamation marks" rows={2} maxLength={500} />
         </div>
-        <div className="flex flex-wrap items-center gap-3 md:col-span-2">
-          <FormError message={formError} />
-          <Button type="submit" disabled={form.formState.isSubmitting}>
-            {form.formState.isSubmitting ? "Saving" : "Save Email Settings"}
-          </Button>
+        <div className="md:col-span-2">
+          <FormActions submitLabel={"Save Email Settings"} error={formError} sticky={false} />
         </div>
-      </form>
-    </FormProvider>
+    </FormPage>
   );
 }
 
@@ -99,13 +96,13 @@ export function SignatureForm({ scope, initial }: { scope: "mine" | "studio"; in
   const router = useRouter();
   const form = useForm<SignatureFormInput>({ resolver: zodResolver(signatureSchema), mode: "onTouched", defaultValues: { ...initial, phone: formatAuPhone(initial.phone) } });
   const { formError, handle } = useSave<SignatureFormInput>(form.setError, () => {
+    form.reset(form.getValues());
     toast.success("Signature saved");
     router.refresh();
   });
   const submit = form.handleSubmit(async (values) => handle(await saveSignature(scope, values).catch(() => null)));
   return (
-    <FormProvider {...form}>
-      <form onSubmit={submit} noValidate aria-label={scope === "mine" ? "Your signature" : "Studio signature"} className="grid gap-x-6 gap-y-1 md:grid-cols-3">
+    <FormPage form={form} onSubmit={submit} label={scope === "mine" ? "Your signature" : "Studio signature"} embedded bodyClassName="grid gap-x-6 gap-y-1 md:grid-cols-3">
         <TextField<SignatureFormInput> name="name" label={scope === "mine" ? "Your Name" : "Name"} hint={scope === "studio" ? "Replaced with each person's own name when used" : undefined} maxLength={120} autoComplete="off" />
         <TextField<SignatureFormInput> name="title" label="Title" maxLength={120} autoComplete="off" />
         <PhoneField<SignatureFormInput> name="phone" label="Phone" autoComplete="tel" />
@@ -115,14 +112,10 @@ export function SignatureForm({ scope, initial }: { scope: "mine" | "studio"; in
         <div className="md:col-span-3">
           <CheckboxField<SignatureFormInput> name="showLogo" label="Show the Studio Logo" />
         </div>
-        <div className="flex flex-wrap items-center gap-3 md:col-span-3">
-          <FormError message={formError} />
-          <Button type="submit" variant="outline" disabled={form.formState.isSubmitting}>
-            {form.formState.isSubmitting ? "Saving" : scope === "mine" ? "Save Your Signature" : "Save Studio Signature"}
-          </Button>
+        <div className="md:col-span-3">
+          <FormActions submitLabel={scope === "mine" ? "Save Your Signature" : "Save Studio Signature"} error={formError} sticky={false} />
         </div>
-      </form>
-    </FormProvider>
+    </FormPage>
   );
 }
 
@@ -184,14 +177,14 @@ export function TemplateForm({ templateId, initial, onDone }: { templateId: stri
   const form = useForm<TemplateInput>({ resolver: zodResolver(templateSchema), mode: "onTouched", defaultValues: initial ?? { name: "", category: "client", subject: "", body: "" } });
   const { formError, handle } = useSave<TemplateInput>(form.setError, () => {
     toast.success("Template saved");
-    if (!templateId) form.reset({ name: "", category: "client", subject: "", body: "" });
+    if (templateId) form.reset(form.getValues());
+    else form.reset({ name: "", category: "client", subject: "", body: "" });
     onDone?.();
     router.refresh();
   });
   const submit = form.handleSubmit(async (values) => handle(await saveTemplate(templateId, values).catch(() => null)));
   return (
-    <FormProvider {...form}>
-      <form onSubmit={submit} noValidate aria-label={templateId ? "Edit template" : "New template"} className="grid gap-x-6 gap-y-1 md:grid-cols-2">
+    <FormPage form={form} onSubmit={submit} label={templateId ? "Edit template" : "New template"} embedded bodyClassName="grid gap-x-6 gap-y-1 md:grid-cols-2">
         <TextField<TemplateInput> name="name" label="Template Name" maxLength={120} autoComplete="off" />
         <SelectField<TemplateInput> name="category" label="For" placeholder="Choose Who It Is For" options={categories} />
         <div className="md:col-span-2">
@@ -211,8 +204,7 @@ export function TemplateForm({ templateId, initial, onDone }: { templateId: stri
             </button>
           ) : null}
         </div>
-      </form>
-    </FormProvider>
+    </FormPage>
   );
 }
 

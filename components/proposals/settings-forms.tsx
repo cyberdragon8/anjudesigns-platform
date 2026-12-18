@@ -4,10 +4,11 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { ArrowDown, ArrowUp, ChevronDown, Plus } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState, type ReactNode } from "react";
-import { FormProvider, useFieldArray, useForm, useFormContext, useWatch, type FieldValues, type Path, type UseFormReturn } from "react-hook-form";
+import { useFieldArray, useForm, useFormContext, useWatch, type FieldValues, type Path, type UseFormReturn } from "react-hook-form";
 import { toast } from "sonner";
 import { restoreStandardWording, saveClauseLibrary, saveFeeDefaults, saveStudioDetails, saveWording } from "@/app/(app)/settings/proposals/actions";
-import { applyServerErrors, EmailField, FormError, genericFailure, PhoneField, SelectField, TextAreaField, TextField } from "@/components/form/field";
+import { applyServerErrors, EmailField, genericFailure, PhoneField, SelectField, TextAreaField, TextField } from "@/components/form/field";
+import { FormActions, FormPage } from "@/components/form/form-page";
 import { Button } from "@/components/ui/button";
 import { Pill, quietButton } from "@/components/ui/panel";
 import { defaultClauseByKey } from "@/lib/proposals/defaults";
@@ -51,26 +52,15 @@ function useSave<T extends FieldValues>(form: UseFormReturn<T>, action: (values:
   return { submit, formError };
 }
 
-function SaveRow({ label, busy, dirty, error }: { label: string; busy: boolean; dirty: boolean; error: string | null }) {
-  return (
-    <div className="grid gap-3 border-t border-border/70 pt-5">
-      <FormError message={error} />
-      <div className="flex flex-wrap items-center gap-4">
-        <Button type="submit" disabled={busy || !dirty}>
-          {busy ? "Saving" : label}
-        </Button>
-        {dirty ? <p className="text-sm text-muted-foreground">You have unsaved changes.</p> : null}
-      </div>
-    </div>
-  );
+function SaveRow({ label, error }: { label: string; error: string | null }) {
+  return <FormActions submitLabel={label} error={error} sticky={false} requireChanges />;
 }
 
 export function StudioDetailsForm({ initial }: { initial: StudioDetailsInput }) {
   const form = useForm<StudioDetailsInput>({ resolver: zodResolver(studioDetailsSchema), mode: "onTouched", defaultValues: { ...initial, phone: formatAuPhone(initial.phone), abn: formatAbn(initial.abn) } });
   const { submit, formError } = useSave(form, saveStudioDetails, "Studio details saved");
   return (
-    <FormProvider {...form}>
-      <form onSubmit={submit} noValidate aria-label="Studio details" className="grid gap-4">
+    <FormPage form={form} onSubmit={submit} label="Studio details" embedded bodyClassName="grid gap-4">
         <div className="grid gap-x-5 sm:grid-cols-2">
           <TextField<StudioDetailsInput> name="legalName" label="Legal Name" maxLength={200} autoComplete="off" hint="As it should appear on agreements, such as your company name" />
           <TextField<StudioDetailsInput> name="abn" label="ABN" inputMode="numeric" maxLength={14} autoComplete="off" hint="Optional. 11 digits, as on the Australian Business Register" />
@@ -85,9 +75,8 @@ export function StudioDetailsForm({ initial }: { initial: StudioDetailsInput }) 
           <TextAreaField<StudioDetailsInput> name="contactLines" label="Contact Lines" rows={3} hint="One a line, such as each designer's name, mobile and email" />
           <TextAreaField<StudioDetailsInput> name="signatories" label="Who Signs for the Studio" rows={3} hint="One name a line" />
         </div>
-        <SaveRow label="Save Studio Details" busy={form.formState.isSubmitting} dirty={form.formState.isDirty} error={formError} />
-      </form>
-    </FormProvider>
+        <SaveRow label="Save Studio Details" error={formError} />
+    </FormPage>
   );
 }
 
@@ -96,8 +85,7 @@ export function FeeDefaultsForm({ initial, depositText, gstText }: { initial: Fe
   const { submit, formError } = useSave(form, saveFeeDefaults, "Fees and defaults saved");
   const method = useWatch({ control: form.control, name: "feeMethod" });
   return (
-    <FormProvider {...form}>
-      <form onSubmit={submit} noValidate aria-label="Fees and defaults" className="grid gap-4">
+    <FormPage form={form} onSubmit={submit} label="Fees and defaults" embedded bodyClassName="grid gap-4">
         <div className="grid gap-x-5 sm:grid-cols-3">
           <TextField<FeeDefaultsInput> name="hourlyRate" label="Hourly Rate (AUD)" inputMode="decimal" autoComplete="off" hint="Before GST, for extra work" />
           <TextField<FeeDefaultsInput> name="revisionRounds" label="Rounds of Revisions" inputMode="numeric" autoComplete="off" />
@@ -141,9 +129,8 @@ export function FeeDefaultsForm({ initial, depositText, gstText }: { initial: Fe
         <p className="text-sm text-muted-foreground">
           {gstText} The deposit on signing starts at {depositText}, from your finance settings.
         </p>
-        <SaveRow label="Save Fees and Defaults" busy={form.formState.isSubmitting} dirty={form.formState.isDirty} error={formError} />
-      </form>
-    </FormProvider>
+        <SaveRow label="Save Fees and Defaults" error={formError} />
+    </FormPage>
   );
 }
 
@@ -197,8 +184,7 @@ export function WordingForm({ initial }: { initial: WordingInput }) {
   const { submit, formError } = useSave(form, saveWording, "Standard wording saved");
   const [type, setType] = useState<ProposalType>("furniture_styling");
   return (
-    <FormProvider {...form}>
-      <form onSubmit={submit} noValidate aria-label="Standard wording" className="grid gap-4">
+    <FormPage form={form} onSubmit={submit} label="Standard wording" embedded bodyClassName="grid gap-4">
         <TextAreaField<WordingInput> name="projectText" label="Project Paragraph" rows={6} hint="Opens every agreement. Placeholders such as {clientName} are filled in" />
         <TextAreaField<WordingInput> name="feeText" label="Payment Terms Under the Fee" rows={5} />
         <div className="mt-2">
@@ -223,9 +209,8 @@ export function WordingForm({ initial }: { initial: WordingInput }) {
             </div>
           ))}
         </div>
-        <SaveRow label="Save Standard Wording" busy={form.formState.isSubmitting} dirty={form.formState.isDirty} error={formError} />
-      </form>
-    </FormProvider>
+        <SaveRow label="Save Standard Wording" error={formError} />
+    </FormPage>
   );
 }
 
@@ -267,8 +252,7 @@ export function ClauseLibraryForm({ initial, newKeys }: { initial: ClauseLibrary
   };
 
   return (
-    <FormProvider {...form}>
-      <form onSubmit={submit} noValidate aria-label="Clause library" className="grid gap-6">
+    <FormPage form={form} onSubmit={submit} label="Clause library" embedded bodyClassName="grid gap-6">
         {updates.length ? (
           <div role="status" className="flex flex-wrap items-center justify-between gap-3 rounded-xl bg-ochre/10 px-4 py-3 text-sm ring-1 ring-ochre/25">
             <p>
@@ -396,9 +380,8 @@ export function ClauseLibraryForm({ initial, newKeys }: { initial: ClauseLibrary
             </section>
           );
         })}
-        <SaveRow label="Save Clause Library" busy={form.formState.isSubmitting} dirty={form.formState.isDirty} error={formError} />
-      </form>
-    </FormProvider>
+        <SaveRow label="Save Clause Library" error={formError} />
+    </FormPage>
   );
 }
 

@@ -1,9 +1,10 @@
 "use client";
 
 import { zodResolver } from "@hookform/resolvers/zod";
-import { FormProvider, useForm, useWatch } from "react-hook-form";
+import { useForm, useWatch } from "react-hook-form";
 import { toast } from "sonner";
 import { applyServerErrors, TextField } from "@/components/form/field";
+import { FormPage } from "@/components/form/form-page";
 import { Button } from "@/components/ui/button";
 import { brandingSchema, type BrandingInput } from "@/lib/validation/branding";
 import { saveBranding } from "./actions";
@@ -26,8 +27,7 @@ export function BrandingForm({ initial, studioName }: { initial: BrandingInput; 
   });
 
   return (
-    <FormProvider {...form}>
-      <form onSubmit={onSubmit} noValidate className="grid gap-10 lg:grid-cols-2">
+    <FormPage form={form} onSubmit={onSubmit} label="Branding" embedded bodyClassName="gap-10 lg:grid-cols-2">
         <div className="grid content-start gap-6">
           <TextField<BrandingInput> name="primaryColor" label="Primary Colour" tip="branding.primaryColor" hint="6 digit hex value, for example #1a1714" maxLength={7} autoComplete="off" spellCheck={false} />
           <TextField<BrandingInput> name="accentColor" label="Accent Colour" tip="branding.accentColor" hint="6 digit hex value, for example #c4453f" maxLength={7} autoComplete="off" spellCheck={false} />
@@ -50,7 +50,6 @@ export function BrandingForm({ initial, studioName }: { initial: BrandingInput; 
             Approve This Room
           </span>
         </div>
-      </form>
-    </FormProvider>
+    </FormPage>
   );
 }

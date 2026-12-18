@@ -3,9 +3,10 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import Link from "next/link";
 import { useState } from "react";
-import { FormProvider, useForm } from "react-hook-form";
+import { useForm } from "react-hook-form";
 import { applyServerErrors, SelectField, TextAreaField, TextField } from "@/components/form/field";
-import { Button } from "@/components/ui/button";
+import { FormActions, FormPage } from "@/components/form/form-page";
+
 import { supportRequestSchema, supportTopics, type SupportRequestInput } from "@/lib/validation/support";
 import { submitSupportRequest } from "./actions";
 
@@ -47,22 +48,16 @@ export function SupportForm({ email }: { email: string }) {
   }
 
   return (
-    <FormProvider {...form}>
-      <form onSubmit={onSubmit} noValidate className="rise grid max-w-3xl gap-4 rounded-2xl bg-card p-6 shadow-[var(--shadow-soft)] ring-1 ring-foreground/[0.06] sm:p-8">
+    <FormPage form={form} onSubmit={onSubmit} label="Support request" embedded className="rise max-w-3xl rounded-2xl bg-card p-6 shadow-[var(--shadow-soft)] ring-1 ring-foreground/[0.06] sm:p-8" bodyClassName="gap-2">
         <SelectField<SupportRequestInput> name="topic" label="Topic" tip="support.topic" placeholder="Choose a topic" options={supportTopics} />
         <TextField<SupportRequestInput> name="subject" label="Subject" maxLength={120} placeholder="A short summary" />
-        <TextAreaField<SupportRequestInput> name="message" label="How Can We Help?" tip="support.message" rows={7} className="min-h-40" maxLength={5000} hint={`We will reply to ${email}`} />
+        <TextAreaField<SupportRequestInput> name="message" label="How Can We Help?" tip="support.message" rows={7} className="min-h-40" count={5000} hint={`We will reply to ${email}`} />
         {failed ? (
           <p role="alert" className="text-sm font-medium text-destructive">
             Your request could not be sent. Check your connection and try again.
           </p>
         ) : null}
-        <div className="border-t border-border/70 pt-6">
-          <Button type="submit" size="lg" disabled={form.formState.isSubmitting}>
-            {form.formState.isSubmitting ? "Sending" : "Send Request"}
-          </Button>
-        </div>
-      </form>
-    </FormProvider>
+        <FormActions submitLabel="Send Request" busyLabel="Sending" sticky={false} />
+    </FormPage>
   );
 }

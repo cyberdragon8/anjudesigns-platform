@@ -3,10 +3,11 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useRouter } from "next/navigation";
 import { useId, useState } from "react";
-import { FormProvider, useForm } from "react-hook-form";
+import { useForm } from "react-hook-form";
 import { toast } from "sonner";
 import { deleteTrade, linkTrade, saveTrade, unlinkTrade } from "@/app/(app)/mail/contacts/actions";
 import { applyServerErrors, EmailField, FormError, genericFailure, PhoneField, SelectField, TextAreaField, TextField } from "@/components/form/field";
+import { FormPage } from "@/components/form/form-page";
 import { Button } from "@/components/ui/button";
 import { ConfirmInline } from "@/components/ui/confirm-inline";
 import { tradeTypes } from "@/lib/mail/labels";
@@ -31,13 +32,12 @@ export function TradeForm({ contactId, initial, projectId, onDone }: { contactId
     }
     if (projectId && !contactId) await linkTrade(result.contactId, projectId).catch(() => null);
     toast.success(contactId ? "Contact saved" : "Contact added");
-    if (!contactId) form.reset(blank);
+    form.reset(contactId ? form.getValues() : blank);
     onDone?.();
     router.refresh();
   });
   return (
-    <FormProvider {...form}>
-      <form onSubmit={submit} noValidate aria-label={contactId ? "Edit trade contact" : "Add a trade contact"} className="grid gap-x-5 gap-y-1 sm:grid-cols-2">
+    <FormPage form={form} onSubmit={submit} label={contactId ? "Edit trade contact" : "Add a trade contact"} embedded bodyClassName="grid gap-x-5 gap-y-1 sm:grid-cols-2">
         <TextField<TradeInput> name="name" label="Name" autoComplete="off" maxLength={120} />
         <TextField<TradeInput> name="company" label="Company" autoComplete="off" maxLength={160} />
         <SelectField<TradeInput> name="tradeType" label="Trade" placeholder="Choose a Trade" options={tradeTypes.map((t) => ({ value: t, label: t }))} />
@@ -57,8 +57,7 @@ export function TradeForm({ contactId, initial, projectId, onDone }: { contactId
             </button>
           ) : null}
         </div>
-      </form>
-    </FormProvider>
+    </FormPage>
   );
 }
 

@@ -1,7 +1,7 @@
 "use client";
 
 import { useId, type ReactNode } from "react";
-import { get, useFormContext, type FieldValues, type Path, type PathValue } from "react-hook-form";
+import { get, useFormContext, useWatch, type FieldValues, type Path, type PathValue } from "react-hook-form";
 import { HelpTip } from "@/components/help-tip";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -18,9 +18,9 @@ type BaseProps<T extends FieldValues> = {
 };
 
 // Label, optional help tip, the control, then either a hint or the validation message.
-function FieldFrame({ id, label, tip, hint, error, children }: { id: string; label: string; tip?: TipKey; hint?: string; error?: string; children: ReactNode }) {
+function FieldFrame({ id, label, tip, hint, error, aside, children }: { id: string; label: string; tip?: TipKey; hint?: string; error?: string; aside?: ReactNode; children: ReactNode }) {
   return (
-    <div className="grid gap-1">
+    <div className="grid min-w-0 content-start gap-1">
       {/* A fixed height keeps fields in a row lined up whether or not they have a help tip. */}
       <div className="flex min-h-6 items-center gap-1.5">
         <Label htmlFor={id}>{label}</Label>
@@ -29,7 +29,7 @@ function FieldFrame({ id, label, tip, hint, error, children }: { id: string; lab
       {children}
       {/* Space for the message is always reserved. Otherwise a message appearing as someone clicks a button
           moves the button out from under the pointer and the click is lost. */}
-      <div className="min-h-[1.125rem] text-[13px]">
+      <div className="flex min-h-[1.125rem] items-start justify-between gap-3 text-[13px] leading-snug">
         {error ? (
           <p id={`${id}-error`} role="alert" className="text-[13px] font-medium text-destructive">
             {error}
@@ -38,7 +38,10 @@ function FieldFrame({ id, label, tip, hint, error, children }: { id: string; lab
           <p id={`${id}-hint`} className="text-[13px] text-muted-foreground">
             {hint}
           </p>
-        ) : null}
+        ) : (
+          <span />
+        )}
+        {aside}
       </div>
     </div>
   );
@@ -57,7 +60,11 @@ function useField<T extends FieldValues>(name: Path<T>, hint?: string) {
   return { register, error, id, aria };
 }
 
-export function TextField<T extends FieldValues>({ name, label, tip, hint, className, ...props }: BaseProps<T> & Omit<React.ComponentProps<"input">, "name">) {
+/**
+ * A single line of text. `before` and `after` show a unit inside the field, such as $ in front of an amount or %,
+ * days or mm after a number, and size the field to suit a short number.
+ */
+export function TextField<T extends FieldValues>({ name, label, tip, hint, className, before, after, ...props }: BaseProps<T> & { before?: string; after?: string } & Omit<React.ComponentProps<"input">, "name">) {
   const { register, error, id, aria } = useField<T>(name, hint);
   // Studio records are never filled from the browser's saved details unless a field asks for it. Numbers and links
   // get a length limit when the field gives none. Longer text is limited by its own rule, which says how long it may be.
@@ -65,7 +72,63 @@ export function TextField<T extends FieldValues>({ name, label, tip, hint, class
   const limit = mode === "decimal" || mode === "numeric" ? 20 : mode === "url" || props.type === "url" ? 2000 : undefined;
   return (
     <FieldFrame id={id} label={label} tip={tip} hint={hint} error={error}>
-      <Input autoComplete="off" maxLength={limit} {...props} {...aria} className={cn("bg-card", className)} {...register(name)} />
+      {before || after ? (
+        <div className="relative max-w-56">
+          {before ? (
+            <span aria-hidden className="pointer-events-none absolute inset-y-0 left-3.5 flex items-center text-sm text-muted-foreground">
+              {before}
+            </span>
+          ) : null}
+          <Input autoComplete="off" maxLength={limit} {...props} {...aria} className={cn("bg-card", before && "pl-8", after && (after.length > 2 ? "pr-14" : "pr-9"), className)} {...register(name)} />
+          {after ? (
+            <span aria-hidden className="pointer-events-none absolute inset-y-0 right-3.5 flex items-center text-sm text-muted-foreground">
+              {after}
+            </span>
+          ) : null}
+        </div>
+      ) : (
+        <Input autoComplete="off" maxLength={limit} {...props} {...aria} className={cn("bg-card", className)} {...register(name)} />
+      )}
+    </FieldFrame>
+  );
+}
+
+const today = () => {
+  const now = new Date();
+  return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
+};
+const shortcut = "rounded-md px-1.5 text-[13px] text-muted-foreground underline-offset-4 hover:text-foreground hover:underline pointer-coarse:-my-3 pointer-coarse:min-h-11 pointer-coarse:px-2.5";
+
+/**
+ * A date, with Today and Clear under the field. The shortcuts are named by their words alone, so finding the field
+ * by its label never finds them as well.
+ */
+export function DateField<T extends FieldValues>({ name, label, tip, hint, className, ...props }: BaseProps<T> & Omit<React.ComponentProps<"input">, "name" | "type">) {
+  const { register, error, id, aria } = useField<T>(name, hint);
+  const { setValue } = useFormContext<T>();
+  const value = useWatch<T>({ name }) as string | undefined;
+  const set = (next: string) => setValue(name, next as PathValue<T, Path<T>>, { shouldDirty: true, shouldTouch: true, shouldValidate: true });
+  return (
+    <FieldFrame
+      id={id}
+      label={label}
+      tip={tip}
+      hint={hint}
+      error={error}
+      aside={
+        <span className="flex shrink-0 items-center gap-1">
+          <button type="button" className={shortcut} onClick={() => set(today())}>
+            Today
+          </button>
+          {value ? (
+            <button type="button" className={shortcut} onClick={() => set("")}>
+              Clear
+            </button>
+          ) : null}
+        </span>
+      }
+    >
+      <Input type="date" {...props} {...aria} className={cn("bg-card", className)} {...register(name)} />
     </FieldFrame>
   );
 }
@@ -108,10 +171,11 @@ export function PhoneField<T extends FieldValues>({ name, label, tip, hint, clas
   );
 }
 
-export function TextAreaField<T extends FieldValues>({ name, label, tip, hint, className, ...props }: BaseProps<T> & Omit<React.ComponentProps<"textarea">, "name">) {
+/** Longer text. `count` shows how much of the limit is used, and turns red past it. */
+export function TextAreaField<T extends FieldValues>({ name, label, tip, hint, className, count, ...props }: BaseProps<T> & { count?: number } & Omit<React.ComponentProps<"textarea">, "name">) {
   const { register, error, id, aria } = useField<T>(name, hint);
   return (
-    <FieldFrame id={id} label={label} tip={tip} hint={hint} error={error}>
+    <FieldFrame id={id} label={label} tip={tip} hint={hint} error={error} aside={count ? <CharacterCount<T> name={name} max={count} /> : undefined}>
       <Textarea {...props} {...aria} className={cn("bg-card", className)} {...register(name)} />
     </FieldFrame>
   );
@@ -148,6 +212,16 @@ export function SelectField<T extends FieldValues>({
         ))}
       </select>
     </FieldFrame>
+  );
+}
+
+function CharacterCount<T extends FieldValues>({ name, max }: { name: Path<T>; max: number }) {
+  const length = ((useWatch<T>({ name }) as string | undefined) ?? "").length;
+  const n = (v: number) => v.toLocaleString("en-AU");
+  return (
+    <span aria-hidden className={cn("shrink-0 text-muted-foreground", length > max && "font-medium text-destructive")}>
+      {n(length)} of {n(max)}
+    </span>
   );
 }
 

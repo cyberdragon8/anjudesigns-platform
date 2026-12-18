@@ -6,7 +6,8 @@ import { useId, useState } from "react";
 import { FormProvider, useForm, useWatch } from "react-hook-form";
 import { toast } from "sonner";
 import { deleteEvent, removeFeedToken, resetFeedToken, saveEvent, saveLineDates, sendEventEmail } from "@/app/(app)/projects/delivery-actions";
-import { applyServerErrors, EmailField, FormError, genericFailure, PhoneField, SelectField, TextAreaField, TextField } from "@/components/form/field";
+import { applyServerErrors, EmailField, FormError, genericFailure, PhoneField, SelectField, TextAreaField, TextField, DateField } from "@/components/form/field";
+import { FormActions, FormPage, FormSection } from "@/components/form/form-page";
 import { Button } from "@/components/ui/button";
 import { dangerOutline, dangerSolid, quietButton } from "@/components/ui/panel";
 import { destinationLabels, destinations, eventKindLabels, eventKinds, eventStatusLabels, eventStatuses } from "@/lib/deliveries/calendar";
@@ -45,8 +46,8 @@ export function EventForm({ projectId, projects, people, eventId, initial, doneH
   });
 
   return (
-    <FormProvider {...form}>
-      <form onSubmit={submit} noValidate aria-label={eventId ? "Edit event" : "Add event"} className="grid max-w-3xl gap-x-4 gap-y-2 sm:grid-cols-2">
+    <FormPage form={form} onSubmit={submit} onCancel={eventId ? () => router.push(doneHref) : undefined} label={eventId ? "Edit event" : "Add event"} embedded className="max-w-3xl">
+      <FormSection title="What and When" description="Leave the times empty for an all day event.">
         {projects ? (
           <div className="grid gap-1 sm:col-span-2">
             <label htmlFor={projectFieldId} className="flex min-h-6 items-center text-sm font-medium">
@@ -68,42 +69,29 @@ export function EventForm({ projectId, projects, people, eventId, initial, doneH
         <div className="sm:col-span-2">
           <TextField<EventInput> name="title" label="Title" maxLength={120} autoComplete="off" hint="For example, Sofa and Armchairs Delivered" />
         </div>
-        <TextField<EventInput> name="eventDate" label="Date" type="date" />
+        <DateField<EventInput> name="eventDate" label="Date" />
         <div className="grid grid-cols-2 gap-4">
           <TextField<EventInput> name="startTime" label="From" type="time" />
           <TextField<EventInput> name="endTime" label="To" type="time" />
         </div>
         <div className="sm:col-span-2">
-          <TextField<EventInput> name="location" label="Address" maxLength={300} autoComplete="off" hint="Leave the times empty for an all day event" />
+          <TextField<EventInput> name="location" label="Address" maxLength={300} autoComplete="off" placeholder="Street, suburb, state and postcode" />
         </div>
         <SelectField<EventInput> name="responsibleUserId" label="Who Is Responsible" placeholder="Nobody Yet" allowEmpty options={people.map((p) => ({ value: p.id, label: p.name }))} />
-        {kind === "trade" ? (
-          <fieldset className="grid gap-x-4 gap-y-2 rounded-xl bg-background/60 p-4 ring-1 ring-foreground/[0.06] sm:col-span-2 sm:grid-cols-2">
-            <legend className="px-1 text-sm font-semibold">The Trade</legend>
-            <TextField<EventInput> name="tradeName" label="Trade Name" maxLength={120} autoComplete="off" />
-            <TextField<EventInput> name="tradeCompany" label="Company" maxLength={120} autoComplete="off" />
-            <EmailField<EventInput> name="tradeEmail" label="Email" />
-            <PhoneField<EventInput> name="tradePhone" label="Phone" />
-          </fieldset>
-        ) : null}
-        <div className="sm:col-span-2">
-          <TextAreaField<EventInput> name="notes" label="Notes" rows={3} hint="For the studio only. Notes are never shown to the client or put in an email" />
-        </div>
-        <div className="sm:col-span-2">
-          <FormError message={formError} />
-        </div>
-        <div className="flex flex-wrap items-center gap-4 sm:col-span-2">
-          <Button type="submit" size="lg" disabled={form.formState.isSubmitting}>
-            {form.formState.isSubmitting ? "Saving" : eventId ? "Save Event" : "Add Event"}
-          </Button>
-          {eventId ? (
-            <button type="button" className={textLink} onClick={() => router.push(doneHref)}>
-              Cancel
-            </button>
-          ) : null}
-        </div>
-      </form>
-    </FormProvider>
+      </FormSection>
+      {kind === "trade" ? (
+        <FormSection title="The Trade" description="Who is booked. Their email is used when you send them the booking.">
+          <TextField<EventInput> name="tradeName" label="Trade Name" maxLength={120} autoComplete="off" />
+          <TextField<EventInput> name="tradeCompany" label="Company" maxLength={120} autoComplete="off" />
+          <EmailField<EventInput> name="tradeEmail" label="Email" />
+          <PhoneField<EventInput> name="tradePhone" label="Phone" />
+        </FormSection>
+      ) : null}
+      <FormSection title="Notes" columns={1}>
+        <TextAreaField<EventInput> name="notes" label="Notes" rows={3} count={2000} hint="For the studio only. Notes are never shown to the client or put in an email" />
+      </FormSection>
+      <FormActions submitLabel={eventId ? "Save Event" : "Add Event"} error={formError} sticky={false} />
+    </FormPage>
   );
 }
 

@@ -137,3 +137,35 @@ test("forms: a new email names the address that is wrong", async ({ page }) => {
   await compose.getByLabel("Cc", { exact: true }).fill("");
   await expect(text(page, /Not An Address is not an email address/)).toHaveCount(0);
 });
+
+test("forms: the project form has one action bar, list rows and keyboard saving", async ({ page }) => {
+  await signIn(page, people.pm.email);
+  await page.goto("/projects/new");
+  await settled(page);
+  const name = `Forms Layout ${run}`;
+  const create = page.locator("form", { has: button(page, "Create Project") });
+  await expect(create.getByRole("button", { name: "Cancel" })).toBeVisible();
+  await expect(text(page, "Unsaved Changes")).toHaveCount(0);
+
+  await create.getByLabel("Project Name").fill(name);
+  await expect(text(page, "Unsaved Changes")).toBeVisible();
+  await create.getByLabel("Client Budget (AUD)").fill("110000");
+  // The summary beside the form follows what is typed. It shows on wide screens only.
+  if ((page.viewportSize()?.width ?? 0) >= 1280) await expect(page.getByRole("complementary", { name: "At a Glance" }).filter(shown)).toContainText("$100,000");
+
+  // Scope is a list of rows. Enter adds the next row.
+  const scope = create.getByRole("group", { name: "Scope of Work" });
+  await scope.getByRole("button", { name: "Add Item" }).click();
+  await scope.getByLabel("Scope of Work, scope item 1").fill("Living room furniture");
+  await scope.getByLabel("Scope of Work, scope item 1").press("Enter");
+  await scope.getByLabel("Scope of Work, scope item 2").fill("Dining room lighting");
+  await scope.getByRole("button", { name: "Move scope item 2 up" }).click();
+  await expect(scope.getByLabel("Scope of Work, scope item 1")).toHaveValue("Dining room lighting");
+  await scope.getByRole("button", { name: "Remove scope item 2" }).click();
+  await expect(scope.getByLabel("Scope of Work, scope item 2")).toHaveCount(0);
+
+  // Ctrl or Cmd with S saves from anywhere in the form.
+  await create.getByLabel("Project Name").press("ControlOrMeta+s");
+  await page.waitForURL(/\/projects\/[0-9a-f-]{36}$/);
+  await expect(page.getByRole("heading", { level: 1 }).filter(shown)).toHaveText(name);
+});
