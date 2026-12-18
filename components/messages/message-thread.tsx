@@ -10,7 +10,7 @@ import { Textarea } from "@/components/ui/textarea";
 import type { ThreadMessage } from "@/lib/messages/server";
 import type { MessageSide } from "@/lib/messages/unread";
 import { cn } from "@/lib/utils";
-import { MESSAGE_MAX } from "@/lib/validation/messages";
+import { MESSAGE_MAX, messageSchema } from "@/lib/validation/messages";
 
 const when = new Intl.DateTimeFormat("en-AU", { day: "numeric", month: "short", hour: "numeric", minute: "2-digit", timeZone: "Australia/Brisbane" });
 
@@ -66,8 +66,13 @@ export function MessageThread({ projectId, side, messages, emptyText, className 
         className="grid gap-2"
         onSubmit={async (e) => {
           e.preventDefault();
-          if (!body.trim()) return setError("Write a message first");
-          if (body.length > MESSAGE_MAX) return setError(`Keep your message under ${MESSAGE_MAX.toLocaleString("en-AU")} characters`);
+          // The same check the server makes, shown under the message before anything is sent.
+          const checked = messageSchema.safeParse({ body });
+          if (!checked.success) {
+            setError(checked.error.issues[0]?.message ?? "Write a message first");
+            document.getElementById(id)?.focus();
+            return;
+          }
           setError(null);
           setBusy(true);
           const result = await sendMessage(projectId, { body }).catch(() => null);

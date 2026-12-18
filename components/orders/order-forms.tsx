@@ -11,7 +11,7 @@ import { HelpTip } from "@/components/help-tip";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { lineStatusLabels, type LineStatus } from "@/lib/orders/compose";
-import { requestEmailSchema, type RequestEmailInput } from "@/lib/validation/orders";
+import { pastedReplySchema, requestEmailSchema, startRequestSchema, type RequestEmailInput } from "@/lib/validation/orders";
 
 const link = "text-sm underline underline-offset-4 disabled:text-muted-foreground disabled:no-underline";
 
@@ -30,7 +30,8 @@ export function StartRequest({ projectId, supplierId, supplierName, hasLocked }:
       className="grid max-w-2xl gap-3"
       onSubmit={async (e) => {
         e.preventDefault();
-        if (notes.length > 1000) return setError("Keep the notes under 1,000 characters");
+        const checked = startRequestSchema.shape.notes.safeParse(notes);
+        if (!checked.success) return setError(checked.error.issues[0]?.message ?? "Check the notes and try again.");
         setError(null);
         setBusy(true);
         const result = await startRequest(projectId, { supplierId, kind: "availability", lockedOnly, notes }).catch(() => null);
@@ -205,7 +206,12 @@ export function RequestActions({ requestId, projectId, canOrder, closed }: { req
           className="grid gap-2"
           onSubmit={async (e) => {
             e.preventDefault();
-            if (reply.trim().length < 2) return setError("Paste the supplier's reply first");
+            const checked = pastedReplySchema.safeParse({ text: reply });
+            if (!checked.success) {
+              setError(checked.error.issues[0]?.message ?? "Paste the supplier's reply first");
+              document.getElementById(replyId)?.focus();
+              return;
+            }
             setError(null);
             const result = await addPastedReply(requestId, { text: reply }).catch(() => null);
             if (!result?.ok) return setError(result && "formError" in result ? result.formError : genericFailure);

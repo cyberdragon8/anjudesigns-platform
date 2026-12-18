@@ -16,6 +16,7 @@ import { decisionTargets, sizeText, tally, type Change, type Target } from "@/li
 import { formatMoney } from "@/lib/pricing/money";
 import { RENDER_CAPTION } from "@/lib/renders/prompt";
 import { cn } from "@/lib/utils";
+import { commentSchema } from "@/lib/validation/presentations";
 import { BeforeAfter } from "./before-after";
 import { Lightbox, useFocusReturn } from "./lightbox";
 import { FollowBar, JoinCard, PresenterBar, useLivePoll, type LiveProps } from "./live";
@@ -131,8 +132,13 @@ function Comments({ presentationId, section, onDone }: { presentationId: string;
         className="mt-5 grid gap-2"
         onSubmit={async (e) => {
           e.preventDefault();
-          if (!body.trim()) return setError("Write a comment first");
-          if (body.length > 2000) return setError("Keep the comment under 2,000 characters");
+          // The same check the server makes, shown under the comment before anything is sent.
+          const checked = commentSchema.safeParse({ body });
+          if (!checked.success) {
+            setError(checked.error.issues[0]?.message ?? "Write a comment first");
+            document.getElementById(id)?.focus();
+            return;
+          }
           setError(null);
           setBusy(true);
           const result = await addComment(presentationId, section.id, { body }).catch(() => null);
