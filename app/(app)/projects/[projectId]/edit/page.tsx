@@ -17,27 +17,29 @@ export default async function EditProjectPage({ params }: { params: Promise<{ pr
   return (
     <>
       <PageHeader title="Edit Project" intro={project.name} route="/projects/[projectId]/edit" />
-      <ProjectForm
-        projectId={project.id}
-        clients={clients.map((c) => ({ id: c.id, name: c.name }))}
-        canEditMargin={can({ platformRole: ctx.user.platformRole, role: ctx.role }, "studio.manage_pricing_policy")}
-        initial={{
-          name: project.name,
-          clientId: project.clientId ?? "",
-          newClientName: "",
-          siteAddress: project.siteAddress ?? "",
-          budget: moneyInputValue(project.budgetCents),
-          gstInclusive: project.gstInclusive,
-          targetMargin: String(project.targetMarginBps / 100),
-          sellPolicy: project.sellPolicy === "markup" || project.sellPolicy === "discount" ? project.sellPolicy : "retail",
-          sellAdjust: project.sellAdjustBps ? String(project.sellAdjustBps / 100) : "",
-          startDate: project.startDate ?? "",
-          targetDate: project.targetDate ?? "",
-          brief: project.brief ?? "",
-          scope: project.scope ?? "",
-          constraints: project.constraints ?? "",
-        }}
-      />
+      <div className="rise">
+        <ProjectForm
+          projectId={project.id}
+          clients={clients.map((c) => ({ id: c.id, name: c.name }))}
+          canEditMargin={can({ platformRole: ctx.user.platformRole, role: ctx.role }, "studio.manage_pricing_policy")}
+          initial={{
+            name: project.name,
+            clientId: project.clientId ?? "",
+            newClientName: "",
+            siteAddress: project.siteAddress ?? "",
+            budget: moneyInputValue(project.budgetCents),
+            gstInclusive: project.gstInclusive,
+            targetMargin: String(project.targetMarginBps / 100),
+            sellPolicy: project.sellPolicy === "markup" || project.sellPolicy === "discount" ? project.sellPolicy : "retail",
+            sellAdjust: project.sellAdjustBps ? String(project.sellAdjustBps / 100) : "",
+            startDate: project.startDate ?? "",
+            targetDate: project.targetDate ?? "",
+            brief: project.brief ?? "",
+            scope: project.scope ?? "",
+            constraints: project.constraints ?? "",
+          }}
+        />
+      </div>
     </>
   );
 }

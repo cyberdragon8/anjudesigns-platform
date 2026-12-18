@@ -3,6 +3,7 @@ import Link from "next/link";
 import { PlanEditor } from "@/components/plans/plan-editor";
 import { DeletePlan, PlanRetry, PlanVersions, PlanWatcher } from "@/components/plans/plan-forms";
 import { PageHeader } from "@/components/shell/page-header";
+import { Panel } from "@/components/ui/panel";
 import { formatTimestamp } from "@/lib/format";
 import { furnitureForPlan } from "@/lib/plans/furniture";
 import { loadPlan } from "@/lib/plans/load";
@@ -22,18 +23,18 @@ export default async function PlanPage({ params }: { params: Promise<{ projectId
 
   return (
     <>
-      <Link href={base} className="text-sm underline underline-offset-4">
+      <Link href={base} className="text-sm text-muted-foreground underline underline-offset-4 hover:text-foreground">
         Floor Plans
       </Link>
       <div className="mt-6">
         <PageHeader title={plan.name} intro={plan.status === "ready" ? "Checked and saved." : plan.status === "draft" ? "Check this plan against the original, fix anything that is wrong, then save." : undefined} route="/projects/[projectId]/plans/[planId]">
           {plan.sourcePathname ? (
-            <a href={`/api/plans/${plan.id}/source`} target="_blank" rel="noreferrer" className="underline underline-offset-4">
+            <a href={`/api/plans/${plan.id}/source`} target="_blank" rel="noreferrer" className="inline-flex h-10 items-center rounded-full border border-input bg-card px-4 font-medium transition-colors hover:border-foreground">
               Open the Original
             </a>
           ) : null}
           {plan.status !== "extracting" && plan.geometry.walls.length ? (
-            <Link href={`${base}/${plan.id}/view`} className="bg-primary px-4 py-2 text-primary-foreground">
+            <Link href={`${base}/${plan.id}/view`} className="inline-flex h-10 items-center rounded-full bg-foreground px-5 font-medium text-background transition-opacity hover:opacity-90">
               View in 3D
             </Link>
           ) : null}
@@ -41,18 +42,18 @@ export default async function PlanPage({ params }: { params: Promise<{ projectId
       </div>
 
       {plan.status === "extracting" ? (
-        <div role="status" className="max-w-xl border border-border bg-card p-8">
+        <div role="status" className="rise max-w-xl rounded-3xl bg-card p-8 shadow-[var(--shadow-soft)] ring-1 ring-foreground/[0.06] sm:p-10">
           <PlanWatcher />
           <h2 className="text-3xl">Reading Your Plan</h2>
           <p className="mt-3 text-muted-foreground">This usually takes under a minute. The page updates by itself, and you can leave and come back.</p>
-          <div className="mt-6 h-1 w-full overflow-hidden bg-muted">
-            <div className="h-full w-1/3 animate-pulse bg-foreground" />
+          <div className="mt-7 h-1.5 w-full overflow-hidden rounded-full bg-muted">
+            <div className="h-full w-1/3 animate-pulse rounded-full bg-brand" />
           </div>
         </div>
       ) : null}
 
       {plan.status === "failed" ? (
-        <div role="alert" className="mb-10 max-w-xl border border-border bg-card p-8">
+        <div role="alert" className="mb-10 max-w-xl rounded-3xl bg-card p-8 shadow-[var(--shadow-soft)] ring-1 ring-destructive/20 sm:p-10">
           <h2 className="text-3xl">This Plan Could Not Be Read</h2>
           <p className="mt-3">{plan.error ?? "Something went wrong reading the plan."}</p>
           <p className="mt-2 text-muted-foreground">You can try again, or draw the walls yourself below.</p>
@@ -65,7 +66,7 @@ export default async function PlanPage({ params }: { params: Promise<{ projectId
       {plan.status !== "extracting" ? (
         <>
           {plan.status === "draft" && plan.sourcePathname ? (
-            <p className="mb-8 max-w-3xl border-l-2 border-brand bg-card p-5">
+            <p className="mb-8 max-w-3xl rounded-2xl bg-brand/10 px-5 py-4 leading-relaxed sm:px-6">
               <span className="font-semibold">This plan was redrawn by AI and is a starting point, not a survey.</span> Rooms are drawn as rectangles and positions are approximate. Open the original alongside and correct walls, doors, windows and sizes before relying on it.
             </p>
           ) : null}
@@ -82,13 +83,11 @@ export default async function PlanPage({ params }: { params: Promise<{ projectId
             furnitureItems={furniture.items}
           />
           {versions.length > 1 ? (
-            <section className="mt-14 max-w-2xl">
-              <h2 className="mb-2 text-2xl">Earlier Versions</h2>
-              <p className="mb-4 text-muted-foreground">Every save is kept. Restoring one makes it the current plan, and the plan as it is now stays in this list.</p>
+            <Panel className="mt-10 max-w-3xl" title="Earlier Versions" description="Every save is kept. Restoring one makes it the current plan, and the plan as it is now stays in this list." flush>
               <PlanVersions projectId={project.id} planId={plan.id} versions={versions.slice(1).map((v) => ({ id: v.id, label: `${formatTimestamp(v.createdAt)} at ${time.format(v.createdAt)}` }))} />
-            </section>
+            </Panel>
           ) : null}
-          <div className="mt-14 border-t border-border pt-6">
+          <div className="mt-12 border-t border-border/70 pt-6">
             <DeletePlan projectId={project.id} planId={plan.id} />
           </div>
         </>

@@ -90,15 +90,15 @@ function LinkTab({ projectId, rooms, roomId, onDone }: Props & { onDone: () => v
       {preview ? (
         <div className="grid gap-5">
           <p className="text-sm text-muted-foreground">{preview.title ? `From "${preview.title}". ` : ""}Tick the images to save, up to 8.</p>
-          <ul className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+          <ul className="grid grid-cols-2 gap-4 sm:grid-cols-4">
             {preview.images.map((src, i) => {
               const on = chosen.includes(src);
               return (
                 <li key={src}>
-                  <label className={cn("relative block cursor-pointer border-2", on ? "border-foreground" : "border-transparent")}>
+                  <label className={cn("relative block cursor-pointer overflow-hidden rounded-2xl ring-2 ring-offset-2 ring-offset-card transition-shadow", on ? "ring-foreground" : "ring-transparent hover:ring-foreground/20")}>
                     <input
                       type="checkbox"
-                      className="absolute left-2 top-2 size-5 accent-[var(--foreground)]"
+                      className="absolute left-2.5 top-2.5 size-5 accent-[var(--foreground)]"
                       checked={on}
                       aria-label={`Save image ${i + 1}`}
                       onChange={() => setChosen((c) => (on ? c.filter((x) => x !== src) : c.length < 8 ? [...c, src] : c))}
@@ -180,7 +180,7 @@ function UploadTab({ projectId, rooms, roomId, onDone }: Props & { onDone: () =>
           accept="image/jpeg,image/png,image/webp,image/gif"
           aria-invalid={fileError ? true : undefined}
           aria-describedby={`${fileField}-msg`}
-          className="block w-full border border-input bg-card p-3 text-sm file:mr-4 file:border-0 file:bg-primary file:px-4 file:py-2 file:text-sm file:text-primary-foreground aria-invalid:border-destructive"
+          className="block w-full rounded-2xl border border-dashed border-foreground/20 bg-background/60 p-4 text-sm text-muted-foreground transition-colors file:mr-4 file:h-10 file:rounded-full file:border-0 file:bg-primary file:px-5 file:text-sm file:font-medium file:text-primary-foreground hover:border-foreground/40 aria-invalid:border-destructive"
           onChange={(e) => {
             const chosen = [...(e.target.files ?? [])];
             setFiles(chosen);
@@ -304,14 +304,14 @@ export function AddInspiration(props: Props) {
 
   return (
     <div className="max-w-3xl">
-      <div role="tablist" aria-label="Ways to add inspiration" className="mb-6 flex gap-1 overflow-x-auto border-b border-border">
+      <div role="tablist" aria-label="Ways to add inspiration" className="mb-7 grid grid-cols-2 gap-1 rounded-2xl bg-muted p-1 sm:inline-flex sm:rounded-full">
         {tabs.map((t) => (
           <button
             key={t.id}
             type="button"
             role="tab"
             aria-selected={tab === t.id}
-            className={cn("-mb-px whitespace-nowrap border-b-2 px-4 py-2 text-sm", tab === t.id ? "border-foreground font-semibold" : "border-transparent text-muted-foreground hover:text-foreground")}
+            className={cn("h-11 whitespace-nowrap rounded-xl px-4 text-sm font-medium transition-colors sm:h-10 sm:rounded-full", tab === t.id ? "bg-card text-foreground shadow-[var(--shadow-soft)]" : "text-muted-foreground hover:text-foreground")}
             onClick={() => setTab(t.id)}
           >
             {t.label}

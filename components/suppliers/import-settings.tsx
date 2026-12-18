@@ -29,9 +29,9 @@ export function ImportSettingsForm({ supplierId, initial, proxyAvailable }: { su
 
   return (
     <FormProvider {...form}>
-      <form onSubmit={onSubmit} noValidate aria-label="Import settings" className="grid max-w-2xl gap-4">
+      <form onSubmit={onSubmit} noValidate aria-label="Import settings" className="@container grid gap-5">
         <TextAreaField<ScrapeConfigInput> name="startUrls" label="Pages to Start From" tip="import.startUrls" rows={3} className="min-h-20" hint="One per line. Usually just the shop's home page, or a collection page" spellCheck={false} />
-        <div className="grid gap-6 sm:grid-cols-2">
+        <div className="grid gap-x-6 gap-y-4 @lg:grid-cols-2">
           <SelectField<ScrapeConfigInput> name="tier" label="How to Read the Site" tip="import.tier" placeholder="Choose" options={options(tierLabels)} />
           <SelectField<ScrapeConfigInput> name="schedule" label="Check for Changes" tip="import.schedule" placeholder="Choose" options={options(scheduleLabels)} />
           <TextField<ScrapeConfigInput> name="maxProducts" label="Most Products per Import" tip="import.limit" inputMode="numeric" autoComplete="off" />
@@ -101,9 +101,9 @@ export function CredentialsForm({ supplierId, savedText }: { supplierId: string;
   });
 
   return (
-    <div className="grid max-w-2xl gap-5">
+    <div className="@container grid gap-5">
       {savedText ? (
-        <p className="flex flex-wrap items-baseline gap-4">
+        <p className="flex flex-wrap items-center gap-x-4 gap-y-1 rounded-xl bg-background/70 px-4 py-2 ring-1 ring-foreground/[0.06]">
           <span>{savedText}</span>
           <button
             type="button"
@@ -122,7 +122,7 @@ export function CredentialsForm({ supplierId, savedText }: { supplierId: string;
       <FormProvider {...form}>
         <form onSubmit={onSubmit} noValidate aria-label="Trade login" className="grid gap-5">
           <TextField<CredentialsInput> name="loginUrl" label="Trade Portal Sign In Page" type="url" inputMode="url" placeholder="https://" autoComplete="off" />
-          <div className="grid gap-5 sm:grid-cols-2">
+          <div className="grid gap-5 @md:grid-cols-2">
             <TextField<CredentialsInput> name="username" label="Username or Email" tip="import.credentials" autoComplete="off" />
             <TextField<CredentialsInput> name="password" label="Password" type="password" autoComplete="new-password" />
           </div>

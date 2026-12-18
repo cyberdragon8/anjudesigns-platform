@@ -155,16 +155,16 @@ export default function PlanViewer({ plan, furniture }: { plan: PlanGeometry; fu
   const cameraFov = walk ? 70 : 45;
   // Labels grow with the plan so they stay readable from above.
   const labelHeight = Math.max(0.3, span * 0.045);
-  const walkButton = "h-11 min-w-24 border border-input bg-card px-4 text-sm font-medium active:bg-muted";
+  const walkButton = "h-11 min-w-24 rounded-full px-5 text-sm font-medium transition-colors hover:bg-muted active:bg-muted";
 
   return (
     <div>
-      <div className="mb-3 flex flex-wrap items-end gap-x-6 gap-y-3">
+      <div className="mb-4 flex flex-wrap items-end gap-x-6 gap-y-3 rounded-2xl bg-card px-5 py-4 shadow-[var(--shadow-soft)] ring-1 ring-foreground/[0.06]">
         <div className="grid gap-1">
           <label htmlFor={selectId} className="text-sm font-medium">
             View
           </label>
-          <select id={selectId} value={inside} onChange={(e) => enter(e.target.value)} className="h-10 rounded-xl border border-input bg-card px-3 text-sm">
+          <select id={selectId} value={inside} onChange={(e) => enter(e.target.value)} className="h-10 rounded-full border border-input bg-background px-4 text-sm">
             <option value="">Whole Plan From Above</option>
             {plan.rooms.map((r) => (
               <option key={r.id} value={r.id}>
@@ -173,14 +173,14 @@ export default function PlanViewer({ plan, furniture }: { plan: PlanGeometry; fu
             ))}
           </select>
         </div>
-        <label className="flex h-9 items-center gap-2 text-sm">
+        <label className="flex h-10 items-center gap-2 text-sm">
           <input type="checkbox" className="size-4 accent-[var(--foreground)]" checked={labels} onChange={(e) => setLabels(e.target.checked)} />
           Show Labels
         </label>
-        <p className="text-sm text-muted-foreground">{walk ? "Drag to look around. Use the buttons or arrow keys to walk." : "Drag to turn, pinch or scroll to zoom, two fingers or right drag to move."}</p>
+        <p className="pb-2.5 text-sm text-muted-foreground">{walk ? "Drag to look around. Use the buttons or arrow keys to walk." : "Drag to turn, pinch or scroll to zoom, two fingers or right drag to move."}</p>
       </div>
       <div
-        className="aspect-[4/3] w-full touch-none border border-border bg-[#f1ebe2] sm:aspect-[16/9]"
+        className="aspect-[4/3] w-full touch-none overflow-hidden rounded-2xl bg-[#f1ebe2] shadow-[var(--shadow-soft)] ring-1 ring-foreground/[0.06] sm:aspect-[16/9]"
         role="img"
         aria-label={`3D view of the plan${room ? `, standing in ${room.name}` : " from above"}`}
         onPointerDown={(e) => {
@@ -225,7 +225,7 @@ export default function PlanViewer({ plan, furniture }: { plan: PlanGeometry; fu
         </Canvas>
       </div>
       {walk ? (
-        <div role="group" aria-label="Walk controls" className="mt-3 flex flex-wrap gap-2">
+        <div role="group" aria-label="Walk controls" className="mt-4 inline-flex max-w-full flex-wrap gap-1 rounded-3xl bg-card p-1.5 shadow-[var(--shadow-soft)] ring-1 ring-foreground/[0.06] sm:rounded-full">
           <button type="button" className={walkButton} onClick={() => move(0, -TURN)}>
             Turn Left
           </button>

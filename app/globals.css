@@ -222,3 +222,19 @@
 @media (max-width: 640px) {
   .prose-help table { display: block; overflow-x: auto; }
 }
+
+@layer base {
+/* Tables that sit inside a flush panel run edge to edge with roomy cells. */
+.panel table { width: 100%; border-collapse: collapse; }
+.panel thead th { padding: 0.85rem 1rem; font-size: 0.72rem; font-weight: 600; letter-spacing: 0.12em; text-transform: uppercase; color: var(--muted-foreground); text-align: left; background: color-mix(in oklch, var(--background), white 40%); border-bottom: 1px solid var(--border); }
+.panel tbody td { padding: 1rem; border-bottom: 1px solid color-mix(in oklch, var(--border), transparent 30%); vertical-align: middle; }
+.panel tbody tr:last-child td { border-bottom: 0; }
+.panel tbody tr { transition: background-color 0.15s; }
+.panel tbody tr:hover { background: color-mix(in oklch, var(--background), white 55%); }
+.panel th:first-child, .panel td:first-child { padding-left: 2rem; }
+.panel th:last-child, .panel td:last-child { padding-right: 2rem; }
+@media (max-width: 640px) {
+  .panel th:first-child, .panel td:first-child { padding-left: 1.5rem; }
+  .panel th:last-child, .panel td:last-child { padding-right: 1.5rem; }
+}
+}

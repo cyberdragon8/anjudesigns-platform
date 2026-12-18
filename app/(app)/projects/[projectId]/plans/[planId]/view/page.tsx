@@ -19,14 +19,14 @@ export default async function PlanViewPage({ params }: { params: Promise<{ proje
 
   return (
     <>
-      <Link href={base} className="text-sm underline underline-offset-4">
+      <Link href={base} className="text-sm text-muted-foreground underline underline-offset-4 hover:text-foreground">
         {plan.name}
       </Link>
       <div className="mt-6">
         <PageHeader title="3D View" intro={`${plan.name}, ${project.name}`} route="/projects/[projectId]/plans/[planId]/view" />
       </div>
       {plan.geometry.walls.length === 0 ? (
-        <p>
+        <p className="max-w-2xl rounded-2xl border border-dashed border-foreground/15 bg-background/60 px-6 py-8 sm:px-8">
           This plan has no walls yet.{" "}
           <Link href={base} className="underline underline-offset-4">
             Draw or check the plan
@@ -36,7 +36,7 @@ export default async function PlanViewPage({ params }: { params: Promise<{ proje
       ) : (
         <>
           {plan.status !== "ready" ? (
-            <p className="mb-6 max-w-3xl border-l-2 border-brand bg-card p-4 text-sm">
+            <p className="mb-6 max-w-3xl rounded-2xl bg-brand/10 px-5 py-4 text-sm leading-relaxed">
               This plan has not been checked and saved yet, so the model may not match the real space.{" "}
               <Link href={base} className="font-medium underline underline-offset-4">
                 Check the Plan
@@ -46,7 +46,7 @@ export default async function PlanViewPage({ params }: { params: Promise<{ proje
           <CaptureView projectId={project.id} rooms={rooms}>
             <PlanViewerLoader plan={plan.geometry} furniture={furniture} />
           </CaptureView>
-          <div className="mt-6 grid max-w-3xl gap-2 text-sm text-muted-foreground">
+          <div className="mt-6 grid max-w-3xl gap-2 text-sm leading-relaxed text-muted-foreground">
             <p>
               {furniture.length === 0 ? "No furniture is shown yet." : furniture.length === 1 ? "1 selected piece is shown as a plain block at its true size." : `${furniture.length} selected pieces are shown as plain blocks at their true size.`}{" "}
               {furniture.length === 0 ? "" : placed >= furniture.length ? "Each one is where you placed it on the plan." : "Pieces you have placed on the plan are shown there. The rest are set out in rows until you place them."}

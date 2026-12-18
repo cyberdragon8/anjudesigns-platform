@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { Logo } from "@/components/brand/logo";
 import { Suspense, type ReactNode } from "react";
 import { MobileMenu } from "@/components/shell/mobile-menu";
 import { NavLinks, SignOutButton, type NavItem } from "@/components/shell/nav";
@@ -49,9 +50,7 @@ async function Shell({ children }: { children: ReactNode }) {
     <div className="flex min-h-dvh flex-col lg:flex-row">
       <aside className="sticky top-0 hidden h-dvh w-[272px] shrink-0 flex-col overflow-y-auto bg-sidebar px-4 py-7 text-sidebar-foreground lg:flex">
         <Link href="/dashboard" className="px-3">
-          <span className="block font-heading text-[30px] leading-none tracking-tight">
-            Studio <em className="text-brand-soft">Anju</em>
-          </span>
+          <Logo tone="light" className="h-[30px]" />
           <span className="mt-2 block text-[0.68rem] font-semibold uppercase tracking-[0.2em] text-sidebar-foreground/45">Design Platform</span>
         </Link>
         <div className="mt-11 flex-1">
@@ -73,8 +72,8 @@ async function Shell({ children }: { children: ReactNode }) {
 
       {/* Phones and upright tablets get a top bar with a menu. Wider screens get the side menu. */}
       <header className="sticky top-0 z-30 flex items-center justify-between bg-sidebar px-5 py-2 text-sidebar-foreground lg:hidden">
-        <Link href="/dashboard" className="font-heading text-[26px] leading-none">
-          Studio <em className="text-brand-soft">Anju</em>
+        <Link href="/dashboard" className="py-2">
+          <Logo tone="light" className="h-6" />
         </Link>
         <MobileMenu items={items} userName={ctx.user.name} roleLabel={roleLabels[ctx.role]} studioName={ctx.studio.name} />
       </header>

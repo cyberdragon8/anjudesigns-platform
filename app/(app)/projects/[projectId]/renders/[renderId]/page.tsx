@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import { z } from "zod";
 import { ChangeOneItem, DeleteRender, NewVersion, RenderWatcher } from "@/components/renders/render-forms";
 import { PageHeader } from "@/components/shell/page-header";
+import { Panel } from "@/components/ui/panel";
 import { formatTimestamp } from "@/lib/format";
 import { loadProject } from "@/lib/projects/load";
 import { getRoom } from "@/lib/projects/queries";
@@ -39,7 +40,7 @@ export default async function RenderPage({ params }: { params: Promise<{ project
   return (
     <>
       {render.status === "generating" ? <RenderWatcher /> : null}
-      <Link href={list} className="text-sm underline underline-offset-4">
+      <Link href={list} className="text-sm text-muted-foreground underline underline-offset-4 hover:text-foreground">
         Renders
       </Link>
       <div className="mt-6">
@@ -47,112 +48,109 @@ export default async function RenderPage({ params }: { params: Promise<{ project
       </div>
 
       {render.status === "generating" ? (
-        <div role="status" className="max-w-xl border border-border bg-card p-8">
-          <h2 className="text-3xl">Making Your Render</h2>
-          <p className="mt-3 text-muted-foreground">This takes about a minute. The page updates by itself, and you can leave and come back.</p>
-          <div className="mt-6 h-1 w-full overflow-hidden bg-muted">
-            <div className="h-full w-1/3 animate-pulse bg-foreground" />
+        <div role="status" className="rise relative max-w-2xl overflow-hidden rounded-3xl bg-card p-8 shadow-[var(--shadow-soft)] ring-1 ring-foreground/[0.06] sm:p-10">
+          <h2 className="text-[2.25rem]">Making Your Render</h2>
+          <p className="mt-3 text-[15px] leading-relaxed text-muted-foreground">This takes about a minute. The page updates by itself, and you can leave and come back.</p>
+          <div className="mt-8 h-1.5 w-full overflow-hidden rounded-full bg-muted">
+            <div className="h-full w-1/3 animate-pulse rounded-full bg-brand" />
           </div>
         </div>
       ) : null}
 
       {render.status === "failed" ? (
-        <div role="alert" className="mb-10 max-w-xl border border-border bg-card p-8">
-          <h2 className="text-3xl">This Render Could Not Be Made</h2>
+        <div role="alert" className="rise mb-10 max-w-2xl rounded-3xl bg-card p-8 shadow-[var(--shadow-soft)] ring-1 ring-destructive/20 sm:p-10">
+          <h2 className="text-[2.25rem]">This Render Could Not Be Made</h2>
           <p className="mt-3">{render.error ?? "Something went wrong."}</p>
           <p className="mt-2 text-muted-foreground">Use Make Another Version below to try again.</p>
         </div>
       ) : null}
 
       {render.status === "ready" && !render.references.length ? (
-        <div role="note" className="mb-8 max-w-3xl border-l-4 border-destructive bg-card p-5">
-          <p className="font-medium">Nothing in this render is from your suppliers.</p>
-          <p className="mt-1 text-muted-foreground">It was made before renders were limited to selected products, so the AI invented every piece. Delete it, choose a product for each item, then make a new render.</p>
+        <div role="note" className="mb-8 max-w-3xl rounded-2xl bg-destructive/[0.06] p-5 ring-1 ring-destructive/20 sm:px-6">
+          <p className="font-medium text-destructive">Nothing in this render is from your suppliers.</p>
+          <p className="mt-1 text-foreground/80">It was made before renders were limited to selected products, so the AI invented every piece. Delete it, choose a product for each item, then make a new render.</p>
         </div>
       ) : null}
 
       {render.status === "ready" ? (
         <>
-          <div className={`grid gap-6 ${render.baseKind === "none" ? "" : "lg:grid-cols-2"}`}>
+          <div className={`rise grid gap-6 ${render.baseKind === "none" ? "" : "lg:grid-cols-2"}`}>
             {render.baseKind !== "none" ? (
               <figure>
                 {/* eslint-disable-next-line @next/next/no-img-element -- private file served by our own route */}
-                <img src={`/api/renders/${render.id}/image?which=base`} alt={isChange ? changeText : baseText[render.baseKind]} className="w-full bg-muted" />
-                <figcaption className="mt-2 text-sm font-medium">{isChange ? changeText : baseText[render.baseKind]}</figcaption>
+                <img src={`/api/renders/${render.id}/image?which=base`} alt={isChange ? changeText : baseText[render.baseKind]} className="w-full rounded-3xl bg-muted shadow-[var(--shadow-soft)]" />
+                <figcaption className="mt-3 text-sm font-medium">{isChange ? changeText : baseText[render.baseKind]}</figcaption>
               </figure>
             ) : null}
             <figure>
               {/* eslint-disable-next-line @next/next/no-img-element -- private file served by our own route */}
-              <img src={`/api/renders/${render.id}/image`} alt={`Render of ${room?.name ?? "the room"}`} className="w-full bg-muted" />
-              <figcaption className="mt-2 text-sm">
+              <img src={`/api/renders/${render.id}/image`} alt={`Render of ${room?.name ?? "the room"}`} className="w-full rounded-3xl bg-muted shadow-[var(--shadow-lift)]" />
+              <figcaption className="mt-3 text-sm leading-relaxed">
                 <span className="font-medium">Render.</span> <span className="text-muted-foreground">{RENDER_CAPTION}</span>
               </figcaption>
             </figure>
           </div>
-          <p className="mt-4 text-sm">
-            <a href={`/api/renders/${render.id}/image`} download={`${(room?.name ?? "room").replace(/\W+/g, "-")}-render.png`} className="underline underline-offset-4">
+          <p className="mt-6 text-sm">
+            <a href={`/api/renders/${render.id}/image`} download={`${(room?.name ?? "room").replace(/\W+/g, "-")}-render.png`} className="inline-flex h-10 items-center rounded-full border border-input bg-card px-5 font-medium transition-colors hover:bg-muted">
               Download the Render
             </a>
           </p>
 
-          <section className="mt-12 max-w-3xl">
-            <h2 className="text-2xl">What Went Into It</h2>
-            <dl className="mt-3 grid gap-3 text-[15px]">
+          <Panel title="What Went Into It" className="mt-12">
+            <dl className="grid max-w-3xl gap-5 text-[15px] leading-relaxed">
               {shown.length ? (
                 <div>
-                  <dt className="font-semibold">Products shown from their pictures</dt>
-                  <dd>{shown.map(refText).join("; ")}</dd>
+                  <dt className="text-sm font-semibold">Products shown from their pictures</dt>
+                  <dd className="mt-1 text-foreground/85">{shown.map(refText).join("; ")}</dd>
                 </div>
               ) : null}
               {described.length ? (
                 <div>
-                  <dt className="font-semibold">Products described in words only, because no picture could be used</dt>
-                  <dd>{described.map(refText).join("; ")}</dd>
+                  <dt className="text-sm font-semibold">Products described in words only, because no picture could be used</dt>
+                  <dd className="mt-1 text-foreground/85">{described.map(refText).join("; ")}</dd>
                 </div>
               ) : null}
               {!render.references.length ? (
                 <div>
-                  <dt className="font-semibold">Products</dt>
-                  <dd>None. Nothing in this render is from your suppliers.</dd>
+                  <dt className="text-sm font-semibold">Products</dt>
+                  <dd className="mt-1 text-foreground/85">None. Nothing in this render is from your suppliers.</dd>
                 </div>
               ) : null}
               {render.notes ? (
                 <div>
-                  <dt className="font-semibold">Your notes</dt>
-                  <dd>{render.notes}</dd>
+                  <dt className="text-sm font-semibold">Your notes</dt>
+                  <dd className="mt-1 text-foreground/85">{render.notes}</dd>
                 </div>
               ) : null}
             </dl>
             {render.prompt ? (
-              <details className="mt-4">
+              <details className="mt-6 border-t border-border/70 pt-4">
                 <summary className="cursor-pointer text-sm underline underline-offset-4">Show the Full Instruction Given to AI</summary>
-                <p className="mt-3 whitespace-pre-line border border-border bg-card p-4 text-sm">{render.prompt}</p>
+                <p className="mt-3 whitespace-pre-line rounded-xl bg-background/70 p-4 text-sm leading-relaxed ring-1 ring-foreground/[0.06]">{render.prompt}</p>
               </details>
             ) : null}
-          </section>
+          </Panel>
         </>
       ) : null}
 
-      {render.status === "ready" && selected.length ? (
-        <section className="mt-14 border-t border-border pt-10">
-          <h2 className="text-2xl">Change One Item</h2>
-          <p className="mb-6 mt-2 max-w-2xl text-muted-foreground">Swaps a single piece in this picture and leaves the rest as it is. Select the new product on the Selections page first, then choose the item here.</p>
-          <ChangeOneItem projectId={project.id} renderId={render.id} items={selected} />
-        </section>
-      ) : null}
+      <div className="mt-6 grid gap-6 lg:grid-cols-2">
+        {render.status === "ready" && selected.length ? (
+          <Panel title="Change One Item" description="Swaps a single piece in this picture and leaves the rest as it is. Select the new product on the Selections page first, then choose the item here." className="self-start">
+            <ChangeOneItem projectId={project.id} renderId={render.id} items={selected} />
+          </Panel>
+        ) : null}
 
-      {render.status !== "generating" && !isChange ? (
-        <section className="mt-14 border-t border-border pt-10">
-          <h2 className="text-2xl">Make Another Version</h2>
-          <p className="mb-6 mt-2 max-w-2xl text-muted-foreground">Uses the same starting image with the room&apos;s current selections and style profile. To swap a product, change the selection first, then make a new version.</p>
-          <NewVersion projectId={project.id} renderId={render.id} />
-          <div className="mt-10">
-            <DeleteRender projectId={project.id} renderId={render.id} />
-          </div>
-        </section>
-      ) : null}
+        {render.status !== "generating" && !isChange ? (
+          <Panel title="Make Another Version" description="Uses the same starting image with the room's current selections and style profile. To swap a product, change the selection first, then make a new version." className="self-start">
+            <NewVersion projectId={project.id} renderId={render.id} />
+            <div className="mt-8 border-t border-border/70 pt-6">
+              <DeleteRender projectId={project.id} renderId={render.id} />
+            </div>
+          </Panel>
+        ) : null}
+      </div>
       {render.status !== "generating" && isChange ? (
-        <div className="mt-14 border-t border-border pt-8">
+        <div className="mt-10 border-t border-foreground/10 pt-6">
           <DeleteRender projectId={project.id} renderId={render.id} />
         </div>
       ) : null}

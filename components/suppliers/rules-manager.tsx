@@ -35,18 +35,18 @@ export function RulesManager({ supplierId, rules, defaultDiscount }: { supplierI
   }
 
   return (
-    <div className="grid max-w-2xl gap-4">
-      <ul className="divide-y divide-border border-y border-border">
-        <li className="flex items-baseline justify-between gap-4 py-3">
+    <div className="@container grid max-w-4xl gap-6">
+      <ul className="divide-y divide-border/70 overflow-hidden rounded-xl ring-1 ring-foreground/[0.08]">
+        <li className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 bg-background/60 px-4 py-3 sm:px-5">
           <span>Everything else from this supplier</span>
           <span className="font-medium">{defaultDiscount} off retail</span>
         </li>
         {rules.map((rule) => (
-          <li key={rule.id} className="flex items-baseline justify-between gap-4 py-3">
+          <li key={rule.id} className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 px-4 py-2 sm:px-5">
             <span>{rule.label}</span>
-            <span className="flex items-baseline gap-5">
+            <span className="flex items-center gap-5">
               <span className="font-medium">{rule.discount} off retail</span>
-              <button type="button" className="text-sm underline underline-offset-4" aria-label={`Remove rule for ${rule.label}`} onClick={() => remove(rule.id)}>
+              <button type="button" className="text-sm text-muted-foreground underline underline-offset-4 transition-colors hover:text-foreground" aria-label={`Remove rule for ${rule.label}`} onClick={() => remove(rule.id)}>
                 Remove
               </button>
             </span>
@@ -54,11 +54,11 @@ export function RulesManager({ supplierId, rules, defaultDiscount }: { supplierI
         ))}
       </ul>
       <FormProvider {...form}>
-        <form onSubmit={onSubmit} noValidate aria-label="Add a discount rule" className="grid gap-4 sm:grid-cols-[10rem_1fr_9rem_auto] sm:items-start">
+        <form onSubmit={onSubmit} noValidate aria-label="Add a discount rule" className="grid gap-4 @xl:grid-cols-[10rem_1fr_9rem_auto] @xl:items-start">
           <SelectField<RuleInput> name="matchType" label="Applies To" tip="supplier.rule" placeholder="Choose" options={[{ value: "brand", label: "A Brand" }, { value: "category", label: "A Category" }]} />
           <TextField<RuleInput> name="matchValue" label="Brand or Category Name" maxLength={80} placeholder="For example, Lighting" autoComplete="off" />
           <TextField<RuleInput> name="discount" label="Discount (%)" inputMode="decimal" autoComplete="off" />
-          <Button type="submit" disabled={form.formState.isSubmitting} className="sm:mt-[1.875rem]">
+          <Button type="submit" disabled={form.formState.isSubmitting} className="@xl:mt-[1.875rem]">
             {form.formState.isSubmitting ? "Saving" : "Add Rule"}
           </Button>
         </form>

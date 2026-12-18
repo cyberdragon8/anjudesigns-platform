@@ -274,9 +274,10 @@ export function PlanEditor({
   };
 
   return (
-    <div className="grid gap-8 xl:grid-cols-[minmax(0,1fr)_20rem]">
-      <div>
-        <div className="mb-3 flex flex-wrap items-center gap-x-5 gap-y-2">
+    <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,1fr)_21rem] xl:gap-8">
+      <div className="min-w-0">
+        <div className="mb-4 flex flex-wrap items-center gap-x-5 gap-y-3">
+          <div className="flex flex-wrap gap-1.5 rounded-full bg-card p-1.5 shadow-[var(--shadow-soft)] ring-1 ring-foreground/[0.06]">
           <Button type="button" variant={drawing !== null ? "default" : "outline"} onClick={() => setDrawing(drawing === null ? "armed" : null)}>
             {drawing !== null ? "Cancel Drawing" : "Draw a Wall"}
           </Button>
@@ -291,6 +292,7 @@ export function PlanEditor({
           >
             Add a Room Label
           </Button>
+          </div>
           <p role="status" className="text-sm text-muted-foreground">
             {drawing === "armed" ? "Click where the wall starts." : drawing ? "Click where the wall ends." : "Click a wall, room, door or window to edit it. Drag the round handles to reshape."}
           </p>
@@ -300,7 +302,7 @@ export function PlanEditor({
           role="group"
           aria-label="Floor plan drawing"
           viewBox={`${view.x} ${view.y} ${view.w} ${view.h}`}
-          className={cn("aspect-[4/3] w-full touch-none border border-border bg-card", drawing !== null && "cursor-crosshair")}
+          className={cn("aspect-[4/3] w-full touch-none rounded-2xl border border-border bg-card", drawing !== null && "cursor-crosshair")}
           onPointerMove={onPointerMove}
           onPointerUp={endDrag}
           onPointerCancel={endDrag}
@@ -461,12 +463,12 @@ export function PlanEditor({
             : null}
           {drawing && drawing !== "armed" ? <circle cx={drawing.x} cy={drawing.y} r={unit * 7} fill="#c4453f" aria-hidden /> : null}
         </svg>
-        <p className="mt-2 text-sm text-muted-foreground">
+        <p className="mt-3 text-sm text-muted-foreground">
           {plan.walls.length === 1 ? "1 wall" : `${plan.walls.length} walls`}, {plan.openings.length === 1 ? "1 door or window" : `${plan.openings.length} doors and windows`}, {plan.rooms.length === 1 ? "1 room" : `${plan.rooms.length} rooms`}
           {spots.length ? `, ${spots.length === 1 ? "1 piece of furniture" : `${spots.length} pieces of furniture`}` : ""}. Positions snap to 50 mm.
         </p>
         {sourceImageUrl && plan.underlay ? (
-          <label className="mt-2 flex items-center gap-2 text-sm">
+          <label className="mt-3 inline-flex items-center gap-2 rounded-full bg-card py-2 pl-3.5 pr-4 text-sm shadow-[var(--shadow-soft)] ring-1 ring-foreground/[0.06]">
             <input type="checkbox" className="size-4 accent-[var(--foreground)]" checked={underlayOn} onChange={(e) => setUnderlayOn(e.target.checked)} />
             Show the Original Plan Underneath
             <HelpTip tip="plan.underlay" />
@@ -477,10 +479,10 @@ export function PlanEditor({
         ) : null}
       </div>
 
-      <aside aria-label="Plan details" className="grid content-start gap-6">
+      <aside aria-label="Plan details" className="grid content-start gap-6 rounded-2xl bg-card p-6 shadow-[var(--shadow-soft)] ring-1 ring-foreground/[0.06] sm:p-7">
         {!selection ? (
           <section className="grid gap-2">
-            <h2 className="text-xl">Plan</h2>
+            <h2 className="text-2xl leading-tight">Plan</h2>
             <div className="grid gap-1">
               <label htmlFor={nameId} className="text-sm font-medium">
                 Plan Name
@@ -504,7 +506,7 @@ export function PlanEditor({
 
         {selectedWall ? (
           <section aria-label="Selected wall" className="grid gap-2">
-            <h2 className="text-xl">Wall, {metres(wallLength(selectedWall))}</h2>
+            <h2 className="text-2xl leading-tight">Wall, {metres(wallLength(selectedWall))}</h2>
             <MmField label="Thickness (mm)" value={selectedWall.thickness} min={40} max={600} onCommit={(v) => updateWall(selectedWall.id, { thickness: v })} />
             <label className="flex items-center gap-2 text-sm">
               <input type="checkbox" className="size-4 accent-[var(--foreground)]" checked={selectedWall.external} onChange={(e) => updateWall(selectedWall.id, { external: e.target.checked, thickness: e.target.checked ? Math.max(selectedWall.thickness, 230) : selectedWall.thickness })} />
@@ -548,7 +550,7 @@ export function PlanEditor({
 
         {selectedOpening && openingWall ? (
           <section aria-label="Selected door or window" className="grid gap-2">
-            <h2 className="text-xl">{selectedOpening.type === "door" ? "Door" : "Window"}</h2>
+            <h2 className="text-2xl leading-tight">{selectedOpening.type === "door" ? "Door" : "Window"}</h2>
             <MmField label="Width (mm)" value={selectedOpening.width} min={200} max={Math.min(10_000, Math.max(200, wallLength(openingWall)))} onCommit={(v) => updateOpening(selectedOpening.id, { width: v })} />
             <MmField label="Distance From Wall Start (mm)" tip="plan.offset" value={selectedOpening.offset} min={0} max={Math.max(0, wallLength(openingWall) - selectedOpening.width)} onCommit={(v) => updateOpening(selectedOpening.id, { offset: v })} />
             <MmField label="Top of Opening Above Floor (mm)" value={selectedOpening.head} min={300} max={6000} onCommit={(v) => updateOpening(selectedOpening.id, { head: v })} />
@@ -570,7 +572,7 @@ export function PlanEditor({
 
         {selectedRoom ? (
           <section aria-label="Selected room" className="grid gap-2">
-            <h2 className="text-xl">Room</h2>
+            <h2 className="text-2xl leading-tight">Room</h2>
             <div className="grid gap-1">
               <label htmlFor={`${nameId}-room`} className="text-sm font-medium">
                 Room Name
@@ -620,7 +622,7 @@ export function PlanEditor({
 
         {selectedSpot ? (
           <section aria-label="Selected furniture" className="grid gap-3">
-            <h2 className="text-xl">{selectedSpot.name}</h2>
+            <h2 className="text-2xl leading-tight">{selectedSpot.name}</h2>
             <p className="text-sm text-muted-foreground">
               {metres(selectedSpot.widthMm)} wide, {metres(selectedSpot.depthMm)} deep, {metres(selectedSpot.heightMm)} high. Drag it on the plan to place it.
             </p>
@@ -643,8 +645,8 @@ export function PlanEditor({
           </div>
         ) : null}
 
-        <div className="grid gap-3 border-t border-border pt-5">
-          {!scaleSet ? <p className="border-l-2 border-brand bg-card p-3 text-sm">The size of this plan is a guess. Select a wall you know the real length of and use Rescale Plan.</p> : null}
+        <div className="grid gap-3 border-t border-border/70 pt-5">
+          {!scaleSet ? <p className="rounded-xl bg-brand/10 p-3.5 text-sm leading-relaxed">The size of this plan is a guess. Select a wall you know the real length of and use Rescale Plan.</p> : null}
           <FormError message={formError} />
           <Button type="button" size="lg" onClick={save} disabled={saving || !dirty}>
             {saving ? "Saving" : "Save Plan"}

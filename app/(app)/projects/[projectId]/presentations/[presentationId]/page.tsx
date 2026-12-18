@@ -5,6 +5,7 @@ import { notFound } from "next/navigation";
 import { z } from "zod";
 import { AddSection, PresentationForm, PublishControls, SectionsList, ShareLinks } from "@/components/presentations/builder";
 import { PageHeader } from "@/components/shell/page-header";
+import { Panel, Pill } from "@/components/ui/panel";
 import { db } from "@/lib/db";
 import { presentationEvents, presentations, shareLinks } from "@/lib/db/schema";
 import { formatTimestamp } from "@/lib/format";
@@ -45,83 +46,87 @@ export default async function PresentationPage({ params }: { params: Promise<{ p
 
   return (
     <>
-      <Link href={`/projects/${project.id}/presentations`} className="text-sm underline underline-offset-4">
+      <Link href={`/projects/${project.id}/presentations`} className="text-sm text-muted-foreground underline underline-offset-4 hover:text-foreground">
         Presentations
       </Link>
       <div className="mt-6">
         <PageHeader title={presentation.title} intro={published && presentation.publishedAt ? `Published ${formatTimestamp(presentation.publishedAt)}. Clients can see this.` : "Draft. Clients cannot see this yet."} route="/projects/[projectId]/presentations/[presentationId]" />
       </div>
 
-      <PublishControls projectId={project.id} presentationId={presentation.id} published={published} hasSections={sections.length > 0} />
+      <Panel className="rise -mt-4" bodyClassName="pt-6">
+        <PublishControls projectId={project.id} presentationId={presentation.id} published={published} hasSections={sections.length > 0} />
+      </Panel>
 
-      <section className="mt-14">
-        <h2 className="mb-4 text-2xl">Sections</h2>
-        {sections.length ? (
-          <SectionsList
+      <div className="mt-6 grid gap-6 xl:grid-cols-[1.45fr_1fr]">
+        <Panel title="Sections" flush className="rise self-start">
+          {sections.length ? (
+            <SectionsList
+              presentationId={presentation.id}
+              sections={sections.map((s) => ({
+                id: s.id,
+                title: s.title,
+                kind: kindText[s.kind],
+                detail: s.kind === "items" ? (s.items.length === 1 ? "1 item" : `${s.items.length} items`) : s.kind === "moodboard" ? (s.imageIds.length === 1 ? "1 image" : `${s.imageIds.length} images`) : s.kind === "render" && !s.renderId ? "render no longer available" : "",
+                comments: s.comments.map((c) => ({ id: c.id, author: c.author, fromStudio: c.fromStudio, body: c.body, when: stamp.format(new Date(c.at)) })),
+              }))}
+            />
+          ) : (
+            <p className="px-6 py-5 text-muted-foreground sm:px-8">No sections yet. Add the first one below.</p>
+          )}
+          <div className="rounded-b-2xl border-t border-border/70 bg-background/50 px-6 pb-8 pt-6 sm:px-8">
+            <h3 className="mb-5 text-[1.5rem]">Add a Section</h3>
+            <AddSection presentationId={presentation.id} rooms={rooms.map((r) => ({ id: r.id, name: r.name }))} renders={renders.filter((r) => r.status === "ready").map((r) => ({ id: r.id, label: `${roomName(r.roomId)}, made ${formatTimestamp(r.createdAt)}` }))} />
+          </div>
+        </Panel>
+
+        <div className="grid content-start gap-6">
+          <Panel title="Client Decisions" flush={decisions.length > 0} className="rise">
+            {decisions.length ? (
+              <ul className="divide-y divide-border/70">
+                {decisions.map((d) => (
+                  <li key={d.what} className="px-6 py-4 leading-relaxed sm:px-8">
+                    <span className="font-medium">{d.what}:</span> <Pill tone={d.decision === "approved" ? "good" : "warn"}>{d.decision === "approved" ? "Approved" : "Changes asked for"}</Pill> by {d.by}, {stamp.format(new Date(d.at))}
+                    {d.note ? <span className="mt-1 block text-sm text-muted-foreground">{d.note}</span> : null}
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <p className="text-muted-foreground">No decisions yet.</p>
+            )}
+          </Panel>
+
+          <Panel title="Activity" flush={events.length > 0} className="rise">
+            {events.length ? (
+              <ul aria-label="Client activity" className="divide-y divide-border/70 text-[15px]">
+                {events.map((e) => (
+                  <li key={e.id} className="px-6 py-3 sm:px-8">
+                    <span className="text-muted-foreground">{stamp.format(e.createdAt)}</span> {e.viewerName} {eventText[e.kind] ?? e.kind}
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <p className="text-muted-foreground">No one has opened this yet.</p>
+            )}
+          </Panel>
+        </div>
+      </div>
+
+      <div className="mt-6 grid gap-6 xl:grid-cols-[1.45fr_1fr]">
+        <Panel title="One Time Links" description="A private link that opens this presentation once, with no sign in. Use it for someone who is not an invited client, or to present on a shared iPad." className="self-start">
+          <ShareLinks
             presentationId={presentation.id}
-            sections={sections.map((s) => ({
-              id: s.id,
-              title: s.title,
-              kind: kindText[s.kind],
-              detail: s.kind === "items" ? (s.items.length === 1 ? "1 item" : `${s.items.length} items`) : s.kind === "moodboard" ? (s.imageIds.length === 1 ? "1 image" : `${s.imageIds.length} images`) : s.kind === "render" && !s.renderId ? "render no longer available" : "",
-              comments: s.comments.map((c) => ({ id: c.id, author: c.author, fromStudio: c.fromStudio, body: c.body, when: stamp.format(new Date(c.at)) })),
-            }))}
+            published={published}
+            links={links.map((l) => {
+              const state = linkState(l);
+              return { id: l.id, recipient: l.recipient, status: state === "ok" ? `${linkStateText.ok}, expires ${formatTimestamp(l.expiresAt)}` : state === "used" && l.usedAt ? `Opened ${formatTimestamp(l.usedAt)}` : linkStateText[state], canCancel: state === "ok" || state === "used" };
+            })}
           />
-        ) : (
-          <p className="text-muted-foreground">No sections yet. Add the first one below.</p>
-        )}
-        <h3 className="mb-4 mt-10 text-xl">Add a Section</h3>
-        <AddSection presentationId={presentation.id} rooms={rooms.map((r) => ({ id: r.id, name: r.name }))} renders={renders.filter((r) => r.status === "ready").map((r) => ({ id: r.id, label: `${roomName(r.roomId)}, made ${formatTimestamp(r.createdAt)}` }))} />
-      </section>
+        </Panel>
 
-      <section className="mt-16 border-t border-border pt-12">
-        <h2 className="mb-4 text-2xl">Client Decisions</h2>
-        {decisions.length ? (
-          <ul className="max-w-3xl divide-y divide-border border-y border-border">
-            {decisions.map((d) => (
-              <li key={d.what} className="py-3">
-                <span className="font-medium">{d.what}:</span> {d.decision === "approved" ? "Approved" : "Changes asked for"} by {d.by}, {stamp.format(new Date(d.at))}
-                {d.note ? <span className="block text-sm text-muted-foreground">{d.note}</span> : null}
-              </li>
-            ))}
-          </ul>
-        ) : (
-          <p className="text-muted-foreground">No decisions yet.</p>
-        )}
-      </section>
-
-      <section className="mt-16 border-t border-border pt-12">
-        <h2 className="text-2xl">One Time Links</h2>
-        <p className="mb-6 mt-2 max-w-2xl text-muted-foreground">A private link that opens this presentation once, with no sign in. Use it for someone who is not an invited client, or to present on a shared iPad.</p>
-        <ShareLinks
-          presentationId={presentation.id}
-          published={published}
-          links={links.map((l) => {
-            const state = linkState(l);
-            return { id: l.id, recipient: l.recipient, status: state === "ok" ? `${linkStateText.ok}, expires ${formatTimestamp(l.expiresAt)}` : state === "used" && l.usedAt ? `Opened ${formatTimestamp(l.usedAt)}` : linkStateText[state], canCancel: state === "ok" || state === "used" };
-          })}
-        />
-      </section>
-
-      <section className="mt-16 border-t border-border pt-12">
-        <h2 className="mb-6 text-2xl">Details</h2>
-        <PresentationForm projectId={project.id} presentationId={presentation.id} initial={{ title: presentation.title, intro: presentation.intro ?? "" }} />
-      </section>
-
-      <section className="mt-16 border-t border-border pt-12">
-        <h2 className="mb-4 text-2xl">Activity</h2>
-        {events.length ? (
-          <ul aria-label="Client activity" className="max-w-3xl space-y-1 text-[15px]">
-            {events.map((e) => (
-              <li key={e.id}>
-                <span className="text-muted-foreground">{stamp.format(e.createdAt)}</span> {e.viewerName} {eventText[e.kind] ?? e.kind}
-              </li>
-            ))}
-          </ul>
-        ) : (
-          <p className="text-muted-foreground">No one has opened this yet.</p>
-        )}
-      </section>
+        <Panel title="Details" className="self-start">
+          <PresentationForm projectId={project.id} presentationId={presentation.id} initial={{ title: presentation.title, intro: presentation.intro ?? "" }} />
+        </Panel>
+      </div>
     </>
   );
 }

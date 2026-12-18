@@ -92,14 +92,14 @@ export function ImportPanel({ projectId }: { projectId: string | null }) {
       >
         <SelectField<ImportTextInput> name="kind" label="Document Type" tip="import.kind" placeholder="Choose a type" options={documentKinds} />
 
-        <div role="tablist" aria-label="How to add the document" className="flex gap-1 border-b border-border">
+        <div role="tablist" aria-label="How to add the document" className="inline-flex gap-1 justify-self-start rounded-full bg-muted p-1">
           {(["upload", "paste"] as const).map((m) => (
             <button
               key={m}
               type="button"
               role="tab"
               aria-selected={mode === m}
-              className={cn("-mb-px border-b-2 px-4 py-2 text-sm", mode === m ? "border-foreground font-semibold" : "border-transparent text-muted-foreground hover:text-foreground")}
+              className={cn("h-11 rounded-full px-5 text-sm transition-colors sm:h-10", mode === m ? "bg-card font-semibold text-foreground shadow-sm" : "text-muted-foreground hover:text-foreground")}
               onClick={() => {
                 setMode(m);
                 setFormError(null);
@@ -120,7 +120,7 @@ export function ImportPanel({ projectId }: { projectId: string | null }) {
               accept=".pdf,.docx,.txt,.md,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document,text/plain,text/markdown"
               aria-invalid={fileError ? true : undefined}
               aria-describedby={fileError ? `${fileId}-error` : `${fileId}-hint`}
-              className="block w-full border border-input bg-card p-3 text-sm file:mr-4 file:border-0 file:bg-primary file:px-4 file:py-2 file:text-sm file:text-primary-foreground aria-invalid:border-destructive"
+              className="block w-full rounded-2xl border border-dashed border-foreground/20 bg-background/60 p-4 text-sm file:mr-4 file:rounded-full file:border-0 file:bg-primary file:px-5 file:py-2.5 file:text-sm file:font-medium file:text-primary-foreground aria-invalid:border-destructive"
               onChange={(e) => {
                 const chosen = e.target.files?.[0] ?? null;
                 setFile(chosen);

@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { PageHeader } from "@/components/shell/page-header";
+import { Panel } from "@/components/ui/panel";
 import { requirePermission } from "@/lib/auth/session";
 import { listTeam } from "./actions";
 import { InviteTeamMember, TeamList } from "./team-forms";
@@ -15,11 +16,14 @@ export default async function TeamPage() {
   return (
     <>
       <PageHeader title="Team" intro="Who works in your studio and what each person can do." route="/settings/team" />
-      <TeamList members={team.map((m) => ({ membershipId: m.membershipId, name: m.name, email: m.email, role: m.role as "studio_admin" | "designer", isYou: m.userId === ctx.user.id }))} />
-      <section className="mt-14">
-        <h2 className="mb-6 text-2xl">Add a Team Member</h2>
-        <InviteTeamMember />
-      </section>
+      <div className="grid max-w-4xl gap-6 sm:gap-8">
+        <Panel flush className="rise overflow-hidden" bodyClassName="border-t-0">
+          <TeamList members={team.map((m) => ({ membershipId: m.membershipId, name: m.name, email: m.email, role: m.role as "studio_admin" | "designer", isYou: m.userId === ctx.user.id }))} />
+        </Panel>
+        <Panel className="rise" title="Add a Team Member">
+          <InviteTeamMember />
+        </Panel>
+      </div>
     </>
   );
 }

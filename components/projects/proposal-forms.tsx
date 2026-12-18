@@ -81,10 +81,10 @@ export function ProposalEditor({ projectId, proposalId, initial }: { projectId: 
 
   return (
     <FormProvider {...form}>
-      <form onSubmit={onSubmit} noValidate aria-label="Edit proposal" className="grid max-w-3xl gap-4">
+      <form onSubmit={onSubmit} noValidate aria-label="Edit proposal" className="grid max-w-3xl gap-5">
         <TextField<ProposalContentInput> name="title" label="Proposal Title" maxLength={160} autoComplete="off" />
         {sections.fields.map((section, i) => (
-          <div key={section.id} className="grid gap-4 border border-border bg-card p-5">
+          <div key={section.id} className="grid gap-4 rounded-2xl bg-background/60 p-5 ring-1 ring-foreground/[0.06] sm:p-6">
             <TextField<ProposalContentInput> name={`sections.${i}.heading`} label="Section Heading" maxLength={120} autoComplete="off" />
             <TextAreaField<ProposalContentInput> name={`sections.${i}.body`} label="Section Text" rows={6} className="min-h-36" hint="For a list, start each line with a dash and a space" />
             <div>
@@ -100,14 +100,14 @@ export function ProposalEditor({ projectId, proposalId, initial }: { projectId: 
           </Button>
         </div>
         <FormError message={formError} />
-        <div className="flex flex-wrap items-center gap-4">
+        <div className="flex flex-wrap items-center gap-x-6 gap-y-3 border-t border-border/70 pt-6">
           <Button type="submit" size="lg" disabled={isSubmitting || !isDirty}>
             {isSubmitting ? "Saving" : "Save Proposal"}
           </Button>
           {isDirty ? (
             <p className="text-sm text-muted-foreground">You have unsaved changes. Save before downloading the PDF.</p>
           ) : (
-            <a href={`/api/projects/${projectId}/proposals/${proposalId}/pdf`} className="text-sm font-medium underline underline-offset-4">
+            <a href={`/api/projects/${projectId}/proposals/${proposalId}/pdf`} className="inline-flex h-10 items-center rounded-full border border-input bg-background px-5 text-sm font-medium transition-colors hover:bg-muted">
               Download PDF
             </a>
           )}

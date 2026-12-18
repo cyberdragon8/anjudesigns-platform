@@ -8,7 +8,7 @@ import type { FurnitureBlock } from "./plan-viewer";
 const Viewer = dynamic(() => import("./plan-viewer"), {
   ssr: false,
   loading: () => (
-    <div role="status" className="flex aspect-[16/9] w-full items-center justify-center border border-border bg-muted text-muted-foreground">
+    <div role="status" className="flex aspect-[16/9] w-full animate-pulse items-center motion-reduce:animate-none justify-center rounded-2xl bg-muted text-muted-foreground ring-1 ring-foreground/[0.06]">
       Loading the 3D view
     </div>
   ),

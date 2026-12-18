@@ -1,4 +1,5 @@
 import Image from "next/image";
+import { Logo } from "@/components/brand/logo";
 import Link from "next/link";
 
 const appUrl = process.env.NEXT_PUBLIC_APP_URL ?? "";
@@ -10,9 +11,7 @@ export default function HomePage() {
       <Image src="/brand/sign-in-room.jpg" alt="" fill priority sizes="100vw" className="object-cover opacity-90" />
       <div className="absolute inset-0 bg-[linear-gradient(180deg,rgb(20_19_17/0.6)_0%,rgb(20_19_17/0.1)_40%,rgb(20_19_17/0.85)_100%)]" />
       <header className="relative flex items-center justify-between px-6 py-6 sm:px-12">
-        <span className="font-heading text-[30px] leading-none">
-          Studio <em className="text-brand-soft">Anju</em>
-        </span>
+        <Logo tone="light" className="h-8" />
         <Link href={`${appUrl}/sign-in`} className="rounded-full border border-background/50 px-6 py-2.5 text-sm font-medium backdrop-blur transition-colors hover:bg-background hover:text-foreground">
           Sign In
         </Link>

@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { PageHeader } from "@/components/shell/page-header";
+import { Panel } from "@/components/ui/panel";
 import { SupplierForm } from "@/components/suppliers/supplier-form";
 import { requirePermission } from "@/lib/auth/session";
 
@@ -13,7 +14,9 @@ export default async function NewSupplierPage() {
   return (
     <>
       <PageHeader title="Add Supplier" intro="Start with the name and trade discount. Everything else can be added later." route="/suppliers/new" />
-      <SupplierForm supplierId={null} initial={{ name: "", website: "", contactName: "", orderEmail: "", phone: "", accountNumber: "", defaultDiscount: "0", leadTimeDays: "", freightNote: "", notes: "", active: true }} />
+      <Panel className="rise max-w-4xl">
+        <SupplierForm supplierId={null} initial={{ name: "", website: "", contactName: "", orderEmail: "", phone: "", accountNumber: "", defaultDiscount: "0", leadTimeDays: "", freightNote: "", notes: "", active: true }} />
+      </Panel>
     </>
   );
 }

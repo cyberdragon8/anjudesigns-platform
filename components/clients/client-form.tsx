@@ -34,14 +34,16 @@ export function ClientForm({ clientId, initial }: { clientId: string | null; ini
 
   return (
     <FormProvider {...form}>
-      <form onSubmit={onSubmit} noValidate className="grid max-w-xl gap-4">
+      <form onSubmit={onSubmit} noValidate className="@container grid gap-4">
         <TextField<ClientInput> name="name" label="Client Name" maxLength={120} autoComplete="off" />
-        <TextField<ClientInput> name="email" label="Email Address" type="email" inputMode="email" tip="client.email" autoComplete="off" />
-        <TextField<ClientInput> name="phone" label="Phone" type="tel" inputMode="tel" autoComplete="off" />
+        <div className="grid gap-x-6 gap-y-4 @lg:grid-cols-2">
+          <TextField<ClientInput> name="email" label="Email Address" type="email" inputMode="email" tip="client.email" autoComplete="off" />
+          <TextField<ClientInput> name="phone" label="Phone" type="tel" inputMode="tel" autoComplete="off" />
+        </div>
         <TextField<ClientInput> name="address" label="Address" maxLength={300} autoComplete="off" />
         <TextAreaField<ClientInput> name="notes" label="Notes" rows={4} hint="Only your studio can see these notes" />
         <FormError message={formError} />
-        <div>
+        <div className="border-t border-border/70 pt-6">
           <Button type="submit" size="lg" disabled={form.formState.isSubmitting}>
             {form.formState.isSubmitting ? "Saving" : clientId ? "Save Client" : "Add Client"}
           </Button>

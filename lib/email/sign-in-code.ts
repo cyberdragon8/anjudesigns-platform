@@ -1,5 +1,5 @@
 import "server-only";
-import { layout, sendEmail } from "./index";
+import { codeBlock, layout, note, para, sendEmail } from "./index";
 
 export async function sendSignInCode(to: string, code: string) {
   await sendEmail({
@@ -8,9 +8,10 @@ export async function sendSignInCode(to: string, code: string) {
     text: `Your Studio Anju sign in code is ${code}. It expires in 10 minutes. If you did not ask for this code you can ignore this email.`,
     html: layout(
       "Your Sign In Code",
-      `<p style="margin:0 0 20px">Enter this code to finish signing in. It expires in 10 minutes.</p>
-<p style="margin:0 0 20px;font-size:34px;letter-spacing:8px;font-weight:600">${code}</p>
-<p style="margin:0;color:#6b635a">If you did not ask for this code you can ignore this email.</p>`,
+      `${para("Enter this code on the sign in screen to continue. It works once and expires in 10 minutes.", true)}
+${codeBlock(code)}
+${note("If you did not ask for this code, someone may have typed your email address by mistake. You can ignore this email and your account stays as it is.")}`,
+      { eyebrow: "Sign In", preheader: `${code} is your sign in code. It expires in 10 minutes.` },
     ),
   });
 }

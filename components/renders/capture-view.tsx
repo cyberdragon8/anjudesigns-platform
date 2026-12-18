@@ -49,17 +49,17 @@ export function CaptureView({ projectId, rooms, children }: { projectId: string;
     <div>
       <div ref={holder}>{children}</div>
       {rooms.length ? (
-        <div className="mt-6 max-w-3xl border border-border bg-card p-5">
-          <h2 className="flex items-center gap-2 text-xl">
+        <div className="mt-6 max-w-3xl rounded-2xl bg-card p-6 shadow-[var(--shadow-soft)] ring-1 ring-foreground/[0.06] sm:p-8">
+          <h2 className="flex items-center gap-2 text-[1.75rem] leading-tight">
             Turn This View Into a Render <HelpTip tip="render.fromView" />
           </h2>
-          <p className="mt-1 text-sm text-muted-foreground">Stand in the room, turn to the angle you want, then capture it. The render keeps this room shape and camera position.</p>
-          <div className="mt-4 flex flex-wrap items-end gap-4">
+          <p className="mt-1.5 text-[15px] leading-relaxed text-muted-foreground">Stand in the room, turn to the angle you want, then capture it. The render keeps this room shape and camera position.</p>
+          <div className="mt-5 flex flex-wrap items-end gap-4">
             <div className="grid gap-1.5">
               <label htmlFor={roomField} className="text-sm font-medium">
                 This View Shows
               </label>
-              <select id={roomField} value={roomId} onChange={(e) => setRoomId(e.target.value)} aria-invalid={error && !roomId ? true : undefined} className="h-9 min-w-48 rounded-xl border border-input bg-background px-3 text-sm aria-invalid:border-destructive">
+              <select id={roomField} value={roomId} onChange={(e) => setRoomId(e.target.value)} aria-invalid={error && !roomId ? true : undefined} className="h-10 min-w-48 rounded-xl border border-input bg-background px-3.5 text-sm aria-invalid:border-destructive">
                 <option value="" disabled>
                   Choose a room
                 </option>

@@ -101,7 +101,7 @@ export function NewPlan({ projectId }: { projectId: string }) {
           accept=".pdf,.jpg,.jpeg,.png,.webp,application/pdf,image/jpeg,image/png,image/webp"
           aria-invalid={fileError ? true : undefined}
           aria-describedby={`${fileId}-msg`}
-          className="block w-full border border-input bg-card p-3 text-sm file:mr-4 file:border-0 file:bg-primary file:px-4 file:py-2 file:text-sm file:text-primary-foreground aria-invalid:border-destructive"
+          className="block w-full rounded-2xl border border-dashed border-foreground/20 bg-background/60 p-4 text-sm text-muted-foreground transition-colors file:mr-4 file:h-10 file:rounded-full file:border-0 file:bg-primary file:px-5 file:text-sm file:font-medium file:text-primary-foreground hover:border-foreground/40 aria-invalid:border-destructive"
           onChange={(e) => {
             const chosen = e.target.files?.[0] ?? null;
             setFile(chosen);
@@ -113,11 +113,11 @@ export function NewPlan({ projectId }: { projectId: string }) {
         </p>
       </div>
       <FormError message={formError} />
-      <div className="flex flex-wrap items-center gap-4">
+      <div className="flex flex-wrap items-center gap-3 border-t border-border/70 pt-5">
         <Button type="submit" size="lg" disabled={progress !== null}>
           {progress ?? "Upload and Read Plan"}
         </Button>
-        <button type="button" className="text-sm underline underline-offset-4" disabled={progress !== null} onClick={drawBlank}>
+        <button type="button" className="inline-flex h-12 items-center rounded-full border border-input px-6 text-[15px] font-medium transition-colors hover:border-foreground hover:bg-foreground hover:text-background disabled:pointer-events-none disabled:opacity-50" disabled={progress !== null} onClick={drawBlank}>
           Or Draw the Plan Yourself
         </button>
       </div>
@@ -191,9 +191,9 @@ export function PlanVersions({ projectId, planId, versions }: { projectId: strin
   const router = useRouter();
   const [busy, setBusy] = useState<string | null>(null);
   return (
-    <ul aria-label="Earlier versions" className="divide-y divide-border border-y border-border">
+    <ul aria-label="Earlier versions" className="divide-y divide-border/70">
       {versions.map((v) => (
-        <li key={v.id} className="flex flex-wrap items-baseline justify-between gap-4 py-3">
+        <li key={v.id} className="flex flex-wrap items-center justify-between gap-x-6 gap-y-1 px-6 py-3 sm:px-8">
           <span>Saved {v.label}</span>
           <button
             type="button"

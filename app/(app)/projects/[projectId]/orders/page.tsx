@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { StartRequest } from "@/components/orders/order-forms";
 import { PageHeader } from "@/components/shell/page-header";
+import { Panel, PanelList, PanelRow } from "@/components/ui/panel";
 import { getSupplier } from "@/lib/catalogue/queries";
 import { formatTimestamp } from "@/lib/format";
 import { lineStatusLabels, orderTotal, requestStatusLabels } from "@/lib/orders/compose";
@@ -22,7 +23,7 @@ export default async function OrdersPage({ params }: { params: Promise<{ project
 
   return (
     <>
-      <Link href={`/projects/${project.id}`} className="text-sm underline underline-offset-4">
+      <Link href={`/projects/${project.id}`} className="text-sm text-muted-foreground underline underline-offset-4 hover:text-foreground">
         {project.name}
       </Link>
       <div className="mt-6">
@@ -30,15 +31,14 @@ export default async function OrdersPage({ params }: { params: Promise<{ project
       </div>
 
       {requests.length ? (
-        <section className="rise mb-16">
-          <h2 className="mb-4 text-2xl">Requests and Orders</h2>
-          <ul className="divide-y divide-border border-y border-border">
+        <Panel className="rise mb-14" title="Requests and Orders" flush>
+          <PanelList>
             {requests.map(({ request, supplierName }, i) => {
               const lines = details[i]?.lines ?? [];
               const counts = new Map<string, number>();
               for (const l of lines) counts.set(l.status, (counts.get(l.status) ?? 0) + 1);
               return (
-                <li key={request.id} className="flex flex-wrap items-baseline justify-between gap-4 py-4">
+                <PanelRow key={request.id} className="items-baseline transition-colors hover:bg-background/40">
                   <span>
                     <Link href={`/projects/${project.id}/orders/${request.id}`} className="font-medium underline-offset-4 hover:underline">
                       {request.kind === "order" ? `Order ${request.poNumber ?? ""}` : "Stock Check"}, {supplierName}
@@ -52,17 +52,17 @@ export default async function OrdersPage({ params }: { params: Promise<{ project
                     {[...counts.entries()].map(([status, n]) => `${n} ${lineStatusLabels[status as keyof typeof lineStatusLabels].toLowerCase()}`).join(", ")}
                     {request.kind === "order" ? `, ${formatMoney(orderTotal(lines))}` : ""}
                   </span>
-                </li>
+                </PanelRow>
               );
             })}
-          </ul>
-        </section>
+          </PanelList>
+        </Panel>
       ) : null}
 
-      <section>
-        <h2 className="text-2xl">Selected Items by Supplier</h2>
+      <section className="rise" style={{ animationDelay: "60ms" }}>
+        <h2 className="mb-5 text-[2rem]">Selected Items by Supplier</h2>
         {groups.length === 0 ? (
-          <p className="mt-3 text-muted-foreground">
+          <p className="rounded-2xl border border-dashed border-foreground/15 bg-background/60 px-6 py-8 text-muted-foreground sm:px-8">
             Nothing is selected yet.{" "}
             <Link href={`/projects/${project.id}/schedule`} className="text-foreground underline underline-offset-4">
               Choose products on the Selections page
@@ -70,45 +70,51 @@ export default async function OrdersPage({ params }: { params: Promise<{ project
             first.
           </p>
         ) : (
-          groups.map((group, i) => (
-            <section key={group.supplierId} aria-label={group.supplierName} className="mt-10">
-              <div className="flex flex-wrap items-baseline justify-between gap-3">
-                <h3 className="text-2xl">{group.supplierName}</h3>
-                <p className="text-sm text-muted-foreground">
-                  {group.lines.length === 1 ? "1 item" : `${group.lines.length} items`}, about {formatMoney(orderTotal(group.lines))} at trade
-                </p>
-              </div>
-              {suppliers[i]?.orderEmail ? null : (
-                <p className="mt-2 text-sm">
-                  No order email is saved for this supplier.{" "}
-                  <Link href={`/suppliers/${group.supplierId}`} className="underline underline-offset-4">
-                    Add one
-                  </Link>
-                  , or enter it when you write the email.
-                </p>
-              )}
-              <ul className="mt-3 divide-y divide-border border-y border-border text-[15px]">
-                {group.lines.map((line) => (
-                  <li key={line.slotId} className="flex flex-wrap items-baseline justify-between gap-3 py-2.5">
-                    <span>
-                      <span className="font-medium">{line.productName}</span>
-                      <span className="text-muted-foreground">
-                        , {line.itemName} for {line.roomName}
-                        {line.sku ? `, code ${line.sku}` : ""}
-                        {line.locked ? ", locked" : ""}
-                      </span>
-                    </span>
-                    <span>
-                      {line.quantity} × {line.unitCostCents == null ? "price not known" : formatMoney(line.unitCostCents)}
-                    </span>
-                  </li>
-                ))}
-              </ul>
-              <div className="mt-5">
-                <StartRequest projectId={project.id} supplierId={group.supplierId} supplierName={group.supplierName} hasLocked={group.lines.some((l) => l.locked)} />
-              </div>
-            </section>
-          ))
+          <div className="grid gap-6">
+            {groups.map((group, i) => (
+              <section key={group.supplierId} aria-label={group.supplierName}>
+                <Panel as="div" flush bodyClassName="border-t-0">
+                  <div className="flex flex-wrap items-start justify-between gap-x-6 gap-y-2 border-b border-border/70 px-6 pb-5 pt-6 sm:px-8 sm:pt-7">
+                    <div className="min-w-0 max-w-2xl">
+                      <h3 className="text-[1.75rem] leading-tight">{group.supplierName}</h3>
+                      {suppliers[i]?.orderEmail ? null : (
+                        <p className="mt-1.5 text-sm">
+                          No order email is saved for this supplier.{" "}
+                          <Link href={`/suppliers/${group.supplierId}`} className="underline underline-offset-4">
+                            Add one
+                          </Link>
+                          , or enter it when you write the email.
+                        </p>
+                      )}
+                    </div>
+                    <p className="text-sm text-muted-foreground">
+                      {group.lines.length === 1 ? "1 item" : `${group.lines.length} items`}, about {formatMoney(orderTotal(group.lines))} at trade
+                    </p>
+                  </div>
+                  <PanelList className="text-[15px]">
+                    {group.lines.map((line) => (
+                      <PanelRow key={line.slotId} className="items-baseline py-3.5">
+                        <span>
+                          <span className="font-medium">{line.productName}</span>
+                          <span className="text-muted-foreground">
+                            , {line.itemName} for {line.roomName}
+                            {line.sku ? `, code ${line.sku}` : ""}
+                            {line.locked ? ", locked" : ""}
+                          </span>
+                        </span>
+                        <span>
+                          {line.quantity} × {line.unitCostCents == null ? "price not known" : formatMoney(line.unitCostCents)}
+                        </span>
+                      </PanelRow>
+                    ))}
+                  </PanelList>
+                  <div className="rounded-b-2xl border-t border-border/70 bg-background/40 px-6 py-6 sm:px-8">
+                    <StartRequest projectId={project.id} supplierId={group.supplierId} supplierName={group.supplierName} hasLocked={group.lines.some((l) => l.locked)} />
+                  </div>
+                </Panel>
+              </section>
+            ))}
+          </div>
         )}
       </section>
     </>

@@ -3,7 +3,7 @@ import { and, eq } from "drizzle-orm";
 import { headers } from "next/headers";
 import { db } from "@/lib/db";
 import { presentations, projectMembers, projects, users } from "@/lib/db/schema";
-import { escapeHtml, layout, sendEmail } from "@/lib/email";
+import { button, escapeHtml, layout, note, para, quote, sendEmail } from "@/lib/email";
 import { sendSms } from "@/lib/sms";
 
 // The address of the app as the current visitor reached it, so links in messages point back to the same place.
@@ -14,7 +14,6 @@ export async function appOrigin() {
   return `${protocol}://${host}`;
 }
 
-const button = (href: string, label: string) => `<p style="margin:24px 0"><a href="${href}" style="background:#1a1714;color:#f7f3ed;padding:12px 22px;text-decoration:none;display:inline-block">${escapeHtml(label)}</a></p>`;
 
 export async function listMembers(studioId: string, projectId: string) {
   return db
@@ -40,7 +39,8 @@ export async function notifyClients(input: { studioId: string; studioName: strin
         text: `Hi ${first},\n\n${lead}\n\nSign in with this email address to view it, leave comments and approve or decline each part:\n${link}\n\nThere is no password. We will email you a one time code.`,
         html: layout(
           input.reminder ? "Waiting for Your Feedback" : "Your Presentation Is Ready",
-          `<p style="margin:0 0 12px">Hi ${escapeHtml(first)},</p><p style="margin:0">${escapeHtml(lead)}</p>${button(link, "View Presentation")}<p style="margin:0;color:#6b635a">Sign in with this email address. There is no password. We will email you a one time code.</p>`,
+          `${para(`Hi ${escapeHtml(first)},`)}${para(escapeHtml(lead), true)}${button(link, "View Presentation")}${note("Sign in with this email address. There is no password. We will email you a one time code.")}`,
+          { eyebrow: input.studioName, preheader: lead },
         ),
       });
       sent++;
@@ -68,7 +68,7 @@ export async function notifyDesigner(input: { presentationId: string; viewerName
       to: row.email,
       subject: `${input.viewerName} ${input.what}: ${row.title}`,
       text: `${input.viewerName} ${input.what} on "${row.title}" for ${row.projectName}.${input.detail ? `\n\n"${input.detail}"` : ""}\n\nSee all activity:\n${link}`,
-      html: layout(`${input.viewerName} ${input.what}`, `<p style="margin:0">On "${escapeHtml(row.title)}" for ${escapeHtml(row.projectName)}.</p>${input.detail ? `<p style="margin:16px 0 0;padding-left:14px;border-left:2px solid #c4453f;white-space:pre-line">${escapeHtml(input.detail)}</p>` : ""}${button(link, "See All Activity")}`),
+      html: layout(`${input.viewerName} ${input.what}`, `${para(`On "${escapeHtml(row.title)}" for ${escapeHtml(row.projectName)}.`, true)}${input.detail ? quote(input.detail) : ""}${button(link, "See All Activity")}`, { eyebrow: "Client Activity" }),
     });
   } catch (error) {
     console.error("Designer notice failed", error);

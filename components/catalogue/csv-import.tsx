@@ -39,7 +39,7 @@ export function CsvImport({ suppliers, defaultSupplierId, template }: { supplier
   }
 
   return (
-    <div className="grid max-w-2xl gap-4">
+    <div className="grid max-w-3xl gap-5">
       <div className="grid gap-1.5">
         <Label htmlFor={supplierField}>Supplier</Label>
         <select id={supplierField} value={supplierId} onChange={(e) => { setSupplierId(e.target.value); setPreview(null); }} className="h-11 w-full rounded-xl border border-input bg-card px-3.5 text-sm">
@@ -64,7 +64,7 @@ export function CsvImport({ suppliers, defaultSupplierId, template }: { supplier
           accept=".csv,text/csv"
           aria-invalid={fileError ? true : undefined}
           aria-describedby={`${fileField}-msg`}
-          className="block w-full border border-input bg-card p-3 text-sm file:mr-4 file:border-0 file:bg-primary file:px-4 file:py-2 file:text-sm file:text-primary-foreground aria-invalid:border-destructive"
+          className="block w-full rounded-xl border border-dashed border-foreground/20 bg-background/60 p-3 text-sm file:mr-4 file:rounded-full file:border-0 file:bg-primary file:px-4 file:py-2 file:text-sm file:font-medium file:text-primary-foreground aria-invalid:border-destructive"
           onChange={async (e) => {
             const file = e.target.files?.[0];
             setPreview(null);
@@ -90,7 +90,7 @@ export function CsvImport({ suppliers, defaultSupplierId, template }: { supplier
       </div>
 
       {preview ? (
-        <div role="status" className="border border-border bg-card p-6">
+        <div role="status" className="rounded-xl bg-background/70 p-6 ring-1 ring-foreground/[0.08]">
           <h2 className="text-2xl">Ready to Import</h2>
           <p className="mt-2">
             {preview.products === 1 ? "1 product" : `${preview.products} products`} with {preview.options === 1 ? "1 option" : `${preview.options} options`}, from {preview.rows === 1 ? "1 row" : `${preview.rows} rows`}. Nothing has been saved yet.
@@ -112,7 +112,7 @@ export function CsvImport({ suppliers, defaultSupplierId, template }: { supplier
       ) : null}
 
       <FormError message={formError} />
-      <div className="flex items-center gap-4">
+      <div className="flex items-center gap-4 border-t border-border/70 pt-6">
         {preview && preview.products > 0 ? (
           <Button type="button" size="lg" disabled={busy} onClick={() => run(true)}>
             {busy ? "Importing" : `Import ${preview.products === 1 ? "1 Product" : `${preview.products} Products`}`}

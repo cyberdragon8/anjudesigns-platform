@@ -10,6 +10,7 @@ import { applyServerErrors, FormError, genericFailure, TextField } from "@/compo
 import { HelpTip } from "@/components/help-tip";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { PanelList, PanelRow, Pill } from "@/components/ui/panel";
 import { formatMoney } from "@/lib/pricing/money";
 import { cn } from "@/lib/utils";
 import { slotSchema, type SlotInput } from "@/lib/validation/selection";
@@ -32,6 +33,7 @@ export type OptionRow = {
 export type SlotRow = { id: string; name: string; quantity: number; searchTerms: string; notes: string; clientPrice: string; summary: string; total: string | null; margin: string | null; options: OptionRow[] };
 
 const link = "text-sm underline underline-offset-4 disabled:text-muted-foreground disabled:no-underline";
+const chip = "inline-flex h-8 pointer-coarse:h-11 items-center rounded-full border border-input bg-card px-3.5 text-sm font-medium transition-colors hover:border-foreground disabled:text-muted-foreground disabled:hover:border-input aria-expanded:border-foreground aria-expanded:bg-foreground aria-expanded:text-background";
 
 function SlotForm({ projectId, roomId, slotId, initial, canSeeCosts, onDone }: { projectId: string; roomId: string; slotId: string | null; initial: SlotInput; canSeeCosts: boolean; onDone: () => void }) {
   const router = useRouter();
@@ -48,7 +50,7 @@ function SlotForm({ projectId, roomId, slotId, initial, canSeeCosts, onDone }: {
   });
   return (
     <FormProvider {...form}>
-      <form onSubmit={onSubmit} noValidate aria-label={slotId ? "Edit item" : "Add item"} className="grid gap-3 border border-border bg-card p-5">
+      <form onSubmit={onSubmit} noValidate aria-label={slotId ? "Edit item" : "Add item"} className="grid gap-4 rounded-xl bg-background/70 p-5 ring-1 ring-foreground/[0.08] sm:p-6">
         <div className="grid gap-4 sm:grid-cols-[1.2fr_6rem_1.4fr]">
           <TextField<SlotInput> name="name" label="What Is Needed" maxLength={80} placeholder="For example, Sofa" autoComplete="off" autoFocus />
           <TextField<SlotInput> name="quantity" label="Quantity" inputMode="numeric" autoComplete="off" />
@@ -59,7 +61,7 @@ function SlotForm({ projectId, roomId, slotId, initial, canSeeCosts, onDone }: {
           {canSeeCosts ? <TextField<SlotInput> name="clientPrice" label="Client Price Each (AUD)" tip="schedule.clientPrice" inputMode="decimal" autoComplete="off" hint="Leave empty to use the project's pricing" /> : null}
         </div>
         <FormError message={formError} />
-        <div className="flex items-center gap-4">
+        <div className="flex flex-wrap items-center gap-4">
           <Button type="submit" disabled={form.formState.isSubmitting}>
             {form.formState.isSubmitting ? "Saving" : slotId ? "Save Item" : "Add Item"}
           </Button>
@@ -101,7 +103,7 @@ function CatalogueSearch({ projectId, slotId }: { projectId: string; slotId: str
           <label htmlFor={id} className="text-sm font-medium">
             Add a Product From the Catalogue
           </label>
-          <Input id={id} type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Product name or category" maxLength={100} className="bg-background" aria-invalid={error ? true : undefined} />
+          <Input id={id} type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Product name or category" maxLength={100} className="bg-card" aria-invalid={error ? true : undefined} />
         </div>
         <Button type="submit" variant="outline" disabled={busy}>
           {busy ? "Searching" : "Search"}
@@ -110,9 +112,9 @@ function CatalogueSearch({ projectId, slotId }: { projectId: string; slotId: str
       <FormError message={error} />
       {results ? (
         results.length ? (
-          <ul className="divide-y divide-border border-y border-border text-sm">
+          <ul className="divide-y divide-border/70 overflow-hidden rounded-xl bg-card text-sm ring-1 ring-foreground/[0.06]">
             {results.map((r) => (
-              <li key={r.variantId} className="flex flex-wrap items-baseline justify-between gap-3 py-2">
+              <li key={r.variantId} className="flex flex-wrap items-baseline justify-between gap-3 px-4 py-3">
                 <span>
                   <span className="font-medium">{r.name}</span>
                   {r.detail ? <span className="text-muted-foreground">, {r.detail}</span> : null}
@@ -179,51 +181,65 @@ function SlotCard({ projectId, roomId, slot, canSeeCosts }: { projectId: string;
     return <SlotForm projectId={projectId} roomId={roomId} slotId={slot.id} initial={{ name: slot.name, quantity: String(slot.quantity), searchTerms: slot.searchTerms, notes: slot.notes, clientPrice: slot.clientPrice }} canSeeCosts={canSeeCosts} onDone={() => setEditing(false)} />;
   }
 
+  const chosenImage = slot.options.find((o) => o.selected)?.imageUrl ?? null;
+
   return (
-    <div className="border-b border-border py-4">
-      <div className="flex flex-wrap items-start justify-between gap-x-6 gap-y-2">
-        <div className="min-w-0">
-          <p className="font-medium">
-            {slot.name}
-            {slot.quantity > 1 ? <span className="font-normal text-muted-foreground"> × {slot.quantity}</span> : null}
-          </p>
-          <p className="mt-0.5 text-sm text-muted-foreground">{slot.summary}</p>
+    <div>
+      <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3">
+        <div className="flex min-w-0 items-center gap-4">
+          {chosenImage ? (
+            // eslint-disable-next-line @next/next/no-img-element -- supplier's own product image
+            <img src={chosenImage} alt="" referrerPolicy="no-referrer" loading="lazy" className="size-12 shrink-0 rounded-lg bg-muted object-cover" />
+          ) : (
+            <span aria-hidden className="size-12 shrink-0 rounded-lg border border-dashed border-foreground/15 bg-background" />
+          )}
+          <div className="min-w-0">
+            <p className="font-medium">
+              {slot.name}
+              {slot.quantity > 1 ? <span className="font-normal text-muted-foreground"> × {slot.quantity}</span> : null}
+            </p>
+            <p className="mt-0.5 text-sm text-muted-foreground">{slot.summary}</p>
+          </div>
         </div>
-        <div className="flex flex-wrap items-baseline gap-x-5 gap-y-1 text-sm">
-          {slot.total ? <span className="font-medium">{slot.total}</span> : null}
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-sm">
+          {slot.total ? <span className="font-heading text-xl leading-none">{slot.total}</span> : null}
           {canSeeCosts && slot.margin ? <span className="text-muted-foreground">Margin {slot.margin}</span> : null}
-          <button type="button" className={link} aria-expanded={open} aria-controls={panel} onClick={() => setOpen((o) => !o)}>
+          <button type="button" className={chip} aria-expanded={open} aria-controls={panel} onClick={() => setOpen((o) => !o)}>
             {open ? "Hide Options" : slot.options.length === 1 ? "1 Option" : `${slot.options.length} Options`}
           </button>
-          <button type="button" className={link} disabled={finding} onClick={find} aria-label={`Find options for ${slot.name}`}>
+          <button type="button" className={cn(chip, "border-brand/30 bg-brand/10 text-brand hover:border-brand")} disabled={finding} onClick={find} aria-label={`Find options for ${slot.name}`}>
             {finding ? "Finding" : "Find Options"}
           </button>
         </div>
       </div>
 
       {open ? (
-        <div id={panel} className="mt-4 grid gap-5 border-l-2 border-border pl-4 sm:pl-6">
+        <div id={panel} className="mt-5 grid gap-5 rounded-xl bg-background/70 p-4 ring-1 ring-foreground/[0.06] sm:p-6">
           {notice ? (
-            <p role="status" className="border-l-2 border-brand bg-card p-3 text-sm">
+            <p role="status" className="rounded-lg border-l-2 border-brand bg-card px-4 py-3 text-sm">
               {notice}
             </p>
           ) : null}
           {slot.options.length ? (
-            <ul aria-label={`Options for ${slot.name}`} className="grid gap-4">
+            <ul aria-label={`Options for ${slot.name}`} className="grid gap-3">
               {slot.options.map((o) => (
-                <li key={o.id} className={cn("grid gap-4 border p-4 sm:grid-cols-[5rem_1fr]", o.selected ? "border-foreground bg-card" : "border-border")}>
+                <li key={o.id} className={cn("grid gap-4 rounded-xl bg-card p-4 sm:grid-cols-[6rem_1fr]", o.selected ? "ring-2 ring-foreground" : "ring-1 ring-foreground/[0.08]")}>
                   {o.imageUrl ? (
                     // eslint-disable-next-line @next/next/no-img-element -- supplier's own product image
-                    <img src={o.imageUrl} alt="" referrerPolicy="no-referrer" loading="lazy" className="aspect-square w-20 bg-muted object-cover" />
+                    <img src={o.imageUrl} alt="" referrerPolicy="no-referrer" loading="lazy" className="aspect-square w-24 rounded-lg bg-muted object-cover" />
                   ) : (
-                    <span className="flex aspect-square w-20 items-center justify-center bg-muted text-xs text-muted-foreground">No image</span>
+                    <span className="flex aspect-square w-24 items-center justify-center rounded-lg bg-muted text-xs text-muted-foreground">No image</span>
                   )}
                   <div className="min-w-0">
                     <p>
                       <a href={`/catalogue/${o.productId}`} className="font-medium underline-offset-4 hover:underline">
                         {o.title}
                       </a>
-                      {o.selected ? <span className="ml-2 text-sm font-semibold">{o.locked ? "Selected and Locked" : "Selected"}</span> : null}
+                      {o.selected ? (
+                        <span className="ml-2 align-middle">
+                          <Pill tone="ink">{o.locked ? "Selected and Locked" : "Selected"}</Pill>
+                        </span>
+                      ) : null}
                     </p>
                     <p className="text-sm text-muted-foreground">{o.detail}</p>
                     <p className="mt-1 text-sm">
@@ -232,7 +248,7 @@ function SlotCard({ projectId, roomId, slot, canSeeCosts }: { projectId: string;
                     </p>
                     {o.reason ? <p className="mt-1 text-sm text-muted-foreground">{o.reason}</p> : null}
                     {o.warning ? <p className="mt-1 text-sm font-medium text-destructive">{o.warning}</p> : null}
-                    <div className="mt-3 flex flex-wrap gap-x-5 gap-y-1">
+                    <div className="mt-3 flex flex-wrap items-center gap-x-5 gap-y-2">
                       {o.selected ? (
                         <>
                           <button type="button" className={link} onClick={() => act(() => chooseOption(projectId, slot.id, o.id, !o.locked), o.locked ? "Unlocked" : "Locked")}>
@@ -243,7 +259,7 @@ function SlotCard({ projectId, roomId, slot, canSeeCosts }: { projectId: string;
                           </button>
                         </>
                       ) : (
-                        <button type="button" className={cn(link, "font-medium")} aria-label={`Select ${o.title}`} onClick={() => act(() => chooseOption(projectId, slot.id, o.id, false), "Selected")}>
+                        <button type="button" className="inline-flex h-8 pointer-coarse:h-11 items-center rounded-full bg-foreground px-4 text-sm font-medium text-background transition-opacity hover:opacity-90" aria-label={`Select ${o.title}`} onClick={() => act(() => chooseOption(projectId, slot.id, o.id, false), "Selected")}>
                           Select
                         </button>
                       )}
@@ -259,7 +275,7 @@ function SlotCard({ projectId, roomId, slot, canSeeCosts }: { projectId: string;
             <p className="text-sm text-muted-foreground">No options yet. Choose Find Options to search the catalogue by style, or add a product yourself below.</p>
           )}
           <CatalogueSearch projectId={projectId} slotId={slot.id} />
-          <div className="flex flex-wrap gap-x-5 gap-y-1">
+          <div className="flex flex-wrap gap-x-5 gap-y-1 border-t border-border/70 pt-4">
             <button type="button" className={link} onClick={() => setEditing(true)}>
               Edit Item
             </button>
@@ -315,61 +331,61 @@ export function RoomItems({ projectId, roomId, roomName, slots, canSeeCosts }: {
   return (
     <div>
       {slots.length ? (
-        <div className="border-t border-border">
+        <PanelList>
           {slots.map((slot) => (
-            <SlotCard key={slot.id} projectId={projectId} roomId={roomId} slot={slot} canSeeCosts={canSeeCosts} />
+            <PanelRow key={slot.id} className="block py-5">
+              <SlotCard projectId={projectId} roomId={roomId} slot={slot} canSeeCosts={canSeeCosts} />
+            </PanelRow>
           ))}
-        </div>
+        </PanelList>
       ) : (
-        <p className="text-muted-foreground">Nothing listed for this room yet. Add what it needs, or ask for suggestions.</p>
+        <p className="px-6 py-6 text-muted-foreground sm:px-8">Nothing listed for this room yet. Add what it needs, or ask for suggestions.</p>
       )}
 
-      {ideas ? (
-        <fieldset className="mt-5 border border-border bg-card p-5">
-          <legend className="flex items-center gap-2 px-1 font-medium">
-            Suggested for {roomName} <HelpTip tip="schedule.suggest" />
-          </legend>
-          <ul className="grid gap-2">
-            {ideas.map((idea, i) => (
-              <li key={idea.name}>
-                <label className="flex items-center gap-3">
-                  <input type="checkbox" className="size-4 accent-[var(--foreground)]" checked={idea.on} onChange={() => setIdeas((list) => list!.map((x, j) => (j === i ? { ...x, on: !x.on } : x)))} />
-                  <span>
-                    {idea.name}
-                    {idea.quantity > 1 ? ` × ${idea.quantity}` : ""}
-                  </span>
-                </label>
-              </li>
-            ))}
-          </ul>
-          <div className="mt-4 flex items-center gap-4">
-            <Button type="button" onClick={addIdeas}>
-              Add Ticked Items
-            </Button>
-            <button type="button" className={link} onClick={() => setIdeas(null)}>
-              Cancel
-            </button>
-          </div>
-        </fieldset>
-      ) : null}
+      <div className="grid gap-4 rounded-b-2xl border-t border-border/70 bg-background/40 px-6 py-5 sm:px-8">
+        {ideas ? (
+          <fieldset className="rounded-xl bg-card p-5 ring-1 ring-foreground/[0.08]">
+            <legend className="flex items-center gap-2 px-1 font-medium">
+              Suggested for {roomName} <HelpTip tip="schedule.suggest" />
+            </legend>
+            <ul className="grid gap-2.5 sm:grid-cols-2">
+              {ideas.map((idea, i) => (
+                <li key={idea.name}>
+                  <label className="flex items-center gap-3">
+                    <input type="checkbox" className="size-4 accent-[var(--foreground)]" checked={idea.on} onChange={() => setIdeas((list) => list!.map((x, j) => (j === i ? { ...x, on: !x.on } : x)))} />
+                    <span>
+                      {idea.name}
+                      {idea.quantity > 1 ? ` × ${idea.quantity}` : ""}
+                    </span>
+                  </label>
+                </li>
+              ))}
+            </ul>
+            <div className="mt-5 flex flex-wrap items-center gap-4">
+              <Button type="button" onClick={addIdeas}>
+                Add Ticked Items
+              </Button>
+              <button type="button" className={link} onClick={() => setIdeas(null)}>
+                Cancel
+              </button>
+            </div>
+          </fieldset>
+        ) : null}
 
-      <div className="mt-2">
         <FormError message={error} />
-      </div>
-      {adding ? (
-        <div className="mt-4">
+        {adding ? (
           <SlotForm projectId={projectId} roomId={roomId} slotId={null} initial={{ name: "", quantity: "1", searchTerms: "", notes: "", clientPrice: "" }} canSeeCosts={canSeeCosts} onDone={() => setAdding(false)} />
-        </div>
-      ) : ideas ? null : (
-        <div className="mt-4 flex flex-wrap items-center gap-4">
-          <Button type="button" variant="outline" onClick={() => setAdding(true)} aria-label={`Add an item to ${roomName}`}>
-            Add an Item
-          </Button>
-          <Button type="button" variant="outline" onClick={suggest} disabled={suggesting} aria-label={`Suggest items for ${roomName}`}>
-            {suggesting ? "Thinking" : "Suggest Items"}
-          </Button>
-        </div>
-      )}
+        ) : ideas ? null : (
+          <div className="flex flex-wrap items-center gap-3">
+            <Button type="button" variant="outline" onClick={() => setAdding(true)} aria-label={`Add an item to ${roomName}`}>
+              Add an Item
+            </Button>
+            <Button type="button" variant="outline" onClick={suggest} disabled={suggesting} aria-label={`Suggest items for ${roomName}`}>
+              {suggesting ? "Thinking" : "Suggest Items"}
+            </Button>
+          </div>
+        )}
+      </div>
     </div>
   );
 }

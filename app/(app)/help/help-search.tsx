@@ -1,5 +1,6 @@
 "use client";
 
+import { ArrowUpRight, Search } from "lucide-react";
 import Link from "next/link";
 import { useId, useMemo, useState } from "react";
 import { Input } from "@/components/ui/input";
@@ -20,35 +21,41 @@ export function HelpSearch({ articles }: { articles: HelpArticle[] }) {
   const categories = [...new Set(results.map((a) => a.category))];
 
   return (
-    <div>
+    <div className="rise">
       <label htmlFor={id} className="sr-only">
         Search help articles
       </label>
-      <Input id={id} type="search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search help, for example sign in or logo" className="h-12 max-w-xl bg-card text-base" />
-      <p role="status" className="mt-3 text-sm text-muted-foreground">
+      <div className="relative max-w-xl">
+        <Search aria-hidden className="pointer-events-none absolute left-5 top-1/2 size-5 -translate-y-1/2 text-muted-foreground" strokeWidth={1.6} />
+        <Input id={id} type="search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search help, for example sign in or logo" className="h-14 rounded-full bg-card pl-13 text-base shadow-[var(--shadow-soft)]" />
+      </div>
+      <p role="status" className="mt-3 px-1 text-sm text-muted-foreground">
         {results.length === 1 ? "1 article" : `${results.length} articles`}
       </p>
 
       {results.length === 0 ? (
-        <p className="mt-8">
+        <p className="mt-8 max-w-xl rounded-2xl border border-dashed border-foreground/15 bg-background/60 px-6 py-8">
           Nothing matches that search. Try different words, or{" "}
-          <Link href="/help/support" className="underline underline-offset-4">
+          <Link href="/help/support" className="underline decoration-brand underline-offset-4">
             contact support
           </Link>
           .
         </p>
       ) : (
         categories.map((category) => (
-          <section key={category} className="mt-10">
-            <h2 className="text-2xl">{category}</h2>
-            <ul className="mt-3 divide-y divide-border border-y border-border">
+          <section key={category} className="mt-12">
+            <h2 className="text-[2rem] leading-tight">{category}</h2>
+            <ul className="mt-5 grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
               {results
                 .filter((a) => a.category === category)
                 .map((a) => (
                   <li key={a.slug}>
-                    <Link href={`/help/${a.slug}`} className="group block py-4">
-                      <span className="font-medium group-hover:underline group-hover:underline-offset-4">{a.title}</span>
-                      <span className="mt-0.5 block text-sm text-muted-foreground">{a.summary}</span>
+                    <Link href={`/help/${a.slug}`} className="card-link group flex h-full flex-col rounded-2xl bg-card p-6 shadow-[var(--shadow-soft)] ring-1 ring-foreground/[0.06]">
+                      <span className="flex items-start justify-between gap-4">
+                        <span className="font-heading text-[1.45rem] leading-tight">{a.title}</span>
+                        <ArrowUpRight aria-hidden className="mt-1 size-4 shrink-0 text-muted-foreground transition-colors group-hover:text-brand" />
+                      </span>
+                      <span className="mt-2 block text-sm leading-relaxed text-muted-foreground">{a.summary}</span>
                     </Link>
                   </li>
                 ))}

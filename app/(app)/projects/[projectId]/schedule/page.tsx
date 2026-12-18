@@ -4,6 +4,7 @@ import { HelpTip } from "@/components/help-tip";
 import { OptimisePanel } from "@/components/selection/optimise-panel";
 import { RoomItems, type SlotRow } from "@/components/selection/room-items";
 import { PageHeader } from "@/components/shell/page-header";
+import { Panel, Stat, StatGrid } from "@/components/ui/panel";
 import { can } from "@/lib/auth/permissions";
 import { summariseBudget } from "@/lib/pricing/budget";
 import { formatMoney, formatPercent, moneyInputValue } from "@/lib/pricing/money";
@@ -15,18 +16,6 @@ import { loadSchedule, type ScheduleSlot } from "@/lib/selection/queries";
 export const instant = false;
 
 export const metadata: Metadata = { title: "Selections" };
-
-function Figure({ label, value, note, tip, warn }: { label: string; value: string; note?: string; tip?: Parameters<typeof HelpTip>[0]["tip"]; warn?: boolean }) {
-  return (
-    <div className="bg-card p-5">
-      <dt className="flex items-center gap-1.5 text-sm text-muted-foreground">
-        {label} {tip ? <HelpTip tip={tip} /> : null}
-      </dt>
-      <dd className={`mt-1 font-heading text-[28px] leading-tight ${warn ? "text-destructive" : ""}`}>{value}</dd>
-      {note ? <dd className="mt-0.5 text-sm text-muted-foreground">{note}</dd> : null}
-    </div>
-  );
-}
 
 export default async function SchedulePage({ params }: { params: Promise<{ projectId: string }> }) {
   const { ctx, project } = await loadProject(params);
@@ -75,7 +64,7 @@ export default async function SchedulePage({ params }: { params: Promise<{ proje
 
   return (
     <>
-      <Link href={`/projects/${project.id}`} className="text-sm underline underline-offset-4">
+      <Link href={`/projects/${project.id}`} className="text-sm text-muted-foreground underline underline-offset-4 hover:text-foreground">
         {project.name}
       </Link>
       <div className="mt-6">
@@ -91,95 +80,125 @@ export default async function SchedulePage({ params }: { params: Promise<{ proje
       ) : null}
 
       <section className="rise">
-        <dl className={`grid gap-px border border-border bg-border sm:grid-cols-2 ${canSeeCosts ? "lg:grid-cols-3" : "lg:grid-cols-2"}`}>
-          <Figure label="Selected So Far" value={formatMoney(spent)} note={`${chosenCount} of ${itemCount} items chosen, ${basis}`} />
-          <Figure
+        <StatGrid className={canSeeCosts ? "sm:[&>div:last-child]:col-span-2 xl:grid-cols-5 xl:[&>div:last-child]:col-span-1" : "lg:grid-cols-2"}>
+          <Stat label="Selected So Far" value={formatMoney(spent)} sub={`${chosenCount} of ${itemCount} items chosen, ${basis}`} />
+          <Stat
             label={left != null && left < 0 ? "Over Budget By" : "Budget Left"}
             value={left == null ? "No budget set" : formatMoney(Math.abs(left))}
-            note={project.budgetCents == null ? undefined : `of ${formatMoney(project.budgetCents)} ${basis}`}
-            warn={left != null && left < 0}
-            tip="project.budget"
+            sub={project.budgetCents == null ? undefined : `of ${formatMoney(project.budgetCents)} ${basis}`}
+            tone={left != null && left < 0 ? "warn" : undefined}
+            help={<HelpTip tip="project.budget" />}
           />
           {canSeeCosts ? (
             <>
-              <Figure label="Paid to Suppliers" value={formatMoney(schedule.totals.costCents)} note="including GST" />
-              <Figure label="Margin So Far" value={formatMoney(schedule.totals.marginExGstCents)} note={achieved == null ? "before GST" : `${formatPercent(achieved)} of sales, before GST`} tip="schedule.margin" />
-              <Figure
+              <Stat label="Paid to Suppliers" value={formatMoney(schedule.totals.costCents)} sub="including GST" />
+              <Stat label="Margin So Far" value={formatMoney(schedule.totals.marginExGstCents)} sub={achieved == null ? "before GST" : `${formatPercent(achieved)} of sales, before GST`} help={<HelpTip tip="schedule.margin" />} />
+              <Stat
                 label={`Target Margin (${formatPercent(project.targetMarginBps)})`}
                 value={budget.hasBudget ? formatMoney(budget.targetMargin) : "No budget set"}
-                note={achieved == null ? undefined : achieved >= project.targetMarginBps ? "Selections so far meet the target rate" : "Selections so far are under the target rate"}
-                warn={achieved != null && achieved < project.targetMarginBps}
-                tip="project.margin"
+                sub={achieved == null ? undefined : achieved >= project.targetMarginBps ? "Selections so far meet the target rate" : "Selections so far are under the target rate"}
+                tone={achieved != null && achieved < project.targetMarginBps ? "warn" : undefined}
+                help={<HelpTip tip="project.margin" />}
               />
             </>
           ) : null}
-        </dl>
+        </StatGrid>
       </section>
 
       {schedule.rooms.length === 0 ? (
-        <p className="mt-10">
-          This project has no rooms yet.{" "}
-          <Link href={`/projects/${project.id}`} className="underline underline-offset-4">
-            Add rooms on the project page
-          </Link>{" "}
-          first.
-        </p>
+        <Panel className="mt-10">
+          <p>
+            This project has no rooms yet.{" "}
+            <Link href={`/projects/${project.id}`} className="underline underline-offset-4">
+              Add rooms on the project page
+            </Link>{" "}
+            first.
+          </p>
+        </Panel>
       ) : (
         <>
           {canSeeCosts && itemCount > 0 ? (
-            <section className="mt-10">
+            <section className="rise mt-10" style={{ animationDelay: "60ms" }}>
               <OptimisePanel projectId={project.id} />
             </section>
           ) : null}
 
-          {schedule.rooms.map((room) => {
-            const roomSpent = againstBudget(room.totals.sellCents, project.gstInclusive);
-            const over = room.budgetCents != null && roomSpent > room.budgetCents;
-            return (
-              <section key={room.id} aria-label={room.name} className="mt-14">
-                <div className="mb-4 flex flex-wrap items-baseline justify-between gap-3">
-                  <h2 className="text-3xl">{room.name}</h2>
-                  <p className={over ? "text-sm font-medium text-destructive" : "text-sm text-muted-foreground"}>
-                    {formatMoney(roomSpent)} selected
-                    {room.budgetCents == null ? ", no room budget" : over ? `, ${formatMoney(roomSpent - room.budgetCents)} over the ${formatMoney(room.budgetCents)} room budget` : ` of ${formatMoney(room.budgetCents)}`}
-                    {canSeeCosts && room.totals.items ? `. Margin ${formatMoney(room.totals.marginExGstCents)}` : ""}
-                  </p>
-                </div>
-                <RoomItems projectId={project.id} roomId={room.id} roomName={room.name} slots={room.slots.map(slotRow)} canSeeCosts={canSeeCosts} />
-              </section>
-            );
-          })}
+          {schedule.rooms.length > 1 ? (
+            <nav aria-label="Rooms" className="sticky top-16 z-20 -mx-1 mt-10 overflow-x-auto px-1 py-2 lg:top-4">
+              <ul className="flex w-max gap-2 rounded-full bg-card/90 p-1.5 shadow-[var(--shadow-soft)] ring-1 ring-foreground/[0.06] backdrop-blur">
+                {schedule.rooms.map((room) => (
+                  <li key={room.id}>
+                    <a href={`#room-${room.id}`} className="inline-flex h-9 items-center rounded-full px-4 text-sm font-medium whitespace-nowrap text-foreground/80 transition-colors hover:bg-foreground hover:text-background">
+                      {room.name}
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            </nav>
+          ) : null}
+
+          <div className={schedule.rooms.length > 1 ? "mt-4 grid gap-6" : "mt-10 grid gap-6"}>
+            {schedule.rooms.map((room) => {
+              const roomSpent = againstBudget(room.totals.sellCents, project.gstInclusive);
+              const over = room.budgetCents != null && roomSpent > room.budgetCents;
+              const share = room.budgetCents ? Math.min(100, Math.round((roomSpent / room.budgetCents) * 100)) : null;
+              return (
+                <section key={room.id} id={`room-${room.id}`} aria-label={room.name} className="scroll-mt-32 lg:scroll-mt-24">
+                  <Panel
+                    as="div"
+                    title={room.name}
+                    flush
+                    action={
+                      <div className="grid gap-2 sm:justify-items-end">
+                        <p className={over ? "text-sm font-medium text-destructive sm:text-right" : "text-sm text-muted-foreground sm:text-right"}>
+                          {formatMoney(roomSpent)} selected
+                          {room.budgetCents == null ? ", no room budget" : over ? `, ${formatMoney(roomSpent - room.budgetCents)} over the ${formatMoney(room.budgetCents)} room budget` : ` of ${formatMoney(room.budgetCents)}`}
+                          {canSeeCosts && room.totals.items ? `. Margin ${formatMoney(room.totals.marginExGstCents)}` : ""}
+                        </p>
+                        {share != null ? (
+                          <span aria-hidden className="block h-1.5 w-48 overflow-hidden rounded-full bg-muted sm:w-56">
+                            <span className={`block h-full rounded-full ${over ? "bg-destructive" : "bg-foreground"}`} style={{ width: `${share}%` }} />
+                          </span>
+                        ) : null}
+                      </div>
+                    }
+                  >
+                    <RoomItems projectId={project.id} roomId={room.id} roomName={room.name} slots={room.slots.map(slotRow)} canSeeCosts={canSeeCosts} />
+                  </Panel>
+                </section>
+              );
+            })}
+          </div>
 
           {canSeeCosts && schedule.bySupplier.length ? (
-            <section className="mt-16 border-t border-border pt-12">
-              <h2 className="mb-4 text-2xl">Margin by Supplier</h2>
-              <div className="max-w-3xl overflow-x-auto">
-                <table className="w-full text-left text-[15px]">
+            <Panel className="mt-14" title="Margin by Supplier" flush>
+              <div className="overflow-x-auto rounded-b-2xl">
+                <table className="min-w-[40rem] text-[15px]">
                   <thead>
-                    <tr className="border-b border-foreground text-sm">
-                      <th scope="col" className="py-2 pr-4 font-semibold">Supplier</th>
-                      <th scope="col" className="py-2 pr-4 text-right font-semibold">Items</th>
-                      <th scope="col" className="py-2 pr-4 text-right font-semibold">Client Pays</th>
-                      <th scope="col" className="py-2 pr-4 text-right font-semibold">You Pay</th>
-                      <th scope="col" className="py-2 pr-4 text-right font-semibold">Margin Before GST</th>
-                      <th scope="col" className="py-2 text-right font-semibold">Rate</th>
+                    <tr>
+                      <th scope="col">Supplier</th>
+                      <th scope="col" className="text-right!">Items</th>
+                      <th scope="col" className="text-right!">Client Pays</th>
+                      <th scope="col" className="text-right!">You Pay</th>
+                      <th scope="col" className="text-right!">Margin Before GST</th>
+                      <th scope="col" className="text-right!">Rate</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-border">
+                  <tbody>
                     {schedule.bySupplier.map((s) => (
                       <tr key={s.name}>
-                        <td className="py-3 pr-4 font-medium">{s.name}</td>
-                        <td className="py-3 pr-4 text-right">{s.totals.items}</td>
-                        <td className="py-3 pr-4 text-right">{formatMoney(s.totals.sellCents)}</td>
-                        <td className="py-3 pr-4 text-right">{formatMoney(s.totals.costCents)}</td>
-                        <td className="py-3 pr-4 text-right">{formatMoney(s.totals.marginExGstCents)}</td>
-                        <td className="py-3 text-right">{marginBps(s.totals) == null ? "" : formatPercent(marginBps(s.totals)!)}</td>
+                        <td className="font-medium">{s.name}</td>
+                        <td className="text-right">{s.totals.items}</td>
+                        <td className="text-right">{formatMoney(s.totals.sellCents)}</td>
+                        <td className="text-right">{formatMoney(s.totals.costCents)}</td>
+                        <td className="text-right">{formatMoney(s.totals.marginExGstCents)}</td>
+                        <td className="text-right">{marginBps(s.totals) == null ? "" : formatPercent(marginBps(s.totals)!)}</td>
                       </tr>
                     ))}
                   </tbody>
                 </table>
               </div>
-            </section>
+            </Panel>
           ) : null}
         </>
       )}

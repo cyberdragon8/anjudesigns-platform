@@ -30,10 +30,10 @@ export function BoardsList({ projectId, boards }: { projectId: string; boards: B
   }
 
   return (
-    <ul className="divide-y divide-border border-y border-border">
+    <ul className="divide-y divide-border/70">
       {boards.map((board) => (
-        <li key={board.id} className="flex flex-wrap items-start justify-between gap-4 py-4">
-          <div>
+        <li key={board.id} className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2 px-6 py-4 sm:px-8">
+          <div className="min-w-0">
             <p className="font-medium">
               <a href={board.url} target="_blank" rel="noreferrer" className="underline-offset-4 hover:underline">
                 {board.title}

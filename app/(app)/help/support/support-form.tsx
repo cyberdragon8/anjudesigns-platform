@@ -34,12 +34,12 @@ export function SupportForm({ email }: { email: string }) {
 
   if (reference) {
     return (
-      <div role="status" className="max-w-xl border border-border bg-card p-8">
-        <h2 className="text-3xl">Request Sent</h2>
+      <div role="status" className="rise max-w-3xl rounded-2xl bg-card p-6 shadow-[var(--shadow-soft)] ring-1 ring-foreground/[0.06] sm:p-8">
+        <h2 className="text-[1.75rem] leading-tight">Request Sent</h2>
         <p className="mt-3">
           Thanks. We will reply to <span className="font-medium">{email}</span>. Your reference is <span className="font-medium">{reference}</span>.
         </p>
-        <Link href="/help" className="mt-6 inline-block underline underline-offset-4">
+        <Link href="/help" className="mt-6 inline-block underline decoration-brand underline-offset-4">
           Back to Help Centre
         </Link>
       </div>
@@ -48,7 +48,7 @@ export function SupportForm({ email }: { email: string }) {
 
   return (
     <FormProvider {...form}>
-      <form onSubmit={onSubmit} noValidate className="grid max-w-xl gap-4">
+      <form onSubmit={onSubmit} noValidate className="rise grid max-w-3xl gap-4 rounded-2xl bg-card p-6 shadow-[var(--shadow-soft)] ring-1 ring-foreground/[0.06] sm:p-8">
         <SelectField<SupportRequestInput> name="topic" label="Topic" tip="support.topic" placeholder="Choose a topic" options={supportTopics} />
         <TextField<SupportRequestInput> name="subject" label="Subject" maxLength={120} placeholder="A short summary" />
         <TextAreaField<SupportRequestInput> name="message" label="How Can We Help?" tip="support.message" rows={7} className="min-h-40" maxLength={5000} hint={`We will reply to ${email}`} />
@@ -57,7 +57,7 @@ export function SupportForm({ email }: { email: string }) {
             Your request could not be sent. Check your connection and try again.
           </p>
         ) : null}
-        <div>
+        <div className="border-t border-border/70 pt-6">
           <Button type="submit" size="lg" disabled={form.formState.isSubmitting}>
             {form.formState.isSubmitting ? "Sending" : "Send Request"}
           </Button>

@@ -19,11 +19,11 @@ export function AccountingForms({ connected, live }: { connected: boolean; live:
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   return (
-    <div className="mt-6 grid gap-3">
+    <div className="mt-6 grid gap-3 border-t border-border/70 pt-6">
       <div className="flex flex-wrap items-center gap-x-8 gap-y-3">
         {/* A plain link, because connecting leaves the app for Xero and comes back. */}
         {live ? null : (
-          <a href="/api/xero/connect" className="inline-flex h-10 items-center bg-foreground px-5 text-sm font-medium text-background">
+          <a href="/api/xero/connect" className="inline-flex h-10 items-center rounded-full bg-foreground px-5 text-sm font-medium text-background shadow-sm transition-colors hover:bg-foreground/85">
             {connected ? "Reconnect Xero" : "Connect Xero"}
           </a>
         )}
@@ -100,7 +100,7 @@ export function MappingForm({ choices, initial }: { choices: XeroChoices; initia
 
   return (
     <FormProvider {...form}>
-      <form onSubmit={submit} noValidate aria-label="Accounts and tax" className="grid max-w-3xl gap-x-6 gap-y-4 sm:grid-cols-2">
+      <form onSubmit={submit} noValidate aria-label="Accounts and tax" className="grid max-w-4xl gap-x-6 gap-y-4 sm:grid-cols-2">
         <SelectField<MappingInput> name="salesAccountCode" label="Account for Client Invoices" tip="xero.sales_account" placeholder="Choose an account" options={choices.revenueAccounts} />
         <SelectField<MappingInput> name="salesTaxType" label="Tax Rate for Client Invoices" placeholder="Choose a tax rate" options={choices.salesTaxes} />
         <SelectField<MappingInput> name="purchasesAccountCode" label="Account for Supplier Bills" tip="xero.purchases_account" placeholder="Choose an account" options={choices.costAccounts} />
@@ -111,7 +111,7 @@ export function MappingForm({ choices, initial }: { choices: XeroChoices; initia
         <div className="self-center sm:col-span-2">
           <CheckboxField<MappingInput> name="approveInvoices" label="Approve Client Invoices as They Are Sent" tip="xero.approve_invoices" />
         </div>
-        <div className="grid gap-3 sm:col-span-2">
+        <div className="grid gap-3 border-t border-border/70 pt-6 sm:col-span-2">
           <FormError message={formError} />
           <div>
             <Button type="submit" disabled={form.formState.isSubmitting}>

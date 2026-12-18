@@ -101,15 +101,15 @@ export function SectionsList({ presentationId, sections }: { presentationId: str
     router.refresh();
   };
   return (
-    <ol aria-label="Sections in order" className="divide-y divide-border border-y border-border">
+    <ol aria-label="Sections in order" className="divide-y divide-border/70">
       {sections.map((section, i) => (
-        <li key={section.id} className="py-4">
-          <div className="flex flex-wrap items-start justify-between gap-4">
-            <div>
-              <p className="font-medium">
+        <li key={section.id} className="px-6 py-5 transition-colors hover:bg-background/40 sm:px-8">
+          <div className="flex flex-wrap items-start justify-between gap-x-6 gap-y-2">
+            <div className="min-w-0">
+              <p className="font-heading text-[1.4rem] leading-tight">
                 {i + 1}. {section.title}
               </p>
-              <p className="text-sm text-muted-foreground">
+              <p className="mt-1 text-sm text-muted-foreground">
                 {section.kind}
                 {section.detail ? `, ${section.detail}` : ""}
               </p>
@@ -127,10 +127,10 @@ export function SectionsList({ presentationId, sections }: { presentationId: str
             </div>
           </div>
           {section.comments.length ? (
-            <div className="mt-3 border-l-2 border-border pl-4">
-              <ul className="grid gap-2">
+            <div className="mt-4 rounded-xl bg-background/70 p-4 ring-1 ring-foreground/[0.04] sm:p-5">
+              <ul className="grid gap-3">
                 {section.comments.map((c) => (
-                  <li key={c.id} className="text-sm">
+                  <li key={c.id} className="text-sm leading-relaxed">
                     <span className="font-semibold">{c.author}</span>
                     <span className="text-muted-foreground">{c.fromStudio ? " (studio)" : ""}, {c.when}: </span>
                     <span className="whitespace-pre-line">{c.body}</span>
@@ -141,7 +141,7 @@ export function SectionsList({ presentationId, sections }: { presentationId: str
                 <form
                   noValidate
                   aria-label={`Reply on ${section.title}`}
-                  className="mt-3 grid max-w-xl gap-2"
+                  className="mt-4 grid max-w-xl gap-2"
                   onSubmit={async (e) => {
                     e.preventDefault();
                     if (!reply.trim()) return setError("Write a reply first");
@@ -157,7 +157,7 @@ export function SectionsList({ presentationId, sections }: { presentationId: str
                   <label className="text-sm font-medium" htmlFor={`reply-${section.id}`}>
                     Your Reply
                   </label>
-                  <textarea id={`reply-${section.id}`} rows={2} maxLength={2000} value={reply} onChange={(e) => setReply(e.target.value)} className="w-full rounded-xl border border-input bg-card p-2 text-sm" />
+                  <textarea id={`reply-${section.id}`} rows={2} maxLength={2000} value={reply} onChange={(e) => setReply(e.target.value)} className="w-full rounded-xl border border-input bg-card p-3 text-sm" />
                   <FormError message={error} />
                   <div className="flex items-center gap-4">
                     <Button type="submit" variant="outline">
@@ -188,7 +188,7 @@ export function PublishControls({ projectId, presentationId, published, hasSecti
   const [error, setError] = useState<string | null>(null);
   return (
     <div className="grid gap-3">
-      <div className="flex flex-wrap items-center gap-4">
+      <div className="flex flex-wrap items-center gap-x-6 gap-y-3">
         <Button
           type="button"
           size="lg"
@@ -256,12 +256,12 @@ export function Clients({ projectId, members }: { projectId: string; members: Me
     router.refresh();
   });
   return (
-    <div className="grid max-w-2xl gap-6">
+    <div className="grid gap-6">
       {members.length ? (
-        <ul className="divide-y divide-border border-y border-border">
+        <ul className="divide-y divide-border/70 overflow-hidden rounded-xl bg-background/50 ring-1 ring-foreground/[0.06]">
           {members.map((m) => (
-            <li key={m.id} className="flex flex-wrap items-baseline justify-between gap-4 py-3">
-              <span>
+            <li key={m.id} className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 px-4 py-3 sm:px-5">
+              <span className="min-w-0 break-words">
                 <span className="font-medium">{m.name}</span>
                 <span className="text-sm text-muted-foreground">, {[m.email, m.phone].filter(Boolean).join(", ")}</span>
               </span>
@@ -282,11 +282,11 @@ export function Clients({ projectId, members }: { projectId: string; members: Me
           ))}
         </ul>
       ) : (
-        <p className="text-muted-foreground">No clients invited to this project yet.</p>
+        <p className="rounded-xl border border-dashed border-foreground/15 bg-background/60 px-5 py-4 text-muted-foreground">No clients invited to this project yet.</p>
       )}
       <FormProvider {...form}>
         <form onSubmit={onSubmit} noValidate aria-label="Invite a client" className="grid gap-4">
-          <div className="grid gap-4 sm:grid-cols-3">
+          <div className="grid gap-4 sm:grid-cols-3 xl:grid-cols-2 2xl:grid-cols-3">
             <TextField<InviteInput> name="name" label="Client Name" maxLength={120} autoComplete="off" />
             <TextField<InviteInput> name="email" label="Email Address" tip="presentation.invite" type="email" inputMode="email" autoComplete="off" />
             <TextField<InviteInput> name="phone" label="Mobile for Texts" tip="presentation.sms" type="tel" inputMode="tel" autoComplete="off" />
@@ -321,11 +321,11 @@ export function ShareLinks({ presentationId, links, published }: { presentationI
     router.refresh();
   });
   return (
-    <div className="grid max-w-2xl gap-6">
+    <div className="grid gap-6">
       {made ? (
-        <div role="status" className="border-l-2 border-brand bg-card p-5">
+        <div role="status" className="rounded-xl bg-brand/[0.06] p-5 ring-1 ring-brand/20">
           <p className="font-semibold">Link for {made.recipient}. Copy it now. It will not be shown again.</p>
-          <p className="mt-2 break-all text-sm" data-testid="share-url">
+          <p className="mt-2 break-all rounded-lg bg-card px-3 py-2 text-sm ring-1 ring-foreground/[0.06]" data-testid="share-url">
             {made.url}
           </p>
           <button
@@ -341,10 +341,10 @@ export function ShareLinks({ presentationId, links, published }: { presentationI
         </div>
       ) : null}
       {links.length ? (
-        <ul className="divide-y divide-border border-y border-border">
+        <ul className="divide-y divide-border/70 overflow-hidden rounded-xl bg-background/50 ring-1 ring-foreground/[0.06]">
           {links.map((l) => (
-            <li key={l.id} className="flex flex-wrap items-baseline justify-between gap-4 py-3">
-              <span>
+            <li key={l.id} className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 px-4 py-3 sm:px-5">
+              <span className="min-w-0 break-words">
                 <span className="font-medium">{l.recipient}</span>
                 <span className="text-sm text-muted-foreground">, {l.status}</span>
               </span>
@@ -368,7 +368,7 @@ export function ShareLinks({ presentationId, links, published }: { presentationI
         </ul>
       ) : null}
       <FormProvider {...form}>
-        <form onSubmit={onSubmit} noValidate aria-label="Make a one time link" className="grid gap-4 sm:grid-cols-[1fr_12rem_auto] sm:items-start">
+        <form onSubmit={onSubmit} noValidate aria-label="Make a one time link" className="grid gap-4 sm:grid-cols-[1fr_11rem_auto] sm:items-start">
           <TextField<ShareLinkInput> name="recipient" label="Who Is It For" tip="presentation.link" maxLength={80} autoComplete="off" />
           <SelectField<ShareLinkInput> name="days" label="Lasts For" placeholder="Choose" options={[{ value: "1", label: "1 Day" }, { value: "3", label: "3 Days" }, { value: "7", label: "7 Days" }, { value: "14", label: "14 Days" }, { value: "30", label: "30 Days" }]} />
           <Button type="submit" variant="outline" disabled={form.formState.isSubmitting || !published} className="sm:mt-[1.875rem]">
