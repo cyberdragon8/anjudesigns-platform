@@ -1,13 +1,16 @@
 "use server";
 
 import { randomUUID } from "node:crypto";
-import { and, asc, eq, max } from "drizzle-orm";
+import { and, asc, eq, isNotNull, max } from "drizzle-orm";
+import { after } from "next/server";
 import { z } from "zod";
 import { requirePermission, type StudioContext } from "@/lib/auth/session";
+import { copyProductImages } from "@/lib/catalogue/upsert";
 import { db } from "@/lib/db";
 import { audit } from "@/lib/db/audit";
 import { memberships, presentationComments, presentations, presentationSections, projectMembers, renders, shareLinks, users } from "@/lib/db/schema";
 import { appOrigin, notifyClients } from "@/lib/presentations/notify";
+import { loadSchedule } from "@/lib/selection/queries";
 import { expiryFromDays, newToken } from "@/lib/presentations/tokens";
 import { getProject, getRoom } from "@/lib/projects/queries";
 import { advanceStage } from "@/lib/projects/stage";
@@ -118,8 +121,20 @@ export async function setPublished(presentationId: string, published: boolean) {
   await db.update(presentations).set({ status: published ? "published" : "draft", publishedAt: published ? new Date() : null, reminderSentAt: null, updatedAt: new Date() }).where(eq(presentations.id, presentationId));
   await log(ctx, published ? "presentation.published" : "presentation.unpublished", presentationId);
   if (published) await advanceStage(ctx.studio.id, presentation.projectId, "presentation", { userId: ctx.user.id, reason: "presentation_published" });
+  if (published) after(() => storeProductImages(ctx.studio.id, presentation.projectId, presentationId).catch((error) => console.error("Storing presentation images failed", error)));
   const notified = published ? await notifyClients({ studioId: ctx.studio.id, studioName: ctx.studio.name, projectId: presentation.projectId, presentationTitle: presentation.title, origin: await appOrigin() }) : 0;
   return { ok: true as const, notified };
+}
+
+// Keeps our own copy of every product picture a presentation shows, so a supplier moving or blocking an image
+// cannot leave a gap in front of a client. Runs after publishing, without holding up the designer.
+async function storeProductImages(studioId: string, projectId: string, presentationId: string) {
+  const rooms = await db.select({ roomId: presentationSections.roomId }).from(presentationSections).where(and(eq(presentationSections.presentationId, presentationId), eq(presentationSections.kind, "items"), isNotNull(presentationSections.roomId)));
+  if (!rooms.length) return;
+  const wanted = new Set(rooms.map((r) => r.roomId));
+  const schedule = await loadSchedule(studioId, projectId);
+  const ids = schedule.rooms.filter((r) => wanted.has(r.id)).flatMap((r) => r.slots.flatMap((slot) => slot.options.filter((o) => o.selected && !o.imageBlobPathname).map((o) => o.productId)));
+  await copyProductImages(studioId, null, 60, [...new Set(ids)]);
 }
 
 export async function deletePresentation(presentationId: string) {

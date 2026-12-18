@@ -20,11 +20,17 @@ Create a presentation with a title and an opening message, then add sections. Ea
 
 Use **Move Up** and **Move Down** to order them the way you would talk through the design. **Preview as the Client Sees It** opens it exactly as they will see it.
 
+<Callout type="warning" title="Removing a Section Deletes Its Feedback">
+**Remove** asks before it does anything, and says how many comments and client decisions are on that section. Choose **Confirm Remove** to go ahead or **Keep** to leave it. Removed feedback cannot be brought back.
+</Callout>
+
+Removing a client's access, cancelling a one time link, removing an option on the Selections page and removing a supplier discount rule all ask the same way first.
+
 ## What Clients See, and Never See
 
 <Compare
-  left={{ title: "Never Shown to Clients", points: ["Supplier names", "Trade prices and discounts", "Your margin", "Photos of the existing room", "Images you took off the moodboard"] }}
-  right={{ title: "What Clients See", points: ["Product names and pictures", "Quantities", "The price to the client", "Your renders, moodboards and notes"] }}
+  left={{ title: "Never Shown to Clients", points: ["Supplier names", "Trade prices and discounts", "Your margin", "Room photos on the inspiration board", "Images you took off the moodboard"] }}
+  right={{ title: "What Clients See", points: ["Product names and pictures", "Sizes, materials and colour", "Quantities", "The price to the client", "Your renders, moodboards and notes", "The before photo a render was made from"] }}
 />
 
 ## 2. Invite the Client
@@ -52,6 +58,17 @@ Add the client's mobile and they also get a text message when you publish.
 
 Open the preview on an iPad or laptop and choose **Full Screen**. Swipe, use the arrow keys, or the **Back** and **Next** buttons.
 
+<ScreenMap label="Tools in the presentation" items={[
+  { name: "Contents", text: "A grid of every screen. Tap one to jump straight to it.", icon: "layout-grid" },
+  { name: "Zoom", text: "Tap a render or moodboard image to fill the screen. Pinch or double tap to zoom, swipe down or Close to leave.", icon: "scan-eye" },
+  { name: "Before and After", text: "A render made from a photo of the room has a divider to drag between the room now and the design.", icon: "arrow-left-right" },
+  { name: "Item Details", text: "Tap a piece of furniture for a big picture, its size, materials, colour and price, with Approve and Ask for Changes.", icon: "sofa" },
+]} />
+
+The screen you are on is kept in the address, so a refresh, or the iPad reloading the page, opens the same screen.
+
+When you publish, the studio stores its own copy of every product picture the presentation shows, so a supplier moving or removing an image cannot leave a gap in front of a client.
+
 <Callout type="note" title="On the Client's Own iPad">
 A [one time link](/help/one-time-links) opens the presentation without signing in.
 </Callout>
@@ -60,6 +77,8 @@ A [one time link](/help/one-time-links) opens the presentation without signing i
 
 On each section the client can comment, **Approve**, or **Ask for Changes** with a note. On a furniture section they can also decide item by item.
 
+The last screen is a summary: how many things are approved, how many have changes asked for, and how many are waiting, with a link to each one still waiting. **Approve Everything Shown** approves everything still waiting in one go, after the client confirms. Anything you change while they are deciding is left for them to look at again.
+
 You get an email for each comment and decision. Everything appears on the presentation's page under **Client Decisions** and **Activity**, with who and when. Choose **Reply** to answer a comment, and your reply is marked as from the studio.
 
 <Callout type="warning" title="Approving Locks the Item">
@@ -67,3 +86,11 @@ When a client approves an item, that selection is locked on the Selections page,
 </Callout>
 
 A client can change their mind. The most recent decision is the one that counts, and earlier ones are kept on record.
+
+## When You Change an Approved Item
+
+An approval records the exact product and price the client saw. If you then select a different product for that item, or its price to the client changes, the decision is marked **Changed Since Approval** under **Client Decisions**, with what they approved and what is shown now. The client sees the same note on the item, and it is back on their waiting list until they approve it again.
+
+<Callout type="tip" title="Unlock First">
+An approved item is locked. Choose **Unlock** on the Selections page before choosing a different product.
+</Callout>

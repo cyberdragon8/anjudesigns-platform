@@ -224,7 +224,7 @@ export const helpArticles: HelpArticle[] = [
     summary: "Build a presentation, invite the client, publish it and collect comments and approvals.",
     category: "Presenting",
     audience: "studio",
-    keywords: ["presentation", "present", "client", "invite", "publish", "approve", "comment", "ipad", "full screen", "reminder", "text", "sms"],
+    keywords: ["presentation", "present", "client", "invite", "publish", "approve", "comment", "ipad", "full screen", "reminder", "text", "sms", "contents", "zoom", "before and after", "summary", "approve everything", "changed since approval"],
   },
   {
     slug: "one-time-links",
@@ -240,7 +240,7 @@ export const helpArticles: HelpArticle[] = [
     summary: "How to look through your designer's presentation, comment, and approve or ask for changes.",
     category: "Your Designs",
     audience: "client",
-    keywords: ["presentation", "approve", "comment", "changes", "ipad", "home screen", "link"],
+    keywords: ["presentation", "approve", "comment", "changes", "ipad", "home screen", "link", "contents", "zoom", "before and after", "summary", "approve everything"],
   },
   {
     slug: "ordering",
