@@ -1,0 +1,66 @@
+A project template is a named set of phases and tasks that you can add to a project in one step. Due dates are worked out from the day the project starts, so the same template suits a project starting next week or next year.
+
+<Flow label="From template to plan" steps={[
+  { title: "Build the Template", text: "Phases, tasks and how many days each takes.", icon: "square-pen" },
+  { title: "Apply It", text: "When creating a project, or later.", icon: "folder-kanban" },
+  { title: "Dates Are Worked Out", text: "From the project's start date.", icon: "calendar" },
+  { title: "Adjust", text: "The tasks are ordinary tasks from then on.", icon: "list-checks" },
+]} />
+
+## The Standard Residential Project
+
+Every studio starts with one template, **Standard Residential Project**. It has the usual steps of a residential interior design project for each stage, from the briefing meeting to handover. It is yours to change. Rename it, add and remove tasks, or remove it altogether.
+
+## Using a Template
+
+<Steps>
+<Step title="When Creating a Project">
+On **New Project**, under the dates, choose a **Project Template**. The project is created with the template's phases and tasks.
+</Step>
+<Step title="On a Project You Already Have">
+Open the project's **Tasks** tab. Under **Templates and Copying**, choose a template and then **Add From a Template**. The tasks are added to what is already there.
+</Step>
+</Steps>
+
+Anyone who runs projects can use a template.
+
+## How Dates Are Worked Out
+
+<KeyFacts items={[
+  { label: "The Project Start", value: "The project's start date, or today when it has none" },
+  { label: "A Phase", value: "Starts a number of days after the project starts, and runs for a number of days" },
+  { label: "A Task's Due Date", value: "A number of days from the start of its phase, or from the start of the project" },
+  { label: "A Task's Start Date", value: "The due date less the days the task takes. 0 means a single day" },
+]} />
+
+If the project's phase already has a planned start, tasks counted from the phase use that date, so a template fits around dates you have already set. A task with no days gets no dates.
+
+## Who Tasks Go To
+
+Each task in a template is assigned to **The Project Designer**, to a named team member, or to **Nobody**. The Project Designer becomes whoever is the designer on the project the template is applied to. A named person who has since left the team is left off.
+
+## Managing Templates
+
+Studio admins manage templates under **Project Templates** in the side menu.
+
+<Steps>
+<Step title="New Template">
+Starts with a phase for each stage. Give it a name, then add tasks to each phase with **Add a Task**. Add a phase of your own with **Add a Phase**.
+</Step>
+<Step title="Edit">
+Change anything and choose **Save Template**. Projects already started from the template are not changed.
+</Step>
+<Step title="Remove">
+Removes the template from the list. Projects already started from it keep their tasks.
+</Step>
+</Steps>
+
+Each task can carry a checklist, one step per line, and tags.
+
+## Saving a Project as a Template
+
+When a project's plan worked well, a studio admin can open its **Tasks** tab and choose **Save This Project's Tasks as a Template**. Every phase and task is saved, with dates turned into days from the project's start and the project's designer turned into The Project Designer.
+
+## Copying From Another Project
+
+**Copy Tasks From Another Project** on the Tasks tab brings across another project's open tasks with their checklists, phases, priorities and tags. Each date keeps its distance from its own project's start date. Finished tasks, comments and files are not copied.
