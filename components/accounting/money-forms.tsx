@@ -170,10 +170,10 @@ export function RefreshMoney({ projectId }: { projectId: string }) {
   );
 }
 
-export function NewInvoice({ projectId, defaultDue }: { projectId: string; defaultDue: string }) {
+export function NewInvoice({ projectId, defaultDue, defaultPercent = "50" }: { projectId: string; defaultDue: string; defaultPercent?: string }) {
   const router = useRouter();
   const [formError, setFormError] = useState<string | null>(null);
-  const form = useForm<NewInvoiceInput>({ resolver: zodResolver(newInvoiceSchema), mode: "onTouched", defaultValues: { kind: "deposit", basis: "percent", percent: "50", amount: "", dueDate: defaultDue } });
+  const form = useForm<NewInvoiceInput>({ resolver: zodResolver(newInvoiceSchema), mode: "onTouched", defaultValues: { kind: "deposit", basis: "percent", percent: defaultPercent, amount: "", dueDate: defaultDue } });
   const kind = useWatch({ control: form.control, name: "kind" });
   const basis = useWatch({ control: form.control, name: "basis" });
   const submit = form.handleSubmit(async (values) => {

@@ -323,6 +323,14 @@ export const helpArticles: HelpArticle[] = [
     keywords: ["xero", "accounting", "accounts", "gst", "tax", "bookkeeper", "connect", "reconnect"],
   },
   {
+    slug: "finance",
+    title: "Finance: Profit, GST and Payments",
+    summary: "Profit and loss by project, GST for your BAS, who owes what, and every payment in and out, for any period.",
+    category: "Your Studio",
+    audience: "studio",
+    keywords: ["finance", "profit", "loss", "p&l", "pnl", "margin", "gst", "bas", "tax", "quarter", "financial year", "revenue", "cost of sales", "gross profit", "cash", "owed", "overdue", "ageing", "aging", "debtors", "creditors", "payments", "csv", "accountant"],
+  },
+  {
     slug: "invoices-and-bills",
     title: "Invoices and Bills",
     summary: "Invoice clients, record supplier bills, pay suppliers and see what has been paid.",
@@ -358,6 +366,7 @@ export const routeHelp: Record<string, string> = {
   "/settings/security": "passkeys",
   "/settings/accounting": "connecting-xero",
   "/projects/[projectId]/money": "invoices-and-bills",
+  "/finance": "finance",
   "/help": "getting-started",
   "/help/support": "contacting-support",
   "/help/[slug]": "getting-started",

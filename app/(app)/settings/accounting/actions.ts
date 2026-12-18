@@ -5,10 +5,10 @@ import { z } from "zod";
 import { requirePermission } from "@/lib/auth/session";
 import { db } from "@/lib/db";
 import { audit } from "@/lib/db/audit";
-import { xeroConnections } from "@/lib/db/schema";
+import { studioFinanceSettings, xeroConnections } from "@/lib/db/schema";
 import { getConnection, removeConnection } from "@/lib/xero/client";
 import { loadXeroChoices, logSync, pushQueuedCardPayments, refreshOpen, xeroProblem } from "@/lib/xero/sync";
-import { cardAccountSchema, mappingSchema } from "@/lib/validation/accounting";
+import { cardAccountSchema, financeSettingsSchema, mappingSchema } from "@/lib/validation/accounting";
 
 const fail = (formError: string) => ({ ok: false as const, formError });
 
@@ -88,4 +88,27 @@ export async function saveCardAccount(input: unknown) {
   await audit({ studioId: ctx.studio.id, userId: ctx.user.id, action: "xero.card_account_saved", targetType: "xero_connection" });
   const sent = value ? await pushQueuedCardPayments(ctx.studio.id).catch(() => 0) : 0;
   return { ok: true as const, sent };
+}
+
+// Saves how the studio runs its books: GST registration, BAS period, and the defaults for new invoices.
+export async function saveFinanceSettings(input: unknown) {
+  const ctx = await requirePermission("studio.manage_accounting");
+  const parsed = financeSettingsSchema.safeParse(input);
+  if (!parsed.success) return { ok: false as const, fieldErrors: z.flattenError(parsed.error).fieldErrors as Record<string, string[] | undefined> };
+  const v = parsed.data;
+  const values = {
+    gstRegistered: v.gstRegistered,
+    basPeriod: v.basPeriod,
+    paymentTermsDays: Number(v.paymentTermsDays),
+    depositPercentBps: Math.round(Number(v.depositPercent) * 100),
+    financialYearStartMonth: Number(v.financialYearStartMonth),
+    updatedBy: ctx.user.id,
+    updatedAt: new Date(),
+  };
+  await db
+    .insert(studioFinanceSettings)
+    .values({ studioId: ctx.studio.id, ...values })
+    .onConflictDoUpdate({ target: studioFinanceSettings.studioId, set: values });
+  await audit({ studioId: ctx.studio.id, userId: ctx.user.id, action: "finance.settings_saved", targetType: "studio" });
+  return { ok: true as const };
 }
