@@ -1,4 +1,4 @@
-import { ArrowUpRight, FileText, Mail, MapPin, Phone } from "lucide-react";
+import { ArrowUpRight, FileText, Globe, Mail, MapPin, Phone } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -11,6 +11,7 @@ import { HelpLink } from "@/components/shell/page-header";
 import { DangerZone, EmptyState, Panel, PanelList, PanelRow, Pill } from "@/components/ui/panel";
 import { requirePermission } from "@/lib/auth/session";
 import { formatDateTime, formatTimestamp } from "@/lib/format";
+import { enquiryOriginFor } from "@/lib/leads/enquiry-intake";
 import { leadSourceLabel, leadStatusAccent, leadStatusLabels, proposalState, proposalStateDetail, proposalStateLabels, proposalStateTones } from "@/lib/leads/pipeline";
 import { activityLine, getLead, leadActivity, leadStatusOf } from "@/lib/leads/queries";
 import { formatMoney, moneyInputValue } from "@/lib/pricing/money";
@@ -41,10 +42,11 @@ export default async function LeadPage({ params }: { params: Promise<{ leadId: s
   if (!lead) notFound();
   const status = leadStatusOf(lead);
   const proposals = await listAgreements(ctx.studio.id, { leadIds: [lead.id] });
-  const [requestRows, activity, project] = await Promise.all([
+  const [requestRows, activity, project, origin] = await Promise.all([
     requestsForAgreements(ctx.studio.id, proposals.map((a) => a.id)),
     leadActivity(ctx.studio.id, lead.id, proposals.map((a) => a.id)),
     lead.projectId ? getProject(ctx.studio.id, lead.projectId) : null,
+    enquiryOriginFor(ctx.studio.id, lead.id),
   ]);
   const latestRequest = latestRequestByAgreement(requestRows);
   const now = new Date();
@@ -107,10 +109,33 @@ export default async function LeadPage({ params }: { params: Promise<{ leadId: s
                     {lead.siteAddress}
                   </a>
                 ) : null}
-                <span>
-                  {leadSourceLabel(lead.source)}, added {formatTimestamp(lead.createdAt)}
-                </span>
+                {origin ? (
+                  <span>Received {formatTimestamp(lead.createdAt)}</span>
+                ) : (
+                  <span>
+                    {leadSourceLabel(lead.source)}, added {formatTimestamp(lead.createdAt)}
+                  </span>
+                )}
               </p>
+              {origin ? (
+                <p aria-label="Where this lead came from" className="mt-1.5 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-muted-foreground">
+                  <span className="inline-flex flex-wrap items-center gap-x-1.5">
+                    <Globe aria-hidden className="size-3.5" />
+                    <span className="font-medium text-foreground">From the Website Enquiry Form</span>
+                    {origin.pageUrl ? (
+                      <>
+                        on the page
+                        <a href={origin.pageUrl} target="_blank" rel="noreferrer noopener" className="underline underline-offset-4 hover:text-foreground">
+                          {origin.pageLabel}
+                        </a>
+                      </>
+                    ) : null}
+                  </span>
+                  {lead.source !== "website" ? <span>Heard about the studio through {leadSourceLabel(lead.source)}</span> : null}
+                  {origin.referrer ? <span>Arrived from {origin.referrer}</span> : null}
+                  {origin.campaign ? <span>Campaign: {origin.campaign}</span> : null}
+                </p>
+              ) : null}
             </div>
           </div>
           <div className="flex flex-wrap items-center gap-2.5 text-sm">

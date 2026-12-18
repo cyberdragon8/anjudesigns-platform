@@ -1,0 +1,84 @@
+import "server-only";
+import { and, eq } from "drizzle-orm";
+import { z } from "zod";
+import { db } from "@/lib/db";
+import { audit } from "@/lib/db/audit";
+import { auditLog, leads, memberships, studioProposalSettings, studios, users } from "@/lib/db/schema";
+import { sendEnquiryAcknowledgement, sendEnquiryNotice } from "@/lib/email/enquiry";
+import type { Enquiry } from "@/lib/validation/enquiry";
+import { ENQUIRY_ACTION, enquiryLeadValues, enquiryMeta, enquiryOriginFrom, pickEnquiryStudio, type EnquiryOrigin } from "./enquiry";
+
+// The database side of the website enquiry intake. Every statement names the studio.
+
+export type EnquiryStudio = { id: string; name: string; slug: string };
+
+/** The studio that receives website enquiries, or null when it is not clear which one should. */
+export async function enquiryStudio(slug = process.env.ENQUIRY_STUDIO_SLUG): Promise<EnquiryStudio | null> {
+  const wanted = (slug ?? "").trim().toLowerCase();
+  if (wanted) {
+    const [row] = await db.select({ id: studios.id, name: studios.name, slug: studios.slug }).from(studios).where(eq(studios.slug, wanted)).limit(1);
+    return row ?? null;
+  }
+  const rows = await db.select({ id: studios.id, name: studios.name, slug: studios.slug }).from(studios).limit(50);
+  return pickEnquiryStudio(rows, null);
+}
+
+async function markerExists(studioId: string, leadId: string) {
+  const [row] = await db
+    .select({ id: auditLog.id })
+    .from(auditLog)
+    .where(and(eq(auditLog.studioId, studioId), eq(auditLog.action, ENQUIRY_ACTION), eq(auditLog.targetType, "lead"), eq(auditLog.targetId, leadId)))
+    .limit(1);
+  return Boolean(row);
+}
+
+/**
+ * Saves an enquiry as a new lead. The lead's id comes from the enquiry's own id, so a second post of the same
+ * enquiry finds the row already there and changes nothing. created says whether this call made the lead.
+ */
+export async function saveEnquiry(studio: EnquiryStudio, enquiry: Enquiry, receivedAt = new Date()): Promise<{ created: boolean; leadId: string }> {
+  const values = enquiryLeadValues(studio.id, enquiry, receivedAt);
+  const made = await db.insert(leads).values(values).onConflictDoNothing({ target: leads.id }).returning({ id: leads.id });
+  const created = made.length > 0;
+  // Where it came from is kept with the lead's activity. A repeat post fills it in if the first one was cut short.
+  if (created || !(await markerExists(studio.id, values.id))) {
+    const [mine] = created ? made : await db.select({ id: leads.id }).from(leads).where(and(eq(leads.studioId, studio.id), eq(leads.id, values.id))).limit(1);
+    if (mine) await audit({ studioId: studio.id, userId: null, action: ENQUIRY_ACTION, targetType: "lead", targetId: values.id, meta: enquiryMeta(enquiry) });
+  }
+  return { created, leadId: values.id };
+}
+
+/** Emails every studio admin about the new lead, and thanks the person who enquired. Never throws. */
+export async function notifyEnquiry(input: { studio: EnquiryStudio; enquiry: Enquiry; leadId: string; origin: string }): Promise<void> {
+  const { studio, enquiry } = input;
+  try {
+    const [admins, [settings]] = await Promise.all([
+      db
+        .select({ name: users.name, email: users.email })
+        .from(memberships)
+        .innerJoin(users, eq(memberships.userId, users.id))
+        .where(and(eq(memberships.studioId, studio.id), eq(memberships.role, "studio_admin"))),
+      db.select({ studio: studioProposalSettings.studio }).from(studioProposalSettings).where(eq(studioProposalSettings.studioId, studio.id)).limit(1),
+    ]);
+    const link = `${input.origin}/leads/${input.leadId}`;
+    // Replies to the thank you go to the studio's own address, when it has saved one.
+    const studioEmail = settings?.studio?.email?.trim() ?? "";
+    const replyTo = z.email().safeParse(studioEmail).success ? studioEmail : null;
+    await Promise.all([
+      ...admins.map((admin) => sendEnquiryNotice({ to: admin.email, adminName: admin.name, studioName: studio.name, enquiry, link })),
+      sendEnquiryAcknowledgement({ to: enquiry.email, name: enquiry.fullName, studioName: studio.name, replyTo }),
+    ]);
+  } catch (error) {
+    console.error("Enquiry emails failed", error);
+  }
+}
+
+/** Where a lead's enquiry came from, when it arrived through the website form. Null for every other lead. */
+export async function enquiryOriginFor(studioId: string, leadId: string): Promise<EnquiryOrigin | null> {
+  const [row] = await db
+    .select({ meta: auditLog.meta, at: auditLog.createdAt })
+    .from(auditLog)
+    .where(and(eq(auditLog.studioId, studioId), eq(auditLog.action, ENQUIRY_ACTION), eq(auditLog.targetType, "lead"), eq(auditLog.targetId, leadId)))
+    .limit(1);
+  return row ? enquiryOriginFrom(row.meta, row.at) : null;
+}

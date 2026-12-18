@@ -81,6 +81,7 @@ A trade portal session is only ever sent to the portal's own site.
 |---|---|
 | `/api/webhooks/resend-inbound` | Signature over id, timestamp and body, with a timestamp window. A repeat delivery is stored once |
 | `/api/webhooks/xero` | HMAC of the exact body with the app's webhook key, compared in constant time |
+| `/api/public/enquiry` | HMAC of timestamp and exact body with `ENQUIRY_SECRET`, compared in constant time, with a five minute window. Answers 404 until the secret is set. A repeat enquiry is stored once |
 | `/api/cron/*` | `CRON_SECRET` bearer token |
 | `/api/xero/callback` | Signed state cookie, ten minute life, and it must be the same person in the same studio who started |
 

@@ -38,6 +38,15 @@ AI calls authenticate to the Vercel AI Gateway automatically on Vercel. Locally,
 | `MESSAGEMEDIA_API_KEY`, `MESSAGEMEDIA_API_SECRET` | Text messages | Text messages are skipped. Email still goes |
 | `MESSAGEMEDIA_SENDER` | Sender name or number | MessageMedia's default |
 
+## Website Enquiries
+
+The studio's website posts its enquiry form to `/api/public/enquiry`, and each enquiry becomes a lead. See [reference/enquiry-intake.md](reference/enquiry-intake.md) for the request format.
+
+| Variable | What it is | Without it |
+|---|---|---|
+| `ENQUIRY_SECRET` | The secret shared with the website, used to sign each enquiry. At least 16 characters; use 32 random bytes, such as `openssl rand -hex 32`. Set the same value on the website | The address answers 404 and no enquiries are taken. This is the default |
+| `ENQUIRY_STUDIO_SLUG` | The slug of the studio that receives enquiries, such as `studio-anju` | The only studio is used when exactly one exists (test studios aside). With more than one, the address answers 404 |
+
 ## Card Payments
 
 | Variable | What it is | Without it |

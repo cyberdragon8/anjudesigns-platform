@@ -1,4 +1,4 @@
-import { Camera, FileText, HandCoins, Mail, MessageSquare, PenLine, Receipt, Ruler, Sparkles, ThumbsUp, Truck, type LucideIcon } from "lucide-react";
+import { Camera, FileText, HandCoins, Mail, MailPlus, MessageSquare, PenLine, Receipt, Ruler, Sparkles, ThumbsUp, Truck, type LucideIcon } from "lucide-react";
 import Link from "next/link";
 import { Pill } from "@/components/ui/panel";
 import type { InboxItem, InboxKind } from "@/lib/inbox/group";
@@ -6,6 +6,7 @@ import { accentSoft, type Accent } from "@/lib/ui/accents";
 import { cn } from "@/lib/utils";
 
 export const inboxIcons: Record<InboxKind, LucideIcon> = {
+  enquiry: MailPlus,
   message: Mail,
   comment: MessageSquare,
   decision: ThumbsUp,
@@ -21,6 +22,7 @@ export const inboxIcons: Record<InboxKind, LucideIcon> = {
 
 /** Each kind keeps one colour, so the feed can be scanned by colour as well as by icon. */
 export const inboxAccents: Record<InboxKind, Accent> = {
+  enquiry: "sage",
   message: "slate",
   comment: "plum",
   decision: "olive",
@@ -36,6 +38,7 @@ export const inboxAccents: Record<InboxKind, Accent> = {
 
 /** What kind of thing an item is, read out before its title. */
 export const inboxKindLabels: Record<InboxKind, string> = {
+  enquiry: "Enquiry",
   message: "Message",
   comment: "Comment",
   decision: "Decision",
