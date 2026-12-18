@@ -84,6 +84,7 @@ async function Shell({ children }: { children: ReactNode }) {
         initials={initials}
         roleLabel={roleLabels[ctx.role]}
         studioName={ctx.studio.name}
+        email={ctx.user.email}
         initialCollapsed={jar.get(RAIL_COOKIE)?.value === "collapsed"}
         initialClosed={(jar.get(GROUPS_COOKIE)?.value ?? "").split(",").filter(Boolean)}
         inboxCount={unread}

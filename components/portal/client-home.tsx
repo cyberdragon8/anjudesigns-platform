@@ -12,6 +12,7 @@ import { loadClientHome, type ClientHome as Home, type HomeInvoice } from "@/lib
 import { isOverdue, isOwing } from "@/lib/portal/invoices";
 import type { Timeline } from "@/lib/portal/timeline";
 import { formatMoney } from "@/lib/pricing/money";
+import { accentSolid, accentText, stageAccent } from "@/lib/ui/accents";
 import { cn } from "@/lib/utils";
 import { InstallHint } from "./install-hint";
 import { RenderGallery } from "./render-gallery";
@@ -41,9 +42,9 @@ function StageTimeline({ timeline, targetDate }: { timeline: Timeline; targetDat
       <ol aria-label="Project stages" className="grid grid-cols-7 gap-1.5 sm:gap-2">
         {timeline.steps.map((step) => (
           <li key={step.value} aria-current={step.state === "current" ? "step" : undefined}>
-            <span aria-hidden className={cn("block h-1.5 rounded-full", step.state === "done" ? "bg-foreground/55" : step.state === "current" ? "bg-brand" : "bg-foreground/10")} />
+            <span aria-hidden className={cn("block rounded-full", step.state === "current" ? "h-2" : "h-1.5", step.state === "upcoming" ? "bg-foreground/10" : accentSolid[stageAccent[step.value] ?? "clay"], step.state === "done" && "opacity-70")} />
             <span className={cn("mt-2.5 flex items-center gap-1 text-sm max-md:sr-only", step.state === "current" ? "font-semibold text-foreground" : step.state === "done" ? "text-foreground/70" : "text-muted-foreground")}>
-              {step.state === "done" ? <Check aria-hidden className="size-3.5 shrink-0" strokeWidth={2} /> : null}
+              {step.state === "done" ? <Check aria-hidden className={cn("size-3.5 shrink-0", accentText[stageAccent[step.value] ?? "clay"])} strokeWidth={2.4} /> : null}
               {step.label}
               <span className="sr-only">{step.state === "done" ? ", done" : step.state === "current" ? ", where things are now" : ", still to come"}</span>
             </span>

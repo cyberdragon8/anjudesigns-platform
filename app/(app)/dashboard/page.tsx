@@ -1,6 +1,8 @@
 import { ArrowUpRight, Check, Inbox, Plus } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
+import { cn } from "@/lib/utils";
+import { accentSolid, stageAccent } from "@/lib/ui/accents";
 import { HelpTip } from "@/components/help-tip";
 import { InboxItemRow } from "@/components/inbox/inbox-item";
 import { ClientHome } from "@/components/portal/client-home";
@@ -115,7 +117,7 @@ export default async function DashboardPage() {
                           <span className="font-heading text-5xl italic text-foreground/25">{p.name.slice(0, 1)}</span>
                         </div>
                       )}
-                      <span className="absolute left-4 top-4 rounded-full bg-card/90 px-3 py-1 text-xs font-medium backdrop-blur">{stageLabel(p.stage)}</span>
+                      <span className={cn("absolute left-4 top-4 rounded-full px-3 py-1 text-xs font-medium shadow-sm", accentSolid[stageAccent[p.stage] ?? "slate"])}>{stageLabel(p.stage)}</span>
                     </div>
                     <div className="p-5">
                       <p className="font-heading text-2xl leading-tight">{p.name}</p>

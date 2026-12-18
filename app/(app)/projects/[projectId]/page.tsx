@@ -114,16 +114,16 @@ export default async function ProjectPage({ params }: { params: Promise<{ projec
       <section className="mt-14">
         <h2 className="mb-5 text-[2rem]">Workspace</h2>
         <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
-          <ToolCard href={`${base}/inspiration`} icon={Images} title="Inspiration" description={inspiration.length === 0 ? "No inspiration yet. Collect images, links and Pinterest boards." : `${inspiration.length} ${inspiration.length === 1 ? "image" : "images"} collected, read for style, palette and materials.`} meta={inspiration.length ? "Open Inspiration" : "Add Inspiration"} />
-          <ToolCard href={`${base}/visits`} icon={Footprints} title="Site Visit" description="At the client's home, capture photos, voice notes and measurements. AI drafts the brief and rooms." meta="Start a Site Visit" />
-          {rooms.length ? <ToolCard href={`${base}/schedule`} icon={Sofa} title="Selections" description="Furniture and finishes for each room, with budget and margin as you go." meta="Open Selections" /> : null}
-          <ToolCard href={`${base}/plans`} icon={Box} title="Floor Plans" description="Upload a plan to have it redrawn, then walk the space in 3D." meta="Open Floor Plans" />
-          <ToolCard href={`${base}/renders`} icon={Camera} title="Renders" description="Photoreal pictures of each room showing only its chosen products." meta="Open Renders" />
-          <ToolCard href={`${base}/presentations`} icon={Presentation} title="Presentations" description="Show clients the moodboard, renders and selections, and collect approvals." meta="Open Presentations" />
-          {showCosts ? <ToolCard href={`${base}/orders`} icon={Truck} title="Ordering" description="Check stock with suppliers, send purchase orders and track delivery." meta="Open Ordering" /> : null}
-          {showCosts ? <ToolCard href={`${base}/money`} icon={Receipt} title="Invoices and Bills" description="Invoice the client, record supplier bills and see what has been paid." meta="Open Invoices and Bills" /> : null}
-          <ToolCard href={`${base}/proposal`} icon={FileText} title="Proposal" description={proposal ? `${proposal.content.title}, last saved ${formatTimestamp(proposal.updatedAt)}.` : "No proposal yet. Draft one from a short brief and export it as a PDF."} meta={proposal ? "Open Proposal" : "Write a Proposal"} />
-          {inspiration.length ? <ToolCard href={`${base}/moodboard`} icon={LayoutGrid} title="Moodboard" description="The inspiration laid out as one board to share in presentations." meta="View Moodboard" /> : null}
+          <ToolCard href={`${base}/inspiration`} icon={Images} title="Inspiration" tone="plum" description={inspiration.length === 0 ? "No inspiration yet. Collect images, links and Pinterest boards." : `${inspiration.length} ${inspiration.length === 1 ? "image" : "images"} collected, read for style, palette and materials.`} meta={inspiration.length ? "Open Inspiration" : "Add Inspiration"} />
+          <ToolCard href={`${base}/visits`} icon={Footprints} title="Site Visit" tone="olive" description="At the client's home, capture photos, voice notes and measurements. AI drafts the brief and rooms." meta="Start a Site Visit" />
+          {rooms.length ? <ToolCard href={`${base}/schedule`} icon={Sofa} title="Selections" tone="sage" description="Furniture and finishes for each room, with budget and margin as you go." meta="Open Selections" /> : null}
+          <ToolCard href={`${base}/plans`} icon={Box} title="Floor Plans" tone="slate" description="Upload a plan to have it redrawn, then walk the space in 3D." meta="Open Floor Plans" />
+          <ToolCard href={`${base}/renders`} icon={Camera} title="Renders" tone="ochre" description="Photoreal pictures of each room showing only its chosen products." meta="Open Renders" />
+          <ToolCard href={`${base}/presentations`} icon={Presentation} title="Presentations" tone="plum" description="Show clients the moodboard, renders and selections, and collect approvals." meta="Open Presentations" />
+          {showCosts ? <ToolCard href={`${base}/orders`} icon={Truck} title="Ordering" tone="clay" description="Check stock with suppliers, send purchase orders and track delivery." meta="Open Ordering" /> : null}
+          {showCosts ? <ToolCard href={`${base}/money`} icon={Receipt} title="Invoices and Bills" tone="olive" description="Invoice the client, record supplier bills and see what has been paid." meta="Open Invoices and Bills" /> : null}
+          <ToolCard href={`${base}/proposal`} icon={FileText} title="Proposal" tone="slate" description={proposal ? `${proposal.content.title}, last saved ${formatTimestamp(proposal.updatedAt)}.` : "No proposal yet. Draft one from a short brief and export it as a PDF."} meta={proposal ? "Open Proposal" : "Write a Proposal"} />
+          {inspiration.length ? <ToolCard href={`${base}/moodboard`} icon={LayoutGrid} title="Moodboard" tone="ochre" description="The inspiration laid out as one board to share in presentations." meta="View Moodboard" /> : null}
         </div>
       </section>
 

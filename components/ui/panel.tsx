@@ -1,5 +1,6 @@
 import Link from "next/link";
 import type { ComponentType, ReactNode } from "react";
+import { accentSoft, accentText, type Accent } from "@/lib/ui/accents";
 import { cn } from "@/lib/utils";
 
 type Icon = ComponentType<{ className?: string; strokeWidth?: number; "aria-hidden"?: boolean }>;
@@ -85,18 +86,22 @@ export function EmptyState({ icon: IconC, title, children, action, className }: 
 }
 
 /** A large tappable card that opens part of a project or the studio. */
-export function ToolCard({ href, icon: IconC, title, description, meta }: { href: string; icon: Icon; title: string; description: string; meta?: ReactNode }) {
+export function ToolCard({ href, icon: IconC, title, description, meta, tone = "clay" }: { href: string; icon: Icon; title: string; description: string; meta?: ReactNode; tone?: Accent }) {
   return (
     <Link
       href={href}
       className="card-link group grid h-full grid-cols-[2.75rem_minmax(0,1fr)] content-start gap-x-4 rounded-2xl bg-card p-5 shadow-[var(--shadow-soft)] ring-1 ring-foreground/[0.06] sm:flex sm:flex-col sm:p-6"
     >
-      <span className="row-span-3 flex size-11 items-center justify-center rounded-full bg-background text-brand transition-colors group-hover:bg-foreground group-hover:text-background">
+      <span className={cn("row-span-3 flex size-11 items-center justify-center rounded-full transition-colors", accentSoft[tone], "group-hover:bg-foreground group-hover:text-background")}>
         <IconC aria-hidden className="size-5" strokeWidth={1.6} />
       </span>
       <span className="font-heading text-[1.45rem] leading-tight sm:mt-5 sm:text-[1.6rem]">{title}</span>
       <span className="mt-1 text-sm leading-relaxed text-muted-foreground sm:mt-1.5">{description}</span>
-      {meta ? <span className="mt-auto pt-3 text-sm font-medium text-foreground sm:pt-5">{meta}</span> : null}
+      {meta ? (
+        <span className={cn("mt-auto pt-3 text-sm font-medium sm:pt-5", accentText[tone])}>
+          {meta} <span aria-hidden>&rarr;</span>
+        </span>
+      ) : null}
     </Link>
   );
 }
@@ -120,13 +125,14 @@ export function StatGrid({ children, className }: { children: ReactNode; classNa
 }
 
 /** A plain word label for a state. Text only, never a coloured dot. */
-export function Pill({ children, tone = "neutral" }: { children: ReactNode; tone?: "neutral" | "brand" | "ink" | "warn" | "good" }) {
+export function Pill({ children, tone = "neutral" }: { children: ReactNode; tone?: "neutral" | "brand" | "ink" | "warn" | "good" | Accent }) {
   const tones = {
     neutral: "bg-muted text-foreground/75",
     brand: "bg-brand/10 text-brand",
     ink: "bg-foreground text-background",
     warn: "bg-destructive/10 text-destructive",
     good: "bg-[var(--success)]/12 text-[var(--success)]",
+    ...accentSoft,
   };
   return <span className={cn("inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-medium whitespace-nowrap", tones[tone])}>{children}</span>;
 }

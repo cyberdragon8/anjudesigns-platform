@@ -6,11 +6,11 @@ import { usePathname } from "next/navigation";
 import { useState } from "react";
 import { Logo, LogoMark } from "@/components/brand/logo";
 import { cn } from "@/lib/utils";
-import { isActive, navIcons, SignOutButton, type NavItem } from "./nav";
+import { isActive, navIcons, type NavItem } from "./nav";
 import { InboxBell } from "./inbox-bell";
 import { GROUPS_COOKIE, RAIL_COOKIE } from "./nav-cookies";
 import { SidebarSearchButton } from "./command-palette";
-import { ThemeToggle } from "./theme-toggle";
+import { AccountMenu } from "./account-menu";
 
 
 function remember(name: string, value: string) {
@@ -27,6 +27,7 @@ export function Sidebar({
   initials,
   roleLabel,
   studioName,
+  email,
   initialCollapsed,
   initialClosed,
   inboxCount,
@@ -37,6 +38,7 @@ export function Sidebar({
   initials: string;
   roleLabel: string;
   studioName: string;
+  email: string;
   initialCollapsed: boolean;
   initialClosed: string[];
   /** New items in the inbox, or null for people who have no inbox. */
@@ -154,34 +156,8 @@ export function Sidebar({
         })}
       </nav>
 
-      <div className={cn("mt-6", collapsed && "flex flex-col items-center gap-2")}>
-        {collapsed ? (
-          <>
-            <ThemeToggle compact />
-            <span title={`${userName}, ${roleLabel}, ${studioName}`} className="avatar flex size-10 items-center justify-center rounded-full font-heading text-[17px] text-white">
-              <span aria-hidden>{initials}</span>
-              <span className="sr-only">{userName}</span>
-            </span>
-            <SignOutButton icon className="text-sidebar-foreground/60 hover:bg-sidebar-accent hover:text-sidebar-foreground" />
-          </>
-        ) : (
-          <div className="rounded-2xl bg-sidebar-accent p-2.5 ring-1 ring-white/[0.06]">
-            <div className="flex items-center gap-2.5">
-              <span aria-hidden className="avatar flex size-9 shrink-0 items-center justify-center rounded-full font-heading text-[15px] text-white">
-                {initials}
-              </span>
-              <div className="min-w-0 flex-1 leading-tight">
-                <p className="truncate text-[13.5px] font-medium">{userName}</p>
-                <p className="mt-0.5 truncate text-[11.5px] text-sidebar-foreground/55">{roleLabel}</p>
-              </div>
-              <SignOutButton icon className="-mr-1 text-sidebar-foreground/55 hover:bg-white/[0.07] hover:text-sidebar-foreground" />
-            </div>
-            <div className="mt-2.5 flex items-center justify-between gap-2 border-t border-white/[0.06] pt-2.5">
-              <span className="truncate pl-0.5 text-[11.5px] text-sidebar-foreground/45">{studioName}</span>
-              <ThemeToggle labels={false} className="w-[108px] shrink-0 bg-black/30" />
-            </div>
-          </div>
-        )}
+      <div className={cn("mt-6 border-t border-sidebar-border pt-3", collapsed && "flex justify-center")}>
+        <AccountMenu userName={userName} email={email} initials={initials} roleLabel={roleLabel} studioName={studioName} collapsed={collapsed} />
       </div>
     </aside>
   );

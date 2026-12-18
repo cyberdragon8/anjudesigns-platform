@@ -2,6 +2,7 @@ import { Camera, FileText, HandCoins, Mail, MessageSquare, PenLine, Receipt, Rul
 import Link from "next/link";
 import { Pill } from "@/components/ui/panel";
 import type { InboxItem, InboxKind } from "@/lib/inbox/group";
+import { accentSoft, type Accent } from "@/lib/ui/accents";
 import { cn } from "@/lib/utils";
 
 export const inboxIcons: Record<InboxKind, LucideIcon> = {
@@ -16,6 +17,21 @@ export const inboxIcons: Record<InboxKind, LucideIcon> = {
   document: FileText,
   invoice: Receipt,
   bill: HandCoins,
+};
+
+/** Each kind keeps one colour, so the feed can be scanned by colour as well as by icon. */
+export const inboxAccents: Record<InboxKind, Accent> = {
+  message: "slate",
+  comment: "plum",
+  decision: "olive",
+  signature: "plum",
+  supplier: "clay",
+  render: "ochre",
+  scheme: "sage",
+  plan: "slate",
+  document: "slate",
+  invoice: "olive",
+  bill: "clay",
 };
 
 /** What kind of thing an item is, read out before its title. */
@@ -53,7 +69,7 @@ export function InboxItemLink({ item, when, unread, compact, onNavigate }: { ite
         className={cn(
           "mt-0.5 flex shrink-0 items-center justify-center rounded-full",
           compact ? "size-8" : "size-10",
-          item.problem ? "bg-destructive/10 text-destructive" : "bg-muted text-foreground/70 group-hover:bg-card",
+          item.problem ? "bg-destructive/10 text-destructive" : accentSoft[inboxAccents[item.kind]],
         )}
       >
         <Icon className={compact ? "size-4" : "size-[18px]"} strokeWidth={1.7} />
@@ -84,7 +100,7 @@ export function InboxItemRow({ item, when, unread, count = 1 }: { item: InboxIte
       href={item.href}
       className="group grid min-w-0 grid-cols-[auto_minmax(0,1fr)] items-center gap-x-3 px-5 py-3 transition-colors hover:bg-muted/50 focus-visible:bg-muted/50 focus-visible:outline-none sm:grid-cols-[auto_minmax(0,1fr)_auto] sm:px-6 pointer-coarse:min-h-14"
     >
-      <span aria-hidden className={cn("flex size-8 shrink-0 items-center justify-center rounded-lg", item.problem ? "bg-destructive/10 text-destructive" : "bg-muted text-foreground/65 group-hover:bg-card")}>
+      <span aria-hidden className={cn("flex size-8 shrink-0 items-center justify-center rounded-lg", item.problem ? "bg-destructive/10 text-destructive" : accentSoft[inboxAccents[item.kind]])}>
         <Icon className="size-4" strokeWidth={1.7} />
       </span>
       <span className="flex min-w-0 items-baseline gap-2">
