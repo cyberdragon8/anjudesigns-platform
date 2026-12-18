@@ -1,7 +1,7 @@
 import "server-only";
-import { and, count, desc, eq, inArray, ne } from "drizzle-orm";
+import { and, count, desc, eq, gte, inArray, ne } from "drizzle-orm";
 import { db } from "@/lib/db";
-import { clients, inspirationItems, projects, renders, rooms } from "@/lib/db/schema";
+import { clients, inspirationItems, presentations, projects, renders, rooms, roomSchemes } from "@/lib/db/schema";
 
 // What the studio dashboard shows: the projects in progress with a picture for each.
 // Every query is scoped to the studio.
@@ -51,5 +51,12 @@ export async function studioOverview(studioId: string) {
     };
   });
 
-  return { projects: cards };
+  const weekAgo = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000);
+  const [[inProgress], [chosen], [published], [rendersThisWeek]] = await Promise.all([
+    db.select({ n: count() }).from(projects).where(and(eq(projects.studioId, studioId), ne(projects.stage, "complete"))),
+    db.select({ n: count() }).from(roomSchemes).where(and(eq(roomSchemes.studioId, studioId), eq(roomSchemes.status, "chosen"))),
+    db.select({ n: count() }).from(presentations).where(and(eq(presentations.studioId, studioId), eq(presentations.status, "published"))),
+    db.select({ n: count() }).from(renders).where(and(eq(renders.studioId, studioId), eq(renders.status, "ready"), gte(renders.createdAt, weekAgo))),
+  ]);
+  return { projects: cards, figures: { inProgress: inProgress.n, chosenSchemes: chosen.n, published: published.n, rendersThisWeek: rendersThisWeek.n } };
 }

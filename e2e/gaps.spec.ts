@@ -118,6 +118,8 @@ test("client pricing: markup, discount and an exact price on one item", async ({
   await create.getByRole("button", { name: "Create Project" }).click();
   await page.waitForURL(/\/projects\/[0-9a-f-]{36}$/);
   const projectUrl = page.url();
+  // Rooms are added on the project's Rooms tab.
+  await page.goto(`${projectUrl}/rooms`);
   await button(page, "Add a Room").click();
   await form(page, "Add room").getByLabel("Room Name").fill("Dining");
   await form(page, "Add room").getByRole("button", { name: "Add Room" }).click();
@@ -211,6 +213,8 @@ test("renders: one item can be changed in a finished render, and furniture can b
   await create.getByRole("button", { name: "Create Project" }).click();
   await page.waitForURL(/\/projects\/[0-9a-f-]{36}$/);
   const projectUrl = page.url();
+  // Rooms are added on the project's Rooms tab.
+  await page.goto(`${projectUrl}/rooms`);
   await button(page, "Add a Room").click();
   await form(page, "Add room").getByLabel("Room Name").fill("Lounge");
   await form(page, "Add room").getByRole("button", { name: "Add Room" }).click();
@@ -271,8 +275,9 @@ test("renders: one item can be changed in a finished render, and furniture can b
   await button(page, "Draw a Wall").click();
   const drawing = page.getByRole("group", { name: "Floor plan drawing" }).filter(shown);
   const box = (await drawing.boundingBox())!;
-  await page.mouse.click(box.x + box.width * 0.1, box.y + box.height * 0.9);
-  await page.mouse.click(box.x + box.width * 0.6, box.y + box.height * 0.91);
+  // Near the top, so both clicks land on screen on a tall drawing.
+  await page.mouse.click(box.x + box.width * 0.1, box.y + box.height * 0.1);
+  await page.mouse.click(box.x + box.width * 0.6, box.y + box.height * 0.11);
   await button(page, "Save Plan").click();
   await expect(text(page, "Plan saved")).toBeVisible();
   await page.reload();

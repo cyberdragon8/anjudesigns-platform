@@ -6,7 +6,9 @@ import { addOption, saveSlot } from "@/app/(app)/projects/selection-actions";
 import { can } from "@/lib/auth/permissions";
 import { requirePermission } from "@/lib/auth/session";
 import { productTypeName } from "@/lib/catalogue/product-types";
-import { getProduct, listRules } from "@/lib/catalogue/queries";
+import { catalogueSuggestionData, getProduct, listRules } from "@/lib/catalogue/queries";
+import { buildCatalogueSuggestions } from "@/lib/catalogue/suggestions";
+import type { Suggestion } from "@/lib/search/suggest";
 import { productImageSrc } from "@/lib/catalogue/upsert";
 import { db } from "@/lib/db";
 import { projects, rooms, roomSlots } from "@/lib/db/schema";
@@ -69,6 +71,19 @@ export async function getQuickView(productId: string) {
     }),
   };
   return { ok: true as const, product: view };
+}
+
+// Suggestions for the catalogue's search box as you type: product types with counts, suppliers, brands, colours,
+// materials and up to five products by name. With only, just colours or just materials, for those filter fields.
+export async function catalogueSuggestions(input: unknown, only?: unknown): Promise<Suggestion[]> {
+  const ctx = await requirePermission("suppliers.manage");
+  if (typeof input !== "string") return [];
+  const query = input.replace(/\s+/g, " ").trim().slice(0, 60);
+  if (query.length < 2) return [];
+  const kind = only === "colour" || only === "material" ? only : undefined;
+  const data = await catalogueSuggestionData(ctx.studio.id, query, kind);
+  const all = buildCatalogueSuggestions({ ...data, products: data.products.map((p) => ({ ...p, image: productImageSrc(p) ?? null, price: p.price == null ? null : Number(p.price) })) }, query);
+  return kind ? all.filter((s) => s.id.startsWith(`${kind}:`)).map((s) => ({ ...s, group: undefined })) : all;
 }
 
 // Projects to add a product to, most recently worked on first.

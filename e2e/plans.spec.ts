@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { people, signIn } from "./fixtures";
+import { people, projectTab, signIn } from "./fixtures";
 
 const png = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==", "base64");
 const shown = { visible: true } as const;
@@ -16,11 +16,13 @@ test("floor plans: upload, AI redraw, check and correct, save, view in 3D, and p
   await create.getByRole("button", { name: "Create Project" }).click();
   await page.waitForURL(/\/projects\/[0-9a-f-]{36}$/);
   const projectUrl = page.url();
+  // Rooms are added on the project's Rooms tab.
+  await page.goto(`${projectUrl}/rooms`);
   await button(page, "Add a Room").click();
   await page.getByRole("form", { name: "Add room" }).filter(shown).getByLabel("Room Name").fill("Living Room");
   await page.getByRole("form", { name: "Add room" }).filter(shown).getByRole("button", { name: "Add Room" }).click();
   await expect(button(page, "Edit Living Room")).toBeVisible();
-  await page.getByRole("link", { name: "Open Floor Plans" }).filter(shown).click();
+  await projectTab(page, "Plans").click();
   await page.waitForURL(/\/plans$/);
 
   // Upload form validation, including a file that only pretends to be an image.

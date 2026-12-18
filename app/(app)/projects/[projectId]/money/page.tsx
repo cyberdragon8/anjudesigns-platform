@@ -3,8 +3,14 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { BillRow, InvoiceRow, NewBill, NewInvoice, PayBills, RefreshMoney } from "@/components/accounting/money-forms";
 import { HelpTip } from "@/components/help-tip";
-import { PageHeader } from "@/components/shell/page-header";
+import { SectionHeader } from "@/components/shell/page-header";
 import { Panel, Pill, Stat, StatGrid } from "@/components/ui/panel";
+import { formatMarginBps, outstanding, projectPnl, shareOf } from "@/lib/finance/figures";
+import { daysBetween } from "@/lib/finance/periods";
+import { getFinanceSettings } from "@/lib/finance/queries";
+import { percentText } from "@/lib/finance/settings";
+import { summariseBudget } from "@/lib/pricing/budget";
+import { cn } from "@/lib/utils";
 import { can } from "@/lib/auth/permissions";
 import { db } from "@/lib/db";
 import { cardPayments, invoices } from "@/lib/db/schema";
@@ -27,7 +33,7 @@ const kindLabels: Record<string, string> = { deposit: "Deposit", progress: "Prog
 
 export default async function MoneyPage({ params }: { params: Promise<{ projectId: string }> }) {
   const { ctx, project } = await loadProjectForOrders(params);
-  const [money, schedule, awaiting, connection, cards] = await Promise.all([
+  const [money, schedule, awaiting, connection, cards, finance] = await Promise.all([
     projectMoney(ctx.studio.id, project.id),
     invoiceableItems(ctx.studio.id, project.id),
     ordersAwaitingBill(ctx.studio.id, project.id),
@@ -40,12 +46,47 @@ export default async function MoneyPage({ params }: { params: Promise<{ projectI
       .where(and(eq(cardPayments.studioId, ctx.studio.id), eq(invoices.projectId, project.id)))
       .orderBy(desc(cardPayments.createdAt))
       .limit(50),
+    getFinanceSettings(ctx.studio.id),
   ]);
   const admin = can({ platformRole: ctx.user.platformRole, role: ctx.role }, "studio.manage_accounting");
   const ready = connection?.status === "connected" && Boolean(connection.salesAccountCode && connection.salesTaxType && connection.purchasesAccountCode && connection.purchasesTaxType);
   const totals = reconcile({ invoices: money.invoices, bills: money.bills, plannedSellCents: schedule.sellCents, plannedCostCents: schedule.costCents });
   const today = todayInBrisbane();
   const approved = money.bills.filter((b) => b.status === "approved");
+
+  // The project's profit and loss to date, before GST, against what its selections planned.
+  const budget = summariseBudget({ budgetCents: project.budgetCents, gstInclusive: project.gstInclusive, targetMarginBps: project.targetMarginBps, roomBudgets: [] });
+  const pnl = projectPnl({
+    plan: { budgetExGstCents: budget.hasBudget ? budget.exGst : null, plannedSellCents: schedule.sellCents, plannedSellExGstCents: schedule.sellExGstCents, plannedMarginExGstCents: schedule.marginExGstCents, targetMarginBps: project.targetMarginBps },
+    invoices: money.invoices,
+    bills: money.bills,
+    gstRegistered: finance.gstRegistered,
+  });
+  // Received is measured against the budget including GST, or the planned sell when there is no budget.
+  const target = budget.hasBudget ? budget.incGst : schedule.sellCents;
+  const targetLabel = budget.hasBudget ? "budget" : "planned sell";
+  const scheduleRows = money.invoices
+    .filter((i) => i.status !== "voided")
+    .sort((a, b) => a.issueDate.localeCompare(b.issueDate) || a.createdAt.getTime() - b.createdAt.getTime())
+    .map((i) => {
+      const owing = outstanding(i);
+      const overdue = i.status !== "draft" && owing > 0 && daysBetween(i.dueDate, today) > 0;
+      const state: { label: string; tone: "neutral" | "good" | "warn" | "brand" } =
+        i.status === "draft" ? { label: "Draft", tone: "neutral" } : i.status === "paid" || owing === 0 ? { label: "Paid", tone: "good" } : overdue ? { label: "Overdue", tone: "warn" } : i.status === "part_paid" ? { label: "Part Paid", tone: "brand" } : { label: "Awaiting Payment", tone: "brand" };
+      return { id: i.id, name: `${kindLabels[i.kind] ?? i.kind}${i.xeroNumber ? ` ${i.xeroNumber}` : ""}`, due: i.dueDate, total: i.totalCents, owing, state };
+    });
+  const pnlFigures: { label: string; value: string; sub?: string; tone?: "warn" | "good" }[] = [
+    { label: "Budget", value: budget.hasBudget ? formatMoney(budget.incGst) : "Not Set", sub: budget.hasBudget ? `${formatMoney(budget.exGst)} before GST` : "Set on Edit Details" },
+    { label: "Planned Sell", value: formatMoney(schedule.sellCents), sub: `${formatMoney(schedule.sellExGstCents)} before GST` },
+    { label: "Invoiced", value: formatMoney(pnl.invoiced.incGst), sub: `${formatMoney(pnl.invoiced.exGst)} before GST` },
+    { label: "Received", value: formatMoney(pnl.receivedCents), sub: pnl.owingCents ? `${formatMoney(pnl.owingCents)} still owing` : "Nothing owing" },
+    { label: "Supplier Bills", value: formatMoney(pnl.billed.incGst), sub: `${formatMoney(pnl.billed.exGst)} before GST` },
+    { label: "Paid to Suppliers", value: formatMoney(pnl.paidCents), sub: pnl.owedToSuppliersCents ? `${formatMoney(pnl.owedToSuppliersCents)} still to pay` : "Nothing to pay" },
+    { label: "Gross Profit", value: formatMoney(pnl.grossProfitCents), sub: `Planned ${formatMoney(pnl.plannedMarginExGstCents)}, before GST`, tone: pnl.grossProfitCents < 0 ? "warn" : undefined },
+    { label: "Margin", value: formatMarginBps(pnl.marginBps), sub: `Planned ${formatMarginBps(pnl.plannedMarginBps)}, target ${formatMarginBps(project.targetMarginBps)}`, tone: pnl.belowTarget ? "warn" : undefined },
+    { label: "GST Collected", value: formatMoney(pnl.invoiced.gst), sub: finance.gstRegistered ? "On client invoices" : "Not registered for GST" },
+    { label: "GST Paid", value: formatMoney(pnl.billed.gst), sub: finance.gstRegistered ? "On supplier bills" : "Not registered for GST" },
+  ];
 
   const figures: { label: string; value: number; tip?: "money.margin" }[] = [
     { label: "Invoiced to Client", value: totals.invoicedCents },
@@ -60,14 +101,9 @@ export default async function MoneyPage({ params }: { params: Promise<{ projectI
 
   return (
     <>
-      <Link href={`/projects/${project.id}`} className="text-sm text-muted-foreground underline underline-offset-4 hover:text-foreground">
-        {project.name}
-      </Link>
-      <div className="mt-6">
-        <PageHeader title="Invoices and Bills" intro="Invoice the client, record supplier bills, and see what has been paid. Everything is sent to Xero, and payments recorded there show here." route="/projects/[projectId]/money">
-          {ready ? <RefreshMoney projectId={project.id} /> : null}
-        </PageHeader>
-      </div>
+      <SectionHeader title="Invoices and Bills" intro="Invoice the client, record supplier bills, and see what has been paid. Everything is sent to Xero, and payments recorded there show here." route="/projects/[projectId]/money">
+        {ready ? <RefreshMoney projectId={project.id} /> : null}
+      </SectionHeader>
 
       {ready ? null : (
         <p role="status" className="mb-10 max-w-3xl rounded-2xl border-l-4 border-destructive bg-card px-6 py-5 shadow-[var(--shadow-soft)] ring-1 ring-foreground/[0.06]">
@@ -81,6 +117,90 @@ export default async function MoneyPage({ params }: { params: Promise<{ projectI
           )}
         </p>
       )}
+
+      <div className="rise mb-10 grid items-start gap-6 xl:grid-cols-[minmax(0,1.7fr)_minmax(0,1fr)]">
+        <section className="min-w-0" aria-label="Project profit and loss">
+          <Panel
+            as="div"
+            title="Project P&L"
+            description="This project's profit to date: invoices to the client less supplier bills, before GST."
+            action={pnl.belowTarget ? <Pill tone="warn">Below {formatMarginBps(project.targetMarginBps)} Target</Pill> : <Link href="/finance" className="underline underline-offset-4">All Projects in Finance</Link>}
+            flush
+          >
+            <dl className="grid grid-cols-2 gap-px bg-border/70 sm:grid-cols-5">
+              {pnlFigures.map((f) => (
+                <div key={f.label} className="bg-card px-4 py-4 sm:px-5">
+                  <dt className="text-xs text-muted-foreground">{f.label}</dt>
+                  <dd className={cn("mt-1 font-heading text-[1.4rem] leading-none", f.tone === "warn" && "text-destructive")}>{f.value}</dd>
+                  {f.sub ? <p className="mt-1.5 text-xs text-muted-foreground">{f.sub}</p> : null}
+                </div>
+              ))}
+            </dl>
+            <div className="border-t border-border/70 px-6 py-5 sm:px-8">
+              {target > 0 ? (
+                <>
+                  <div className="mb-2 flex flex-wrap items-baseline justify-between gap-x-4 text-sm">
+                    <span className="font-medium">Received Against the {budget.hasBudget ? "Budget" : "Planned Sell"}</span>
+                    <span className="text-muted-foreground">
+                      {formatMoney(pnl.receivedCents)} of {formatMoney(target)}, {shareOf(pnl.receivedCents, target)}%
+                    </span>
+                  </div>
+                  <div
+                    role="progressbar"
+                    aria-label={`Received against the ${targetLabel}`}
+                    aria-valuemin={0}
+                    aria-valuemax={100}
+                    aria-valuenow={shareOf(pnl.receivedCents, target)}
+                    aria-valuetext={`${formatMoney(pnl.receivedCents)} received of ${formatMoney(target)}, with ${formatMoney(pnl.invoiced.incGst)} invoiced`}
+                    className="relative h-3 overflow-hidden rounded-full bg-muted"
+                  >
+                    <div className="absolute inset-y-0 left-0 rounded-full bg-sage/30" style={{ width: `${shareOf(pnl.invoiced.incGst, target)}%` }} />
+                    <div className="absolute inset-y-0 left-0 rounded-full bg-sage" style={{ width: `${shareOf(pnl.receivedCents, target)}%` }} />
+                  </div>
+                  <p className="mt-2 text-xs text-muted-foreground">The solid part is received. The lighter part is invoiced and still owing. Both include GST.</p>
+                </>
+              ) : (
+                <p className="text-sm text-muted-foreground">Set a budget on Edit Details, or select products, to track what has been received against it.</p>
+              )}
+            </div>
+          </Panel>
+        </section>
+
+        <section className="min-w-0" aria-label="Payment schedule">
+          <Panel as="div" title="Payment Schedule" description="Deposit, progress and final invoices in order." flush>
+            {scheduleRows.length ? (
+              <ol className="divide-y divide-border/70">
+                {scheduleRows.map((r) => (
+                  <li key={r.id} className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1.5 px-6 py-3.5 sm:px-8">
+                    <span className="min-w-0">
+                      <span className="block font-medium">{r.name}</span>
+                      <span className="block text-sm text-muted-foreground">
+                        Due {formatDate(r.due)}
+                        {r.owing > 0 && r.owing < r.total ? `, ${formatMoney(r.owing)} owing` : ""}
+                      </span>
+                    </span>
+                    <span className="flex items-center gap-2">
+                      <Pill tone={r.state.tone}>{r.state.label}</Pill>
+                      <span className="font-medium">{formatMoney(r.total)}</span>
+                    </span>
+                  </li>
+                ))}
+                {totals.stillToInvoiceCents > 0 ? (
+                  <li className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1.5 bg-background/40 px-6 py-3.5 sm:px-8">
+                    <span className="font-medium">Left to Invoice</span>
+                    <span className="flex items-center gap-2">
+                      <Pill>Not Yet Invoiced</Pill>
+                      <span className="font-medium">{formatMoney(totals.stillToInvoiceCents)}</span>
+                    </span>
+                  </li>
+                ) : null}
+              </ol>
+            ) : (
+              <p className="px-6 py-6 text-muted-foreground sm:px-8">Nothing invoiced so far. A deposit of {percentText(finance.depositPercentBps)}% is suggested below.</p>
+            )}
+          </Panel>
+        </section>
+      </div>
 
       <section className="rise" aria-label="Money summary">
         <StatGrid className="grid-cols-2 lg:grid-cols-4">
@@ -124,7 +244,7 @@ export default async function MoneyPage({ params }: { params: Promise<{ projectI
             <p className="mb-5 max-w-2xl text-sm text-muted-foreground">
               Worked out from the products selected on this project at the client&apos;s prices, {formatMoney(schedule.sellCents)} in total. It is saved as a draft for you to check before it goes to Xero.
             </p>
-            <NewInvoice projectId={project.id} defaultDue={addDays(today, 14)} />
+            <NewInvoice projectId={project.id} defaultDue={addDays(today, finance.paymentTermsDays)} defaultPercent={percentText(finance.depositPercentBps)} />
           </div>
         </Panel>
       </section>

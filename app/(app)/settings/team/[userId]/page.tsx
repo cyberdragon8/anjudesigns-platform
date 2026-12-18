@@ -1,4 +1,5 @@
 import { and, count, eq } from "drizzle-orm";
+import { Breadcrumbs } from "@/components/shell/breadcrumbs";
 import { Check } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -52,10 +53,8 @@ export default async function MemberPage({ params }: { params: Promise<{ userId:
 
   return (
     <>
-      <Link href="/settings/team" className="text-sm text-muted-foreground underline underline-offset-4 hover:text-foreground">
-        Team
-      </Link>
-      <div className="mt-6">
+      <Breadcrumbs items={[{ label: "Team", href: "/settings/team" }, { label: member.name }]} />
+      <div>
         <PageHeader title={member.name} intro={`${roleLabels[member.role]} at ${ctx.studio.name}.`} route="/settings/team/[userId]" />
       </div>
 

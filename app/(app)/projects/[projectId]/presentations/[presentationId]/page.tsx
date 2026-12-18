@@ -1,10 +1,9 @@
 import { and, count, desc, eq } from "drizzle-orm";
 import type { Metadata } from "next";
-import Link from "next/link";
 import { notFound } from "next/navigation";
 import { z } from "zod";
 import { AddSection, PresentationForm, PublishControls, SectionsList, ShareLinks } from "@/components/presentations/builder";
-import { PageHeader } from "@/components/shell/page-header";
+import { SectionHeader } from "@/components/shell/page-header";
 import { SignaturePanel } from "@/components/signatures/signature-panel";
 import { Panel, Pill } from "@/components/ui/panel";
 import { db } from "@/lib/db";
@@ -54,12 +53,7 @@ export default async function PresentationPage({ params }: { params: Promise<{ p
 
   return (
     <>
-      <Link href={`/projects/${project.id}/presentations`} className="text-sm text-muted-foreground underline underline-offset-4 hover:text-foreground">
-        Presentations
-      </Link>
-      <div className="mt-6">
-        <PageHeader title={presentation.title} intro={published && presentation.publishedAt ? `Published ${formatTimestamp(presentation.publishedAt)}. Clients can see this.` : "Draft. Clients cannot see this yet."} route="/projects/[projectId]/presentations/[presentationId]" />
-      </div>
+      <SectionHeader back={{ href: `/projects/${project.id}/presentations`, label: "Back to Presentations" }} title={presentation.title} intro={published && presentation.publishedAt ? `Published ${formatTimestamp(presentation.publishedAt)}. Clients can see this.` : "Draft. Clients cannot see this yet."} route="/projects/[projectId]/presentations/[presentationId]" />
 
       <Panel className="rise -mt-4" bodyClassName="pt-6">
         <PublishControls projectId={project.id} presentationId={presentation.id} published={published} hasSections={sections.length > 0} />

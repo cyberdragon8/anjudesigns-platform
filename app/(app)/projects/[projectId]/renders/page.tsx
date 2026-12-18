@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { NewRender, RenderWatcher } from "@/components/renders/render-forms";
-import { PageHeader } from "@/components/shell/page-header";
+import { SectionHeader } from "@/components/shell/page-header";
 import { Panel } from "@/components/ui/panel";
 import { formatTimestamp } from "@/lib/format";
 import { listInspiration } from "@/lib/inspiration/queries";
@@ -32,18 +32,13 @@ export default async function RendersPage({ params, searchParams }: { params: Pr
   return (
     <>
       {generating ? <RenderWatcher /> : null}
-      <Link href={`/projects/${project.id}`} className="text-sm text-muted-foreground underline underline-offset-4 hover:text-foreground">
-        {project.name}
-      </Link>
-      <div className="mt-6">
-        <PageHeader title="Renders" intro="Photoreal pictures of each room with the selected products and style." route="/projects/[projectId]/renders" />
-      </div>
+      <SectionHeader title="Renders" intro="Photoreal pictures of each room with the selected products and style." route="/projects/[projectId]/renders" />
 
       {rooms.length === 0 ? (
         <p className="rise rounded-2xl border border-dashed border-foreground/15 bg-card/60 px-6 py-8 text-[17px] leading-relaxed sm:px-8">
           This project has no rooms yet.{" "}
-          <Link href={`/projects/${project.id}`} className="underline underline-offset-4">
-            Add rooms on the project page
+          <Link href={`/projects/${project.id}/rooms`} className="underline underline-offset-4">
+            Add rooms on the Rooms tab
           </Link>{" "}
           first.
         </p>

@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { people, signIn } from "./fixtures";
+import { people, settled, signIn } from "./fixtures";
 
 const png = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==", "base64");
 const shown = { visible: true } as const;
@@ -32,6 +32,9 @@ test("moodboard: arrange a board, it saves itself, and exports a PDF", async ({ 
   await expect(page.getByRole("status").filter({ hasText: "Not Saved Yet" }).filter(shown)).toBeVisible();
   const picture = page.locator('[data-item-id][data-kind="inspiration"]').filter(shown).first();
   await expect(picture).toBeVisible();
+  // Wait for the page to finish loading and the board to settle before measuring where the picture is.
+  await settled(page);
+  await picture.scrollIntoViewIfNeeded();
   const startX = Number(await picture.getAttribute("data-x"));
   const startY = Number(await picture.getAttribute("data-y"));
 

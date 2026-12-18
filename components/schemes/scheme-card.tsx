@@ -141,9 +141,9 @@ export function SchemeCard({ scheme, budgetCents, gstInclusive }: { scheme: Sche
         ) : null}
 
         {settled ? (
-          <div className="mt-auto flex flex-wrap items-center gap-x-5 gap-y-3 pt-1">
-            <ChooseScheme projectId={scheme.projectId} schemeId={scheme.id} chosen={scheme.status === "chosen"} />
-            <Link href={href} className="inline-flex min-h-10 items-center text-sm font-medium underline underline-offset-4 pointer-coarse:min-h-11">
+          <div className="mt-auto grid gap-2 pt-2">
+            <ChooseScheme projectId={scheme.projectId} schemeId={scheme.id} chosen={scheme.status === "chosen"} className="w-full" />
+            <Link href={href} className="inline-flex h-10 items-center justify-center rounded-full px-4 text-sm font-medium ring-1 ring-inset ring-foreground/15 transition-colors hover:bg-muted hover:ring-foreground/30 pointer-coarse:h-11">
               Open and Fine Tune
             </Link>
           </div>

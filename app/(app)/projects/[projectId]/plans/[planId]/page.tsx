@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { PlanEditor } from "@/components/plans/plan-editor";
 import { DeletePlan, PlanRetry, PlanVersions, PlanWatcher } from "@/components/plans/plan-forms";
-import { PageHeader } from "@/components/shell/page-header";
+import { SectionHeader } from "@/components/shell/page-header";
 import { Panel } from "@/components/ui/panel";
 import { formatTimestamp } from "@/lib/format";
 import { loadPlan } from "@/lib/plans/load";
@@ -15,31 +15,28 @@ export const instant = false;
 
 export const metadata: Metadata = { title: "Floor Plan" };
 
-export default async function PlanPage({ params }: { params: Promise<{ projectId: string; planId: string }> }) {
+export default async function PlanPage({ params, searchParams }: { params: Promise<{ projectId: string; planId: string }>; searchParams: Promise<{ restored?: string }> }) {
   const { ctx, project, plan } = await loadPlan(params);
+  // Restoring an earlier version adds this to the address, so the editor starts afresh from the restored drawing.
+  const { restored } = await searchParams;
   const [rooms, layout, versions] = await Promise.all([listRooms(ctx.studio.id, project.id), layoutForPlan(ctx.studio.id, project.id, plan.id, plan.geometry), listPlanVersions(ctx.studio.id, plan.id, 12)]);
   const time = new Intl.DateTimeFormat("en-AU", { hour: "numeric", minute: "2-digit", timeZone: "Australia/Brisbane" });
   const base = `/projects/${project.id}/plans`;
 
   return (
     <>
-      <Link href={base} className="text-sm text-muted-foreground underline underline-offset-4 hover:text-foreground">
-        Floor Plans
-      </Link>
-      <div className="mt-6">
-        <PageHeader title={plan.name} intro={plan.status === "ready" ? "Checked and saved." : plan.status === "draft" ? "Check this plan against the original, fix anything that is wrong, then save." : undefined} route="/projects/[projectId]/plans/[planId]">
-          {plan.sourcePathname ? (
-            <a href={`/api/plans/${plan.id}/source`} target="_blank" rel="noreferrer" className="inline-flex h-10 items-center rounded-full border border-input bg-card px-4 font-medium transition-colors hover:border-foreground">
-              Open the Original
-            </a>
-          ) : null}
-          {plan.status !== "extracting" && plan.geometry.walls.length ? (
-            <Link href={`${base}/${plan.id}/view`} className="inline-flex h-10 items-center rounded-full bg-foreground px-5 font-medium text-background transition-opacity hover:opacity-90">
-              View in 3D
-            </Link>
-          ) : null}
-        </PageHeader>
-      </div>
+      <SectionHeader back={{ href: base, label: "Back to Floor Plans" }} title={plan.name} intro={plan.status === "ready" ? "Checked and saved." : plan.status === "draft" ? "Check this plan against the original, fix anything that is wrong, then save." : undefined} route="/projects/[projectId]/plans/[planId]">
+        {plan.sourcePathname ? (
+          <a href={`/api/plans/${plan.id}/source`} target="_blank" rel="noreferrer" className="inline-flex h-10 items-center rounded-full border border-input bg-card px-4 font-medium transition-colors hover:border-foreground">
+            Open the Original
+          </a>
+        ) : null}
+        {plan.status !== "extracting" && plan.geometry.walls.length ? (
+          <Link href={`${base}/${plan.id}/view`} className="inline-flex h-10 items-center rounded-full bg-foreground px-5 font-medium text-background transition-opacity hover:opacity-90">
+            View in 3D
+          </Link>
+        ) : null}
+      </SectionHeader>
 
       {plan.status === "extracting" ? (
         <div role="status" className="rise max-w-xl rounded-3xl bg-card p-8 shadow-[var(--shadow-soft)] ring-1 ring-foreground/[0.06] sm:p-10">
@@ -70,9 +67,10 @@ export default async function PlanPage({ params }: { params: Promise<{ projectId
               <span className="font-semibold">This plan was redrawn by AI and is a starting point, not a survey.</span> Rooms are drawn as rectangles and positions are approximate. Open the original alongside and correct walls, doors, windows and sizes before relying on it.
             </p>
           ) : null}
-          {/* The key resets the editor after a new read of the plan. */}
+          {/* The editor only shows once a plan has been read, so a new read mounts it afresh. A save, which can move
+              the plan from draft to ready, must not remount it, or the designer's mode and selection would be lost. */}
           <PlanEditor
-            key={`${plan.id}-${plan.status}-${plan.updatedAt.getTime()}`}
+            key={`${plan.id}-${typeof restored === "string" ? restored.slice(0, 40) : ""}`}
             projectId={project.id}
             planId={plan.id}
             initialName={plan.name}

@@ -1,0 +1,94 @@
+The **Finance** page shows how the studio is doing: profit and loss on every project, GST for your BAS, who owes what, and every payment that has come in or gone out. Choose **Finance** in the side menu. Studio admins and designers can open it. Clients never see it.
+
+<Flow label="Where the figures come from" steps={[
+  { title: "Client Invoices", text: "Revenue, and GST collected.", icon: "receipt" },
+  { title: "Supplier Bills", text: "Cost of sales, and GST paid.", icon: "file-text" },
+  { title: "Payments", text: "From Xero and card payments.", icon: "banknote" },
+  { title: "Finance", text: "Profit, GST and cash, for any period.", icon: "calculator" },
+]} />
+
+## Choosing a Period
+
+Along the top, choose **This Month**, **This Quarter**, **This Financial Year** or **Last Financial Year**, or enter your own **From** and **To** dates and choose **Show Period**. The period is kept in the page address, so you can bookmark it or send it to your bookkeeper.
+
+The financial year runs 1 July to 30 June unless your studio has chosen another start month in [Accounting settings](/help/connecting-xero).
+
+## The Headline Figures
+
+<KeyFacts items={[
+  { label: "Revenue", value: "Invoiced" },
+  { label: "Cost of Sales", value: "Billed" },
+  { label: "Gross Profit", value: "The Difference" },
+  { label: "Owed to You", value: "As of Today" },
+]} />
+
+| Figure | What It Means |
+| --- | --- |
+| Revenue | Client invoices dated in the period, before GST |
+| Cost of Sales | Supplier bills dated in the period, before GST |
+| Gross Profit | Revenue less cost of sales, with the margin as a percentage |
+| Cash Received | Client payments made in the period |
+| Cash Paid Out | Supplier payments made in the period |
+| Owed to You | Everything still owing on client invoices, today |
+| You Owe | Everything still owing on supplier bills, today |
+
+Drafts and voided invoices and bills are never counted.
+
+## Profit and Loss by Project
+
+One row for each project that is still running, or that was invoiced or billed in the period. Each row shows the project's figures to date: its budget, what its selections plan to sell and earn, what has been invoiced and billed, the gross profit and margin so far, and what has been received and is still owing.
+
+<Steps>
+<Step title="Sort the Table">
+Choose **Margin**, **Gross Profit**, **Invoiced** or **Project** at the top of a column. Choose it again to sort the other way.
+</Step>
+<Step title="Look for Below Target">
+A project earning less than its target margin shows **Below Target**. The target is set on the project's Edit Details screen.
+</Step>
+<Step title="Open the Project">
+Choose a project's name to open its Invoices and Bills screen.
+</Step>
+</Steps>
+
+<Callout type="note" title="Margin Moves Through a Project">
+Margin so far compares invoices with supplier bills. Early on, a deposit is invoiced before any bills arrive, so the margin looks high. It settles as the bills come in and the final invoice goes out. Compare it with the planned margin to see where the project is heading.
+</Callout>
+
+## GST and BAS
+
+For each BAS quarter in the period (Jul to Sep, Oct to Dec, Jan to Mar and Apr to Jun), or each month if your studio lodges monthly, the page shows:
+
+| Label | What It Means |
+| --- | --- |
+| G1 Total Sales | Client invoices dated in the period, including GST |
+| 1A GST on Sales | The GST in those invoices |
+| 1B GST on Purchases | The GST in supplier bills dated in the period |
+| Net GST | 1A less 1B. To Pay if positive, Refund if negative |
+
+**Download GST CSV** saves the summary and every invoice and bill counted, for your accountant.
+
+<Callout type="warning" title="A Guide, Not a Lodgement">
+GST is worked out as one eleventh of each invoice and bill total, by the date on the document. GST free items, and studios that report GST on a cash basis, will differ. Xero holds the tax rate on every line, so lodge from Xero's reports and confirm with your accountant or Xero.
+</Callout>
+
+If your studio is not registered for GST, turn off **Registered for GST** in Accounting settings. No GST is then worked out, and every amount counts in full.
+
+## Owed to You and Bills to Pay
+
+**Owed to You** groups unpaid client invoices by how far past due they are: Current, 1 to 30 days, 31 to 60 days, 61 to 90 days and over 90 days. **Bills to Pay** lists supplier bills that are overdue or due in the next 14 days. Both are as of today, whatever period is chosen.
+
+## Payments
+
+Every payment in the period, newest first, with how it was made:
+
+<ScreenMap label="Payment methods" items={[
+  { name: "Card", text: "The client paid by card from their portal.", icon: "wallet" },
+  { name: "Xero", text: "Recorded in Xero, such as a bank transfer the bookkeeper matched.", icon: "refresh-cw" },
+  { name: "Bank", text: "A supplier bill paid in a Xero batch payment from Studio Anju.", icon: "banknote" },
+]} />
+
+A card payment is also recorded in Xero. It is counted once.
+
+## Last Twelve Months
+
+A bar chart of revenue, cost of sales and gross profit for each of the last twelve months. Hover over or tap a bar for its amount, or choose **Show as a Table** for the figures.

@@ -44,6 +44,8 @@ test("presentations: build, invite, publish, client comments and approves, one t
   await create.getByRole("button", { name: "Create Project" }).click();
   await page.waitForURL(/\/projects\/[0-9a-f-]{36}$/);
   const projectUrl = page.url();
+  // Rooms are added on the project's Rooms tab.
+  await page.goto(`${projectUrl}/rooms`);
   await button(page, "Add a Room").click();
   await form(page, "Add room").getByLabel("Room Name").fill("Living Room");
   await form(page, "Add room").getByRole("button", { name: "Add Room" }).click();
@@ -284,6 +286,8 @@ test("presentations: confirm before removing, approvals tied to what was shown, 
   await create.getByRole("button", { name: "Create Project" }).click();
   await page.waitForURL(/\/projects\/[0-9a-f-]{36}$/);
   const projectUrl = page.url();
+  // Rooms are added on the project's Rooms tab.
+  await page.goto(`${projectUrl}/rooms`);
   await button(page, "Add a Room").click();
   await form(page, "Add room").getByLabel("Room Name").fill("Dining Room");
   await form(page, "Add room").getByRole("button", { name: "Add Room" }).click();

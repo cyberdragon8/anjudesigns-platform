@@ -5,7 +5,7 @@ import { BudgetBar, budgetUse } from "@/components/projects/budget-bar";
 import { DownloadSchedule } from "@/components/selection/download-schedule";
 import { OptimisePanel } from "@/components/selection/optimise-panel";
 import { RoomItems, type SlotRow } from "@/components/selection/room-items";
-import { PageHeader } from "@/components/shell/page-header";
+import { SectionHeader } from "@/components/shell/page-header";
 import { Panel, Pill, Stat, StatGrid, stackBody, stackCaption, stackCell, stackHead, stackRow, stackTable } from "@/components/ui/panel";
 import { can } from "@/lib/auth/permissions";
 import { summariseBudget } from "@/lib/pricing/budget";
@@ -14,7 +14,8 @@ import { formatMoney, formatPercent, moneyInputValue } from "@/lib/pricing/money
 import { loadProject } from "@/lib/projects/load";
 import { againstBudget, marginBps, sellPolicyText } from "@/lib/selection/figures";
 import { arrivalCheck, lateSelections, todayInBrisbane } from "@/lib/selection/lead-time";
-import { loadSchedule, type ScheduleOption, type ScheduleSlot } from "@/lib/selection/queries";
+import { projectSchedule } from "@/lib/projects/workspace";
+import type { ScheduleOption, ScheduleSlot } from "@/lib/selection/queries";
 import { cn } from "@/lib/utils";
 
 // Every screen here needs the signed-in session, so it renders on the server per request.
@@ -24,7 +25,7 @@ export const metadata: Metadata = { title: "Selections" };
 
 export default async function SchedulePage({ params }: { params: Promise<{ projectId: string }> }) {
   const { ctx, project } = await loadProject(params);
-  const schedule = await loadSchedule(ctx.studio.id, project.id);
+  const schedule = await projectSchedule(ctx.studio.id, project.id);
   const canSeeCosts = can({ platformRole: ctx.user.platformRole, role: ctx.role }, "projects.view_costs");
   const budget = summariseBudget({ budgetCents: project.budgetCents, gstInclusive: project.gstInclusive, targetMarginBps: project.targetMarginBps, roomBudgets: schedule.rooms.map((r) => r.budgetCents) });
   const basis = project.gstInclusive ? "including GST" : "before GST";
@@ -78,14 +79,9 @@ export default async function SchedulePage({ params }: { params: Promise<{ proje
 
   return (
     <>
-      <Link href={`/projects/${project.id}`} className="text-sm text-muted-foreground underline underline-offset-4 hover:text-foreground">
-        {project.name}
-      </Link>
-      <div className="mt-6">
-        <PageHeader title="Selections" intro="What each room needs, the products being considered, and what the mix means for budget and margin." route="/projects/[projectId]/schedule">
-          {chosenCount > 0 ? <DownloadSchedule projectId={project.id} canSeeCosts={canSeeCosts} /> : null}
-        </PageHeader>
-      </div>
+      <SectionHeader title="Selections" intro="What each room needs, the products being considered, and what the mix means for budget and margin." route="/projects/[projectId]/schedule">
+        {chosenCount > 0 ? <DownloadSchedule projectId={project.id} canSeeCosts={canSeeCosts} /> : null}
+      </SectionHeader>
       {canSeeCosts ? (
         <p className="-mt-4 mb-8 text-sm text-muted-foreground">
           Client prices on this project are {sellPolicyText(schedule.policy)}, unless an item has its own client price.{" "}
@@ -125,8 +121,8 @@ export default async function SchedulePage({ params }: { params: Promise<{ proje
         <Panel className="mt-10">
           <p>
             This project has no rooms yet.{" "}
-            <Link href={`/projects/${project.id}`} className="underline underline-offset-4">
-              Add rooms on the project page
+            <Link href={`/projects/${project.id}/rooms`} className="underline underline-offset-4">
+              Add rooms on the Rooms tab
             </Link>{" "}
             first.
           </p>
@@ -140,7 +136,7 @@ export default async function SchedulePage({ params }: { params: Promise<{ proje
           ) : null}
 
           {/* The project's budget bar and the room chips stay in view together while scrolling. */}
-          <div className="sticky top-16 z-20 mt-10 grid gap-2 py-2 lg:top-4">
+          <div className="sticky top-[calc(var(--tabs-top,0px)+var(--tabs-h,0px)+0.25rem)] z-10 mt-10 grid gap-2 py-2">
             <section aria-label="Project budget" className="flex flex-wrap items-center gap-x-5 gap-y-1.5 rounded-2xl bg-card/90 px-4 py-2.5 shadow-[var(--shadow-soft)] ring-1 ring-foreground/[0.06] backdrop-blur sm:rounded-full sm:px-5">
               <BudgetBar use={projectUse} className="min-w-0 flex-1 sm:flex sm:items-center sm:gap-4 sm:[&>p]:whitespace-nowrap" barClassName="sm:min-w-24 sm:flex-1" />
               {canSeeCosts ? <p className="text-sm whitespace-nowrap text-muted-foreground">Margin {formatMoney(schedule.totals.marginExGstCents)} before GST</p> : null}
@@ -168,7 +164,7 @@ export default async function SchedulePage({ params }: { params: Promise<{ proje
               const roomSpent = againstBudget(room.totals.sellCents, project.gstInclusive);
               const late = lateSelections(room.slots, project.targetDate, today);
               return (
-                <section key={room.id} id={`room-${room.id}`} aria-label={room.name} className="scroll-mt-52 lg:scroll-mt-40">
+                <section key={room.id} id={`room-${room.id}`} aria-label={room.name} className="scroll-mt-[calc(var(--tabs-top,0px)+var(--tabs-h,0px)+9rem)]">
                   <Panel
                     as="div"
                     title={room.name}

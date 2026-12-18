@@ -28,6 +28,8 @@ test("schedule PDF: each copy downloads, and clients cannot have the studio copy
   await page.waitForURL(/\/projects\/[0-9a-f-]{36}$/);
   const projectPath = new URL(page.url()).pathname;
   const projectId = projectPath.split("/").pop()!;
+  // Rooms are added on the project's Rooms tab.
+  await page.goto(`${projectPath}/rooms`);
   await button(page, "Add a Room").click();
   await form(page, "Add room").getByLabel("Room Name").fill("Study");
   await form(page, "Add room").getByRole("button", { name: "Add Room" }).click();

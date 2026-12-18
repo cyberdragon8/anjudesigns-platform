@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Swatches } from "@/components/inspiration/image";
 import { BoardEditor } from "@/components/moodboard/board-editor";
+import { SectionHeader } from "@/components/shell/page-header";
 import type { BoardImages } from "@/components/moodboard/board-view";
 import { boardFor, loadBoardSources } from "@/lib/moodboards/queries";
 import { loadProject } from "@/lib/projects/load";
@@ -14,7 +15,7 @@ export const instant = false;
 export const metadata: Metadata = { title: "Moodboard" };
 
 export default async function MoodboardPage({ params, searchParams }: { params: Promise<{ projectId: string }>; searchParams: Promise<{ room?: string }> }) {
-  const { ctx, project, client } = await loadProject(params);
+  const { ctx, project } = await loadProject(params);
   const rooms = await listRooms(ctx.studio.id, project.id);
   const requested = (await searchParams).room;
   const room = rooms.find((r) => r.id === requested) ?? null;
@@ -34,14 +35,13 @@ export default async function MoodboardPage({ params, searchParams }: { params: 
 
   return (
     <>
-      <Link href={back} className="text-sm text-muted-foreground underline underline-offset-4 hover:text-foreground">
-        Back to Inspiration
-      </Link>
-      <header className="rise mb-8 mt-10 max-w-4xl">
-        <p className="eyebrow text-brand">Moodboard</p>
-        <h1 className="mt-4 text-[3.25rem] leading-[0.95] break-words sm:text-7xl lg:text-8xl">{title}</h1>
-        <p className="mt-5 text-[17px] text-muted-foreground">{[room ? project.name : null, client?.name].filter(Boolean).join(", ")}</p>
-      </header>
+      <SectionHeader
+        back={{ href: back, label: "Back to Inspiration" }}
+        eyebrow="Moodboard"
+        title={title}
+        intro={room ? `The ${room.name} board. Arrange it here, then share it in a presentation.` : "The whole project on one board. Arrange it here, then share it in a presentation."}
+        route="/projects/[projectId]/moodboard"
+      />
 
       {rooms.length ? (
         <nav aria-label="Boards" className="mb-6 w-fit max-w-full overflow-x-auto rounded-full bg-card p-1.5 shadow-[var(--shadow-soft)] ring-1 ring-foreground/[0.06] [scrollbar-width:none]">

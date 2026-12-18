@@ -93,8 +93,30 @@ export function InboxItemLink({ item, when, unread, compact, onNavigate }: { ite
  * The same item as one tight line, for the dashboard: icon, title and detail on the left, project and time on
  * the right. Repeats of the same thing are folded into one line with a count.
  */
-export function InboxItemRow({ item, when, unread, count = 1 }: { item: InboxItem; when: string; unread: boolean; count?: number }) {
+export function InboxItemRow({ item, when, unread, count = 1, compact }: { item: InboxItem; when: string; unread: boolean; count?: number; compact?: boolean }) {
   const Icon = inboxIcons[item.kind];
+  if (compact) {
+    return (
+      <Link href={item.href} className="group flex min-w-0 items-center gap-3 px-5 py-2.5 transition-colors hover:bg-muted/50 focus-visible:bg-muted/50 focus-visible:outline-none sm:px-6 pointer-coarse:min-h-14">
+        <span aria-hidden className={cn("flex size-8 shrink-0 items-center justify-center rounded-lg", item.problem ? "bg-destructive/10 text-destructive" : accentSoft[inboxAccents[item.kind]])}>
+          <Icon className="size-4" strokeWidth={1.7} />
+        </span>
+        <span className="min-w-0 flex-1">
+          <span className="flex min-w-0 items-baseline gap-2">
+            <span className="sr-only">{inboxKindLabels[item.kind]}: </span>
+            <span className="truncate text-[14px] font-medium">
+              {item.title}
+              {count > 1 ? <span className="font-normal text-muted-foreground"> ({count})</span> : null}
+            </span>
+            {unread ? <span className="shrink-0 text-[10.5px] font-semibold uppercase tracking-[0.12em] text-clay">New</span> : null}
+          </span>
+          <span className="block truncate text-xs text-muted-foreground">
+            {item.projectName}, {when}
+          </span>
+        </span>
+      </Link>
+    );
+  }
   return (
     <Link
       href={item.href}

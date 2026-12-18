@@ -6,7 +6,7 @@ import { db } from "@/lib/db";
 import { products, productVariants, suppliers } from "@/lib/db/schema";
 import { productTypeName } from "./product-types";
 import { CATALOGUE_PAGE_SIZE, catalogueConditions, loadProductCards, lowestRetail, type CatalogueFilter, type ProductCard } from "./queries";
-import { combinePriceLimits, parseSearchQuery, rankResults, sortResults, type ParsedQuery } from "./search-query";
+import { combinePriceLimits, combineSizeLimits, noSize, parseSearchQuery, rankResults, sortResults, type ParsedQuery, type Shape, type SizeLimits } from "./search-query";
 
 // Smart search for the catalogue and the command palette. A search like "oat boucle armchair under 2k" is read
 // into a price limit, a product type and the words left over. The words are matched by meaning against each
@@ -40,17 +40,20 @@ async function queryVector(text: string): Promise<number[] | null> {
 const TEXT_CANDIDATES = 500;
 const LOOK_CANDIDATES = 120;
 
-export type SmartSearchResult = { rows: ProductCard[]; total: number; page: number; pages: number; parsed: ParsedQuery; minCents: number | null; maxCents: number | null };
+export type SmartSearchResult = { rows: ProductCard[]; total: number; page: number; pages: number; parsed: ParsedQuery; minCents: number | null; maxCents: number | null; shape: Shape | null; size: SizeLimits };
 
 export async function smartSearch(studioId: string, filter: CatalogueFilter & { q: string }, pageSize = CATALOGUE_PAGE_SIZE): Promise<SmartSearchResult> {
   const parsed = parseSearchQuery(filter.q);
   const { minCents, maxCents } = combinePriceLimits(parsed, { minCents: filter.minCents ?? null, maxCents: filter.maxCents ?? null });
+  // Sizes typed in the words and in the size fields both apply. A shape chosen in the filter wins over one in the words.
+  const size = combineSizeLimits(parsed.size, filter.size ?? noSize());
+  const shape = filter.shape ?? parsed.shape;
   // A type chosen in the filter wins over one named in the words.
   const types = filter.productType ? [filter.productType] : parsed.types;
   const page = Math.max(1, filter.page ?? 1);
 
   const base = and(
-    catalogueConditions(studioId, { ...filter, minCents, maxCents }),
+    catalogueConditions(studioId, { ...filter, minCents, maxCents, shape, size }),
     eq(suppliers.active, true),
     sql`exists (select 1 from ${productVariants} v where v.product_id = ${products.id} and v.retail_cents is not null)`,
     // Products not yet described from their photo are matched on their name or category instead.
@@ -112,7 +115,7 @@ export async function smartSearch(studioId: string, filter: CatalogueFilter & { 
   const cards = ids.length ? await loadProductCards(and(eq(products.studioId, studioId), inArray(products.id, ids))) : [];
   const order = new Map(ids.map((id, i) => [id, i]));
   cards.sort((a, b) => order.get(a.id)! - order.get(b.id)!);
-  return { rows: cards, total, page, pages, parsed, minCents, maxCents };
+  return { rows: cards, total, page, pages, parsed, minCents, maxCents, shape, size };
 }
 
 // The products that look most like this one, by the vector made from their photos.

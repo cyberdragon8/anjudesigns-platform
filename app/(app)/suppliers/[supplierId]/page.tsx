@@ -1,4 +1,5 @@
-import { ArrowLeft, ArrowUpRight, Globe, Mail } from "lucide-react";
+import { ArrowUpRight, Globe, Mail } from "lucide-react";
+import { Breadcrumbs } from "@/components/shell/breadcrumbs";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -46,10 +47,7 @@ export default async function SupplierPage({ params }: { params: Promise<{ suppl
 
   return (
     <>
-      <Link href="/suppliers" className="inline-flex items-center gap-1.5 text-sm text-muted-foreground underline underline-offset-4 transition-colors hover:text-foreground">
-        <ArrowLeft aria-hidden className="size-4" />
-        All Suppliers
-      </Link>
+      <Breadcrumbs items={[{ label: "Suppliers", href: "/suppliers" }, { label: supplier.name }]} />
 
       <header className="rise mt-5 rounded-2xl bg-card p-5 shadow-[var(--shadow-soft)] ring-1 ring-foreground/[0.06] sm:p-6">
         <div className="flex flex-wrap items-start justify-between gap-4">

@@ -190,8 +190,9 @@ test("catalogue: manual products, trade cost precedence, price list import and i
 
   // Search and filters.
   const search = page.getByRole("search", { name: "Filter products" }).filter(shown);
-  await search.getByLabel("Search").fill("LS-2");
-  await search.getByRole("button", { name: "Search" }).click();
+  await search.getByLabel("Search", { exact: true }).fill("LS-2");
+  // Enter with no suggestion highlighted searches straight away. Suggestions may cover the Search button on a phone.
+  await search.getByLabel("Search", { exact: true }).press("Enter");
   await expect(page.getByRole("status").filter(shown).first()).toHaveText("1 product");
   await page.getByRole("link", { name: /Linen Sofa/ }).filter(shown).click();
   await expect(text(page, "Seater, code LS-2")).toBeVisible();

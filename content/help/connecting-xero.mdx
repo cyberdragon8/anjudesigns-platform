@@ -6,6 +6,37 @@ Studio Anju sends client invoices and supplier bills to your Xero organisation, 
   { title: "Send and Get Paid", text: "Invoices and bills go to Xero. Payments come back.", icon: "refresh-cw" },
 ]} />
 
+## The Setup Checklist
+
+The top of the Accounting page shows what is in place, each with its status:
+
+| Item | Statuses |
+| --- | --- |
+| Xero | Not Set Up, Ready to Connect, Connected to your organisation, or Needs Reconnecting |
+| Accounts and Tax Rates | Waiting on Xero, Not Chosen, or Chosen |
+| Card Payments | Not Set Up, Test Mode, or Live |
+| GST and Invoice Defaults | Using Defaults, or Saved |
+
+Choose an item to jump to it.
+
+## If Xero Is Not Set Up Yet
+
+Xero only lets a platform connect through an app registered with Xero. Until Studio Anju has one, the Accounting page shows **What Is Needed for Xero**:
+
+<Steps>
+<Step title="Create a Xero App">
+Sign in at developer.xero.com with your Xero login, choose New App, and pick Web App.
+</Step>
+<Step title="Add the Redirect Address">
+Copy the redirect address shown on the Accounting page with **Copy** and paste it into the app exactly. It ends in /api/xero/callback.
+</Step>
+<Step title="Send the Client ID and Secret">
+Generate a client secret, then send the Client ID and secret to the Studio Anju team through [Contact Support](/help/contacting-support). Once they are added, **Connect Xero** appears.
+</Step>
+</Steps>
+
+Card payments work the same way. **What is needed** under Card Payments lists the Stripe account, the webhook address to copy, and the events it must send.
+
 ## Connecting
 
 <Steps>
@@ -46,6 +77,20 @@ These are optional:
   left={{ title: "Approve as Sent: Off", points: ["Invoices arrive in Xero as drafts", "Your bookkeeper checks and approves them in Xero"] }}
   right={{ title: "Approve as Sent: On", points: ["Invoices arrive in Xero approved", "The client gets a page to view and pay online"] }}
 />
+
+## GST and Invoice Defaults
+
+Under **GST and Invoice Defaults**, set how your studio runs its books, then **Save Finance Settings**. Until you save, the defaults are used.
+
+| Setting | What It Does | Default |
+| --- | --- | --- |
+| Registered for GST | Turn off if the studio is not registered. No GST is then worked out on the Finance page | On |
+| BAS Lodged | Groups GST on the Finance page by quarter or by month | Quarterly |
+| Financial Year Starts | Sets This Financial Year on the Finance page | July |
+| Payment Terms (Days) | The due date suggested on a new client invoice | 14 days |
+| Deposit (%) | The percentage suggested on a new deposit invoice | 50% |
+
+These do not change anything in Xero. Tax rates on invoices and bills still come from **Accounts and Tax**.
 
 ## Clients and Suppliers
 

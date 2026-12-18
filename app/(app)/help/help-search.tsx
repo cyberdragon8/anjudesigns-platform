@@ -2,12 +2,15 @@
 
 import { ArrowUpRight, Search } from "lucide-react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useId, useMemo, useState } from "react";
-import { Input } from "@/components/ui/input";
+import { Autocomplete } from "@/components/ui/autocomplete";
 import type { HelpArticle } from "@/content/help/registry";
+import { rankSuggestions } from "@/lib/search/suggest";
 
 export function HelpSearch({ articles }: { articles: HelpArticle[] }) {
   const id = useId();
+  const router = useRouter();
   const [query, setQuery] = useState("");
   const results = useMemo(() => {
     const terms = query.toLowerCase().split(/\s+/).filter(Boolean);
@@ -26,8 +29,19 @@ export function HelpSearch({ articles }: { articles: HelpArticle[] }) {
         Search help articles
       </label>
       <div className="relative max-w-xl">
-        <Search aria-hidden className="pointer-events-none absolute left-5 top-1/2 size-5 -translate-y-1/2 text-muted-foreground" strokeWidth={1.6} />
-        <Input id={id} type="search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search help, for example sign in or logo" className="h-14 rounded-full bg-card pl-13 text-base shadow-[var(--shadow-soft)]" />
+        <Search aria-hidden className="pointer-events-none absolute left-5 top-7 z-10 size-5 -translate-y-1/2 text-muted-foreground" strokeWidth={1.6} />
+        <Autocomplete
+          id={id}
+          type="search"
+          value={query}
+          onValueChange={setQuery}
+          // Choosing an article title opens the article. Enter keeps the filtered list below.
+          onPick={(s) => router.push(`/help/${s.id}`)}
+          suggestions={(q) => rankSuggestions(articles, q, (a) => [a.title, ...a.keywords], 6).map((a) => ({ id: a.slug, label: a.title, detail: a.category }))}
+          listLabel="Article titles"
+          placeholder="Search help, for example sign in or logo"
+          className="h-14 rounded-full bg-card pl-13 text-base shadow-[var(--shadow-soft)]"
+        />
       </div>
       <p role="status" className="mt-3 px-1 text-sm text-muted-foreground">
         {results.length === 1 ? "1 article" : `${results.length} articles`}

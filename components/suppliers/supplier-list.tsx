@@ -6,7 +6,9 @@ import { useRouter } from "next/navigation";
 import { useMemo, useRef, useState, useTransition } from "react";
 import { toast } from "sonner";
 import { startImport, updateSupplierQuick } from "@/app/(app)/suppliers/actions";
+import { Autocomplete } from "@/components/ui/autocomplete";
 import { EmptyState, Pill } from "@/components/ui/panel";
+import { rankSuggestions } from "@/lib/search/suggest";
 import { cn } from "@/lib/utils";
 
 export type SupplierRowData = {
@@ -170,22 +172,25 @@ export function SupplierList({ rows }: { rows: SupplierRowData[] }) {
   return (
     <section aria-label="Supplier list" className="rise">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <label className="relative w-full max-w-sm">
-          <span className="sr-only">Find a supplier</span>
-          <Search aria-hidden className="pointer-events-none absolute left-3.5 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
-          <input
-            type="search"
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-            placeholder="Find a supplier"
-            className="h-11 w-full rounded-xl border border-input bg-card pl-10 pr-10 text-sm"
-          />
+        <Autocomplete
+          aria-label="Find a supplier"
+          type="search"
+          value={query}
+          onValueChange={setQuery}
+          onPick={(s) => setQuery(s.label)}
+          suggestions={(q) => rankSuggestions(merged, q, (s) => [s.name, s.website ?? ""], 6).map((s) => ({ id: s.id, label: s.name, meta: s.products === 1 ? "1 product" : `${s.products.toLocaleString("en-AU")} products` }))}
+          listLabel="Supplier names"
+          placeholder="Find a supplier"
+          wrapperClassName="w-full max-w-sm"
+          className="h-11 bg-card pl-10 pr-10 text-sm [&::-webkit-search-cancel-button]:hidden"
+        >
+          <Search aria-hidden className="pointer-events-none absolute left-3.5 top-[22px] size-4 -translate-y-1/2 text-muted-foreground" />
           {query ? (
-            <button type="button" aria-label="Clear the search" onClick={() => setQuery("")} className="absolute right-2 top-1/2 flex size-8 -translate-y-1/2 items-center justify-center rounded-lg text-muted-foreground hover:bg-muted">
+            <button type="button" aria-label="Clear the search" onClick={() => setQuery("")} className="absolute right-1 top-[22px] flex size-10 -translate-y-1/2 items-center justify-center rounded-lg text-muted-foreground hover:bg-muted">
               <X aria-hidden className="size-4" />
             </button>
           ) : null}
-        </label>
+        </Autocomplete>
         <div role="group" aria-label="Show suppliers" className="flex flex-wrap gap-1.5 rounded-full bg-muted p-1">
           {filters.map((f) => (
             <button

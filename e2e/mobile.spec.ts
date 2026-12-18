@@ -86,6 +86,8 @@ test("every main screen fits and is comfortable to use by touch", async ({ page 
   await create.getByRole("button", { name: "Create Project" }).click();
   await page.waitForURL(/\/projects\/[0-9a-f-]{36}$/);
   const project = new URL(page.url()).pathname;
+  // Rooms are added on the project's Rooms tab.
+  await page.goto(`${project}/rooms`);
   await button(page, "Add a Room").click();
   await form(page, "Add room").getByLabel("Room Name").fill("Lounge");
   await form(page, "Add room").getByRole("button", { name: "Add Room" }).click();
@@ -108,7 +110,7 @@ test("every main screen fits and is comfortable to use by touch", async ({ page 
 
   // Schemes for the lounge, proposed from the catalogue once the sofa has been described from its photo.
   const lounge = page.getByRole("list", { name: "Room schemes" }).filter(shown).getByRole("link", { name: "Lounge" });
-  await page.goto(project);
+  await page.goto(`${project}/rooms`);
   const schemes = (await lounge.getAttribute("href"))!;
   await expect(async () => {
     await page.goto(schemes);
@@ -135,7 +137,7 @@ test("every main screen fits and is comfortable to use by touch", async ({ page 
   const deck = `/present/view/${builder.split("/").pop()}`;
 
   const paths = [
-    "/dashboard", "/projects", "/projects/new", project, `${project}/edit`, `${project}/schedule`, `${project}/inspiration`, `${project}/moodboard`, `${project}/plans`, plan, `${plan}/view`,
+    "/dashboard", "/projects", "/projects/new", project, `${project}/rooms`, `${project}/messages`, `${project}/documents`, `${project}/finishes`, `${project}/edit`, `${project}/schedule`, `${project}/inspiration`, `${project}/moodboard`, `${project}/plans`, plan, `${plan}/view`,
     `${project}/renders`, schemes, scheme, `${project}/presentations`, builder, deck, `${project}/orders`, `${project}/money`, `${project}/proposal`,
     "/clients", "/clients/new", "/catalogue", "/catalogue/new", "/catalogue/import", productUrl, "/suppliers", "/suppliers/new", supplierUrl,
     "/settings/team", "/settings/branding", "/settings/accounting", "/settings/security", "/help", "/help/connecting-xero", "/help/trade-pricing", "/help/support",

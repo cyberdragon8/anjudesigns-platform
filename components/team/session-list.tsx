@@ -66,7 +66,7 @@ export function SessionList({ rows, userId, label = "Signed-in devices" }: { row
                 router.refresh();
               }}
             >
-              {busy === s.id ? "Signing Out" : "Sign Out This Device"}
+              {busy === s.id ? "Signing Out" : "Sign Out"}
             </button>
           )}
         </li>

@@ -20,7 +20,7 @@ async function codeSignIn(page: Page, email: string) {
 test("team page: figures, permissions table, activity and an invited member", async ({ page }) => {
   await signIn(page, people.pm.email);
   await page.goto("/settings/team");
-  for (const label of ["Members", "Studio Admins", "Designers", "Clients", "Signed In Last 7 Days", "Without a Passkey"]) {
+  for (const label of ["Members", "Studio Admins", "Designers", "Clients", "Active This Week", "Without a Passkey"]) {
     await expect(page.locator("dl > div", { hasText: label }).filter(shown).first()).toBeVisible();
   }
   const members = page.getByRole("list", { name: "Team members" }).filter(shown);

@@ -1,4 +1,4 @@
-import { HelpCircle } from "lucide-react";
+import { ArrowLeft, HelpCircle } from "lucide-react";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { routeHelp } from "@/content/help/registry";
@@ -26,6 +26,46 @@ export function PageHeader({ title, intro, eyebrow, route, children }: { title: 
             Help for This Page
           </Link>
         ) : null}
+      </div>
+    </header>
+  );
+}
+
+/**
+ * The title of one part of a project, under the project's own header and tabs. Smaller than a page header, since
+ * the project name is already above it. An optional link goes back to the list this page belongs to.
+ */
+export function SectionHeader({
+  title,
+  intro,
+  eyebrow,
+  route,
+  back,
+  children,
+}: {
+  title: string;
+  intro?: ReactNode;
+  eyebrow?: string;
+  route: keyof typeof routeHelp | string;
+  back?: { href: string; label: string };
+  children?: ReactNode;
+}) {
+  return (
+    <header className="rise mb-8 flex flex-wrap items-end justify-between gap-x-8 gap-y-4">
+      <div className="min-w-0 max-w-3xl">
+        {back ? (
+          <Link href={back.href} className="group -ml-1 mb-2 inline-flex min-h-11 items-center gap-1.5 rounded-md px-1 text-sm text-muted-foreground transition-colors hover:text-foreground pointer-fine:min-h-0 pointer-fine:py-0.5">
+            <ArrowLeft aria-hidden className="size-3.5 transition-transform group-hover:-translate-x-0.5" strokeWidth={1.8} />
+            {back.label}
+          </Link>
+        ) : null}
+        {eyebrow ? <p className="eyebrow mb-2">{eyebrow}</p> : null}
+        <h1 className="text-[1.75rem] leading-tight break-words sm:text-[2.125rem]">{title}</h1>
+        {intro ? <p className="mt-2 max-w-2xl text-[15px] leading-relaxed text-muted-foreground">{intro}</p> : null}
+      </div>
+      <div className="flex flex-wrap items-center gap-3 text-sm">
+        {children}
+        <HelpLink route={route} />
       </div>
     </header>
   );

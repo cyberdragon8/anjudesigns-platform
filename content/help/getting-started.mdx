@@ -16,7 +16,7 @@ Most projects follow the same path. Each step below has its own guide.
   { title: "Invoices and Bills", text: "Invoice the client and pay suppliers.", icon: "receipt", href: "/help/invoices-and-bills" },
 ]} />
 
-You can move between steps in any order. The stage bar at the top of each project page shows where it is up to.
+You can move between steps in any order. The stage label next to each project's name shows where it is up to.
 
 ## Finding Your Way Around
 
@@ -40,20 +40,23 @@ On a phone or an upright tablet, the side menu sits behind the **Menu** button a
 
 ## Inside a Project
 
-Open any project to see its stage bar, its budget and a set of cards for each part of the work.
+Open any project to see its header and a bar of tabs, one for each part of the work. The **Overview** tab shows the stage, the next step, the budget and the latest news. See [Projects, Rooms and Stages](/help/projects) for every tab.
 
-<UiMock title="Coastal Family Home" caption="A project page. The stage bar runs across the top, the budget tiles sit under it, and the workspace cards open each part of the project.">
+<UiMock title="Coastal Family Home" caption="A project. The tabs under the header open each part of the work, and the Overview shows the stage bar and the budget tiles.">
+  <MockRow>
+    <MockButton variant="text">Overview</MockButton>
+    <MockButton variant="text">Rooms</MockButton>
+    <MockButton variant="text" highlight>Selections</MockButton>
+    <MockButton variant="text">Inspiration</MockButton>
+    <MockButton variant="text">Renders</MockButton>
+    <MockButton variant="outline">More</MockButton>
+  </MockRow>
   <MockStages stages={["Brief", "Concept", "Selection", "Presentation", "Approved", "Ordering", "Complete"]} current={2} />
   <MockTiles>
     <MockTile label="Client Budget Including GST" value="$88,000" />
     <MockTile label="Allocated to Rooms" value="$72,000" />
     <MockTile label="Left to Allocate" value="$16,000" />
   </MockTiles>
-  <MockCards>
-    <MockCard title="Inspiration" lines={["24 images collected"]} />
-    <MockCard title="Selections" lines={["Furniture for each room"]} highlight />
-    <MockCard title="Renders" lines={["Photoreal room pictures"]} />
-  </MockCards>
 </UiMock>
 
 ## Getting Help on Any Screen

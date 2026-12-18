@@ -162,6 +162,20 @@
       "when": 1797593012575,
       "tag": "0022_polite_ultragirl",
       "breakpoints": true
+    },
+    {
+      "idx": 23,
+      "version": "7",
+      "when": 1797598871293,
+      "tag": "0023_vengeful_william_stryker",
+      "breakpoints": true
+    },
+    {
+      "idx": 24,
+      "version": "7",
+      "when": 1797603793376,
+      "tag": "0024_condemned_iron_fist",
+      "breakpoints": true
     }
   ]
 }

@@ -5,7 +5,7 @@ import { BoardsList } from "@/components/inspiration/boards-list";
 import { StoredImage, Swatches } from "@/components/inspiration/image";
 import { PendingWatcher, RetryAnalysisButton } from "@/components/inspiration/item-form";
 import { StyleProfileForm } from "@/components/inspiration/style-profile-form";
-import { PageHeader } from "@/components/shell/page-header";
+import { SectionHeader } from "@/components/shell/page-header";
 import { Panel, Pill } from "@/components/ui/panel";
 import { formatTimestamp } from "@/lib/format";
 import { getStyleProfile, listBoards, listInspiration } from "@/lib/inspiration/queries";
@@ -59,16 +59,11 @@ export default async function InspirationPage({ params, searchParams }: { params
   return (
     <>
       {pending ? <PendingWatcher /> : null}
-      <Link href={`/projects/${project.id}`} className="text-sm text-muted-foreground underline underline-offset-4 hover:text-foreground">
-        {project.name}
-      </Link>
-      <div className="mt-6">
-        <PageHeader title="Inspiration" intro="Collect what the client loves, then turn it into a style profile that guides every selection." route="/projects/[projectId]/inspiration">
-          <Link href={`/projects/${project.id}/moodboard${room ? `?room=${room.id}` : ""}`} className="inline-flex h-10 items-center rounded-full bg-foreground px-5 font-medium text-background transition-opacity hover:opacity-90">
-            View Moodboard
-          </Link>
-        </PageHeader>
-      </div>
+      <SectionHeader title="Inspiration" intro="Collect what the client loves, then turn it into a style profile that guides every selection." route="/projects/[projectId]/inspiration">
+        <Link href={`/projects/${project.id}/moodboard${room ? `?room=${room.id}` : ""}`} className="inline-flex h-10 items-center rounded-full bg-foreground px-5 font-medium text-background transition-opacity hover:opacity-90">
+          View Moodboard
+        </Link>
+      </SectionHeader>
 
       <nav aria-label="Show inspiration for" className="rise -mt-4 mb-10 w-fit max-w-full overflow-x-auto overscroll-x-contain rounded-full bg-card p-1 shadow-[var(--shadow-soft)] ring-1 ring-foreground/[0.06] [scrollbar-width:none]">
         <div className="flex w-max gap-1">

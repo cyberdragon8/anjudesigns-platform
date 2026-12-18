@@ -1,9 +1,8 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { notFound } from "next/navigation";
 import { z } from "zod";
 import { LineStatusSelect, RequestActions, RequestEmailForm } from "@/components/orders/order-forms";
-import { PageHeader } from "@/components/shell/page-header";
+import { SectionHeader } from "@/components/shell/page-header";
 import { Panel, PanelList, PanelRow } from "@/components/ui/panel";
 import { formatTimestamp } from "@/lib/format";
 import { lineStatusLabels, orderTotal, requestStatusLabels, type LineStatus } from "@/lib/orders/compose";
@@ -30,18 +29,13 @@ export default async function RequestPage({ params }: { params: Promise<{ projec
 
   return (
     <>
-      <Link href={`/projects/${project.id}/orders`} className="text-sm text-muted-foreground underline underline-offset-4 hover:text-foreground">
-        Ordering
-      </Link>
-      <div className="mt-6">
-        <PageHeader title={isOrder ? `Order ${request.poNumber ?? ""}` : "Stock Check"} intro={`${supplier.name}. ${requestStatusLabels[request.status]}${request.sentAt ? `, ${formatTimestamp(request.sentAt)}` : ""}.`} route="/projects/[projectId]/orders/[requestId]">
-          {isOrder ? (
-            <a href={`/api/orders/${request.id}/pdf`} className="inline-flex h-9 items-center rounded-full bg-foreground px-4 font-medium text-background transition-opacity hover:opacity-90">
-              Download Purchase Order
-            </a>
-          ) : null}
-        </PageHeader>
-      </div>
+      <SectionHeader back={{ href: `/projects/${project.id}/orders`, label: "Back to Ordering" }} title={isOrder ? `Order ${request.poNumber ?? ""}` : "Stock Check"} intro={`${supplier.name}. ${requestStatusLabels[request.status]}${request.sentAt ? `, ${formatTimestamp(request.sentAt)}` : ""}.`} route="/projects/[projectId]/orders/[requestId]">
+        {isOrder ? (
+          <a href={`/api/orders/${request.id}/pdf`} className="inline-flex h-9 items-center rounded-full bg-foreground px-4 font-medium text-background transition-opacity hover:opacity-90">
+            Download Purchase Order
+          </a>
+        ) : null}
+      </SectionHeader>
 
       {draft ? (
         <>

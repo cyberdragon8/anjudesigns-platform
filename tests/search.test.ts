@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { combinePriceLimits, parseSearchQuery, rankResults, sortResults, textScore, type RankInput } from "@/lib/catalogue/search-query";
+import { combinePriceLimits, combineSizeLimits, describeSize, formatDimensions, noSize, parseCmField, parseSearchQuery, rankResults, sortResults, textScore, toMm, type RankInput } from "@/lib/catalogue/search-query";
 
 describe("parseSearchQuery prices", () => {
   it("reads under with a k suffix", () => {
@@ -165,4 +165,130 @@ describe("sortResults", () => {
     expect(sortResults(rows, "price_desc").map((r) => r.id)).toEqual(["a", "c", "b"]);
   });
   it("sorts newest first", () => expect(sortResults(rows, "newest").map((r) => r.id)).toEqual(["b", "c", "a"]));
+});
+
+const range = (min: number | null, max: number | null) => ({ min, max });
+const none = range(null, null);
+
+describe("parseSearchQuery shapes", () => {
+  it("reads each shape word and leaves it out of the text match", () => {
+    expect(parseSearchQuery("round marble table")).toMatchObject({ shape: "round", words: ["marble"] });
+    expect(parseSearchQuery("circular mirror").shape).toBe("round");
+    expect(parseSearchQuery("circle rug").shape).toBe("round");
+    expect(parseSearchQuery("oval dining table").shape).toBe("oval");
+    expect(parseSearchQuery("square side table").shape).toBe("square");
+    expect(parseSearchQuery("rectangular rug").shape).toBe("rectangular");
+    expect(parseSearchQuery("rectangle coffee table").shape).toBe("rectangular");
+  });
+  it("keeps the shape for matching by look", () => {
+    expect(parseSearchQuery("round marble table").semantic).toBe("round marble table");
+  });
+  it("does not read a shape inside another word", () => {
+    expect(parseSearchQuery("wraparound sofa").shape).toBeNull();
+    expect(parseSearchQuery("linen sofa").shape).toBeNull();
+  });
+});
+
+describe("parseSearchQuery sizes", () => {
+  it("reads a single size in cm, m or mm as the width, 5 percent either side", () => {
+    for (const q of ["120cm", "1.2m", "1200mm", "120 cm", "1.2 metres", "120 centimetres"]) expect(parseSearchQuery(q).size, q).toEqual({ width: range(1140, 1260), depth: none, height: none });
+  });
+  it("reads a size word after the number", () => {
+    expect(parseSearchQuery("120 wide").size.width).toEqual(range(1140, 1260));
+    expect(parseSearchQuery("sofa 220 long").size.width).toEqual(range(2090, 2310));
+    expect(parseSearchQuery("90cm deep").size.depth).toEqual(range(855, 945));
+    expect(parseSearchQuery("75 high").size.height).toEqual(range(713, 788));
+    expect(parseSearchQuery("180 tall").size.height).toEqual(range(1710, 1890));
+  });
+  it("reads a size word before the number", () => {
+    expect(parseSearchQuery("width 90cm").size.width).toEqual(range(855, 945));
+    expect(parseSearchQuery("height 75").size.height).toEqual(range(713, 788));
+  });
+  it("reads a diameter as width and depth, and as round", () => {
+    for (const q of ["diameter 120", "120 diameter", "120cm diameter", "dia 120", "Ø120"]) {
+      const p = parseSearchQuery(q);
+      expect(p.size.width, q).toEqual(range(1140, 1260));
+      expect(p.size.depth, q).toEqual(range(1140, 1260));
+      expect(p.shape, q).toBe("round");
+    }
+  });
+  it("reads a size for a round table as its width and depth", () => {
+    const p = parseSearchQuery("120cm round table");
+    expect(p.shape).toBe("round");
+    expect(p.size).toEqual({ width: range(1140, 1260), depth: range(1140, 1260), height: none });
+    expect(p.types).toContain("dining_table");
+    expect(p.words).toEqual([]);
+  });
+  it("reads upper limits", () => {
+    expect(parseSearchQuery("under 200cm wide").size.width).toEqual(range(null, 2000));
+    expect(parseSearchQuery("sofa less than 2.2m long").size.width).toEqual(range(null, 2200));
+    expect(parseSearchQuery("narrower than 90").size.width).toEqual(range(null, 900));
+    expect(parseSearchQuery("height under 80").size.height).toEqual(range(null, 800));
+    expect(parseSearchQuery("up to 45 deep").size.depth).toEqual(range(null, 450));
+  });
+  it("reads lower limits", () => {
+    expect(parseSearchQuery("at least 90 deep").size.depth).toEqual(range(900, null));
+    expect(parseSearchQuery("over 2m").size.width).toEqual(range(2000, null));
+    expect(parseSearchQuery("wider than 1.2m").size.width).toEqual(range(1200, null));
+    expect(parseSearchQuery("taller than 150").size.height).toEqual(range(1500, null));
+  });
+  it("reads ranges", () => {
+    expect(parseSearchQuery("between 160 and 200 long").size.width).toEqual(range(1600, 2000));
+    expect(parseSearchQuery("width between 80 and 100cm").size.width).toEqual(range(800, 1000));
+    expect(parseSearchQuery("160-200cm bench").size.width).toEqual(range(1600, 2000));
+    expect(parseSearchQuery("between 2m and 1.6m wide").size.width).toEqual(range(1600, 2000));
+  });
+  it("reads width by depth by height", () => {
+    expect(parseSearchQuery("2.4m x 1m").size).toEqual({ width: range(2280, 2520), depth: range(950, 1050), height: none });
+    expect(parseSearchQuery("200 x 95 x 75 cm").size).toEqual({ width: range(1900, 2100), depth: range(903, 998), height: range(713, 788) });
+    expect(parseSearchQuery("rug 3 x 2").size).toEqual({ width: range(2850, 3150), depth: range(1900, 2100), height: none });
+    expect(parseSearchQuery("rug 300 by 200").size.width).toEqual(range(2850, 3150));
+  });
+  it("keeps the narrower of two limits on the same size", () => {
+    expect(parseSearchQuery("over 150 wide under 200 wide").size.width).toEqual(range(1500, 2000));
+  });
+  it("reads sizes and prices together without mixing them up", () => {
+    const p = parseSearchQuery("oak dining table under 200cm wide under 3k");
+    expect(p.size.width).toEqual(range(null, 2000));
+    expect(p.maxCents).toBe(300_000);
+    expect(p.types).toEqual(["dining_table"]);
+    expect(p.words).toEqual(["oak"]);
+    const q = parseSearchQuery("between 160 and 200 long between 1k and 2k");
+    expect(q.size.width).toEqual(range(1600, 2000));
+    expect(q).toMatchObject({ minCents: 100_000, maxCents: 200_000 });
+  });
+  it("leaves prices, seat counts and codes alone", () => {
+    for (const q of ["sofa under 2000", "lamp 300 to 600", "3 seater sofa", "2-3 seater", "LS-2", "between 300 and 600"]) expect(parseSearchQuery(q).size, q).toEqual(noSize());
+    expect(parseSearchQuery("sofa under 2000").maxCents).toBe(200_000);
+  });
+});
+
+describe("size helpers", () => {
+  it("turns units into millimetres", () => {
+    expect(toMm("120", "cm")).toBe(1200);
+    expect(toMm("1.2", "m")).toBe(1200);
+    expect(toMm("1,200", "mm")).toBe(1200);
+    expect(toMm("120", undefined)).toBe(1200);
+    expect(toMm("1200", undefined)).toBe(1200);
+    expect(toMm("0", "cm")).toBeNull();
+  });
+  it("reads a size field in centimetres", () => {
+    expect(parseCmField("120")).toBe(1200);
+    expect(parseCmField("95.5")).toBe(955);
+    expect(parseCmField("80 cm")).toBe(800);
+    expect(parseCmField("abc")).toBeNull();
+    expect(parseCmField("")).toBeNull();
+  });
+  it("combines limits, keeping the narrower", () => {
+    const a = { ...noSize(), width: range(1000, 2000) };
+    const b = { ...noSize(), width: range(1500, 2500), height: range(null, 800) };
+    expect(combineSizeLimits(a, b)).toEqual({ width: range(1500, 2000), depth: none, height: range(null, 800) });
+  });
+  it("formats sizes for a card and for the line under the count", () => {
+    expect(formatDimensions(2000, 950, 750)).toBe("W 200 x D 95 x H 75 cm");
+    expect(formatDimensions(955, null, null)).toBe("W 95.5 cm");
+    expect(formatDimensions(null, null, null)).toBeNull();
+    expect(describeSize({ width: range(1140, 1260), depth: range(null, 900), height: range(700, null) })).toBe("width 114 to 126 cm, depth up to 90 cm, height from 70 cm");
+    expect(describeSize(noSize())).toBeNull();
+  });
 });

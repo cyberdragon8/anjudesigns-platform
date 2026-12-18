@@ -52,10 +52,12 @@ export const projects = pgTable(
     startDate: date("start_date"),
     targetDate: date("target_date"),
     createdBy: text("created_by").references(() => users.id, { onDelete: "set null" }),
+    // The designer who runs this project. Empty means nobody is assigned yet.
+    assignedTo: text("assigned_to").references(() => users.id, { onDelete: "set null" }),
     createdAt: createdAt(),
     updatedAt: updatedAt(),
   },
-  (t) => [index("projects_studio_idx").on(t.studioId, t.updatedAt)],
+  (t) => [index("projects_studio_idx").on(t.studioId, t.updatedAt), index("projects_assigned_idx").on(t.studioId, t.assignedTo)],
 );
 
 export const rooms = pgTable(

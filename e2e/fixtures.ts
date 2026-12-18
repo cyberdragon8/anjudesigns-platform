@@ -16,6 +16,20 @@ export const people = {
 export const testStudios = { main: "e2e-studio", other: "e2e-other-studio", selections: "e2e-selections-studio" } as const;
 export const otherStudioProjectName = "Other Studio Secret Project";
 
+/** A tab in the bar under a project's header. A tab's name can carry a count after it, such as "Rooms, 2 rooms". */
+export function projectTab(page: Page, name: string) {
+  return page
+    .getByRole("navigation", { name: "Project sections" })
+    .filter({ visible: true })
+    .getByRole("link", { name: new RegExp(`^${name}\\b`) });
+}
+
+/** Opens one of the project sections kept in the More menu at the end of the tab bar, such as Site Visits. */
+export async function openProjectMore(page: Page, name: string) {
+  await page.getByRole("navigation", { name: "Project sections" }).filter({ visible: true }).getByRole("button", { name: "More", exact: true }).click();
+  await page.getByRole("list", { name: "More project sections" }).getByRole("link", { name: new RegExp(`^${name}\\b`) }).click();
+}
+
 // Next.js keeps the previous page mounted but hidden, so every locator in these tests filters to visible elements.
 export function mailTo(email: string): { to: string; subject: string; text: string; replyTo?: string | null; attachments?: string[] }[] {
   if (!existsSync(captureFile)) return [];
@@ -41,4 +55,22 @@ export async function signIn(page: Page, email: string) {
   await expect(page.getByRole("heading", { name: "Check Your Email" }).filter({ visible: true })).toBeVisible();
   await page.getByLabel("Sign In Code").filter({ visible: true }).fill(await latestCode(email, before));
   await page.waitForURL("**/dashboard");
+}
+
+/** Waits until the page has loaded its scripts, so a form is not filled before it is ready (which can reset or double up a value). */
+export async function settled(page: Page) {
+  await page.waitForLoadState("networkidle");
+}
+
+/** Opens accounting settings with Xero disconnected. A test that stopped part way can leave the shared studio connected. */
+export async function accountingFromDisconnected(page: Page) {
+  if (!page.url().includes("/settings/accounting")) await page.goto("/settings/accounting");
+  await settled(page);
+  await expect(page.getByRole("region", { name: "Xero connection" }).filter({ visible: true })).toBeVisible();
+  const disconnect = page.getByRole("button", { name: "Disconnect Xero" }).filter({ visible: true });
+  if (await disconnect.count()) {
+    await disconnect.click();
+    await page.getByRole("button", { name: "Confirm Disconnect" }).filter({ visible: true }).click();
+    await expect(page.getByText(/Not connected\./).filter({ visible: true })).toBeVisible();
+  }
 }

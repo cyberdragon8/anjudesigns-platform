@@ -233,7 +233,7 @@ function AddToRoom({ product }: { product: QuickView }) {
               ))}
             </select>
           </div>
-          {projectId && rooms && rooms.length === 0 ? <p className="text-sm text-muted-foreground">This project has no rooms yet. Add a room on the project page first.</p> : null}
+          {projectId && rooms && rooms.length === 0 ? <p className="text-sm text-muted-foreground">This project has no rooms yet. Add a room on the project&apos;s Rooms tab first.</p> : null}
           {rooms?.length ? (
             <div className="grid gap-1.5">
               <label htmlFor={ids.room} className="text-sm font-medium">

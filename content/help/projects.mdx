@@ -1,8 +1,43 @@
-A project holds everything for one client job. The brief, budget and rooms come first, and the inspiration, room schemes, selections, renders, presentations, orders and invoices all hang off the same project page.
+A project holds everything for one client job. The brief, budget and rooms come first, and the inspiration, room schemes, selections, renders, presentations, orders and invoices all live inside the same project, each on its own tab.
+
+## Finding Your Way Around a Project
+
+Every project page has the same header at the top: the project name, its stage, the client and site address, and a line of key facts. The facts are the budget, what has been selected so far, the margin so far and the target date. Only people who can see trade cost see the margin. **Edit Details** changes the name, client, budget, dates and brief.
+
+Under the header is a bar of tabs. It stays at the top of the screen as you scroll, so you can jump to any part of the project from anywhere on the page. On a phone, swipe the tabs sideways to see them all.
+
+<UiMock caption="The project header and its tabs. The current tab is underlined. Small numbers show rooms, items still to choose and new messages.">
+  <MockRow>
+    <MockButton variant="text">Overview</MockButton>
+    <MockButton variant="text">Rooms 4</MockButton>
+    <MockButton variant="text">Selections 3</MockButton>
+    <MockButton variant="text">Inspiration</MockButton>
+    <MockButton variant="text">Renders</MockButton>
+    <MockButton variant="text" highlight>Messages 1</MockButton>
+    <MockButton variant="outline">More</MockButton>
+  </MockRow>
+</UiMock>
+
+<ScreenMap label="The tabs of a project" items={[
+  { name: "Overview", text: "The stage, the next step, the budget, a summary of the rooms, the brief, and the latest messages, activity and documents.", icon: "layout-grid" },
+  { name: "Rooms", text: "Add and edit rooms, see each room's budget and spend, and open its schemes.", icon: "sofa" },
+  { name: "Selections", text: "Furniture and finishes for each room, with budget and margin as you go.", icon: "list-checks" },
+  { name: "Inspiration", text: "Images, links and boards, the style profile, and the moodboard.", icon: "images" },
+  { name: "Plans and Renders", text: "Floor plans to redraw and walk in 3D, and photoreal pictures of each room.", icon: "camera" },
+  { name: "Presentations and Proposal", text: "Show the client the work and collect approvals, and write the proposal.", icon: "presentation" },
+  { name: "Ordering and Money", text: "Stock checks, purchase orders, invoices and bills. Only for people who can see trade cost.", icon: "truck" },
+  { name: "Messages and Activity", text: "Your conversation with the client, and everything that has happened on the project.", icon: "message-square" },
+]} />
+
+Site visits, finishes and imported documents are under **More**, at the end of the tab bar.
+
+<Callout type="tip">
+Each tab has its own **Help for This Page** link next to its title, which opens the article for that part of the project.
+</Callout>
 
 ## The Next Step
 
-Just under the stage bar, the project page suggests one thing to do next, with a button that takes you straight there. It looks at what the project already has and picks the first thing missing.
+Just under the stage bar on the **Overview** tab, the project suggests one thing to do next, with a button that takes you straight there. It looks at what the project already has and picks the first thing missing.
 
 <Flow label="The order the Next Step follows" steps={[
   { title: "Budget and Rooms", text: "Add the Budget, then Add Rooms.", icon: "wallet" },
@@ -12,7 +47,7 @@ Just under the stage bar, the project page suggests one thing to do next, with a
   { title: "Order and Invoice", text: "Check Stock and Order, then Invoice the Client.", icon: "truck" },
 ]} />
 
-<UiMock caption="The Next Step card on a project page. It names one suggestion and has one button.">
+<UiMock caption="The Next Step card on a project's Overview tab. It names one suggestion and has one button.">
   <MockCard title="Propose Schemes for Main Bedroom" lines={["Have three ways of furnishing the room put together from your suppliers' products, then choose one."]} highlight />
   <MockRow end>
     <MockButton variant="primary" highlight>Propose Schemes</MockButton>
@@ -43,8 +78,8 @@ Start small. A name is enough to open a project, and you can add the client, bud
 Rooms are what everything else is built around: inspiration, schemes, selections and renders are all done room by room.
 
 <Steps>
-<Step title="Open the Project">
-Scroll to the **Rooms** panel on the project page.
+<Step title="Open the Rooms Tab">
+Open the project, then choose the **Rooms** tab.
 </Step>
 <Step title="Choose Add a Room">
 Give it a name, such as Living Room, and a type, such as Living.
@@ -54,6 +89,8 @@ Fill in any of the extra details below, then choose **Add Room**. You can edit o
 </Step>
 </Steps>
 
+The Rooms tab also shows how much of the budget is allocated to rooms, and a tile for each room with where its schemes are up to. Choose a tile to propose schemes for that room or to choose one.
+
 <ScreenMap label="Room details" items={[
   { name: "Size", text: "Length, width and ceiling height in metres. Used to check that furniture fits.", icon: "ruler" },
   { name: "Room Budget", text: "This room's share of the project budget.", icon: "wallet" },
@@ -62,9 +99,9 @@ Fill in any of the extra details below, then choose **Add Room**. You can edit o
 
 ## Stages
 
-Every project moves through seven stages, shown as a bar across the top of the project page. The stage moves on by itself as the work happens, and you can change the **Stage** there yourself at any time.
+Every project moves through seven stages, shown as a bar across the top of the **Overview** tab and as a coloured label next to the project name. The stage moves on by itself as the work happens, and you can change the **Stage** there yourself at any time.
 
-<UiMock caption="The stage bar on a project page. Stages up to the current one are filled in, and the current stage is in bold. The Stage list above it changes the stage.">
+<UiMock caption="The stage bar on a project's Overview tab. Stages up to the current one are filled in, and the current stage is in bold. The Stage list above it changes the stage.">
   <MockRow>
     <MockField label="Stage" value="Selection" highlight />
   </MockRow>
@@ -104,9 +141,13 @@ A stage only ever moves forward on its own. If you have already set a later stag
 The stage is a label for you and your team. It does not lock or unlock anything, so you can open any part of the project at any stage. Once a project is marked Complete, it leaves the list of projects in progress on your dashboard.
 </Callout>
 
+## Messages
+
+The **Messages** tab is your conversation with the client. Anything you send there is emailed to them, and they can reply from their home page. When the client writes, the tab shows how many messages are new, and the latest messages also show on the **Overview**.
+
 ## Activity
 
-The **Activity** panel at the bottom of the project page lists what has happened on the project, newest first and grouped by day. Each line says who did what, such as "Mark chose the Warm Minimal scheme for the Lounge", the time, and a link to the thing it is about.
+The **Activity** tab lists what has happened on the project, newest first and grouped by day. Each line says who did what, such as "Mark chose the Warm Minimal scheme for the Lounge", the time, and a link to the thing it is about.
 
 <ScreenMap label="What the activity shows" items={[
   { name: "Who and What", text: "A plain sentence for each change, from adding a room to sending an order.", icon: "history" },
@@ -114,7 +155,7 @@ The **Activity** panel at the bottom of the project page lists what has happened
   { name: "Where", text: "A link straight to the presentation, render, order or page it is about.", icon: "link" },
 ]} />
 
-The panel shows the latest 15. Choose **Show All** to see the full history on its own page.
+The **Overview** shows the latest 5. Choose **Show All** there, or open the **Activity** tab, to see the full history.
 
 <Callout type="note" title="Clients Never See Cost or Margin">
 Activity sentences never include prices, cost or margin. Links to ordering and invoices only appear for people who can see trade cost.

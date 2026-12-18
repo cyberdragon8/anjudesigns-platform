@@ -103,13 +103,13 @@ export function BoardEditor({ projectId, roomId, initial, saved, images, tray, p
   const change = (fn: (d: BoardDoc) => BoardDoc) => commit(fn(history.present));
 
   // ----- Saving -----
-  // The board last saved on the server. Compared by identity, so an effect that runs twice in development
-  // does not save an untouched board, while undoing back to the opening board still saves it.
-  const lastSent = useRef<BoardDoc>(initial);
+  // The untouched opening board is never saved (an effect runs twice in development). Any later change,
+  // including an undo then redo back to a board already saved, is saved again so the status always settles.
+  const opening = useRef(initial);
   const saveSeq = useRef(0);
   useEffect(() => {
     const present = history.present;
-    if (present === lastSent.current) return;
+    if (present === opening.current && saveSeq.current === 0) return;
     const seq = ++saveSeq.current;
     setSave("pending");
     let retry: ReturnType<typeof setTimeout> | undefined;
@@ -119,7 +119,6 @@ export function BoardEditor({ projectId, roomId, initial, saved, images, tray, p
       const result = await saveMoodboard(projectId, roomId, present).catch(() => ({ ok: false as const, formError: "" }));
       if (seq !== saveSeq.current) return;
       if (result.ok) {
-        lastSent.current = present;
         setSave("saved");
       }
       else {

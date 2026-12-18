@@ -37,6 +37,8 @@ test("layouts: place selected products on a plan at true size, and they stay aft
   await create.getByRole("button", { name: "Create Project" }).click();
   await page.waitForURL(/\/projects\/[0-9a-f-]{36}$/);
   const projectUrl = page.url();
+  // Rooms are added on the project's Rooms tab.
+  await page.goto(`${projectUrl}/rooms`);
   await button(page, "Add a Room").click();
   await form(page, "Add room").getByLabel("Room Name").fill("Living Room");
   await form(page, "Add room").getByRole("button", { name: "Add Room" }).click();
@@ -48,7 +50,8 @@ test("layouts: place selected products on a plan at true size, and they stay aft
     await form(page, "Add item").getByRole("button", { name: "Add Item" }).click();
     const region = page.getByRole("region", { name: "Living Room" }).filter(shown);
     await region.getByRole("button", { name: "0 Options" }).click();
-    const search = region.getByRole("search", { name: "Search the catalogue" });
+    // The first item's options stay open, so the newest search box is the last one.
+    const search = region.getByRole("search", { name: "Search the catalogue" }).filter(shown).last();
     await search.getByLabel("Add a Product From the Catalogue").fill(product.toLowerCase());
     await search.getByRole("button", { name: "Search" }).click();
     await region.getByRole("button", { name: `Add ${product} as an option` }).click();
@@ -79,7 +82,6 @@ test("layouts: place selected products on a plan at true size, and they stay aft
   await button(page, "Place Sofa on the plan").click();
   const sofa = button(page, "Piece Sofa, 2.2 m by 0.95 m");
   await expect(sofa).toBeVisible();
-  await expect(tray).toContainText("2.2 m by 0.95 m, placed 1 of 1");
   const at = (await sofa.boundingBox())!;
   await page.mouse.move(at.x + at.width / 2, at.y + at.height / 2);
   await page.mouse.down();
@@ -89,7 +91,9 @@ test("layouts: place selected products on a plan at true size, and they stay aft
   await expect(text(page, "Rotation, 90 degrees")).toBeVisible();
 
   // A product with no size goes on as a stand in.
+  // Placing a piece selects it; the list comes back with the count updated.
   await button(page, "Back to Furniture List").click();
+  await expect(tray).toContainText("2.2 m by 0.95 m, placed 1 of 1");
   await button(page, "Place Floor Lamp on the plan").click();
   await expect(button(page, "Piece Floor Lamp, no size on file")).toBeVisible();
   await expect(text(page, /No size on file, so it is shown/)).toBeVisible();

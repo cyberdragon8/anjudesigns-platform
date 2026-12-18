@@ -3,7 +3,7 @@ import { ArrowUpRight } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Clients, PresentationForm } from "@/components/presentations/builder";
-import { PageHeader } from "@/components/shell/page-header";
+import { SectionHeader } from "@/components/shell/page-header";
 import { Panel, Pill } from "@/components/ui/panel";
 import { db } from "@/lib/db";
 import { presentations } from "@/lib/db/schema";
@@ -24,12 +24,7 @@ export default async function PresentationsPage({ params }: { params: Promise<{ 
   ]);
   return (
     <>
-      <Link href={`/projects/${project.id}`} className="text-sm text-muted-foreground underline underline-offset-4 hover:text-foreground">
-        {project.name}
-      </Link>
-      <div className="mt-6">
-        <PageHeader title="Presentations" intro="Show clients the moodboard, renders and selections, and collect their comments and approvals." route="/projects/[projectId]/presentations" />
-      </div>
+      <SectionHeader title="Presentations" intro="Show clients the moodboard, renders and selections, and collect their comments and approvals." route="/projects/[projectId]/presentations" />
       {rows.length ? (
         <ul className="rise mb-10 grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
           {rows.map((p) => {

@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { ProjectForm } from "@/components/projects/project-form";
-import { PageHeader } from "@/components/shell/page-header";
+import { SectionHeader } from "@/components/shell/page-header";
 import { can } from "@/lib/auth/permissions";
 import { moneyInputValue } from "@/lib/pricing/money";
 import { loadProject } from "@/lib/projects/load";
@@ -16,7 +16,7 @@ export default async function EditProjectPage({ params }: { params: Promise<{ pr
   const clients = await listClients(ctx.studio.id);
   return (
     <>
-      <PageHeader title="Edit Project" intro={project.name} route="/projects/[projectId]/edit" />
+      <SectionHeader title="Edit Project" intro="Change the client, site address, budget, dates and brief. Everything here can be changed again at any time." route="/projects/[projectId]/edit" />
       <div className="rise">
         <ProjectForm
           projectId={project.id}

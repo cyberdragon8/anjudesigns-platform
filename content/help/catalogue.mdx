@@ -20,35 +20,103 @@ Type into **Search** the way you would describe a piece to a colleague. Search r
 <KeyFacts items={[
   { label: "A price limit", value: "under 2k" },
   { label: "A product type", value: "armchair" },
+  { label: "A shape", value: "round" },
+  { label: "A size", value: "120cm" },
   { label: "The look you want", value: "oat boucle" },
 ]} />
 
 - **Prices:** under, below, less than, up to, over, above, more than, between 300 and 600, or 300 to 600. A k means thousands, and $ signs and commas are fine.
 - **Types:** the product types in the Type filter, plurals, and everyday words such as couch, nightstand, pendant or stool.
+- **Shapes:** round, circle, circular, oval, square, rectangular and rectangle.
+- **Sizes:** see Searching by Size below.
 - **Everything else** is matched by look and by name, brand, colour, material and description.
 
 So **oat boucle armchair under 2k** finds armchairs up to $2,000 retail with the closest oat boucle look first. A product code, such as **LS-2**, still finds that exact product. A line under the count shows what was read from your words.
 
 Results update as you type, a moment after you stop. Press Enter or choose **Search** to update straight away. Searching for a type, such as **bed**, shows that type first.
 
-Narrow the list with **Supplier**, **Type**, **Colour**, **Material** and **Price Range**. Prices are the retail price shown on each card. When both the words and the fields set a price, the narrower range is used. Each filter in use shows as a chip under the filters. Remove one with its cross, or choose **Clear All**.
+### Suggestions as You Type
+
+After two letters, a list opens under **Search** with matching product types and how many of each you have, suppliers, brands, colours, materials and up to five products with their pictures.
+
+<Steps>
+<Step title="Choose a Type, Supplier, Colour or Material">
+That filter is applied and the words are cleared. For example, type **dini** and choose **Dining Table**.
+</Step>
+<Step title="Choose a Brand">
+Searches for that brand.
+</Step>
+<Step title="Choose a Product">
+Opens its product page.
+</Step>
+<Step title="Press Enter Without Choosing">
+Searches for the words as typed.
+</Step>
+</Steps>
+
+Use the up and down arrows to move through the list, Enter or Tab to choose, and Esc to close it. On a phone or iPad, tap a suggestion. The **Colour** and **Material** fields under **More Filters** suggest the colours and materials your catalogue holds.
+
+### Searching by Size
+
+Sizes are in centimetres unless you say otherwise. **Width** is also the length, such as the length of a sofa, table or rug. A size by itself is the width, and for a round or square piece it is the width and the depth.
+
+<KeyFacts items={[
+  { label: "About 120 cm wide", value: "120cm, 1.2m, 1200mm or 120 wide" },
+  { label: "A round table 120 across", value: "120cm round table or diameter 120" },
+  { label: "No wider than 2 m", value: "under 200cm wide" },
+  { label: "At least 90 cm deep", value: "at least 90 deep" },
+  { label: "Between two lengths", value: "between 160 and 200 long" },
+  { label: "Width by depth", value: "2.4m x 1m" },
+]} />
+
+- **Size words:** wide, width, long and length for the width; deep and depth; high, height and tall; diameter for a round piece.
+- **A single size** such as **120cm** matches 5 percent either side, from 114 to 126 cm, since suppliers round their sizes.
+- **Sizes and prices together** work too: **oak dining table under 200cm wide under 3k**.
+
+<Callout type="note" title="Only Products With Sizes">
+Searching by size only shows products whose size is on file. A line under the count says so, and how many products were left out for having no size. Add a missing size on the product's page.
+</Callout>
+
+## The Filter Bar
+
+<ScreenMap label="Parts of the filter bar" items={[
+  { name: "Search and Sort By", text: "The words you are looking for, with suggestions, and the order of the list.", icon: "search" },
+  { name: "Supplier, Type, Show and Shape", text: "Narrow the list straight away. Shape is Round, Oval, Square or Rectangular.", icon: "layout-grid" },
+  { name: "More Filters", text: "Colour, Material, Price Range and Size. Opens by itself when one of these is in use.", icon: "ruler" },
+]} />
+
+Narrow the list with **Supplier**, **Type**, **Show** and **Shape**, then choose **More Filters** for **Colour**, **Material**, **Price Range** and **Size**. Prices are the retail price shown on each card. When both the words and the fields set a price or a size, the narrower range is used. Each filter in use shows as a chip under the filters. Remove one with its cross, or choose **Clear All**.
+
+**Shape** finds products that say they are round, oval, square or rectangular in their name, their look or their style. **Round** also finds pieces whose width and depth are within 3 percent of each other.
+
+**Size** has a From and To for **Width (Length)**, **Depth** and **Height**, in centimetres. Fill in one or both. Product cards show their size, such as **W 200 x D 95 x H 75 cm**, when it is on file.
 
 Use **Sort By** to order the list by **Best Match**, **Price Low to High**, **Price High to Low** or **Newest**.
 
 Set **Show** to **Discontinued** to see products a supplier has stopped listing.
 
-<UiMock title="Catalogue" caption="The filters along the top of the Catalogue, then the Search button.">
+<UiMock title="Catalogue" caption="The filter bar along the top of the Catalogue, with More Filters open.">
   <MockRow>
-    <MockField label="Search" value="oat boucle armchair under 2k" />
+    <MockField label="Search" value="round oak table 120cm under 2k" />
+    <MockButton>Search</MockButton>
+    <MockField label="Sort By" value="Best Match" />
+  </MockRow>
+  <MockRow>
     <MockField label="Supplier" value="All Suppliers" />
     <MockField label="Type" value="All Types" />
     <MockField label="Show" value="Current Products" />
+    <MockField label="Shape" value="Round" />
+    <MockButton highlight>More Filters</MockButton>
   </MockRow>
   <MockRow>
-    <MockField label="Colour" value="Any colour" />
-    <MockField label="Material" value="Any material" />
+    <MockField label="Colour" value="Any" />
+    <MockField label="Material" value="Oak" />
     <MockField label="Price Range (AUD)" value="From, To" />
-    <MockButton highlight>Search</MockButton>
+  </MockRow>
+  <MockRow>
+    <MockField label="Width (Length)" value="110 to 130" />
+    <MockField label="Depth" value="From, To" />
+    <MockField label="Height" value="From, To" />
   </MockRow>
 </UiMock>
 

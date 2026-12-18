@@ -90,11 +90,11 @@ export function describeActivity(entry: ActivityEntry, ctx: ActivityContext): Ac
       break;
     case "room.created":
       text = `${who} added a room`;
-      to(`${base}#rooms`, "View Rooms");
+      to(`${base}/rooms`, "View Rooms");
       break;
     case "room.updated":
       text = `${who} updated a room`;
-      to(`${base}#rooms`, "View Rooms");
+      to(`${base}/rooms`, "View Rooms");
       break;
     case "room.deleted":
       text = `${who} removed a room`;

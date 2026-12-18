@@ -205,6 +205,8 @@ export function PlanVersions({ projectId, planId, versions }: { projectId: strin
               setBusy(null);
               if (!result?.ok) return void toast.error(result?.formError ?? "That version could not be restored. Try again.");
               toast.success("Version restored");
+              // A new address remounts the editor with the restored drawing. A save never does, so work in progress is kept.
+              router.replace(`?restored=${Date.now()}`, { scroll: false });
               router.refresh();
             }}
           >

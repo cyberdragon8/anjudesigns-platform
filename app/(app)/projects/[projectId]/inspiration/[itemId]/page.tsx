@@ -1,10 +1,9 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { notFound } from "next/navigation";
 import { z } from "zod";
 import { StoredImage, Swatches } from "@/components/inspiration/image";
 import { ItemForm, PendingWatcher } from "@/components/inspiration/item-form";
-import { PageHeader } from "@/components/shell/page-header";
+import { SectionHeader } from "@/components/shell/page-header";
 import { Panel } from "@/components/ui/panel";
 import { formatTimestamp } from "@/lib/format";
 import { getInspirationItem } from "@/lib/inspiration/queries";
@@ -30,12 +29,7 @@ export default async function InspirationItemPage({ params }: { params: Promise<
   return (
     <>
       {item.status === "pending" ? <PendingWatcher /> : null}
-      <Link href={back} className="text-sm text-muted-foreground underline underline-offset-4 hover:text-foreground">
-        Inspiration
-      </Link>
-      <div className="mt-6">
-        <PageHeader title={item.title ?? sourceLabels[item.source]} intro={`${sourceLabels[item.source]}, added ${formatTimestamp(item.createdAt)}`} route="/projects/[projectId]/inspiration/[itemId]" />
-      </div>
+      <SectionHeader back={{ href: back, label: "Back to Inspiration" }} title={item.title ?? sourceLabels[item.source]} intro={`${sourceLabels[item.source]}, added ${formatTimestamp(item.createdAt)}`} route="/projects/[projectId]/inspiration/[itemId]" />
       <div className="grid items-start gap-8 lg:grid-cols-[1.25fr_1fr] lg:gap-10">
         <figure className="rise">
           <div className="overflow-hidden rounded-3xl bg-card shadow-[var(--shadow-lift)] ring-1 ring-foreground/[0.06]">

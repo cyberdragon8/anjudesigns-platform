@@ -98,16 +98,16 @@ test("client home: the client sees their project, messages the studio, the studi
   const toStudio = () => mailTo(people.pm.email).filter((m) => m.subject === "New Message From Jordan Home: Client Home Check");
   await expect.poll(() => toStudio().length, { timeout: 15_000 }).toBe(1);
   expect(toStudio()[0].text).toContain(question);
-  expect(toStudio()[0].text).toContain(`${projectPath}#messages`);
+  expect(toStudio()[0].text).toContain(`${projectPath}/messages`);
 
-  // The studio sees it in the inbox, under its own filter, and opens the project's messages from there.
+  // The studio sees it in the inbox, under its own filter, and opens the project's Messages tab from there.
   await page.goto("/inbox");
   await expect(link(page, /Message From Jordan Home/)).toBeVisible();
   const filters = page.getByRole("navigation", { name: "Filter by type" }).filter(shown);
   await filters.getByRole("link", { name: /^Messages/ }).click();
   await page.waitForURL(/\/inbox\?type=message$/);
   await link(page, /Message From Jordan Home/).first().click();
-  await page.waitForURL((url) => url.pathname === projectPath && url.hash === "#messages");
+  await page.waitForURL((url) => url.pathname === `${projectPath}/messages`);
   const studioMessages = page.locator("#messages").filter(shown);
   await expect(studioMessages.getByText(question)).toBeVisible();
   await expect(studioMessages.getByText("1 new message")).toBeVisible();

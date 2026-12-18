@@ -8,9 +8,9 @@ import { PageHeader } from "@/components/shell/page-header";
 import { can } from "@/lib/auth/permissions";
 import { requirePermission } from "@/lib/auth/session";
 import { productTypeName, PRODUCT_TYPES } from "@/lib/catalogue/product-types";
-import { allRules, listProductTypes, listProducts, listSuppliers } from "@/lib/catalogue/queries";
+import { allRules, countWithoutSizes, listProductTypes, listProducts, listSuppliers } from "@/lib/catalogue/queries";
 import { smartSearch, type SmartSearchResult } from "@/lib/catalogue/search";
-import { isSortKey } from "@/lib/catalogue/search-query";
+import { describeSize, formatDimensions, hasSize, isShape, isSortKey, parseCmField, shapeLabel, type SizeLimits } from "@/lib/catalogue/search-query";
 import { productImageSrc } from "@/lib/catalogue/upsert";
 import { formatMoney, formatPercent, parseMoney } from "@/lib/pricing/money";
 import { marginAtRetail, tradeCost } from "@/lib/pricing/trade";
@@ -20,7 +20,32 @@ export const instant = false;
 
 export const metadata: Metadata = { title: "Catalogue" };
 
-type Search = { q?: string; supplier?: string; type?: string; status?: string; colour?: string; material?: string; min?: string; max?: string; sort?: string; page?: string };
+type Search = {
+  q?: string;
+  supplier?: string;
+  type?: string;
+  status?: string;
+  colour?: string;
+  material?: string;
+  min?: string;
+  max?: string;
+  shape?: string;
+  wmin?: string;
+  wmax?: string;
+  dmin?: string;
+  dmax?: string;
+  hmin?: string;
+  hmax?: string;
+  sort?: string;
+  page?: string;
+};
+
+// Size fields are in centimetres in the address and millimetres in the query. A range typed backwards is swapped.
+const sizeRange = (lo: string | undefined, hi: string | undefined) => {
+  const a = parseCmField(lo?.slice(0, 8));
+  const b = parseCmField(hi?.slice(0, 8));
+  return a != null && b != null && a > b ? { min: b, max: a } : { min: a, max: b };
+};
 
 export default async function CataloguePage({ searchParams }: { searchParams: Promise<Search> }) {
   const ctx = await requirePermission("suppliers.manage");
@@ -35,15 +60,19 @@ export default async function CataloguePage({ searchParams }: { searchParams: Pr
     material: search.material?.slice(0, 40),
     minCents: parseMoney(search.min?.slice(0, 12)),
     maxCents: parseMoney(search.max?.slice(0, 12)),
+    shape: isShape(search.shape) ? search.shape : null,
+    size: { width: sizeRange(search.wmin, search.wmax), depth: sizeRange(search.dmin, search.dmax), height: sizeRange(search.hmin, search.hmax) } satisfies SizeLimits,
     sort: isSortKey(search.sort) ? search.sort : ("best" as const),
     page: Number(search.page) || 1,
   };
-  const [suppliers, categories, rules, result] = await Promise.all([
+  const [suppliers, categories, rules, result, withoutSizes] = await Promise.all([
     listSuppliers(ctx.studio.id),
     listProductTypes(ctx.studio.id),
     allRules(ctx.studio.id),
     // A search reads price limits and product types from the words, then ranks by look and by text.
     q ? smartSearch(ctx.studio.id, { ...filter, q }) : listProducts(ctx.studio.id, filter),
+    // How many products a size field leaves out for having no size on file. Only without words, where it is exact.
+    !q && hasSize(filter.size) ? countWithoutSizes(ctx.studio.id, filter) : Promise.resolve(0),
   ]);
   const actor = { platformRole: ctx.user.platformRole, role: ctx.role };
   const showCosts = can(actor, "projects.view_costs");
@@ -57,7 +86,18 @@ export default async function CataloguePage({ searchParams }: { searchParams: Pr
         : parsed?.minCents != null
           ? `from ${formatMoney(parsed.minCents)}`
           : null;
-  const understood = parsed ? [...(filter.productType ? [] : parsed.types.slice(0, 3).map((t) => productTypeName(t))), priceRead].filter(Boolean) : [];
+  const understood = parsed
+    ? [
+        ...(filter.productType ? [] : parsed.types.slice(0, 3).map((t) => productTypeName(t))),
+        !filter.shape && parsed.shape ? `${shapeLabel(parsed.shape).toLowerCase()} shapes` : null,
+        priceRead,
+        describeSize(parsed.size),
+      ].filter(Boolean)
+    : [];
+  const sizeSet = hasSize(filter.size) || Boolean(parsed && hasSize(parsed.size));
+  const sizeNote = sizeSet
+    ? `Only products with sizes on file are shown.${withoutSizes ? ` ${withoutSizes === 1 ? "1 product has" : `${withoutSizes.toLocaleString("en-AU")} products have`} no size on file.` : ""}`
+    : null;
   // Types the catalogue holds, offered as quick searches when nothing matches.
   const suggestions = PRODUCT_TYPES.filter((t) => categories.includes(t.key) && t.placeable).slice(0, 6);
   const pageLink = (page: number) => {
@@ -92,13 +132,14 @@ export default async function CataloguePage({ searchParams }: { searchParams: Pr
             count={`${result.total === 1 ? "1 product" : `${result.total.toLocaleString("en-AU")} products`}${result.pages > 1 ? `, page ${result.page} of ${result.pages}` : ""}`}
             searchedFor={q || null}
             understood={understood.length ? understood.join(", ") : null}
+            note={sizeNote}
           />
           <PendingResults>
             {result.rows.length === 0 ? (
               <div className="rounded-2xl border border-dashed border-border px-6 py-12 text-center sm:px-10">
                 <h2 className="text-2xl">No Products Match</h2>
                 <p className="mx-auto mt-2 max-w-lg text-muted-foreground">
-                  {q ? "Try fewer words, a wider price range, or remove a filter." : "Change the filters, or bring products in from a supplier's page."}
+                  {sizeSet ? "Try a wider size range. Only products with sizes on file can match a size." : q ? "Try fewer words, a wider price range, or remove a filter." : "Change the filters, or bring products in from a supplier's page."}
                 </p>
                 {suggestions.length ? (
                   <div className="mt-6 flex flex-wrap justify-center gap-2">
@@ -125,6 +166,7 @@ export default async function CataloguePage({ searchParams }: { searchParams: Pr
                     name: p.name,
                     image: productImageSrc(p) ?? null,
                     detail: [p.supplierName, p.productType ? productTypeName(p.productType) : p.category].filter(Boolean).join(", "),
+                    size: formatDimensions(p.widthMm, p.depthMm, p.heightMm),
                     price: p.minRetailCents == null ? null : `${p.variantCount > 1 && p.maxRetailCents !== p.minRetailCents ? "From " : ""}${formatMoney(p.minRetailCents)}`,
                     cost: showCosts && cost.costCents != null ? `Costs you ${formatMoney(cost.costCents)}` : null,
                     margin: showCosts && margin ? `Margin ${formatPercent(margin.marginBps)}` : null,

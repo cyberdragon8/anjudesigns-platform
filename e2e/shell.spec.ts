@@ -42,8 +42,13 @@ test("branding form validates colours and saves", async ({ page }) => {
 
 test("help centre search and article", async ({ page }) => {
   await page.goto("/help");
-  await page.getByLabel("Search help articles").filter({ visible: true }).fill("logo");
+  const box = page.getByLabel("Search help articles").filter({ visible: true });
+  await box.fill("logo");
   await expect(page.getByRole("status").filter({ visible: true })).toHaveText("1 article");
+  // Article titles are suggested as you type. Escape closes the suggestions so the list below can be clicked.
+  await expect(page.getByRole("listbox", { name: "Article titles" }).getByRole("option", { name: "Studio Branding" })).toBeVisible();
+  await box.press("Escape");
+  await expect(page.getByRole("listbox", { name: "Article titles" })).toBeHidden();
   await page.getByRole("link", { name: /Studio Branding/ }).filter({ visible: true }).last().click();
   await expect(page.getByRole("heading", { level: 1 }).filter({ visible: true })).toHaveText("Studio Branding");
   await expect(page.getByRole("heading", { name: "Colours" }).filter({ visible: true })).toBeVisible();

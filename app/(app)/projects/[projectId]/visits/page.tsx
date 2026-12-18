@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { Footprints } from "lucide-react";
 import Link from "next/link";
-import { PageHeader } from "@/components/shell/page-header";
+import { SectionHeader } from "@/components/shell/page-header";
 import { StartVisitButton } from "@/components/site-visits/visit-review";
 import { EmptyState, Panel, PanelList, PanelRow, Pill } from "@/components/ui/panel";
 import { formatTimestamp } from "@/lib/format";
@@ -23,14 +23,9 @@ export default async function SiteVisitsPage({ params }: { params: Promise<{ pro
 
   return (
     <>
-      <Link href={base} className="text-sm text-muted-foreground underline underline-offset-4 hover:text-foreground">
-        Back to {project.name}
-      </Link>
-      <div className="mt-6">
-        <PageHeader eyebrow={project.name} title="Site Visits" intro="At the client's home, capture photos, voice notes, notes and measurements on your phone or iPad. AI drafts the brief and rooms for you to check." route="/projects/[projectId]/visits">
-          <StartVisitButton projectId={project.id} />
-        </PageHeader>
-      </div>
+      <SectionHeader title="Site Visits" intro="At the client's home, capture photos, voice notes, notes and measurements on your phone or iPad. AI drafts the brief and rooms for you to check." route="/projects/[projectId]/visits">
+        <StartVisitButton projectId={project.id} />
+      </SectionHeader>
 
       {visits.length ? (
         <Panel title="Past Visits" flush>

@@ -20,7 +20,7 @@ test("passkeys: add one, sign in with it, rename it, remove it, and fall back to
 
   await page.getByRole("link", { name: "Security" }).filter(shown).click();
   await expect(page.getByRole("heading", { level: 1 }).filter(shown)).toHaveText("Security");
-  await expect(text(page, people.designer.email)).toBeVisible();
+  await expect(text(page, people.designer.email).first()).toBeVisible();
   await expect(text(page, "You have not added a passkey yet.")).toBeVisible();
 
   // A name is required, then the passkey is made and the person is told by email.
@@ -29,7 +29,8 @@ test("passkeys: add one, sign in with it, rename it, remove it, and fall back to
   await expect(text(page, "Give the passkey a name, such as the device it is on")).toBeVisible();
   await page.getByLabel("Name for This Passkey").filter(shown).fill("Test Laptop");
   await button(page, "Add a Passkey").click();
-  await expect(text(page, "Passkey added")).toBeVisible();
+  // The security checklist also says "Passkey added", so look at the confirmation message itself.
+  await expect(page.getByRole("region", { name: /Notifications/ }).getByText("Passkey added")).toBeVisible();
   const list = page.getByRole("list", { name: "Your passkeys" }).filter(shown);
   await expect(list.getByRole("listitem")).toHaveCount(1);
   await expect(list).toContainText("Test Laptop");

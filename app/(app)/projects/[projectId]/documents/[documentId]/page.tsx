@@ -4,7 +4,7 @@ import { notFound } from "next/navigation";
 import { z } from "zod";
 import { HelpTip } from "@/components/help-tip";
 import { DraftReview, ExtractionWatcher, RetryButton } from "@/components/projects/draft-review";
-import { PageHeader } from "@/components/shell/page-header";
+import { SectionHeader } from "@/components/shell/page-header";
 import { Panel } from "@/components/ui/panel";
 import { briefExtractionSchema } from "@/lib/ai/extract-brief";
 import { draftFromExtraction } from "@/lib/documents/draft";
@@ -30,7 +30,7 @@ export default async function DocumentPage({ params }: { params: Promise<{ proje
 
   return (
     <>
-      <PageHeader title="Review Imported Document" intro={doc.filename} route="/projects/[projectId]/documents/[documentId]" />
+      <SectionHeader back={{ href: `/projects/${project.id}/documents`, label: "Back to Documents" }} title="Review Imported Document" intro={doc.filename} route="/projects/[projectId]/documents/[documentId]" />
 
       {doc.status === "extracting" ? (
         <div role="status" className="rise max-w-2xl rounded-3xl bg-card p-8 shadow-[var(--shadow-soft)] ring-1 ring-foreground/[0.06] sm:p-10">
