@@ -8,13 +8,14 @@ import { declineDocument, signDocument } from "@/app/sign/actions";
 import { applyServerErrors, FormError, genericFailure, TextAreaField, TextField } from "@/components/form/field";
 import { Button } from "@/components/ui/button";
 import { quietButton } from "@/components/ui/panel";
-import { AGREEMENT_TEXT } from "@/lib/signatures/document";
+import { ACCEPT_TERMS_TEXT, AGREEMENT_TEXT } from "@/lib/signatures/document";
 import { declineSchema, signSchema, type DeclineInput, type SignInput } from "@/lib/validation/signatures";
 import { SignaturePad } from "./signature-pad";
 
 type Ref = { token: string } | { requestId: string };
 
-export function SignForm({ signRef, suggestedName }: { signRef: Ref; suggestedName: string }) {
+// An agreement asks the signer to accept its terms, and its button says Sign and Accept.
+export function SignForm({ signRef, suggestedName, agreement = false }: { signRef: Ref; suggestedName: string; agreement?: boolean }) {
   const router = useRouter();
   const agreeId = useId();
   const [formError, setFormError] = useState<string | null>(null);
@@ -45,7 +46,7 @@ export function SignForm({ signRef, suggestedName }: { signRef: Ref; suggestedNa
           <label htmlFor={agreeId} className="flex min-h-11 cursor-pointer items-start gap-3 rounded-xl bg-background/60 p-4 ring-1 ring-foreground/[0.08]">
             <input id={agreeId} type="checkbox" className="mt-0.5 size-5 shrink-0 accent-[var(--foreground)]" aria-invalid={agreeError ? true : undefined} aria-describedby={agreeError ? `${agreeId}-error` : undefined} {...form.register("agreed")} />
             <span className="leading-relaxed">
-              <span className="font-medium">I Agree to These Terms.</span> <span className="text-muted-foreground">{AGREEMENT_TEXT}</span>
+              <span className="font-medium">{agreement ? "I Have Read and Accept the Terms." : "I Agree to These Terms."}</span> <span className="text-muted-foreground">{agreement ? ACCEPT_TERMS_TEXT : AGREEMENT_TEXT}</span>
             </span>
           </label>
           {agreeError ? (
@@ -57,7 +58,7 @@ export function SignForm({ signRef, suggestedName }: { signRef: Ref; suggestedNa
         <FormError message={formError} />
         <div className="flex flex-wrap items-center gap-x-6 gap-y-3 border-t border-border/70 pt-5">
           <Button type="submit" size="lg" className="min-w-36" disabled={form.formState.isSubmitting}>
-            {form.formState.isSubmitting ? "Signing" : "Sign"}
+            {form.formState.isSubmitting ? "Signing" : agreement ? "Sign and Accept" : "Sign"}
           </Button>
           <button type="button" className={quietButton} onClick={() => setDeclining(true)}>
             Decline to Sign

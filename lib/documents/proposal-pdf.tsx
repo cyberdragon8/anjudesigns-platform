@@ -28,8 +28,9 @@ export type SignatureCertificate = {
   drawnSignature: string | null;
 };
 
+// Line height is set on each block of text, never on the page: on the page it stops the fixed footer printing.
 const styles = StyleSheet.create({
-  page: { paddingTop: 64, paddingBottom: 72, paddingHorizontal: 64, fontFamily: "Helvetica", fontSize: 10.5, lineHeight: 1.55, color: "#1a1714" },
+  page: { paddingTop: 64, paddingBottom: 72, paddingHorizontal: 64, fontFamily: "Helvetica", fontSize: 10.5, color: "#1a1714" },
   logo: { height: 26, objectFit: "contain", objectPosition: "left", marginBottom: 56, alignSelf: "flex-start" },
   wordmark: { fontFamily: "Times-Roman", fontSize: 22, marginBottom: 56 },
   kicker: { fontSize: 8.5, letterSpacing: 2, textTransform: "uppercase", marginBottom: 10 },
@@ -37,13 +38,13 @@ const styles = StyleSheet.create({
   meta: { fontSize: 10, color: "#5f574e", marginBottom: 2 },
   rule: { borderBottomWidth: 1, borderBottomColor: "#ddd4c6", marginTop: 22, marginBottom: 8 },
   heading: { fontFamily: "Times-Roman", fontSize: 17, marginTop: 20, marginBottom: 6 },
-  paragraph: { marginBottom: 8 },
+  paragraph: { marginBottom: 8, lineHeight: 1.4 },
   bullet: { flexDirection: "row", marginBottom: 3 },
-  bulletMark: { width: 12 },
-  bulletText: { flex: 1 },
+  bulletMark: { width: 12, lineHeight: 1.4 },
+  bulletText: { flex: 1, lineHeight: 1.4 },
   certRow: { flexDirection: "row", borderBottomWidth: 1, borderBottomColor: "#ddd4c6", paddingVertical: 7 },
   certLabel: { width: 150, color: "#5f574e" },
-  certValue: { flex: 1 },
+  certValue: { flex: 1, lineHeight: 1.4 },
   drawn: { height: 60, objectFit: "contain", objectPosition: "left", alignSelf: "flex-start", marginTop: 16, marginBottom: 4 },
   footer: { position: "absolute", bottom: 36, left: 64, right: 64, flexDirection: "row", justifyContent: "space-between", fontSize: 8.5, color: "#5f574e" },
 });

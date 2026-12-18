@@ -1,50 +1,112 @@
-Studio Anju can write a first draft of a client proposal from what is already in the project. You edit it, then download a branded PDF to send.
+A proposal in Studio Anju is your **Interior Design Agreement**: the parties, the project, the design fee, the scope of services, the deliverables, the budget and your terms and conditions. The client reads it on any device, accepts the terms and signs with their name.
 
-<Flow label="Writing a proposal" steps={[
-  { title: "Add Your Notes", text: "Your approach, exclusions and fee.", icon: "pen-line" },
-  { title: "Write Proposal", text: "A draft in up to a minute.", icon: "wand-sparkles" },
-  { title: "Edit and Save", text: "Change any section.", icon: "square-pen" },
-  { title: "Download PDF", text: "Branded and ready to email.", icon: "download" },
+<Flow label="Writing and sending an agreement" steps={[
+  { title: "Choose the Type", text: "Furniture, finishes or both.", icon: "clipboard-list" },
+  { title: "AI Drafts", text: "Summary and scope from your notes.", icon: "wand-sparkles" },
+  { title: "Edit and Check", text: "Live preview as you type.", icon: "square-pen" },
+  { title: "Send to Sign", text: "Private link, no account needed.", icon: "send" },
 ]} />
 
-## Writing a Proposal
+## Three Types of Agreement
+
+<KeyFacts items={[
+  { label: "Furniture and Styling", value: "Furniture budget" },
+  { label: "Interiors and Finishes", value: "Finishes budget" },
+  { label: "Full Interior Design", value: "Both" },
+]} />
+
+Each type starts from its own standard scope and deliverables, set in **Proposal Settings**.
+
+## Writing an Agreement
 
 <Steps>
-<Step title="Open the Proposal">
-In the project, choose the **Proposal** tab.
+<Step title="Start It">
+On a lead, choose **Write the Proposal**. On a project, open **Proposal** and choose **Write an Agreement**. Pick the type and add any notes for the draft.
 </Step>
-<Step title="Add Your Notes">
-Under **Notes for This Proposal**, add anything you want included, such as your approach or what is excluded. Enter a **Design Fee** if you want it shown.
+<Step title="Let AI Draft">
+AI writes a short summary of the project, and tailors the scope and deliverables to the rooms and notes. The fee is suggested from your fee rules. Your terms and the parties are never written by AI.
 </Step>
-<Step title="Choose Write Proposal">
-The draft takes up to a minute.
+<Step title="Edit Each Part">
+Change the client details, the project paragraph, the fee, each scope section, the deliverables, the budget and the terms. The **Live Preview** shows the agreement exactly as the client will see it.
+</Step>
+<Step title="Save">
+Choose **Save Proposal**. **Download PDF** gives you the branded agreement.
 </Step>
 </Steps>
 
-The draft uses the project's brief, scope, rooms, dates and client budget, so the more complete the project, the better the draft.
+<UiMock caption="The design fee, with GST worked out from your finance settings.">
+  <MockRow>
+    <MockField label="Design Fee Before GST (AUD)" value="8500" highlight />
+    <MockField label="Deposit on Signing (%)" value="50" />
+  </MockRow>
+  <MockTiles>
+    <MockTile label="Before GST" value="$8,500" />
+    <MockTile label="GST at 10%" value="$850" />
+    <MockTile label="Including GST" value="$9,350" />
+    <MockTile label="Deposit on Signing" value="$4,675" highlight />
+  </MockTiles>
+</UiMock>
 
-<Callout type="note" title="What the Draft Will Not Do">
-It never mentions trade pricing, supplier discounts or your margin. It will not invent prices, dates or inclusions. If a fact is missing from the project, it is left out.
+<Callout type="tip" title="Bullets, Sub-headings and Placeholders">
+Start a line with a dash for a bullet, or with two hash marks for a sub-heading. The **Bullet** and **Sub-heading** buttons above each box do it for you. Words in braces, such as {"{clientName}"} or {"{roomList}"}, are filled in from the agreement. **Placeholders you can use** lists them all.
 </Callout>
 
-## Editing
+## Terms and Conditions
 
-Every section can be edited. Change headings, rewrite text, use **Remove This Section** or **Add a Section** for your own, then choose **Save Proposal**.
+Every clause from your library is listed under **Terms and Conditions**, numbered as it will appear in the agreement. Untick a clause to leave it out of this agreement, use the arrows to change the order, or open it to change the wording for this client only. **Add a Clause** adds one just for this agreement.
 
-<Callout type="tip">
-For a list, start each line with a dash and a space.
+The numbers the terms use, such as days to pay an invoice, late payment interest, the notice period, days to report damage and days of free storage, are set under **Terms and Conditions** too, and start from your Proposal Settings.
+
+<KeyFacts items={[
+  { label: "Standard Clauses", value: "47" },
+  { label: "Groups", value: "8" },
+  { label: "Off by Default", value: "3" },
+]} />
+
+The standard library covers fees and payment, scope and changes, procurement, site and third parties, design and ownership, risk and liability, ending the agreement, and general terms. It includes the Australian Consumer Law, variations, approvals, budgets, delivery and inspection, returns, intellectual property, photography, privacy, a fair liability clause, and a dispute path of negotiation, then mediation, then the courts of Queensland. Arbitration, a change of mind period and non-solicitation of staff are there but off, for studios that want them.
+
+<Callout type="warning" title="A Starting Point, Not Legal Advice">
+The standard terms are drafted to suit an interior design studio in Queensland, but they have not been reviewed by a lawyer. Have your own lawyer review them, and any changes you make, before you rely on them.
 </Callout>
+
+## Sending for Signature
+
+<Steps>
+<Step title="Check the Details">
+The **Send for Signature** section lists anything still missing, such as the client's email or your studio's legal name.
+</Step>
+<Step title="Choose When the Link Expires">
+Choose 7, 14 or 30 days, or your studio's default.
+</Step>
+<Step title="Send">
+Choose **Send for Signature**. The client is emailed a private link. The agreement is locked while it waits.
+</Step>
+</Steps>
+
+The client opens the link without signing in, reads the whole agreement, ticks **I Have Read and Accept the Terms**, types their full name, can draw a signature, and chooses **Sign and Accept**. They can also decline and say what needs to change. Their name, the time, roughly where from, their device and the document's fingerprint are recorded on a certificate, the same as every [signature](/help/signatures).
+
+<Callout type="note" title="Resend, Cancel and New Versions">
+**Resend** emails a new link with a new expiry, and the old link stops working. **Cancel** withdraws it and lets you edit again. After a decline, choose **Write a New Version**.
+</Callout>
+
+## Once It Is Signed
+
+The lead becomes a client and a project, with a draft deposit invoice and portal access. See [Leads and Enquiries](/help/leads). The signed PDF, with the client's signature and the certificate, is kept with the project's documents.
+
+## Proposal Settings
+
+Studio admins choose **Proposal Settings** in the side menu to set:
+
+- **Studio Details**: your legal name, ABN, address, contacts and who signs. These fill the Designer party and the foot of every page.
+- **Fees and Defaults**: your hourly rate, rounds of revisions, how long links last, and how a fee is suggested, either a fee per room for each type or a share of the client's budget.
+- **Standard Wording**: the project paragraph, the payment terms and the scope for each type.
+- **Clause Library**: every clause, grouped by subject, with a one line summary and a **Recommended** marker. Tick a clause to include it in new proposals, choose which types of proposal it is on for, and edit its wording. **Reset to Default** puts a clause back to the standard wording.
+- **What Changed in the Standard Terms**: when the standard wording changes, new clauses are added to your library marked **New**, and clauses you have saved are marked **New Wording Available**. Choose **Use the New Wording** or **Keep Mine**, then save. Your own wording is never replaced without you choosing it.
 
 <Callout type="warning" title="Read It Before You Send It">
-The proposal is written by AI, and you are responsible for what it promises.
+Parts of the agreement are drafted by AI, and you are responsible for what it promises. Have your own terms checked by a lawyer before you use them.
 </Callout>
 
-## Downloading a PDF
+## The Older Project Proposal
 
-Choose **Download PDF** for a branded PDF with your studio logo, ready to email. Save your edits first, because the PDF uses the saved version.
-
-The PDF can show a PNG or JPG logo. If your logo is another kind of file, your studio name is printed instead.
-
-## Starting Again
-
-**Write a New Version** creates a fresh draft from the project as it is now. The page always shows the newest version.
+On a project's **Proposal** page you can still have AI write a less formal proposal letter from the project's details, edit it and download it. Use **Write Proposal** there for that.

@@ -10,6 +10,13 @@ export type { SignedDocument };
 export const AGREEMENT_TEXT =
   "I have read this document and agree to its terms. I agree that typing my name and pressing Sign is my electronic signature, with the same effect as signing by hand.";
 
+// The words beside the checkbox on an interior design agreement.
+export const ACCEPT_TERMS_TEXT =
+  "I have read and accept the terms of this agreement. I agree that typing my name and pressing Sign and Accept is my electronic signature, with the same effect as signing by hand.";
+
+export type SignatureKind = "proposal" | "presentation" | "agreement";
+export const agreedTextFor = (kind: string) => (kind === "agreement" ? ACCEPT_TERMS_TEXT : AGREEMENT_TEXT);
+
 // A drawn signature is kept as a small PNG. Anything bigger than this is refused.
 export const MAX_DRAWN_SIGNATURE_LENGTH = 200_000;
 export const isDrawnSignature = (value: string) => value.length <= MAX_DRAWN_SIGNATURE_LENGTH && /^data:image\/png;base64,[A-Za-z0-9+/]+={0,2}$/.test(value);
@@ -25,9 +32,18 @@ export function canonicalJson(value: unknown): string {
   return `{${entries.map(([k, v]) => `${JSON.stringify(k)}:${canonicalJson(v)}`).join(",")}}`;
 }
 
+// Every string in a value with its line endings made the same.
+function deepText<T>(value: T): T {
+  if (typeof value === "string") return value.replace(/\r\n?/g, "\n") as T;
+  if (Array.isArray(value)) return value.map(deepText) as T;
+  if (value && typeof value === "object") return Object.fromEntries(Object.entries(value).map(([k, v]) => [k, deepText(v)])) as T;
+  return value;
+}
+
 // Text is compared as written, apart from line endings, which differ between devices.
 function normalise(doc: SignedDocument): SignedDocument {
   const text = (s: string) => s.replace(/\r\n?/g, "\n");
+  if (doc.kind === "agreement") return deepText(doc);
   if (doc.kind === "proposal") return { kind: "proposal", title: text(doc.title), sections: doc.sections.map((s) => ({ heading: text(s.heading), body: text(s.body) })) };
   return { ...doc, title: text(doc.title), intro: doc.intro == null ? null : text(doc.intro) };
 }

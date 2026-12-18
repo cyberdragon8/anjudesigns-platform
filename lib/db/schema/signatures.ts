@@ -1,4 +1,5 @@
 import { index, jsonb, pgTable, text, timestamp, uniqueIndex, uuid } from "drizzle-orm/pg-core";
+import type { AgreementDocument } from "@/lib/proposals/types";
 import { users } from "./auth";
 import { projects } from "./projects";
 import { studios } from "./studio";
@@ -19,18 +20,18 @@ export type SignedDocument =
       intro: string | null;
       rooms: { title: string; items: { name: string; product: string; quantity: number; priceCents: number | null; totalCents: number | null }[]; totalCents: number }[];
       totalCents: number;
-    };
+    }
+  | AgreementDocument;
 
-// A document the studio has sent a client to sign: a proposal, or the final selections in a presentation.
+// A document the studio has sent a client to sign: a proposal, the final selections in a presentation, or an
+// interior design agreement. An agreement for a lead has no project until it is signed and the project is made.
 export const signatureRequests = pgTable(
   "signature_requests",
   {
     id: uuid("id").primaryKey().defaultRandom(),
     studioId: studioId(),
-    projectId: uuid("project_id")
-      .notNull()
-      .references(() => projects.id, { onDelete: "cascade" }),
-    // proposal or presentation. targetId is the proposal or presentation id.
+    projectId: uuid("project_id").references(() => projects.id, { onDelete: "cascade" }),
+    // proposal, presentation or agreement. targetId is the proposal, presentation or agreement id.
     kind: text("kind").notNull(),
     targetId: uuid("target_id").notNull(),
     title: text("title").notNull(),
@@ -48,6 +49,9 @@ export const signatureRequests = pgTable(
     respondedAt: stamp("responded_at"),
     sentBy: text("sent_by").references(() => users.id, { onDelete: "set null" }),
     sentAt: stamp("sent_at").notNull().defaultNow(),
+    // When the emailed link was first and last opened, so the studio can see it has been read.
+    firstViewedAt: stamp("first_viewed_at"),
+    lastViewedAt: stamp("last_viewed_at"),
     expiresAt: stamp("expires_at").notNull(),
     updatedAt: stamp("updated_at").notNull().defaultNow(),
   },

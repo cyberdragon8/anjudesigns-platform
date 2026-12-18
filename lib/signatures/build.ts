@@ -4,7 +4,9 @@ import { db } from "@/lib/db";
 import { presentations } from "@/lib/db/schema";
 import { loadSections } from "@/lib/presentations/content";
 import { getProposal } from "@/lib/projects/queries";
-import type { SignedDocument } from "./document";
+import { getAgreement } from "@/lib/proposals/queries";
+import { renderAgreement } from "@/lib/proposals/render";
+import type { SignatureKind, SignedDocument } from "./document";
 
 // Builds the document a client signs from what is saved now. Only what a client is already shown goes in:
 // the proposal text, or the selected items at the client's price. Trade cost and margin never do.
@@ -46,6 +48,17 @@ export async function buildPresentationDocument(studioId: string, projectId: str
   };
 }
 
-export function buildDocument(studioId: string, projectId: string, kind: "proposal" | "presentation", targetId: string) {
+// An interior design agreement, rendered from what is saved. Everything it says, including the studio's details,
+// is held in the agreement itself, so the same agreement always gives the same document.
+export async function buildAgreementDocument(studioId: string, agreementId: string): Promise<BuiltDocument | null> {
+  const agreement = await getAgreement(studioId, agreementId);
+  if (!agreement) return null;
+  const document = renderAgreement(agreement.content, agreement.type);
+  return { title: `${document.title}: ${document.typeLabel}`, document };
+}
+
+export function buildDocument(studioId: string, projectId: string | null, kind: SignatureKind, targetId: string): Promise<BuiltDocument | null> {
+  if (kind === "agreement") return buildAgreementDocument(studioId, targetId);
+  if (!projectId) return Promise.resolve(null);
   return kind === "proposal" ? buildProposalDocument(studioId, projectId, targetId) : buildPresentationDocument(studioId, projectId, targetId);
 }

@@ -1,15 +1,17 @@
 import "server-only";
-import { and, desc, eq, gt, gte, inArray, isNotNull, isNull, lt, ne, notExists, sql } from "drizzle-orm";
+import { and, desc, eq, gt, gte, inArray, isNotNull, isNull, lt, ne, notExists, or, sql } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import { can } from "@/lib/auth/permissions";
 import type { StudioContext } from "@/lib/auth/session";
 import { db } from "@/lib/db";
 import {
+  agreements,
   bills,
   documents,
   emailMessages,
   floorPlans,
   invoices,
+  leads,
   memberships,
   presentationComments,
   presentationDecisions,
@@ -290,7 +292,8 @@ export async function inboxFeed(ctx: StudioContext, options: { limit?: number; n
           .limit(per)
       : [],
 
-    // Documents a client has signed or declined to sign.
+    // Documents a client has signed or declined to sign. An agreement sent to a lead has no project until it
+    // is signed, so it is named after the lead.
     db
       .select({
         id: signatureRequests.id,
@@ -303,10 +306,20 @@ export async function inboxFeed(ctx: StudioContext, options: { limit?: number; n
         at: signatureRequests.respondedAt,
         projectId: projects.id,
         projectName: projects.name,
+        leadName: leads.clientName,
       })
       .from(signatureRequests)
-      .innerJoin(projects, and(eq(signatureRequests.projectId, projects.id), eq(projects.studioId, studioId)))
-      .where(and(eq(signatureRequests.studioId, studioId), inArray(signatureRequests.status, ["signed", "declined"]), gte(signatureRequests.respondedAt, recent)))
+      .leftJoin(projects, and(eq(signatureRequests.projectId, projects.id), eq(projects.studioId, studioId)))
+      .leftJoin(agreements, and(eq(signatureRequests.kind, "agreement"), eq(agreements.id, signatureRequests.targetId), eq(agreements.studioId, studioId)))
+      .leftJoin(leads, and(eq(agreements.leadId, leads.id), eq(leads.studioId, studioId)))
+      .where(
+        and(
+          eq(signatureRequests.studioId, studioId),
+          inArray(signatureRequests.status, ["signed", "declined"]),
+          gte(signatureRequests.respondedAt, recent),
+          or(isNotNull(projects.id), isNotNull(leads.id)),
+        ),
+      )
       .orderBy(desc(signatureRequests.respondedAt))
       .limit(per),
   ]);
@@ -408,9 +421,9 @@ export async function inboxFeed(ctx: StudioContext, options: { limit?: number; n
       kind: "signature" as const,
       title: r.status === "signed" ? `Signed by ${r.recipient}` : `Declined by ${r.recipient}`,
       detail: r.status === "declined" && r.reason ? `${r.title}: "${oneLine(r.reason, 110)}"` : r.title,
-      projectName: r.projectName,
+      projectName: r.projectName ?? r.leadName ?? "",
       at: (r.at ?? now).toISOString(),
-      href: r.kind === "proposal" ? `/projects/${r.projectId}/proposal` : `/projects/${r.projectId}/presentations/${r.targetId}`,
+      href: r.kind === "agreement" ? `/proposals/${r.targetId}` : r.kind === "proposal" ? `/projects/${r.projectId}/proposal` : `/projects/${r.projectId}/presentations/${r.targetId}`,
       problem: r.status === "declined",
     })),
     ...billRows.map((b) => ({
