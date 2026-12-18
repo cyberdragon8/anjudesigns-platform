@@ -11,6 +11,8 @@ config({ path: ".env.local" });
 const shown = { visible: true } as const;
 const form = (page: Page, name: string) => page.getByRole("form", { name }).filter(shown);
 const text = (page: Page, value: string | RegExp) => page.getByText(value).filter(shown);
+// A row of the supplier's discount rules table, found by the brand or category it applies to.
+const ruleRow = (page: Page, name: string) => page.getByRole("table", { name: "Trade discount rules" }).filter(shown).getByRole("row").filter({ has: page.getByRole("cell", { name, exact: true }) });
 
 async function addSupplier(page: Page, name: string, discount: string) {
   await page.goto("/suppliers/new");
@@ -50,12 +52,14 @@ test("suppliers: validation, discount rules, import settings and trade login", a
   await rule.getByLabel("Brand or Category Name").fill("Lighting");
   await rule.getByLabel("Discount (%)").fill("25");
   await rule.getByRole("button", { name: "Add Rule" }).click();
-  await expect(text(page, "Category: Lighting")).toBeVisible();
+  await expect(ruleRow(page, "Lighting")).toContainText("Category");
+  await expect(ruleRow(page, "Lighting")).toContainText("$1,000 retail becomes $750 trade");
   await rule.getByLabel("Applies To").selectOption("brand");
   await rule.getByLabel("Brand or Category Name").fill("Coco");
   await rule.getByLabel("Discount (%)").fill("40");
   await rule.getByRole("button", { name: "Add Rule" }).click();
-  await expect(text(page, "Brand: Coco")).toBeVisible();
+  await expect(ruleRow(page, "Coco")).toContainText("Brand");
+  await expect(ruleRow(page, "Coco")).toContainText("40% off");
 
   // Import settings: bad and internal addresses are refused, and the proxy cannot be switched on until connected.
   const settings = form(page, "Import settings");
@@ -106,7 +110,7 @@ test("catalogue: manual products, trade cost precedence, price list import and i
     await rule.getByLabel("Brand or Category Name").fill(value);
     await rule.getByLabel("Discount (%)").fill(discount);
     await rule.getByRole("button", { name: "Add Rule" }).click();
-    await expect(text(page, `${type === "brand" ? "Brand" : "Category"}: ${value}`)).toBeVisible();
+    await expect(ruleRow(page, value)).toContainText(type === "brand" ? "Brand" : "Category");
   }
 
   // Add a product by hand, with validation.

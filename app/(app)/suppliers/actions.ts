@@ -1,6 +1,6 @@
 "use server";
 
-import { and, eq } from "drizzle-orm";
+import { and, eq, ne } from "drizzle-orm";
 import { start } from "workflow/api";
 import { z } from "zod";
 import { requirePermission, type StudioContext } from "@/lib/auth/session";
@@ -74,6 +74,29 @@ export async function addRule(supplierId: string, input: unknown) {
     .returning({ id: pricingRules.id });
   await log(s.ctx, "supplier.rule_saved", supplierId, { ...parsed.data });
   return { ok: true as const, id: inserted[0].id };
+}
+
+// Changes a rule in place. Brand or category, the name and the discount can all change.
+export async function updateRule(supplierId: string, ruleId: string, input: unknown) {
+  const parsed = ruleSchema.safeParse(input);
+  if (!parsed.success) return invalid(parsed.error);
+  const s = await scope(supplierId);
+  if (!s || !uuid.safeParse(ruleId).success) return gone;
+  const { matchType, matchValue, discount } = parsed.data;
+  const [clash] = await db
+    .select({ id: pricingRules.id })
+    .from(pricingRules)
+    .where(and(eq(pricingRules.supplierId, supplierId), eq(pricingRules.matchType, matchType), eq(pricingRules.matchValue, matchValue), ne(pricingRules.id, ruleId)))
+    .limit(1);
+  if (clash) return { ok: false as const, fieldErrors: { matchValue: [`There is already a rule for this ${matchType}. Change that one instead.`] } };
+  const updated = await db
+    .update(pricingRules)
+    .set({ matchType, matchValue, discountBps: discountToBps(discount) })
+    .where(and(eq(pricingRules.studioId, s.ctx.studio.id), eq(pricingRules.supplierId, supplierId), eq(pricingRules.id, ruleId)))
+    .returning({ id: pricingRules.id });
+  if (!updated[0]) return fail("That rule no longer exists. Refresh the page.");
+  await log(s.ctx, "supplier.rule_saved", supplierId, { ...parsed.data });
+  return { ok: true as const };
 }
 
 export async function removeRule(supplierId: string, ruleId: string) {
@@ -186,4 +209,36 @@ export async function updateSupplierQuick(supplierId: string, input: unknown) {
     .where(and(eq(suppliers.studioId, s.ctx.studio.id), eq(suppliers.id, supplierId)));
   await log(s.ctx, "supplier.updated", supplierId, values);
   return { ok: true as const };
+}
+
+const orderEmailsSchema = z.array(z.object({ supplierId: z.string(), orderEmail: z.string() })).max(200);
+
+// Order emails for several suppliers at once, from the Needs Attention view of the suppliers list. Blank ones are
+// skipped. Nothing is saved unless every filled in address is valid; errors come back keyed by supplier.
+export async function saveOrderEmails(input: unknown) {
+  const ctx = await requirePermission("suppliers.manage");
+  const parsed = orderEmailsSchema.safeParse(input);
+  if (!parsed.success) return fail("Those emails could not be read. Try again.");
+  const fieldErrors: Record<string, string[]> = {};
+  const entries: { supplierId: string; orderEmail: string }[] = [];
+  for (const entry of parsed.data) {
+    if (!uuid.safeParse(entry.supplierId).success) continue;
+    const email = supplierSchema.shape.orderEmail.safeParse(entry.orderEmail);
+    if (!email.success) fieldErrors[entry.supplierId] = [email.error.issues[0]?.message ?? "Enter a valid email address"];
+    else if (email.data) entries.push({ supplierId: entry.supplierId, orderEmail: email.data.toLowerCase() });
+  }
+  if (Object.keys(fieldErrors).length) return { ok: false as const, fieldErrors };
+  if (!entries.length) return fail("Enter at least one order email.");
+  let saved = 0;
+  for (const { supplierId, orderEmail } of entries) {
+    const updated = await db
+      .update(suppliers)
+      .set({ orderEmail, updatedAt: new Date() })
+      .where(and(eq(suppliers.studioId, ctx.studio.id), eq(suppliers.id, supplierId)))
+      .returning({ id: suppliers.id });
+    if (!updated[0]) continue;
+    saved++;
+    await log(ctx, "supplier.updated", supplierId, { orderEmail: true });
+  }
+  return { ok: true as const, saved };
 }
