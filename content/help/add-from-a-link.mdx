@@ -1,0 +1,89 @@
+When you find a product on a website, you do not have to type it in. Paste the link to its page and Studio Anju reads the product for you. You check what it found, then save it to the catalogue, or straight onto a project item.
+
+<Flow label="Adding a product from a link" steps={[
+  { title: "Paste the Link", text: "The page for one product, on any website.", icon: "link" },
+  { title: "Check What Was Found", text: "Name, price, pictures, sizes and files, ready to edit.", icon: "list-checks" },
+  { title: "Choose the Supplier", text: "Matched from the website, or a new one.", icon: "truck" },
+  { title: "Save", text: "To the catalogue, and to a project item if you like.", icon: "package-check" },
+]} />
+
+## Where to Find It
+
+<ScreenMap label="Two places to add from a link" items={[
+  { name: "The Catalogue", text: "Choose Add From a Link at the top of the catalogue.", icon: "sofa" },
+  { name: "A Project Item", text: "On the schedule, open an item's options and choose Add From a Link. The product can be saved and added as an option in one go.", icon: "folder-kanban" },
+]} />
+
+## Adding a Product
+
+<Steps>
+<Step title="Paste the Link">
+Copy the address of the product's own page, not a list of products, and choose **Read the Page**.
+</Step>
+<Step title="Check What Was Found">
+The form is filled in with the name, brand, price, description, sizes, materials, colour and product code. Change anything that is wrong. Nothing is saved yet.
+</Step>
+<Step title="Tick the Pictures to Keep">
+Up to six pictures are shown. The first one ticked is the main picture. Choose **Make Main** to change it. Ticked pictures are copied into your library when you save.
+</Step>
+<Step title="Choose the Supplier">
+If the link's website matches a supplier you already have, that supplier is chosen for you. Otherwise pick one, or choose **Add a New Supplier** and give it a name.
+</Step>
+<Step title="Set the Price You Pay">
+Enter a **Trade Price** if the supplier has given you one. Leave it empty and the supplier's trade discount and discount rules are used. See [How Trade Pricing Works](/help/trade-pricing).
+</Step>
+<Step title="Save">
+Choose **Save to the Catalogue**. If you came from a project item, **Also Add as an Option** is ticked for you, and you go back to the schedule.
+</Step>
+</Steps>
+
+The product page then shows **Added From a Link**, who added it, and the link it came from.
+
+<KeyFacts items={[
+  { label: "Pictures per product", value: "Up to 6" },
+  { label: "Specification files", value: "Up to 10" },
+  { label: "Pages you can read an hour", value: "60" },
+]} />
+
+## Specification Sheets
+
+Links to PDF files on the page, such as a specification sheet or care guide, are listed under **Specification Files to Attach**. Ticked files are copied into your library and shown on the product page. A file that cannot be copied is kept as a link to the supplier's site.
+
+## Prices in Another Currency
+
+If the page shows its price in another currency, the retail price is left empty and the page's price is shown beside the field. Enter the price in Australian dollars yourself.
+
+## If a Site Says No
+
+Studio Anju visits as itself and follows each site's rules for automated visitors. Some sites ask not to be read this way, and some turn automated visitors away.
+
+<Callout type="warning" title="A Block Is Never Worked Around">
+If a site refuses, Studio Anju tells you so and stops. It does not disguise itself, retry from somewhere else, or use the paid proxy, which is only for supplier imports you have set up. Choose **Enter the Product by Hand**, or use the [Web Clipper](/help/web-clipper), which reads the page in your own browser while you look at it.
+</Callout>
+
+<Compare
+  left={{ title: "Works Well", points: ["Online shops with product pages open to everyone.", "Pages that show the price without signing in."] }}
+  right={{ title: "Use the Web Clipper or Enter by Hand", points: ["Trade portals behind a login.", "Sites that block automated visitors.", "Pages where the price only appears after choosing options."] }}
+/>
+
+## Refresh From the Supplier Page
+
+Any product with a link to its supplier page can be checked against that page.
+
+<Steps>
+<Step title="Open the Product">
+From the catalogue, open the product and find **Supplier Page**.
+</Step>
+<Step title="Choose Refresh From the Supplier Page">
+The page is read again. If nothing is different, you are told so.
+</Step>
+<Step title="Accept or Ignore">
+Changes to the name, picture, price and availability are shown side by side, what you have now and what is on the supplier's page. Untick anything you do not want, then choose **Accept Ticked Changes**, or **Ignore** to leave the product as it is.
+</Step>
+</Steps>
+
+An accepted price is added to the product's **Price History**. Your trade price is never changed by a refresh.
+
+<Callout type="note" title="Already in the Catalogue">
+If you paste a link that is already in your catalogue, you are told which product it is. Saving does not change that product. Use **Refresh From the Supplier Page** to update it.
+</Callout>

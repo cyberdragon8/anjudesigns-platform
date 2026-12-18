@@ -57,6 +57,7 @@ async function Shell({ children }: { children: ReactNode }) {
     ...(can(actor, "studio.manage_team") ? [{ href: "/settings/team", label: "Team", icon: "team", group: "Studio" } as const] : []),
     ...(can(actor, "studio.manage_branding") ? [{ href: "/settings/branding", label: "Branding", icon: "branding", group: "Studio" } as const] : []),
     ...(can(actor, "studio.manage_accounting") ? [{ href: "/settings/accounting", label: "Accounting", icon: "accounting", group: "Studio" } as const] : []),
+    ...(can(actor, "suppliers.manage") ? [{ href: "/settings/clipper", label: "Web Clipper", icon: "clipper", group: "Account" } as const] : []),
     { href: "/settings/security", label: "Security", icon: "security", group: "Account" },
     { href: "/help", label: "Help", icon: "help", group: "Account" },
   ];

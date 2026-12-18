@@ -31,6 +31,6 @@ export default defineConfig({
     url: `http://localhost:${port}`,
     reuseExistingServer: false,
     timeout: 120_000,
-    env: { RATE_LIMITS: "off", XERO_MOCK: "1", STRIPE_MOCK: "1", STRIPE_WEBHOOK_SECRET: stripeWebhookSecret, XERO_WEBHOOK_KEY: xeroWebhookKey, EMAIL_CAPTURE_FILE: captureFile, BETTER_AUTH_URL: `http://localhost:${port}`, RESEND_API_KEY: "", AI_MOCK: "1", SMS_CAPTURE_FILE: smsCaptureFile, RESEND_WEBHOOK_SECRET: webhookSecret, INBOUND_EMAIL_DOMAIN: "mail.studioanju.test" },
+    env: { RATE_LIMITS: "off", XERO_MOCK: "1", STRIPE_MOCK: "1", STRIPE_WEBHOOK_SECRET: stripeWebhookSecret, XERO_WEBHOOK_KEY: xeroWebhookKey, EMAIL_CAPTURE_FILE: captureFile, BETTER_AUTH_URL: `http://localhost:${port}`, RESEND_API_KEY: "", AI_MOCK: "1", SMS_CAPTURE_FILE: smsCaptureFile, RESEND_WEBHOOK_SECRET: webhookSecret, INBOUND_EMAIL_DOMAIN: "mail.studioanju.test", CLIPPER_TEST_PAGES: "1" },
   },
 });
