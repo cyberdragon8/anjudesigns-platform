@@ -93,7 +93,7 @@ export default async function RoomSchemesPage({ params, searchParams }: { params
         </>
       ) : (
         <EmptyState title="No Schemes Yet" className="max-w-3xl">
-          The AI reads the project&apos;s inspiration, brief and budget, then furnishes this room three different ways from your suppliers&apos; catalogues. Add{" "}
+          Schemes are built from the project&apos;s inspiration, brief and budget: this room furnished three different ways from your suppliers&apos; catalogues. Add{" "}
           <Link href={`/projects/${project.id}/inspiration`} className="text-foreground underline underline-offset-4">
             inspiration
           </Link>{" "}
