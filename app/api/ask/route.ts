@@ -8,6 +8,8 @@ import type { AskUIMessage } from "@/lib/ask/types";
 import { aiMocked, models } from "@/lib/ai/models";
 import { can } from "@/lib/auth/permissions";
 import { getContext } from "@/lib/auth/session";
+import { audit } from "@/lib/db/audit";
+import { ASK_ACTION } from "@/lib/reports/ai";
 import { allowRequest } from "@/lib/security/rate-limit";
 import { todayInBrisbane } from "@/lib/selection/lead-time";
 
@@ -61,6 +63,9 @@ export async function POST(request: Request) {
   if (!(await allowRequest(`ask:${ctx.user.id}`, QUESTIONS_PER_HOUR, 60 * 60))) {
     return fail(429, "You have asked a lot of questions in the last hour. Try again a little later.");
   }
+
+  // Counted for the AI Usage report: who asked, and when. The question itself is not kept.
+  await audit({ studioId: ctx.studio.id, userId: ctx.user.id, action: ASK_ACTION }).catch((error) => console.error("Counting an Ask AI question failed", error));
 
   if (aiMocked()) {
     return createUIMessageStreamResponse({ stream: mockAskStream(question, ctx.role, { delayMs: 20, signal: request.signal }) });
