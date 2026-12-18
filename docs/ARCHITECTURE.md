@@ -155,6 +155,8 @@ Slow work runs on Vercel Workflow so it survives a function ending and retries a
 | Make a render | `workflows/jobs.ts` | Asking for a render |
 | Analyse inspiration images | `workflows/jobs.ts` | Adding inspiration |
 | Catalogue upkeep (style vectors, picture copies) | `workflows/jobs.ts` | After price list imports |
+| Write up a meeting (transcribe each part, then draft) | `workflows/assistants.ts` | Finishing a recording, an upload or typed notes |
+| Weekly project summaries and their email | `workflows/assistants.ts` | The Monday cron |
 
 `lib/jobs/start.ts` starts them. If a workflow cannot be started, it falls back to running the work after the response is sent, so a job is never silently dropped. Each record has a status the screen polls (`reading`, `generating` and so on).
 
@@ -166,6 +168,7 @@ Workflow's local mode needs Node 22.13 or later, which is why the project uses N
 | `/api/cron/pinterest-sync` | 3 am | Brings new pins in from linked boards |
 | `/api/cron/xero-sync` | 5 am | Checks invoices and bills still open in Xero |
 | `/api/cron/presentation-reminders` | 9 am | One reminder for presentations waiting three days. Also clears old rate limit counters |
+| `/api/cron/weekly-summaries` | 7 am Monday | Summarises last week for every active project, then emails each designer and studio admin |
 
 ## AI
 

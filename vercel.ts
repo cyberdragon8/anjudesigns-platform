@@ -17,5 +17,7 @@ export const config: VercelConfig = {
     { path: "/api/cron/monthly-summary", schedule: "0 0 1 * *" },
     // Every ten minutes: send scheduled project mail, bring due follow ups back, and the 7am daily mail digest.
     { path: "/api/cron/mail", schedule: "*/10 * * * *" },
+    // 7am Monday Brisbane time (9pm Sunday UTC): the weekly summary of every active project, and its email.
+    { path: "/api/cron/weekly-summaries", schedule: "0 21 * * 0" },
   ],
 };

@@ -1,0 +1,87 @@
+When the products you have selected come to more than the budget, the **Budget Rebalancer** on the Selections tab suggests swaps: cheaper products that look like the ones you chose. You see each swap side by side and decide on each one. Nothing changes until you apply the swaps you accept.
+
+<Flow label="Rebalancing a budget" steps={[
+  { title: "Set a Target", text: "How much to save, and which rooms may change.", icon: "calculator" },
+  { title: "Rebalance the Budget", text: "Swaps are suggested that keep the look.", icon: "shuffle" },
+  { title: "Accept or Skip", text: "Decide on each swap, or ask for another.", icon: "thumbs-up" },
+  { title: "Apply Accepted", text: "Only now do the selections change.", icon: "circle-check" },
+]} />
+
+## Setting It Up
+
+Open the project's **Selections** tab. The Budget Rebalancer appears once at least one product is selected.
+
+<ScreenMap label="Rebalancer settings" items={[
+  { name: "Target Saving", text: "How much to take off what is selected. It starts at the amount you are over budget.", icon: "wallet" },
+  { name: "Rooms in Play", text: "Only items in the ticked rooms may change.", icon: "layout-grid" },
+  { name: "Minimum Margin to Protect", text: "Products earning less than this share of their price are not suggested. Shown to people who can see trade cost and margin.", icon: "badge-percent" },
+  { name: "Bring Each Room Within Its Own Budget", text: "Shown when a room is over its own budget. Each ticked room must save at least what it is over by.", icon: "ruler" },
+  { name: "Include Items Approved by Client", text: "Off to begin with. Approved items are left alone unless you tick this.", icon: "lock" },
+]} />
+
+Then choose **Rebalance the Budget**.
+
+<Callout type="tip" title="One Room at a Time">
+A room that is over its own budget shows **Rebalance This Room** beside its budget bar. It puts only that room in play, sets the target to what the room is over by and suggests swaps straight away.
+</Callout>
+
+## Reading a Swap
+
+Each swap shows the **Current** product beside the **Proposed** one, with their pictures, client prices and sizes.
+
+<UiMock title="Budget Rebalancer" caption="One swap: the current product beside the proposed one, with the saving and the look match.">
+  <MockCards>
+    <MockCard title="Current" lines={["Linen Sofa Large", "$5,500 each"]} image />
+    <MockCard title="Proposed" lines={["Linen Sofa Compact", "$3,300 each", "Saves $2,200, look match 86%"]} image highlight />
+  </MockCards>
+  <MockRow>
+    <MockButton variant="primary">Accept</MockButton>
+    <MockButton>Skip</MockButton>
+    <MockButton variant="text">Show Another</MockButton>
+  </MockRow>
+</UiMock>
+
+<ScreenMap label="What a swap shows" items={[
+  { name: "Saves", text: "The saving for the whole quantity, on the same GST basis as the budget.", icon: "hand-coins" },
+  { name: "Look Match", text: "How closely the proposed product looks like the current one, out of 100.", icon: "eye" },
+  { name: "The Reason", text: "One line on how the proposed product keeps the look.", icon: "sparkles" },
+  { name: "Margin", text: "What the swap does to your margin. Only shown to people who can see trade cost and margin.", icon: "banknote" },
+]} />
+
+## Deciding on Each Swap
+
+<Steps>
+<Step title="Accept, Skip or Show Another">
+**Accept** marks the swap to be applied. **Skip** leaves the item as it is. **Show Another** shows the next closest product for the same item.
+</Step>
+<Step title="Watch the Running Saving">
+The bar above the swaps shows what you have accepted against the target.
+</Step>
+<Step title="Find Other Swaps If You Need To">
+If you skipped some and are short of the target, choose **Find Other Swaps**. It keeps what you accepted, leaves skipped items alone and looks for the saving elsewhere.
+</Step>
+<Step title="Apply Accepted">
+The accepted swaps become the selected products. Choose **Keep My Selections** to leave everything as it is.
+</Step>
+</Steps>
+
+## Items Approved by the Client
+
+An item the client has already approved is marked **Approved by Client, a change may need a Variation** and is left out unless you tick **Include Items Approved by Client**. If you swap one, the presentation shows it as changed since approval, so the client can be asked again.
+
+## Where the Suggestions Come From
+
+Cheaper products are looked for in two places: the other options already on the item, and catalogue products of the same kind that look most like the current one. A catalogue product must fit the room, be close to the current product's size, and be in stock, priced and not discontinued.
+
+<Compare
+  left={{ title: "What It Aims For", points: ["Reach the target saving.", "Change the look as little as possible.", "Change as few items as it can."] }}
+  right={{ title: "What It Never Does", points: ["Change a locked choice.", "Suggest a product that costs more.", "Go below the minimum margin you set.", "Touch a room that is not in play."] }}
+/>
+
+If the target cannot be reached, it says so and shows the most that can be saved with your settings.
+
+<Callout type="note" title="The Maths Is a Calculation, Not AI">
+Prices, savings and margins are worked out by ordinary arithmetic from your catalogue, and choosing which swaps reach the target is a calculation checked against trying every combination. AI only writes the one line reason beside each swap, from the products' colours, materials and style. It is never shown a price. On large targets the calculation works in small steps and rounds each saving down, so a result can save a few dollars more than you asked, but never less than it says.
+</Callout>
+
+See also [Best Margin Within Budget](/help/best-margin-within-budget), which picks among the options you already have to earn the most within budget.
