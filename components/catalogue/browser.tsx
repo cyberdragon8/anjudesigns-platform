@@ -1,12 +1,13 @@
 "use client";
 
-import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { createContext, useCallback, useContext, useTransition, type ReactNode } from "react";
+import { createContext, useContext, type ReactNode } from "react";
+import { PendingArea, PendingNote, useFilterNavigation, type FilterNavigation } from "@/components/ui/filter-navigation";
 
-// Holds the catalogue's pending state, so the filters can change the address while the results show placeholders.
+// Holds the catalogue's filters, so the toolbar can change the address while the results underneath show that they
+// are updating. A change always goes back to the first page.
 
-type Ctx = { pending: boolean; apply: (changes: Record<string, string>, mode?: "push" | "replace") => void };
-const BrowserContext = createContext<Ctx | null>(null);
+const BrowserContext = createContext<FilterNavigation | null>(null);
+const RESET = ["page"] as const;
 
 export function useCatalogueBrowser() {
   const ctx = useContext(BrowserContext);
@@ -15,28 +16,13 @@ export function useCatalogueBrowser() {
 }
 
 export function CatalogueBrowser({ children }: { children: ReactNode }) {
-  const router = useRouter();
-  const pathname = usePathname();
-  const params = useSearchParams();
-  const [pending, startTransition] = useTransition();
-  const apply = useCallback(
-    (changes: Record<string, string>, mode: "push" | "replace" = "push") => {
-      const next = new URLSearchParams(params);
-      for (const [key, value] of Object.entries(changes)) {
-        if (value) next.set(key, value);
-        else next.delete(key);
-      }
-      next.delete("page");
-      const url = `${pathname}${next.size ? `?${next.toString()}` : ""}`;
-      startTransition(() => (mode === "replace" ? router.replace(url, { scroll: false }) : router.push(url, { scroll: false })));
-    },
-    [params, pathname, router],
-  );
-  return <BrowserContext.Provider value={{ pending, apply }}>{children}</BrowserContext.Provider>;
+  const filters = useFilterNavigation({ reset: RESET });
+  return <BrowserContext.Provider value={filters}>{children}</BrowserContext.Provider>;
 }
 
 /** The result count, what was searched for, and any note about what the filters leave out. */
 export function ResultsBar({ count, searchedFor, understood, note }: { count: string; searchedFor: string | null; understood: string | null; note?: string | null }) {
+  const { pending } = useCatalogueBrowser();
   return (
     <div className="mb-5 mt-6 min-w-0">
       <p className="text-[15px]">
@@ -44,6 +30,7 @@ export function ResultsBar({ count, searchedFor, understood, note }: { count: st
           {count}
         </span>
         {searchedFor ? <span className="text-muted-foreground"> for &ldquo;{searchedFor}&rdquo;</span> : null}
+        <PendingNote pending={pending} className="ml-3" />
       </p>
       {understood ? <p className="mt-0.5 text-sm text-muted-foreground">Searching for {understood}.</p> : null}
       {note ? <p className="mt-0.5 text-sm text-muted-foreground">{note}</p> : null}
@@ -51,20 +38,8 @@ export function ResultsBar({ count, searchedFor, understood, note }: { count: st
   );
 }
 
-/** Shows placeholder cards while new results load. */
+/** Keeps the current products on screen, faded under a thin moving line, until the new ones arrive. */
 export function PendingResults({ children }: { children: ReactNode }) {
   const { pending } = useCatalogueBrowser();
-  if (!pending) return <>{children}</>;
-  return (
-    <ul aria-busy="true" aria-label="Loading products" className="grid grid-cols-2 gap-x-5 gap-y-9 md:grid-cols-3 lg:grid-cols-4">
-      {Array.from({ length: 8 }, (_, i) => (
-        <li key={i} className="animate-pulse">
-          <div className="aspect-square rounded-2xl bg-muted" />
-          <div className="mt-3 h-4 w-4/5 rounded-full bg-muted" />
-          <div className="mt-2 h-3 w-1/2 rounded-full bg-muted" />
-          <div className="mt-4 h-5 w-1/3 rounded-full bg-muted" />
-        </li>
-      ))}
-    </ul>
-  );
+  return <PendingArea pending={pending}>{children}</PendingArea>;
 }
