@@ -1,37 +1,62 @@
 "use client";
 
-import { Search, X } from "lucide-react";
-import { useSearchParams } from "next/navigation";
+import { ChevronDown, Search, SlidersHorizontal, X } from "lucide-react";
+import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useId, useRef, useState } from "react";
+import { catalogueSuggestions } from "@/app/(app)/catalogue/search-actions";
+import { Autocomplete } from "@/components/ui/autocomplete";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { cm, isShape, parseCmField, shapeLabel, SHAPES, SORTS } from "@/lib/catalogue/search-query";
+import { readSuggestion } from "@/lib/catalogue/suggestions";
 import { formatMoney, parseMoney } from "@/lib/pricing/money";
+import type { Suggestion } from "@/lib/search/suggest";
 import { cn } from "@/lib/utils";
 import { useCatalogueBrowser } from "./browser";
 
 const control = "h-11 w-full rounded-xl border border-input bg-card px-3.5 text-sm";
+const small = "text-xs font-medium text-muted-foreground";
 const TYPING_DELAY_MS = 300;
 
-type Typed = { q: string; colour: string; material: string; min: string; max: string };
-const money = (value: string) => value.replace(/[^\d.]/g, "");
-const clean = (t: Typed) => ({ q: t.q.trim(), colour: t.colour.trim(), material: t.material.trim(), min: money(t.min), max: money(t.max) });
+const SIZE_FIELDS = [
+  { dim: "Width (Length)", short: "Width", min: "wmin", max: "wmax" },
+  { dim: "Depth", short: "Depth", min: "dmin", max: "dmax" },
+  { dim: "Height", short: "Height", min: "hmin", max: "hmax" },
+] as const;
+
+const TYPED = ["q", "colour", "material", "min", "max", "wmin", "wmax", "dmin", "dmax", "hmin", "hmax"] as const;
+type TypedKey = (typeof TYPED)[number];
+type Typed = Record<TypedKey, string>;
+type Key = TypedKey | "supplier" | "type" | "status" | "shape";
+const WORDS: TypedKey[] = ["q", "colour", "material"];
+
+const number = (value: string) => value.replace(/[^\d.]/g, "");
+const clean = (t: Typed): Typed => Object.fromEntries(TYPED.map((k) => [k, WORDS.includes(k) ? t[k].trim() : number(t[k])])) as Typed;
+
+const loadAll = (query: string) => catalogueSuggestions(query);
+const loadColours = (query: string) => catalogueSuggestions(query, "colour");
+const loadMaterials = (query: string) => catalogueSuggestions(query, "material");
 
 /**
- * The catalogue's toolbar. Results update as you type, a moment after you stop. Enter or the Search button
- * applies straight away. Active filters show below as chips that can each be removed.
+ * The catalogue's toolbar. Search with suggestions and the sort order on top, then supplier, type, what to show and
+ * shape, then More Filters for colour, material, price and size. Results update as you type, a moment after you stop.
+ * Enter or the Search button applies straight away. Active filters show below as chips that can each be removed.
  */
 export function CatalogueFilters({ suppliers, types }: { suppliers: { id: string; name: string }[]; types: { key: string; name: string }[] }) {
+  const router = useRouter();
   const params = useSearchParams();
   const { apply } = useCatalogueBrowser();
-  const ids = { q: useId(), supplier: useId(), type: useId(), status: useId(), colour: useId(), material: useId(), min: useId(), max: useId() };
-  const fromUrl = (): Typed => ({ q: params.get("q") ?? "", colour: params.get("colour") ?? "", material: params.get("material") ?? "", min: params.get("min") ?? "", max: params.get("max") ?? "" });
+  const baseId = useId();
+  const id = (key: string) => `${baseId}-${key}`;
+  const fromUrl = (): Typed => Object.fromEntries(TYPED.map((k) => [k, params.get(k) ?? ""])) as Typed;
   const [typed, setTyped] = useState<Typed>(fromUrl);
+  const [showMore, setShowMore] = useState<boolean | null>(null);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   useEffect(() => () => void (timer.current && clearTimeout(timer.current)), []);
 
   // Typing updates the address and the results a moment after the last key.
-  const type = (field: keyof Typed, value: string) => {
+  const type = (field: TypedKey, value: string) => {
     const next = { ...typed, [field]: value };
     setTyped(next);
     if (timer.current) clearTimeout(timer.current);
@@ -47,28 +72,69 @@ export function CatalogueFilters({ suppliers, types }: { suppliers: { id: string
     apply(changes);
   };
 
+  // Choosing a suggestion applies it as a filter, searches for a brand, or opens a product.
+  const pick = (s: Suggestion) => {
+    const chosen = readSuggestion(s.id);
+    if (!chosen) return;
+    if (timer.current) clearTimeout(timer.current);
+    if (chosen.kind === "product") return router.push(`/catalogue/${chosen.value}`);
+    if (chosen.kind === "brand") {
+      setTyped((t) => ({ ...t, q: chosen.value }));
+      return now({ q: chosen.value });
+    }
+    const key = chosen.kind;
+    setTyped((t) => ({ ...t, q: "", ...(key === "colour" || key === "material" ? { [key]: chosen.value } : {}) }));
+    now({ q: "", [key]: chosen.value });
+  };
+
+  const pickField = (field: "colour" | "material", s: Suggestion) => {
+    const chosen = readSuggestion(s.id);
+    if (!chosen) return;
+    setTyped((t) => ({ ...t, [field]: chosen.value }));
+    now({ [field]: chosen.value });
+  };
 
   const supplier = params.get("supplier") ?? "";
   const productType = params.get("type") ?? "";
   const status = params.get("status") ?? "";
+  const shapeParam = params.get("shape");
+  const shape = isShape(shapeParam) ? shapeParam : null;
+  const sort = params.get("sort") ?? "best";
   const minCents = parseMoney(params.get("min"));
   const maxCents = parseMoney(params.get("max"));
-  type Chip = { label: string; keys: (keyof Typed | "supplier" | "type" | "status")[] };
+
+  type Chip = { label: string; keys: Key[] };
+  const sizeChip = (f: (typeof SIZE_FIELDS)[number]): Chip | null => {
+    const lo = parseCmField(params.get(f.min));
+    const hi = parseCmField(params.get(f.max));
+    if (lo == null && hi == null) return null;
+    const text = lo != null && hi != null ? `${cm(lo)} to ${cm(hi)} cm` : lo != null ? `from ${cm(lo)} cm` : `up to ${cm(hi!)} cm`;
+    return { label: `${f.short}: ${text}`, keys: [f.min, f.max] };
+  };
+
   const chips: Chip[] = [
     supplier ? { label: `Supplier: ${suppliers.find((s) => s.id === supplier)?.name ?? "Unknown"}`, keys: ["supplier"] } : null,
     productType ? { label: `Type: ${types.find((t) => t.key === productType)?.name ?? productType}`, keys: ["type"] } : null,
+    shape ? { label: `Shape: ${shapeLabel(shape)}`, keys: ["shape"] } : null,
     params.get("colour") ? { label: `Colour: ${params.get("colour")}`, keys: ["colour"] } : null,
     params.get("material") ? { label: `Material: ${params.get("material")}`, keys: ["material"] } : null,
     minCents != null || maxCents != null
       ? { label: `Price: ${minCents != null && maxCents != null ? `${formatMoney(minCents)} to ${formatMoney(maxCents)}` : minCents != null ? `from ${formatMoney(minCents)}` : `up to ${formatMoney(maxCents)}`}`, keys: ["min", "max"] }
       : null,
+    ...SIZE_FIELDS.map(sizeChip),
     status === "discontinued" ? { label: "Discontinued", keys: ["status"] } : null,
   ].filter((c): c is Chip => c !== null);
-  const clearKeys = (keys: Chip["keys"]) => {
+
+  const clearKeys = (keys: Key[]) => {
     const cleared = Object.fromEntries(keys.map((k) => [k, ""]));
     setTyped((t) => ({ ...t, ...Object.fromEntries(keys.filter((k) => k in t).map((k) => [k, ""])) }));
     now(cleared);
   };
+
+  // More Filters opens by itself when one of its filters is in use, and can still be opened or closed by hand.
+  const moreGroups = [["colour"], ["material"], ["min", "max"], ...SIZE_FIELDS.map((f) => [f.min, f.max])];
+  const moreInUse = moreGroups.filter((keys) => keys.some((k) => params.get(k))).length;
+  const moreOpen = showMore ?? moreInUse > 0;
 
   return (
     <form
@@ -80,46 +146,61 @@ export function CatalogueFilters({ suppliers, types }: { suppliers: { id: string
         now(clean(typed));
       }}
     >
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-end">
+      <div className="flex flex-col gap-3 md:flex-row md:items-end">
         <div className="grid min-w-0 flex-1 gap-1.5">
-          <label htmlFor={ids.q} className="text-sm font-medium">
+          <label htmlFor={id("q")} className="text-sm font-medium">
             Search
           </label>
-          <div className="relative">
-            <Search aria-hidden className="pointer-events-none absolute left-3.5 top-1/2 size-[18px] -translate-y-1/2 text-muted-foreground" />
-            <Input
-              id={ids.q}
-              type="search"
-              value={typed.q}
-              onChange={(e) => type("q", e.target.value)}
-              placeholder="Name, code, or describe it: oak armchair under 2k"
-              maxLength={100}
-              autoComplete="off"
-              className="bg-background pl-10 pr-12 [&::-webkit-search-cancel-button]:hidden"
-            />
+          <Autocomplete
+            id={id("q")}
+            type="search"
+            value={typed.q}
+            onValueChange={(v) => type("q", v)}
+            onPick={pick}
+            load={loadAll}
+            listLabel="Suggestions"
+            placeholder="Name, code, or describe it: round oak table 120cm under 2k"
+            maxLength={100}
+            className="bg-background pl-10 pr-12 [&::-webkit-search-cancel-button]:hidden"
+          >
+            <Search aria-hidden className="pointer-events-none absolute left-3.5 top-[22px] size-[18px] -translate-y-1/2 text-muted-foreground" />
             {typed.q ? (
               <button
                 type="button"
                 aria-label="Clear the words"
                 onClick={() => clearKeys(["q"])}
-                className="absolute right-1 top-1/2 inline-flex size-10 -translate-y-1/2 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+                className="absolute right-1 top-[22px] inline-flex size-10 -translate-y-1/2 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
               >
                 <X aria-hidden className="size-4" />
               </button>
             ) : null}
+          </Autocomplete>
+        </div>
+        <div className="flex items-end gap-3">
+          <Button type="submit" variant="outline" className="h-11 px-6">
+            Search
+          </Button>
+          <div className="grid min-w-0 flex-1 gap-1.5 md:w-48 md:flex-none">
+            <label htmlFor={id("sort")} className={small}>
+              Sort By
+            </label>
+            <select id={id("sort")} className={control} value={sort} onChange={(e) => now({ sort: e.target.value === "best" ? "" : e.target.value })}>
+              {SORTS.map((s) => (
+                <option key={s.value} value={s.value}>
+                  {s.label}
+                </option>
+              ))}
+            </select>
           </div>
         </div>
-        <Button type="submit" variant="outline" className="h-11 px-6">
-          Search
-        </Button>
       </div>
 
-      <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-[repeat(3,minmax(0,1fr))_minmax(0,0.8fr)_minmax(0,0.8fr)_minmax(0,1.3fr)]">
+      <div className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-4 lg:grid-cols-[repeat(4,minmax(0,1fr))_auto] lg:items-end">
         <div className="grid gap-1.5">
-          <label htmlFor={ids.supplier} className="text-xs font-medium text-muted-foreground">
+          <label htmlFor={id("supplier")} className={small}>
             Supplier
           </label>
-          <select id={ids.supplier} className={control} value={supplier} onChange={(e) => now({ supplier: e.target.value })}>
+          <select id={id("supplier")} className={control} value={supplier} onChange={(e) => now({ supplier: e.target.value })}>
             <option value="">All Suppliers</option>
             {suppliers.map((s) => (
               <option key={s.id} value={s.id}>
@@ -129,10 +210,10 @@ export function CatalogueFilters({ suppliers, types }: { suppliers: { id: string
           </select>
         </div>
         <div className="grid gap-1.5">
-          <label htmlFor={ids.type} className="text-xs font-medium text-muted-foreground">
+          <label htmlFor={id("type")} className={small}>
             Type
           </label>
-          <select id={ids.type} className={control} value={productType} onChange={(e) => now({ type: e.target.value })}>
+          <select id={id("type")} className={control} value={productType} onChange={(e) => now({ type: e.target.value })}>
             <option value="">All Types</option>
             {types.map((t) => (
               <option key={t.key} value={t.key}>
@@ -142,38 +223,99 @@ export function CatalogueFilters({ suppliers, types }: { suppliers: { id: string
           </select>
         </div>
         <div className="grid gap-1.5">
-          <label htmlFor={ids.status} className="text-xs font-medium text-muted-foreground">
+          <label htmlFor={id("status")} className={small}>
             Show
           </label>
-          <select id={ids.status} className={control} value={status} onChange={(e) => now({ status: e.target.value })}>
+          <select id={id("status")} className={control} value={status} onChange={(e) => now({ status: e.target.value })}>
             <option value="">Current Products</option>
             <option value="discontinued">Discontinued</option>
           </select>
         </div>
         <div className="grid gap-1.5">
-          <label htmlFor={ids.colour} className="text-xs font-medium text-muted-foreground">
-            Colour
+          <label htmlFor={id("shape")} className={small}>
+            Shape
           </label>
-          <Input id={ids.colour} value={typed.colour} onChange={(e) => type("colour", e.target.value)} placeholder="Any" maxLength={40} autoComplete="off" className="bg-card" />
+          <select id={id("shape")} className={control} value={shape ?? ""} onChange={(e) => now({ shape: e.target.value })}>
+            <option value="">Any Shape</option>
+            {SHAPES.map((s) => (
+              <option key={s.value} value={s.value}>
+                {s.label}
+              </option>
+            ))}
+          </select>
         </div>
-        <div className="grid gap-1.5">
-          <label htmlFor={ids.material} className="text-xs font-medium text-muted-foreground">
-            Material
-          </label>
-          <Input id={ids.material} value={typed.material} onChange={(e) => type("material", e.target.value)} placeholder="Any" maxLength={40} autoComplete="off" className="bg-card" />
-        </div>
-        <fieldset className="col-span-2 grid gap-1.5 sm:col-span-1">
-          <legend className="mb-1.5 text-xs font-medium text-muted-foreground">Price Range (AUD)</legend>
-          <div className="grid grid-cols-2 gap-2">
-            <label htmlFor={ids.min} className="sr-only">
-              Lowest Price
+        <Button
+          type="button"
+          variant="outline"
+          aria-expanded={moreOpen}
+          aria-controls={id("more")}
+          onClick={() => setShowMore(!moreOpen)}
+          className="col-span-2 h-11 justify-center gap-2 px-4 sm:col-span-4 lg:col-span-1"
+        >
+          <SlidersHorizontal aria-hidden className="size-4" />
+          More Filters
+          {moreInUse ? (
+            <span className="inline-flex min-w-5 items-center justify-center rounded-full bg-foreground px-1.5 text-xs font-medium leading-5 text-background">
+              <span className="sr-only">, </span>
+              {moreInUse}
+              <span className="sr-only"> in use</span>
+            </span>
+          ) : null}
+          <ChevronDown aria-hidden className={cn("size-4 transition-transform", moreOpen && "rotate-180")} />
+        </Button>
+      </div>
+
+      <div id={id("more")} hidden={!moreOpen} className="mt-3 rounded-xl bg-background/70 p-3 ring-1 ring-foreground/[0.06] sm:p-4">
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(0,1.2fr)]">
+          <div className="grid gap-1.5">
+            <label htmlFor={id("colour")} className={small}>
+              Colour
             </label>
-            <Input id={ids.min} value={typed.min} onChange={(e) => type("min", e.target.value)} inputMode="decimal" placeholder="From" maxLength={12} autoComplete="off" className="bg-card" />
-            <label htmlFor={ids.max} className="sr-only">
-              Highest Price
-            </label>
-            <Input id={ids.max} value={typed.max} onChange={(e) => type("max", e.target.value)} inputMode="decimal" placeholder="To" maxLength={12} autoComplete="off" className="bg-card" />
+            <Autocomplete id={id("colour")} value={typed.colour} onValueChange={(v) => type("colour", v)} onPick={(s) => pickField("colour", s)} load={loadColours} listLabel="Colours" placeholder="Any" maxLength={40} className="bg-card" />
           </div>
+          <div className="grid gap-1.5">
+            <label htmlFor={id("material")} className={small}>
+              Material
+            </label>
+            <Autocomplete id={id("material")} value={typed.material} onValueChange={(v) => type("material", v)} onPick={(s) => pickField("material", s)} load={loadMaterials} listLabel="Materials" placeholder="Any" maxLength={40} className="bg-card" />
+          </div>
+          <fieldset className="grid gap-1.5 sm:col-span-2 lg:col-span-1">
+            <legend className={cn(small, "mb-1.5")}>Price Range (AUD)</legend>
+            <div className="grid grid-cols-2 gap-2">
+              <label htmlFor={id("min")} className="sr-only">
+                Lowest Price
+              </label>
+              <Input id={id("min")} value={typed.min} onChange={(e) => type("min", e.target.value)} inputMode="decimal" placeholder="From" maxLength={12} autoComplete="off" className="bg-card" />
+              <label htmlFor={id("max")} className="sr-only">
+                Highest Price
+              </label>
+              <Input id={id("max")} value={typed.max} onChange={(e) => type("max", e.target.value)} inputMode="decimal" placeholder="To" maxLength={12} autoComplete="off" className="bg-card" />
+            </div>
+          </fieldset>
+        </div>
+
+        <fieldset className="mt-4 border-t border-border/70 pt-4">
+          <legend className="float-left mb-2.5 w-full text-sm font-medium">
+            Size <span className="font-normal text-muted-foreground">in Centimetres</span>
+          </legend>
+          <div className="clear-both grid gap-x-4 gap-y-3 sm:grid-cols-3">
+            {SIZE_FIELDS.map((f) => (
+              <fieldset key={f.min} className="grid gap-1.5">
+                <legend className={cn(small, "mb-1.5")}>{f.dim}</legend>
+                <div className="grid grid-cols-2 gap-2">
+                  <label htmlFor={id(f.min)} className="sr-only">
+                    {f.short} From (cm)
+                  </label>
+                  <Input id={id(f.min)} value={typed[f.min]} onChange={(e) => type(f.min, e.target.value)} inputMode="decimal" placeholder="From" maxLength={7} autoComplete="off" className="bg-card" />
+                  <label htmlFor={id(f.max)} className="sr-only">
+                    {f.short} To (cm)
+                  </label>
+                  <Input id={id(f.max)} value={typed[f.max]} onChange={(e) => type(f.max, e.target.value)} inputMode="decimal" placeholder="To" maxLength={7} autoComplete="off" className="bg-card" />
+                </div>
+              </fieldset>
+            ))}
+          </div>
+          <p className="mt-2.5 text-xs text-muted-foreground">Width is the length of a sofa, table or rug. Only products with sizes on file are shown when a size is set.</p>
         </fieldset>
       </div>
 
@@ -194,8 +336,8 @@ export function CatalogueFilters({ suppliers, types }: { suppliers: { id: string
           ))}
           <button
             type="button"
-            onClick={() => clearKeys(["supplier", "type", "status", "colour", "material", "min", "max"])}
-            className={cn("inline-flex h-10 items-center px-2 text-sm font-medium underline underline-offset-4 pointer-coarse:h-11")}
+            onClick={() => clearKeys(["supplier", "type", "status", "shape", "colour", "material", "min", "max", ...SIZE_FIELDS.flatMap((f) => [f.min, f.max])])}
+            className="inline-flex h-10 items-center px-2 text-sm font-medium underline underline-offset-4 pointer-coarse:h-11"
           >
             Clear All
           </button>

@@ -12,6 +12,8 @@ export type CatalogueCard = {
   image: string | null;
   /** Supplier and type, for the small line under the name. */
   detail: string;
+  /** "W 200 x D 95 x H 75 cm", or null when no size is on file. */
+  size: string | null;
   /** "$520" or "From $520", or null with no price yet. */
   price: string | null;
   /** Studio only. */
@@ -38,6 +40,7 @@ export function ProductGrid({ cards, canAddToRoom }: { cards: CatalogueCard[]; c
               </span>
               <span className="mt-3 line-clamp-2 min-h-[2.6em] text-[15px] font-medium leading-[1.3] group-hover:underline group-hover:underline-offset-4">{p.name}</span>
               <span className="mt-1 block truncate text-[13px] text-muted-foreground">{p.detail}</span>
+              {p.size ? <span className="mt-0.5 block truncate text-[13px] text-muted-foreground">{p.size}</span> : null}
               <span className="mt-auto block pt-3">
                 {p.price ? (
                   <span className="block">

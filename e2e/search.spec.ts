@@ -27,6 +27,9 @@ test("search: Cmd K finds a project and a product, and Quick View adds a product
   await product.getByLabel("Product Name").fill(productName);
   await product.getByLabel("Category").fill("Armchairs");
   await product.getByLabel("Retail Price (AUD)").fill("1800");
+  await product.getByLabel("Width (mm)").fill("900");
+  await product.getByLabel("Depth (mm)").fill("850");
+  await product.getByLabel("Height (mm)").fill("780");
   await button(page, "Add Product").click();
   await page.waitForURL(/\/catalogue\/[0-9a-f-]{36}$/);
   const productUrl = new URL(page.url()).pathname;
@@ -90,6 +93,55 @@ test("search: Cmd K finds a project and a product, and Quick View adds a product
   await expect(page.getByRole("status").filter(shown).first()).toHaveText("0 products");
   await page.goto(`/catalogue?q=${encodeURIComponent(`armchair ${tag} under 2k`)}`);
   await expect(page.getByRole("status").filter(shown).first()).toHaveText("1 product");
+
+  // Sizes typed in the words: 90cm wide matches the 900 mm armchair, under 80 wide does not.
+  await page.goto(`/catalogue?q=${encodeURIComponent(`armchair ${tag} 90cm wide`)}`);
+  await expect(page.getByRole("status").filter(shown).first()).toHaveText("1 product");
+  await expect(text(page, /width 85\.5 to 94\.5 cm/)).toBeVisible();
+  await expect(page.getByRole("link", { name: new RegExp(productName) }).filter(shown)).toContainText("W 90 x D 85 x H 78 cm");
+  await page.goto(`/catalogue?q=${encodeURIComponent(`armchair ${tag} under 80 wide`)}`);
+  await expect(page.getByRole("status").filter(shown).first()).toHaveText("0 products");
+
+  // The size fields sit under More Filters, and each shows as a chip that can be removed.
+  await page.goto(`/catalogue?q=${encodeURIComponent(`armchair ${tag}`)}`);
+  const filters = page.getByRole("search", { name: "Filter products" }).filter(shown);
+  const more = filters.getByRole("button", { name: /More Filters/ });
+  await expect(more).toHaveAttribute("aria-expanded", "false");
+  await more.click();
+  await expect(more).toHaveAttribute("aria-expanded", "true");
+  await filters.getByLabel("Width From (cm)").fill("100");
+  await expect(page.getByRole("status").filter(shown).first()).toHaveText("0 products");
+  await expect(text(page, /Only products with sizes on file are shown/)).toBeVisible();
+  await filters.getByRole("button", { name: "Remove Width: from 100 cm" }).click();
+  await expect(page.getByRole("status").filter(shown).first()).toHaveText("1 product");
+  await filters.getByLabel("Depth To (cm)").fill("90");
+  await expect(filters.getByRole("button", { name: "Remove Depth: up to 90 cm" })).toBeVisible();
+  await expect(page.getByRole("status").filter(shown).first()).toHaveText("1 product");
+  // More Filters opens by itself when one of its filters is in the address.
+  await page.goto(`/catalogue?q=${encodeURIComponent(`armchair ${tag}`)}&hmax=70`);
+  await expect(filters.getByRole("button", { name: /More Filters/ })).toHaveAttribute("aria-expanded", "true");
+  await expect(filters.getByLabel("Height To (cm)")).toHaveValue("70");
+  await expect(page.getByRole("status").filter(shown).first()).toHaveText("0 products");
+
+  // Suggestions while typing: a supplier applies that filter, and a product opens it.
+  await page.goto("/catalogue");
+  const searchBox = filters.getByRole("combobox", { name: "Search", exact: true });
+  await searchBox.fill(`Search Supplier ${tag}`);
+  const suggestions = filters.getByRole("listbox", { name: "Suggestions" });
+  const supplierOption = suggestions.getByRole("option", { name: `Search Supplier ${tag}` });
+  await expect(supplierOption).toBeVisible();
+  await expect(searchBox).toHaveAttribute("aria-expanded", "true");
+  // Arrows move through the suggestions until the supplier is highlighted, then Enter chooses it.
+  for (let i = 0; i < 12 && (await supplierOption.getAttribute("aria-selected")) !== "true"; i++) await searchBox.press("ArrowDown");
+  await expect(supplierOption).toHaveAttribute("aria-selected", "true");
+  await searchBox.press("Enter");
+  await page.waitForURL(new RegExp(`/catalogue\\?(.*&)?supplier=${supplierId}`));
+  await expect(filters.getByRole("button", { name: `Remove Supplier: Search Supplier ${tag}` })).toBeVisible();
+  await expect(searchBox).toHaveValue("");
+  await searchBox.fill(productName);
+  await suggestions.getByRole("option", { name: new RegExp(productName) }).click();
+  await page.waitForURL(`**${productUrl}`);
+  await page.goto(`/catalogue?q=${encodeURIComponent(`armchair ${tag} under 2k`)}`);
 
   // Quick View shows prices and margin, and adds the product to a new item in the room.
   await button(page, `Quick View for ${productName}`).click();
