@@ -72,24 +72,35 @@ Select a room on the plan and choose its **Project Room**. That joins the space 
 
 ## Placing Furniture
 
-Once a room is linked, the products selected for it appear on the plan as blocks at their true size. Drag a block to where the piece will sit.
+Choose **Place Furniture** above the plan. The side panel lists the products selected for each room on the [Selections](/help/selections) page, at their real width and depth.
 
-<UiMock caption="A selected furniture block on the plan. Turn a Quarter rotates it, Put Back Automatically undoes your placing, and Save Plan keeps the layout.">
-  <MockCard title="Three Seater Sofa" lines={["2400 × 950 mm"]} highlight />
+<Steps>
+<Step title="Put a Piece on the Plan">
+Drag it from the list onto the plan, or choose **Place** to drop it in the middle of its room. On an iPad, choose Place and then drag the piece with your finger.
+</Step>
+<Step title="Move and Turn It">
+Drag the piece where it will sit. **Turn a Quarter** rotates it 90 degrees, and the Rotation slider turns it to any angle. The dark edge is the front.
+</Step>
+<Step title="Check the Warnings">
+A piece that runs into a wall or another piece is outlined in red and named in the panel. Rugs can sit under other pieces.
+</Step>
+</Steps>
+
+<UiMock caption="A selected piece. The layout saves by itself a moment after each change.">
+  <MockCard title="Sofa" lines={["2.1 m wide, 0.95 m deep", "Rotation, 90 degrees"]} highlight />
   <MockRow>
     <MockButton>Turn a Quarter</MockButton>
-    <MockButton>Put Back Automatically</MockButton>
-  </MockRow>
-  <MockRow end>
-    <MockButton variant="primary" highlight>Save Plan</MockButton>
+    <MockButton variant="text">Remove From Plan</MockButton>
   </MockRow>
 </UiMock>
 
-The same positions are used in the 3D view.
+Tick **Show 600 mm Walkways** to shade a walkway in front of sofas and beds. It turns red when something stands in it.
 
-<Callout type="note">
-Only products with a width and depth recorded in the catalogue can be shown on the plan.
+<Callout type="note" title="No Size on File">
+A product with no width and depth in the catalogue is drawn with a dashed outline at a stand in size and labelled No size on file. Add its size in the catalogue for a true fit.
 </Callout>
+
+Furniture saves by itself, separately from **Save Plan**. Rescaling the plan moves the pieces with it but keeps their real size. The same layout is used in the [3D view](/help/viewing-in-3d).
 
 ## Earlier Versions
 

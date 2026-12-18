@@ -2,6 +2,7 @@
 
 import dynamic from "next/dynamic";
 import type { PlanGeometry } from "@/lib/plans/geometry";
+import type { Piece } from "@/lib/plans/layout";
 import type { FurnitureBlock } from "./plan-viewer";
 
 // The 3D engine only runs in the browser, so it is loaded after the page.
@@ -14,6 +15,6 @@ const Viewer = dynamic(() => import("./plan-viewer"), {
   ),
 });
 
-export function PlanViewerLoader(props: { plan: PlanGeometry; furniture: FurnitureBlock[] }) {
+export function PlanViewerLoader(props: { plan: PlanGeometry; furniture: FurnitureBlock[]; pieces?: Piece[] }) {
   return <Viewer {...props} />;
 }

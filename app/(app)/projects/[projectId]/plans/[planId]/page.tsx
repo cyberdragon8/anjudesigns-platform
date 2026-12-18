@@ -5,8 +5,8 @@ import { DeletePlan, PlanRetry, PlanVersions, PlanWatcher } from "@/components/p
 import { PageHeader } from "@/components/shell/page-header";
 import { Panel } from "@/components/ui/panel";
 import { formatTimestamp } from "@/lib/format";
-import { furnitureForPlan } from "@/lib/plans/furniture";
 import { loadPlan } from "@/lib/plans/load";
+import { layoutForPlan } from "@/lib/plans/placements";
 import { listPlanVersions } from "@/lib/plans/queries";
 import { listRooms } from "@/lib/projects/queries";
 
@@ -17,7 +17,7 @@ export const metadata: Metadata = { title: "Floor Plan" };
 
 export default async function PlanPage({ params }: { params: Promise<{ projectId: string; planId: string }> }) {
   const { ctx, project, plan } = await loadPlan(params);
-  const [rooms, furniture, versions] = await Promise.all([listRooms(ctx.studio.id, project.id), furnitureForPlan(ctx.studio.id, project.id, plan.geometry), listPlanVersions(ctx.studio.id, plan.id, 12)]);
+  const [rooms, layout, versions] = await Promise.all([listRooms(ctx.studio.id, project.id), layoutForPlan(ctx.studio.id, project.id, plan.id, plan.geometry), listPlanVersions(ctx.studio.id, plan.id, 12)]);
   const time = new Intl.DateTimeFormat("en-AU", { hour: "numeric", minute: "2-digit", timeZone: "Australia/Brisbane" });
   const base = `/projects/${project.id}/plans`;
 
@@ -80,7 +80,8 @@ export default async function PlanPage({ params }: { params: Promise<{ projectId
             projectRooms={rooms.map((r) => ({ id: r.id, name: r.name }))}
             scaleConfirmed={plan.scaleConfirmed !== "no"}
             sourceImageUrl={plan.sourcePathname && plan.sourceContentType?.startsWith("image/") ? `/api/plans/${plan.id}/source` : null}
-            furnitureItems={furniture.items}
+            tray={layout.tray}
+            initialPieces={layout.pieces}
           />
           {versions.length > 1 ? (
             <Panel className="mt-10 max-w-3xl" title="Earlier Versions" description="Every save is kept. Restoring one makes it the current plan, and the plan as it is now stays in this list." flush>
