@@ -317,3 +317,8 @@
   box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.25), 0 0 0 2px var(--sidebar), 0 0 0 3px color-mix(in oklch, var(--brand-soft), transparent 55%);
   letter-spacing: 0.02em;
 }
+
+/* The thin bar under a scheme's progress line. It moves to show work is going on, without claiming how far. */
+@keyframes progress-slide { from { transform: translateX(-100%); } to { transform: translateX(250%); } }
+.progress-slide { animation: progress-slide 1.6s cubic-bezier(0.4, 0, 0.2, 1) infinite; }
+@media (prefers-reduced-motion: reduce) { .progress-slide { animation: none; width: 100%; opacity: 0.45; } }

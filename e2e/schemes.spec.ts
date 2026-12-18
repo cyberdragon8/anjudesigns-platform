@@ -11,6 +11,8 @@ const shown = { visible: true } as const;
 const text = (page: Page, value: string | RegExp) => page.getByText(value).filter(shown);
 const button = (page: Page, name: string | RegExp) => page.getByRole("button", { name, exact: typeof name === "string" }).filter(shown);
 const form = (page: Page, name: string) => page.getByRole("form", { name }).filter(shown);
+// The progress lines a scheme shows while it is being made (lib/schemes/propose.ts and render.ts).
+const progressText = /Getting started|Planning the room|Drafting \w+ directions|Searching the catalogue|Reading the direction|Choosing the .+ \(\d+ of \d+\)|Fitting the pieces together|Checking the budget|Looking at the room as a whole|Saving the scheme|Rendering the room/;
 
 test("schemes: the AI furnishes a room three ways from real products, and one is chosen into the schedule", async ({ page }) => {
   test.setTimeout(300_000);
@@ -55,12 +57,27 @@ test("schemes: the AI furnishes a room three ways from real products, and one is
   await expect(form(page, "Propose Schemes").getByLabel("Anything to Steer the Schemes")).toHaveValue("x".repeat(300));
   await form(page, "Propose Schemes").getByLabel("Anything to Steer the Schemes").fill("Light and relaxed.");
   await button(page, "Propose Schemes").click();
+  // While they are being made, each card says where it is up to, updating in place. The schemes start with
+  // "Getting started", so a line shows even when the AI is mocked and the work is quick.
+  await expect(page.getByRole("status").filter(shown).filter({ hasText: progressText }).first()).toBeVisible({ timeout: 30_000 });
   for (const name of ["Warm Minimal", "Coastal Linen", "Soft Modern"]) {
     await expect(page.getByRole("article", { name: `${name} scheme` }).filter(shown)).toBeVisible({ timeout: 90_000 });
   }
   const card = page.getByRole("article", { name: "Warm Minimal scheme" }).filter(shown);
   await expect(card.getByRole("img", { name: "Render of the Warm Minimal scheme" })).toBeVisible({ timeout: 90_000 });
   await expect(card.getByText("2 of 2")).toBeVisible();
+  // Once rendered, the progress lines are gone.
+  await expect(page.getByRole("status").filter(shown).filter({ hasText: progressText })).toHaveCount(0, { timeout: 90_000 });
+
+  // Compare: the schemes side by side as columns, the pieces as rows, with the totals underneath.
+  await page.getByRole("navigation", { name: "Show schemes as" }).filter(shown).getByRole("link", { name: "Compare" }).click();
+  await page.waitForURL(/[?&]view=compare$/);
+  const table = page.getByRole("table", { name: "Scheme comparison" }).filter(shown);
+  for (const name of ["Warm Minimal", "Coastal Linen", "Soft Modern"]) await expect(table.getByRole("columnheader", { name: new RegExp(`^${name}`) })).toBeVisible();
+  for (const row of [/^Armchair/, /^Rug/, /^Client Total/, /^Difference From Cheapest/, /^Trade Cost/, /^Studio Margin/]) await expect(table.getByRole("rowheader", { name: row })).toBeVisible();
+  await expect(table.getByRole("cell", { name: /Cheapest|Same/ }).first()).toBeVisible();
+  await page.getByRole("navigation", { name: "Show schemes as" }).filter(shown).getByRole("link", { name: "Schemes" }).click();
+  await expect(card).toBeVisible();
 
   // Fine tune: swap the armchair, lock it, re-pick the rest.
   await card.getByRole("link", { name: "Open and Fine Tune" }).click();
@@ -73,6 +90,11 @@ test("schemes: the AI furnishes a room three ways from real products, and one is
   await expect(text(page, "Swapped")).toBeVisible();
   await expect(armchair.getByRole("heading", { level: 3 })).not.toHaveText(before);
   const swapped = (await armchair.getByRole("heading", { level: 3 }).textContent())!;
+  // The render still shows the old armchair, so it is flagged, with its own Render Again over the picture.
+  await expect(text(page, "Render Out of Date")).toBeVisible();
+  await page.getByRole("figure").filter(shown).getByRole("button", { name: "Render Again" }).click();
+  await expect(text(page, "Render started")).toBeVisible();
+  await expect(text(page, "Render Out of Date")).toHaveCount(0);
   await armchair.getByRole("button", { name: "Lock Armchair" }).click();
   await expect(armchair.getByRole("button", { name: "Unlock Armchair" })).toBeVisible();
   await form(page, "Re-pick Unlocked Pieces").getByLabel("What Should Change").fill("Warmer tones.");
@@ -85,6 +107,8 @@ test("schemes: the AI furnishes a room three ways from real products, and one is
   }).toPass({ timeout: 60_000 });
   await expect(armchair.getByRole("heading", { level: 3 })).toHaveText(swapped);
   await expect(armchair.getByRole("button", { name: "Unlock Armchair" })).toBeVisible();
+  // The re-pick renders the scheme again, so the render matches its pieces.
+  await expect(text(page, "Render Out of Date")).toHaveCount(0, { timeout: 90_000 });
 
   // Choose: the pieces land on the schedule as selected products.
   await button(page, "Choose This Scheme").click();

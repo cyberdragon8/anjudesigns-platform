@@ -2,7 +2,9 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { z } from "zod";
-import { ChooseScheme, LockPiece, RenderAgain, RepickScheme, SchemeWatcher, SwapPiece } from "@/components/schemes/scheme-forms";
+import { liveState, SchemePicture } from "@/components/schemes/scheme-card";
+import { ChooseScheme, LockPiece, RenderAgain, RepickScheme, SchemeProgressProvider, SwapPiece } from "@/components/schemes/scheme-forms";
+import { Pill } from "@/components/ui/panel";
 import { PageHeader } from "@/components/shell/page-header";
 import { productTypeName } from "@/lib/catalogue/product-types";
 import { formatMoney } from "@/lib/pricing/money";
@@ -10,6 +12,7 @@ import { loadProject } from "@/lib/projects/load";
 import { getRoom } from "@/lib/projects/queries";
 import { RENDER_CAPTION } from "@/lib/renders/prompt";
 import type { SchemeCandidate } from "@/lib/schemes/candidates";
+import { formatDelta, swapDeltas } from "@/lib/schemes/compare";
 import { getScheme } from "@/lib/schemes/queries";
 
 // Every screen here needs the signed-in session, so it renders on the server per request.
@@ -38,15 +41,16 @@ export default async function SchemePage({ params }: { params: Promise<{ project
   const settled = scheme.status === "ready" || scheme.status === "chosen" || scheme.status === "set_aside";
   const over = room?.budgetCents != null && scheme.totals.againstBudgetCents > room.budgetCents;
 
+  const stale = scheme.render?.status === "ready" && scheme.render.stale && settled;
+
   return (
-    <>
-      {busy || scheme.render?.status === "generating" ? <SchemeWatcher /> : null}
+    <SchemeProgressProvider projectId={project.id} schemes={[{ id: scheme.id, ...liveState(scheme) }]}>
       <Link href={`/projects/${project.id}/rooms/${scheme.roomId}/schemes`} className="text-sm underline underline-offset-4">
         {room?.name ?? "Room"} Schemes
       </Link>
       <div className="mt-6">
         <PageHeader title={busy ? "Re-picking" : scheme.name} intro={scheme.description ?? undefined} route="/projects/[projectId]/schemes/[schemeId]">
-          {scheme.status === "chosen" ? <span className="font-medium">Chosen</span> : null}
+          {scheme.status === "chosen" ? <Pill tone="ink">Chosen</Pill> : null}
         </PageHeader>
       </div>
 
@@ -58,15 +62,11 @@ export default async function SchemePage({ params }: { params: Promise<{ project
 
       <div className="grid gap-10 lg:grid-cols-[3fr_2fr]">
         <figure>
-          <div className="aspect-[4/3] w-full bg-muted">
-            {scheme.render?.status === "ready" ? (
-              // eslint-disable-next-line @next/next/no-img-element -- private file served by our own route
-              <img src={`/api/renders/${scheme.render.id}/image`} alt={`Render of the ${scheme.name} scheme`} className="h-full w-full object-cover" />
-            ) : (
-              <div className="flex h-full items-center justify-center text-sm text-muted-foreground">{busy || scheme.render?.status === "generating" ? "Rendering" : "No render yet"}</div>
-            )}
-          </div>
-          <figcaption className="mt-2 text-sm text-muted-foreground">{RENDER_CAPTION} Only the products listed on this page are shown.</figcaption>
+          <SchemePicture scheme={scheme} size="page" />
+          <figcaption className="mt-2 text-sm text-muted-foreground">
+            {stale ? "Pieces have changed since this render was made, so it no longer shows the scheme exactly. " : ""}
+            {RENDER_CAPTION} Only the products listed on this page are shown.
+          </figcaption>
         </figure>
 
         <div className="grid content-start gap-6">
@@ -103,7 +103,8 @@ export default async function SchemePage({ params }: { params: Promise<{ project
           {settled ? (
             <div className="flex flex-wrap items-center gap-4">
               <ChooseScheme projectId={project.id} schemeId={scheme.id} chosen={scheme.status === "chosen"} />
-              <RenderAgain projectId={project.id} schemeId={scheme.id} />
+              {/* When the render is out of date its own Render Again button sits over the picture. */}
+              {stale ? null : <RenderAgain projectId={project.id} schemeId={scheme.id} />}
             </div>
           ) : null}
         </div>
@@ -168,22 +169,35 @@ export default async function SchemePage({ params }: { params: Promise<{ project
                         {piece.alternatives.length} {piece.alternatives.length === 1 ? "Alternative" : "Alternatives"}
                       </summary>
                       <ul className="mt-4 grid gap-3">
-                        {piece.alternatives.map((alt) => (
-                          <li key={alt.variantId} className="grid grid-cols-[72px_1fr] items-center gap-3 rounded-xl border border-border p-2.5">
-                            <div className="aspect-square overflow-hidden rounded-lg bg-white">
-                              <Picture product={alt} alt={alt.name} />
-                            </div>
-                            <div className="grid gap-1 text-sm">
-                              <p className="font-medium leading-snug">{alt.name}</p>
-                              <p className="text-muted-foreground">
-                                {alt.supplierName}, {formatMoney(alt.figures.sellCents)}
-                              </p>
-                              <div>
-                                <SwapPiece projectId={project.id} schemeId={scheme.id} pieceId={piece.id} variantId={alt.variantId} productName={alt.name} />
+                        {piece.alternatives.map((alt) => {
+                          const delta = swapDeltas(piece.product?.figures ?? null, alt.figures, piece.quantity);
+                          return (
+                            <li key={alt.variantId} className="grid grid-cols-[72px_1fr] items-center gap-3 rounded-xl border border-border p-2.5">
+                              <div className="aspect-square overflow-hidden rounded-lg bg-white">
+                                <Picture product={alt} alt={alt.name} />
                               </div>
-                            </div>
-                          </li>
-                        ))}
+                              <div className="grid gap-1 text-sm">
+                                <p className="font-medium leading-snug">{alt.name}</p>
+                                <p className="text-muted-foreground">
+                                  {alt.supplierName}, {formatMoney(alt.figures.sellCents)}
+                                </p>
+                                {delta.price != null ? (
+                                  <p className="flex flex-wrap gap-x-3 gap-y-0.5">
+                                    <span className="sr-only">Compared with the current {piece.name.toLowerCase()}:</span>
+                                    <span className="font-medium">
+                                      {formatDelta(delta.price)}
+                                      {piece.quantity > 1 ? ` for ${piece.quantity}` : ""}
+                                    </span>
+                                    {delta.margin != null ? <span className="text-muted-foreground">Margin {formatDelta(delta.margin).replace("Same price", "unchanged")}</span> : null}
+                                  </p>
+                                ) : null}
+                                <div>
+                                  <SwapPiece projectId={project.id} schemeId={scheme.id} pieceId={piece.id} variantId={alt.variantId} productName={alt.name} />
+                                </div>
+                              </div>
+                            </li>
+                          );
+                        })}
                       </ul>
                     </details>
                   ) : null}
@@ -200,6 +214,6 @@ export default async function SchemePage({ params }: { params: Promise<{ project
           <RepickScheme projectId={project.id} schemeId={scheme.id} />
         </section>
       ) : null}
-    </>
+    </SchemeProgressProvider>
   );
 }
