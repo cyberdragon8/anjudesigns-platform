@@ -319,3 +319,10 @@ describe("delivery and DNS", () => {
     expect(requiredRecords({ fromAddress: null, replyDomain: null })).toEqual([]);
   });
 });
+
+describe("typed address lists", () => {
+  it("finds the parts that are not addresses", async () => {
+    const { invalidAddresses } = await import("@/lib/mail/address");
+    expect(invalidAddresses('"Lee, Jordan" <jordan@example.com>, bob, sam@example.com;')).toEqual(["bob"]);
+  });
+});

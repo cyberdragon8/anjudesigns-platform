@@ -1,6 +1,6 @@
 "use client";
 
-import { BookOpen, Building2, Calculator, FolderKanban, HelpCircle, House, Inbox, Landmark, LayoutGrid, LogOut, MessageSquare, Palette, Presentation, ShieldCheck, Sofa, SwatchBook, Truck, Users, type LucideIcon } from "lucide-react";
+import { AtSign, BookOpen, Building2, Calculator, FolderKanban, HelpCircle, House, Inbox, Landmark, LayoutGrid, LogOut, Mail, MessageSquare, Palette, Presentation, ShieldCheck, Sofa, SwatchBook, Truck, Users, type LucideIcon } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { authClient } from "@/lib/auth/client";
@@ -12,6 +12,7 @@ const icons = {
   home: House,
   messages: MessageSquare,
   inbox: Inbox,
+  mail: Mail,
   projects: FolderKanban,
   clients: Users,
   presentations: Presentation,
@@ -23,11 +24,24 @@ const icons = {
   accounting: Calculator,
   finance: Landmark,
   security: ShieldCheck,
+  email: AtSign,
   help: HelpCircle,
   guide: BookOpen,
 } satisfies Record<string, LucideIcon>;
 
-export type NavItem = { href: string; label: string; icon: keyof typeof icons; group: "Work" | "Sourcing" | "Studio" | "Account" | "Your Project" };
+/** count: new things behind the link, such as unread mail. Shown as a number, never a dot. */
+export type NavItem = { href: string; label: string; icon: keyof typeof icons; group: "Work" | "Sourcing" | "Studio" | "Account" | "Your Project"; count?: number };
+
+/** The number beside a menu link, with words for screen readers. */
+export function NavCount({ count, className }: { count?: number; className?: string }) {
+  if (!count) return null;
+  return (
+    <span className={cn("ml-auto rounded-full bg-sidebar-accent px-2 py-0.5 text-[11px] font-semibold tabular-nums text-sidebar-foreground/85", className)}>
+      {count > 99 ? "99+" : count}
+      <span className="sr-only"> unread</span>
+    </span>
+  );
+}
 
 const isActive = (pathname: string, href: string) => pathname === href || pathname.startsWith(`${href}/`);
 
@@ -57,6 +71,7 @@ export function NavLinks({ items }: { items: NavItem[] }) {
                     >
                       <Icon aria-hidden className={cn("size-[18px] shrink-0", active ? "text-brand-soft" : "text-sidebar-foreground/50 group-hover:text-sidebar-foreground/80")} strokeWidth={1.6} />
                       {item.label}
+                      <NavCount count={item.count} />
                     </Link>
                   </li>
                 );

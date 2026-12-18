@@ -140,7 +140,7 @@ async function threadForLegacyRequest(requestId: string): Promise<Thread | null>
         studioId: request.studioId,
         threadId: thread.id,
         direction: (m.direction === "in" ? "in" : "out") as "in" | "out",
-        source: m.direction === "in" ? "mail" : "mail",
+        source: "mail",
         fromAddress: parseMailbox(m.fromAddress)?.email ?? m.fromAddress,
         fromName: parseMailbox(m.fromAddress)?.name ?? null,
         toAddresses: [m.toAddress],

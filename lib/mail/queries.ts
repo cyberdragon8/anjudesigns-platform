@@ -24,13 +24,13 @@ import {
 } from "@/lib/db/schema";
 import { formatDate, formatTimestamp } from "@/lib/format";
 import { formatMoney } from "@/lib/pricing/money";
+import type { DirectoryEntry } from "./compose-types";
 import type { MailKind, MailView } from "./labels";
 import { firstName, type MergeValues } from "./merge";
 import { builtInTemplates } from "./templates";
 
 // Reading project mail. Every query takes the studio id first and filters on it.
 
-const sentStatuses = ["sent", "delivered", "bounced", "complained", "failed"] as const;
 const draftStatuses = ["draft", "awaiting_approval"] as const;
 
 const notSnoozed = () => or(isNull(mailThreads.snoozedUntil), lte(mailThreads.snoozedUntil, sql`now()`));
@@ -282,7 +282,6 @@ export function listProjectChoices(studioId: string) {
     .limit(400);
 }
 
-export type DirectoryEntry = { email: string; name: string; group: "Client" | "Client Portal" | "Supplier" | "Trade" | "Team"; detail: string; projectIds: string[]; flagged: string | null };
 
 /**
  * Everyone the studio can email, for the To, Cc and Bcc boxes: clients and the people invited to their portal,

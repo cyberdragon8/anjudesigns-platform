@@ -23,8 +23,8 @@ export function parseMailbox(value: string | null | undefined): Mailbox | null {
   return isEmail(bare) ? { name: null, email: bare } : null;
 }
 
-/** Splits a list of addresses on commas and semicolons, ignoring commas inside quoted names. Duplicates are dropped. */
-export function parseMailboxList(value: string | string[] | null | undefined): Mailbox[] {
+/** Splits a typed list of addresses on commas and semicolons, ignoring those inside quoted names or angle brackets. */
+export function splitAddresses(value: string | string[] | null | undefined): string[] {
   const parts: string[] = [];
   for (const chunk of Array.isArray(value) ? value : [value ?? ""]) {
     let current = "";
@@ -41,9 +41,14 @@ export function parseMailboxList(value: string | string[] | null | undefined): M
     }
     parts.push(current);
   }
+  return parts.map((p) => p.trim()).filter(Boolean);
+}
+
+/** The valid addresses in a list, once each. */
+export function parseMailboxList(value: string | string[] | null | undefined): Mailbox[] {
   const seen = new Set<string>();
   const out: Mailbox[] = [];
-  for (const part of parts) {
+  for (const part of splitAddresses(value)) {
     const box = parseMailbox(part);
     if (box && !seen.has(box.email)) {
       seen.add(box.email);
@@ -53,10 +58,16 @@ export function parseMailboxList(value: string | string[] | null | undefined): M
   return out;
 }
 
+/** The parts of a typed list that are not valid addresses. */
+export function invalidAddresses(value: string): string[] {
+  return splitAddresses(value).filter((p) => !parseMailbox(p));
+}
+
 /** "Jordan Lee <jordan@example.com>", or the bare address. Quotes and angle brackets in names are removed. */
 export function formatMailbox(box: Mailbox): string {
   const name = box.name?.replace(/[<>"\r\n]/g, "").trim();
-  return name ? `${name} <${box.email}>` : box.email;
+  if (!name) return box.email;
+  return /[,;:@()]/.test(name) ? `"${name}" <${box.email}>` : `${name} <${box.email}>`;
 }
 
 export function domainOf(email: string): string {

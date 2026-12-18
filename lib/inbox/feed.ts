@@ -1,5 +1,5 @@
 import "server-only";
-import { and, desc, eq, gt, gte, inArray, isNotNull, isNull, lt, ne, notExists, sql } from "drizzle-orm";
+import { and, desc, eq, gt, gte, inArray, isNotNull, isNull, lt, ne, notExists, or, sql } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import { can } from "@/lib/auth/permissions";
 import type { StudioContext } from "@/lib/auth/session";
@@ -10,6 +10,8 @@ import {
   emailMessages,
   floorPlans,
   invoices,
+  mailMessages,
+  mailThreads,
   memberships,
   presentationComments,
   presentationDecisions,
@@ -75,7 +77,8 @@ export async function inboxFeed(ctx: StudioContext, options: { limit?: number; n
   const reply = alias(presentationComments, "reply");
   const answer = alias(projectMessages, "answer");
 
-  const [seenAt, messages, comments, decisions, replies, lines, renderRows, schemeRows, planRows, documentRows, invoiceRows, billRows, signatureRows] = await Promise.all([
+  const isAdmin = can(actor, "studio.manage_team");
+  const [seenAt, messages, comments, decisions, replies, lines, renderRows, schemeRows, planRows, documentRows, invoiceRows, billRows, signatureRows, mailRows] = await Promise.all([
     seenAtFor(ctx),
 
     // Client messages the studio has not answered yet in the project's thread.
@@ -309,6 +312,37 @@ export async function inboxFeed(ctx: StudioContext, options: { limit?: number; n
       .where(and(eq(signatureRequests.studioId, studioId), inArray(signatureRequests.status, ["signed", "declined"]), gte(signatureRequests.respondedAt, recent)))
       .orderBy(desc(signatureRequests.respondedAt))
       .limit(per),
+
+    // Project mail still waiting on a reply: the newest email in each conversation, for whoever it is assigned to,
+    // or when nobody is, for the people running the project. Replies to supplier requests are covered above.
+    db
+      .selectDistinctOn([mailThreads.id], {
+        threadId: mailThreads.id,
+        projectId: mailThreads.projectId,
+        needsSorting: mailThreads.needsSorting,
+        subject: mailThreads.subject,
+        fromName: mailMessages.fromName,
+        fromAddress: mailMessages.fromAddress,
+        body: mailMessages.bodyText,
+        at: mailMessages.createdAt,
+        projectName: projects.name,
+      })
+      .from(mailMessages)
+      .innerJoin(mailThreads, eq(mailMessages.threadId, mailThreads.id))
+      .leftJoin(projects, and(eq(mailThreads.projectId, projects.id), eq(projects.studioId, studioId)))
+      .where(
+        and(
+          eq(mailMessages.studioId, studioId),
+          eq(mailMessages.direction, "in"),
+          eq(mailThreads.status, "needs_reply"),
+          isNull(mailThreads.supplierRequestId),
+          gte(mailMessages.createdAt, recent),
+          or(isNull(mailThreads.snoozedUntil), lt(mailThreads.snoozedUntil, now)),
+          or(eq(mailThreads.assignedTo, ctx.user.id), and(isNull(mailThreads.assignedTo), isAdmin ? sql`true` : or(isNull(mailThreads.projectId), eq(projects.createdBy, ctx.user.id), isNull(projects.createdBy)))),
+        ),
+      )
+      .orderBy(mailThreads.id, desc(mailMessages.createdAt))
+      .limit(per),
   ]);
 
   const items: InboxItem[] = [
@@ -412,6 +446,15 @@ export async function inboxFeed(ctx: StudioContext, options: { limit?: number; n
       at: (r.at ?? now).toISOString(),
       href: r.kind === "proposal" ? `/projects/${r.projectId}/proposal` : `/projects/${r.projectId}/presentations/${r.targetId}`,
       problem: r.status === "declined",
+    })),
+    ...mailRows.map((m) => ({
+      id: `mail:${m.threadId}`,
+      kind: "mail" as const,
+      title: `Email From ${m.fromName || m.fromAddress}`,
+      detail: `${m.subject}: "${oneLine(m.body, 100)}"`,
+      projectName: m.projectName ?? (m.needsSorting ? "Needs Sorting" : "No Project"),
+      at: m.at.toISOString(),
+      href: m.projectId ? `/projects/${m.projectId}/mail?thread=${m.threadId}` : `/mail?view=${m.needsSorting ? "sorting" : "all"}&thread=${m.threadId}`,
     })),
     ...billRows.map((b) => ({
       id: `bill:${b.id}`,

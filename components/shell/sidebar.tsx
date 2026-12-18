@@ -6,7 +6,7 @@ import { usePathname } from "next/navigation";
 import { useState } from "react";
 import { Logo, LogoMark } from "@/components/brand/logo";
 import { cn } from "@/lib/utils";
-import { isActive, navIcons, type NavItem } from "./nav";
+import { isActive, NavCount, navIcons, type NavItem } from "./nav";
 import { InboxBell } from "./inbox-bell";
 import { GROUPS_COOKIE, RAIL_COOKIE } from "./nav-cookies";
 import { SidebarSearchButton } from "./command-palette";
@@ -146,6 +146,7 @@ export function Sidebar({
                           >
                             <Icon aria-hidden className={cn("size-[18px] shrink-0", active ? "text-brand-soft" : "text-sidebar-foreground/50 group-hover:text-sidebar-foreground/80")} strokeWidth={1.6} />
                             <span className={collapsed ? "sr-only" : undefined}>{item.label}</span>
+                            {collapsed ? (item.count ? <span className="sr-only">, {item.count} unread</span> : null) : <NavCount count={item.count} />}
                           </Link>
                         </li>
                       );

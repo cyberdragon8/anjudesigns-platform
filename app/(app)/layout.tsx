@@ -12,6 +12,7 @@ import { Sidebar } from "@/components/shell/sidebar";
 import { can, roleLabels } from "@/lib/auth/permissions";
 import { requireContext, type StudioContext } from "@/lib/auth/session";
 import { hasInbox, inboxFeed } from "@/lib/inbox/feed";
+import { unreadMailCount } from "@/lib/mail/queries";
 
 // The session is read at request time, so the signed-in shell streams in behind a Suspense boundary.
 export default function AppLayout({ children }: { children: ReactNode }) {
@@ -33,15 +34,26 @@ async function inboxCount(ctx: StudioContext): Promise<number | null> {
   }
 }
 
+// Unread project mail, for the Mail link. A problem reading it never stops the page from showing.
+async function mailCount(ctx: StudioContext): Promise<number> {
+  try {
+    return await unreadMailCount(ctx.studio.id, ctx.user.id, can({ platformRole: ctx.user.platformRole, role: ctx.role }, "studio.manage_team"));
+  } catch (error) {
+    console.error("Mail count failed", error);
+    return 0;
+  }
+}
+
 async function Shell({ children }: { children: ReactNode }) {
   const [ctx, jar] = await Promise.all([requireContext(), cookies()]);
   const actor = { platformRole: ctx.user.platformRole, role: ctx.role };
-  const unread = await inboxCount(ctx);
+  const [unread, mail] = await Promise.all([inboxCount(ctx), can(actor, "projects.manage") ? mailCount(ctx) : 0]);
   const studioItems: NavItem[] = [
     { href: "/dashboard", label: "Dashboard", icon: "dashboard", group: "Work" },
     ...(unread !== null ? [{ href: "/inbox", label: "Inbox", icon: "inbox", group: "Work" } as const] : []),
     ...(can(actor, "projects.manage")
       ? [
+          { href: "/mail", label: "Mail", icon: "mail", group: "Work", count: mail } as const,
           { href: "/projects", label: "Projects", icon: "projects", group: "Work" } as const,
           { href: "/clients", label: "Clients", icon: "clients", group: "Work" } as const,
         ]
@@ -57,6 +69,7 @@ async function Shell({ children }: { children: ReactNode }) {
     ...(can(actor, "studio.manage_team") ? [{ href: "/settings/team", label: "Team", icon: "team", group: "Studio" } as const] : []),
     ...(can(actor, "studio.manage_branding") ? [{ href: "/settings/branding", label: "Branding", icon: "branding", group: "Studio" } as const] : []),
     ...(can(actor, "studio.manage_accounting") ? [{ href: "/settings/accounting", label: "Accounting", icon: "accounting", group: "Studio" } as const] : []),
+    ...(can(actor, "projects.manage") ? [{ href: "/settings/email", label: "Email", icon: "email", group: "Studio" } as const] : []),
     { href: "/settings/security", label: "Security", icon: "security", group: "Account" },
     { href: "/help", label: "Help", icon: "help", group: "Account" },
   ];
