@@ -19,7 +19,7 @@ type BaseProps<T extends FieldValues> = {
 // Label, optional help tip, the control, then either a hint or the validation message.
 function FieldFrame({ id, label, tip, hint, error, children }: { id: string; label: string; tip?: TipKey; hint?: string; error?: string; children: ReactNode }) {
   return (
-    <div className="grid gap-1.5">
+    <div className="grid gap-1">
       {/* A fixed height keeps fields in a row lined up whether or not they have a help tip. */}
       <div className="flex min-h-6 items-center gap-1.5">
         <Label htmlFor={id}>{label}</Label>
@@ -28,13 +28,13 @@ function FieldFrame({ id, label, tip, hint, error, children }: { id: string; lab
       {children}
       {/* Space for the message is always reserved. Otherwise a message appearing as someone clicks a button
           moves the button out from under the pointer and the click is lost. */}
-      <div className="min-h-5">
+      <div className="min-h-[1.125rem] text-[13px]">
         {error ? (
-          <p id={`${id}-error`} role="alert" className="text-sm font-medium text-destructive">
+          <p id={`${id}-error`} role="alert" className="text-[13px] font-medium text-destructive">
             {error}
           </p>
         ) : hint ? (
-          <p id={`${id}-hint`} className="text-sm text-muted-foreground">
+          <p id={`${id}-hint`} className="text-[13px] text-muted-foreground">
             {hint}
           </p>
         ) : null}
