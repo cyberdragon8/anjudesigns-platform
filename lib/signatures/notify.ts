@@ -8,7 +8,8 @@ import type { SignatureRequest } from "./queries";
 
 // Emails for e-signatures. A failed email never undoes the action that sent it.
 
-export async function emailSigningRequest(input: { to: string; name: string; studioName: string; title: string; link: string; expiresAt: Date; again?: boolean }): Promise<boolean> {
+// project: keeps a copy on the project's mail timeline, with the private signing link taken out.
+export async function emailSigningRequest(input: { to: string; name: string; studioName: string; title: string; link: string; expiresAt: Date; again?: boolean; project?: { studioId: string; projectId: string } }): Promise<boolean> {
   const first = input.name.split(" ")[0] || input.name;
   const lead = `${input.studioName} has ${input.again ? "sent again" : "sent you"} "${input.title}" to read and sign.`;
   try {
@@ -16,6 +17,7 @@ export async function emailSigningRequest(input: { to: string; name: string; stu
       to: input.to,
       subject: `Please Sign: ${input.title}`,
       fromName: input.studioName,
+      project: input.project,
       text: `Hi ${first},\n\n${lead}\n\nOpen it here to read it and sign:\n${input.link}\n\nThe link works until ${formatTimestamp(input.expiresAt)}. It is meant only for you, so please do not forward it.`,
       html: layout(
         "A Document to Sign",

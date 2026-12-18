@@ -70,7 +70,7 @@ export async function sendForSignature(projectId: string, kind: unknown, targetI
     })
     .returning();
   await audit({ studioId, userId: ctx.user.id, action: "signature.sent", targetType: parsedKind.data, targetId, meta: { requestId: request.id } });
-  const emailed = await emailSigningRequest({ to: recipient.email, name: recipient.name, studioName: ctx.studio.name, title: request.title, link: `${await appOrigin()}/sign/${token.token}`, expiresAt });
+  const emailed = await emailSigningRequest({ to: recipient.email, name: recipient.name, studioName: ctx.studio.name, title: request.title, link: `${await appOrigin()}/sign/${token.token}`, expiresAt, project: { studioId, projectId } });
   return { ok: true as const, emailed };
 }
 
@@ -117,6 +117,6 @@ export async function resendSignature(requestId: string) {
     .returning({ id: signatureRequests.id });
   if (!done.length) return fail("It was signed or declined a moment ago. Refresh to see.");
   await audit({ studioId: ctx.studio.id, userId: ctx.user.id, action: "signature.resent", targetType: request.kind, targetId: request.targetId, meta: { requestId: request.id } });
-  const emailed = await emailSigningRequest({ to: request.recipientEmail, name: request.recipientName, studioName: ctx.studio.name, title: request.title, link: `${await appOrigin()}/sign/${token.token}`, expiresAt, again: true });
+  const emailed = await emailSigningRequest({ to: request.recipientEmail, name: request.recipientName, studioName: ctx.studio.name, title: request.title, link: `${await appOrigin()}/sign/${token.token}`, expiresAt, again: true, project: { studioId: ctx.studio.id, projectId: request.projectId } });
   return { ok: true as const, emailed };
 }

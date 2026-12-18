@@ -36,6 +36,7 @@ export async function notifyClients(input: { studioId: string; studioName: strin
       await sendEmail({
         to: member.email,
         subject: input.reminder ? `Reminder: ${input.presentationTitle} Is Waiting for Your Feedback` : `Your Presentation Is Ready: ${input.presentationTitle}`,
+        project: { studioId: input.studioId, projectId: input.projectId },
         text: `Hi ${first},\n\n${lead}\n\nSign in with this email address to view it, leave comments and approve or decline each part:\n${link}\n\nThere is no password. We will email you a one time code.`,
         html: layout(
           input.reminder ? "Waiting for Your Feedback" : "Your Presentation Is Ready",

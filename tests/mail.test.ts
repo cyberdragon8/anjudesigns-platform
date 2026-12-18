@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { parseInboundAddress, parseMailbox, parseMailboxList, parseMessageIds, projectAddress, studioInboxAddress, threadAddress, cleanDomain } from "@/lib/mail/address";
 import { classifyIntent, mentionedDate, mentionedLeadTime, mockAnalysis, mockDraftReply, mockSuggestProject, mockThreadSummary, noDashes } from "@/lib/mail/ai-mock";
-import { baseSubject, cleanPrefix, codeFromSubject, defaultPrefix, formatProjectCode, isProjectCode, tagSubject } from "@/lib/mail/codes";
+import { baseSubject, cleanPrefix, codeFromSubject, defaultPrefix, formatProjectCode, isProjectCode, redactPrivateLinks, tagSubject } from "@/lib/mail/codes";
 import { parentZone, relativeHost, requiredRecords } from "@/lib/mail/dns";
 import { isForwardSubject, parseForwarded, parseLooseDate } from "@/lib/mail/forwarded";
 import { nextDeliveryStatus } from "@/lib/mail/labels";
@@ -44,6 +44,12 @@ describe("project codes", () => {
     expect(codeFromSubject("No tag here")).toBeNull();
     expect(baseSubject("RE: Fwd: Re: Quote for sofa [AD-0042]")).toBe("Quote for sofa");
     expect(baseSubject("")).toBe("(No Subject)");
+  });
+
+  it("takes private links out of logged copies", () => {
+    expect(redactPrivateLinks("Sign here:\nhttps://app.example.com/sign/AbCdEfGhIjKlMnOpQrStUvWx12\nThanks")).toBe("Sign here:\n[private link removed]\nThanks");
+    expect(redactPrivateLinks("Sign in at https://app.example.com/sign-in")).toBe("Sign in at https://app.example.com/sign-in");
+    expect(redactPrivateLinks("https://app.example.com/messages?project=3f2a1b4c-1d2e-4f50-8a9b-0c1d2e3f4a5b")).toBe("https://app.example.com/messages?project=3f2a1b4c-1d2e-4f50-8a9b-0c1d2e3f4a5b");
   });
 });
 

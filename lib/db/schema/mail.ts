@@ -132,6 +132,9 @@ export const mailMessages = pgTable(
     approvedBy: text("approved_by").references(() => users.id, { onDelete: "set null" }),
     approvedAt: stamp("approved_at"),
     scheduledFor: stamp("scheduled_for"),
+    // For a message not sent yet: which signature goes under it. A signature id, "none", or empty for the
+    // sender's own (else the studio's default). Once sent, the signature is part of the body.
+    signature: text("signature"),
     // When it was sent or received. For a forwarded email, when the original was sent, where it can be read.
     sentAt: stamp("sent_at"),
     // What AI read in a received message: question, approval, quote, delivery_update, invoice, complaint or other.

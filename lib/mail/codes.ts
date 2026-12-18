@@ -61,3 +61,17 @@ export function baseSubject(subject: string | null | undefined): string {
   }
   return s || "(No Subject)";
 }
+
+/**
+ * Takes private links out of an email before a copy is kept, such as a signing link that would let anyone who
+ * reads it sign. A link counts as private when part of its path or query looks like a token.
+ */
+export function redactPrivateLinks(text: string): string {
+  const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+  return text.replace(/\bhttps?:\/\/[^\s<>"]+/g, (url) => {
+    const rest = url.replace(/^https?:\/\/[^/]+/, "");
+    // Record ids are not secrets: opening them still needs a sign in. Long random strings are.
+    const secret = [...rest.matchAll(/[/=]([A-Za-z0-9_-]{20,})/g)].some((m) => !uuid.test(m[1]));
+    return secret ? "[private link removed]" : url;
+  });
+}

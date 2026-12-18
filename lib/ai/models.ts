@@ -6,6 +6,9 @@ export const models = {
   writing: "anthropic/claude-sonnet-5.5",
   // Looking at inspiration images and room photos.
   vision: "anthropic/claude-sonnet-5.5",
+  // Reading each incoming project email: its intent, suggested actions and which project it belongs to. Runs on
+  // every email, so a fast low cost model. Replies themselves are drafted with the writing model.
+  mailTriage: "anthropic/claude-haiku-5.5",
   // Describing every catalogue product's photo. Run on thousands of products, so a fast low cost model.
   productLook: "anthropic/claude-haiku-5.5",
   // Concept images from a written description.
