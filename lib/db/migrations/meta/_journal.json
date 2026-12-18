@@ -148,6 +148,13 @@
       "when": 1797591166575,
       "tag": "0020_opposite_exiles",
       "breakpoints": true
+    },
+    {
+      "idx": 21,
+      "version": "7",
+      "when": 1797592620335,
+      "tag": "0021_shallow_crystal",
+      "breakpoints": true
     }
   ]
 }
