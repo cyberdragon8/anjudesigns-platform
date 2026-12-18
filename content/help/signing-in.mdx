@@ -1,24 +1,52 @@
-Studio Anju does not use passwords. Each time you sign in we email you a one time code.
+Studio Anju has no passwords. Each time you sign in, we email you a short code to type in.
 
-Once you are signed in you can add a [passkey](/help/passkeys) and sign in with your fingerprint, face or device PIN instead.
+<Flow label="Signing in with an email code" steps={[
+  { title: "Enter Your Email", text: "The address your studio invited.", icon: "mail" },
+  { title: "Check Your Inbox", text: "A 6 digit code from Studio Anju.", icon: "send" },
+  { title: "Type the Code", text: "You stay signed in for two weeks.", icon: "key-round" },
+]} />
+
+Once you are in, you can add a [passkey](/help/passkeys) and sign in with your fingerprint, face or device PIN instead.
 
 ## How to Sign In
 
-1. Enter the email address your studio invited.
-2. Check your inbox for an email from Studio Anju with a 6 digit code.
-3. Enter the code. You stay signed in on that device for two weeks.
-
-## If the Code Does Not Arrive
-
-- Wait a minute, then check your junk or spam folder.
-- Make sure you typed the same address that was invited. For security, we show the same message whether or not an address has an account.
-- Choose **Send a New Code**. Only the newest code works.
+<Steps>
+<Step title="Enter Your Email Address">
+Use the address your studio invited, then choose **Email Me a Code**.
+</Step>
+<Step title="Find the Code">
+Look for an email from Studio Anju with a 6 digit code.
+</Step>
+<Step title="Enter the Code">
+Type it in and choose **Sign In**. You stay signed in on that device for two weeks.
+</Step>
+</Steps>
 
 ## Code Rules
 
-- A code works once and expires after 10 minutes.
-- After 5 wrong attempts the code is cancelled and you need a new one.
+<KeyFacts items={[
+  { label: "Digits in each code", value: "6" },
+  { label: "Code lasts for", value: "10 minutes" },
+  { label: "Wrong tries allowed", value: "5" },
+  { label: "Stay signed in for", value: "2 weeks" },
+]} />
+
+Each code works once. After 5 wrong tries the code is cancelled and you need a new one.
+
+## If the Code Does Not Arrive
+
+<Steps>
+<Step title="Wait a Minute">
+Then check your junk or spam folder.
+</Step>
+<Step title="Check the Address">
+Make sure you typed the same address that was invited. For security, we show the same message whether or not an address has an account.
+</Step>
+<Step title="Ask for a New Code">
+Choose **Send a New Code**. Only the newest code works.
+</Step>
+</Steps>
 
 ## No Account Yet
 
-Accounts are created by invitation. Ask your studio admin, or your designer if you are a client, to invite you.
+Accounts are made by invitation only. Ask your studio admin to invite you, or your designer if you are a client.

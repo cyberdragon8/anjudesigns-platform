@@ -1,40 +1,64 @@
-Every product shows three figures: the retail price, what it costs you, and the margin you keep if the client pays retail. This page explains where the cost comes from.
+Every product shows three figures: the retail price, what it costs you, and the margin you keep if the client pays retail. This guide explains where the cost comes from.
+
+<KeyFacts items={[
+  { label: "Retail", value: "What the public pays" },
+  { label: "Costs You", value: "Your trade price" },
+  { label: "Margin at Retail", value: "What you keep" },
+]} />
 
 ## The Order of Precedence
 
-For each product option, Studio Anju uses the first of these that applies:
+For each product option, Studio Anju checks these in order and uses the first one that applies.
 
-1. **A trade price** entered on the product. Use this when you know exactly what the supplier charges you.
-2. **A brand rule** for the supplier, if the product's brand matches.
-3. **A category rule** for the supplier, if the product's category matches.
-4. **The supplier's usual discount.**
+<Flow label="How your cost is worked out" steps={[
+  { title: "A Trade Price", text: "Entered on the product. Always wins.", icon: "tag" },
+  { title: "A Brand Rule", text: "If the product's brand matches.", icon: "badge-percent" },
+  { title: "A Category Rule", text: "If the product's category matches.", icon: "layout-grid" },
+  { title: "The Supplier's Discount", text: "Their usual discount off retail.", icon: "store" },
+]} />
 
-If none apply, the cost is the retail price and the margin is zero.
-
-The product page always says which one was used, for example "Cost based on: Brand discount rule, 40% off retail".
+If none apply, the cost is the retail price and the margin is zero. The product page always says which one was used, for example "Cost based on: Brand discount rule".
 
 ## An Example
 
-A supplier gives 10% off everything, but 25% off lighting and 40% off one brand.
+A supplier gives 10% off everything, 25% off lighting and 40% off one brand. Set the supplier's discount to 10, add a category rule for Lighting at 25, and a brand rule for that brand at 40.
 
-- Set the supplier's discount to 10.
-- Add a category rule: Lighting, 25.
-- Add a brand rule for that brand, 40.
+Here is what three $2,000 products then cost you:
 
-A $2,000 sofa from another brand costs you $1,800. A $2,000 pendant costs $1,500. A $2,000 sofa from the 40% brand costs $1,200.
+<KeyFacts items={[
+  { label: "Sofa, any other brand", value: "$1,800" },
+  { label: "Pendant light", value: "$1,500" },
+  { label: "Sofa from the 40% brand", value: "$1,200" },
+]} />
 
-Rules match the brand and category text on the product, ignoring capitals. If a rule is not applying, check the spelling matches.
+<Callout type="warning" title="Rule Not Applying?">
+Rules match the brand and category written on the product, ignoring capitals. Check the spelling on the rule matches the spelling on the product.
+</Callout>
 
 ## Entering a Trade Price by Hand
 
-Open the product, and under **Prices and Margin** enter the trade price and choose **Save Prices**. A trade price entered by hand is kept when the supplier's website is next imported. Clear the field to go back to discount rules.
+<Steps>
+<Step title="Open the Product">
+Find it in the **Catalogue** and open it.
+</Step>
+<Step title="Enter the Trade Price">
+Under **Prices and Margin**, type what the supplier really charges you.
+</Step>
+<Step title="Choose Save Prices">
+A trade price entered by hand is kept the next time the supplier's website is imported. Clear the field to go back to the discount rules.
+</Step>
+</Steps>
 
 ## GST
 
-Retail and trade prices are stored including GST, the way suppliers list them. Project budgets handle GST separately.
+Retail and trade prices are stored including GST, the way suppliers list them. Project budgets handle GST separately. See [Budgets, GST and Margin](/help/budgets-and-margin).
 
 ## Who Can See This
 
-Studio admins and designers. **Clients never see trade prices, discounts or margin.**
+Studio admins and designers see costs and margin.
 
-All amounts are calculated in whole cents, so figures always add up exactly.
+<Callout type="note" title="Clients Never See It">
+Clients never see trade prices, supplier discounts or your margin, anywhere in Studio Anju.
+</Callout>
+
+All amounts are worked out in whole cents, so figures always add up exactly.

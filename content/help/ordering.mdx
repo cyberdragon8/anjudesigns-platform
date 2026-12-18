@@ -1,34 +1,65 @@
-The **Ordering** page of a project gathers everything you have selected, grouped by supplier, and handles the back and forth with each one. Open it from the project page. It is available to studio admins and designers.
+The **Ordering** page gathers everything selected for a project, grouped by supplier, and handles the back and forth with each one. Open it from the project page. Studio admins and designers can use it.
+
+<Flow label="Ordering from a supplier" steps={[
+  { title: "Check Stock", text: "Email the supplier a list of what you need.", icon: "mail" },
+  { title: "Record the Answer", text: "In stock, on back order or not available.", icon: "list-checks" },
+  { title: "Order", text: "Send a purchase order for what is in stock.", icon: "send" },
+  { title: "Track", text: "Follow each piece through to delivery.", icon: "package-check" },
+]} />
 
 ## 1. Check Stock
 
 Each supplier's selected items are listed with quantities and your expected trade cost.
 
-Add anything extra you want to ask, then choose **Write a Stock Check Email**. You get a draft addressed to the supplier's order email, listing every item with its code and quantity. Your notes are worked in by AI. The item list is never changed, and a stock check does not show your prices.
+<Steps>
+<Step title="Add Anything Extra">
+Write any questions you want to ask, such as a delivery date.
+</Step>
+<Step title="Choose Write a Stock Check Email">
+You get a draft addressed to the supplier's order email, listing every item with its code and quantity. AI works your notes in, but never changes the item list.
+</Step>
+<Step title="Read It, Then Choose Send to Supplier">
+Edit the email first if you like. Nothing is sent until you press the button.
+</Step>
+</Steps>
 
-Tick **Only Include Locked and Client Approved Items** to leave out anything the client has not signed off.
+<Callout type="tip" title="Only What the Client Has Signed Off">
+Tick **Only Include Locked and Client Approved Items** to leave out anything the client has not approved yet.
+</Callout>
 
-**Nothing is sent until you choose Send to Supplier.** Read the email and edit it first.
+A stock check never shows your prices.
 
 ## 2. Record the Answer
 
 When the supplier replies, set each item to **In Stock**, **On Back Order** or **Not Available**, with a note such as the lead time.
 
-Replies appear under **Messages** automatically once reply tracking is set up for your studio. Until then, replies go to your own inbox. Use **Record a Reply You Received Elsewhere** to paste them in, or to note a phone call, so the record is complete.
+Replies appear under **Messages** automatically once reply tracking is set up for your studio. Until then they go to your own inbox. Use **Record a Reply You Received Elsewhere** to paste them in, or to note a phone call.
 
 ## 3. Order
 
-Choose **Prepare an Order for In Stock Items**. This creates a purchase order with its own number for the items marked In Stock, and drafts an order email showing your trade prices.
-
-Check the email, then **Send Order to Supplier**. The purchase order is attached as a PDF, and you can download it any time from the order's page.
+<Steps>
+<Step title="Choose Prepare an Order for In Stock Items">
+This creates a purchase order with its own number for the items marked In Stock, and drafts an order email showing your trade prices.
+</Step>
+<Step title="Check the Email">
+Read it through and edit anything you need.
+</Step>
+<Step title="Choose Send Order to Supplier">
+The purchase order is attached as a PDF. **Download Purchase Order** on the order's page gets it again any time.
+</Step>
+</Steps>
 
 ## 4. Track
 
-On an order, update each item as it moves to **Delivered**, or to **On Back Order** or **Not Available** if something changes. The Ordering page shows every request and order with a count of items at each stage. **Close** a request when it is finished.
+On an order, move each item to **Delivered**, or to **On Back Order** or **Not Available** if something changes. The Ordering page shows every request and order with a count of items at each stage.
+
+Choose **Close This Request** when it is finished. **Reopen This Request** brings it back if needed.
 
 ## Good to Know
 
-- Each request keeps a copy of the items as they were when it was written. Changing a selection later does not alter what was sent.
-- Prices on a purchase order are your understanding of trade pricing including GST. The email asks the supplier to confirm the total before proceeding.
-- Supplier emails never mention your client, retail prices or margin.
-- Sent requests cannot be deleted. They are your record.
+<ScreenMap label="Good to know about ordering" items={[
+  { name: "A Fixed Record", text: "Each request keeps the items as they were when it was written. Changing a selection later does not alter it.", icon: "history" },
+  { name: "Prices to Confirm", text: "Purchase order prices are your understanding of trade pricing including GST. The email asks the supplier to confirm the total.", icon: "receipt" },
+  { name: "Your Client Stays Private", text: "Supplier emails never mention your client, retail prices or margin.", icon: "shield-check" },
+  { name: "Nothing Is Deleted", text: "Sent requests cannot be deleted. They are your record.", icon: "lock" },
+]} />

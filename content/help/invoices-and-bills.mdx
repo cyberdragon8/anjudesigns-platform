@@ -1,45 +1,100 @@
-Each project has an **Invoices and Bills** screen. Open a project and choose **Open Invoices and Bills**. [Xero must be connected](/help/connecting-xero) before anything can be sent, but you can prepare drafts without it.
+Each project has an **Invoices and Bills** screen for invoicing the client, recording supplier bills and seeing what has been paid. Open a project and choose **Open Invoices and Bills**.
+
+<Flow label="Money in and money out" steps={[
+  { title: "Invoice the Client", text: "Deposit, progress and final invoices.", icon: "receipt" },
+  { title: "Record Supplier Bills", text: "Against each purchase order.", icon: "file-text" },
+  { title: "Approve and Pay", text: "Bills paid together in one batch.", icon: "banknote" },
+  { title: "See What Is Paid", text: "Payments from Xero show here.", icon: "circle-check" },
+]} />
+
+<Callout type="note" title="Xero Comes First for Sending">
+[Xero must be connected](/help/connecting-xero) before anything can be sent. You can prepare drafts without it.
+</Callout>
 
 ## Invoicing the Client
 
 Invoices are worked out from the products selected on the project, at the client's prices. Trade costs never appear on an invoice.
 
-| Kind | What it contains |
-|---|---|
-| Deposit | One line, for a percentage of the selected items or a set amount |
-| Progress Payment | The same, for a later stage |
-| Final Invoice | Every selected item, less everything already invoiced |
+<ScreenMap label="Kinds of invoice" items={[
+  { name: "Deposit", text: "One line, for a percentage of the selected items or a set amount.", icon: "hand-coins" },
+  { name: "Progress Payment", text: "The same, for a later stage of the project.", icon: "calendar" },
+  { name: "Final Invoice", text: "Every selected item, less everything already invoiced.", icon: "receipt" },
+]} />
 
-1. Under **New Invoice**, choose the kind, the amount and when payment is due.
-2. Choose **Create Draft Invoice**. Open its lines to check it.
-3. Choose **Send to Xero**.
+<Steps>
+<Step title="Choose the Kind and Amount">
+Under **New Invoice**, choose the kind, how the amount is worked out, and when payment is due.
+</Step>
+<Step title="Create the Draft">
+Choose **Create Draft Invoice**, then open its lines to check them.
+</Step>
+<Step title="Send It">
+Choose **Send to Xero**.
+</Step>
+</Steps>
 
-A draft can be deleted. Once an invoice is in Xero, cancel it by voiding it in Xero, and it will show as voided here.
+<Callout type="tip" title="Add the Client First">
+A project needs a client before it can be invoiced. Add one on the project's **Edit Details** screen.
+</Callout>
 
-If your studio approves invoices as they are sent, the invoice gets a **payment page** the client can open to view and pay it. The client also sees their invoices, and whether each is paid, when they sign in.
+A draft can be deleted with **Delete Draft**. Once an invoice is in Xero, cancel it by voiding it in Xero, and it shows as voided here.
+
+If your studio approves invoices as they are sent, the client gets a payment page to view and pay the invoice. They also see their invoices, and whether each is paid, when they sign in.
 
 ## Recording a Supplier Bill
 
 When a supplier invoices you for a purchase order:
 
-1. Under **Record a Supplier Bill**, choose the purchase order.
-2. Enter the supplier's invoice number, its date, when it is due and its total including GST.
-3. Choose **Create Draft Bill**, check it, then **Send to Xero**.
+<Steps>
+<Step title="Choose the Purchase Order">
+Under **Record a Supplier Bill**, pick the order it is for.
+</Step>
+<Step title="Enter the Supplier's Invoice">
+Their invoice number, its date, when it is due and its total including GST.
+</Step>
+<Step title="Create, Check and Send">
+Choose **Create Draft Bill**, check it, then **Send to Xero**.
+</Step>
+</Steps>
 
 The bill's lines come from the purchase order. If the supplier's total is different, for example because of freight, the difference is added as its own line. Each purchase order can have one bill.
 
 ## Approving and Paying Bills
 
-A bill arrives in Xero awaiting approval. A studio admin chooses **Approve for Payment** once it has been checked against what was delivered.
+<Flow label="Paying supplier bills" steps={[
+  { title: "Awaiting Approval", text: "The bill arrives in Xero.", icon: "clock" },
+  { title: "Approve for Payment", text: "A studio admin checks it against what was delivered.", icon: "circle-check" },
+  { title: "Pay Selected Bills", text: "Xero makes one batch payment and a bank file.", icon: "banknote" },
+  { title: "Load Into Your Bank", text: "Money only moves at this step.", icon: "wallet" },
+]} />
 
-Approved bills can be paid together. Under **Pay Approved Bills**, tick the bills and choose **Pay Selected Bills**. Xero makes one batch payment, marks those bills as paid, and gives you a file to load into your bank. **No money moves until you load that file into your bank**, so make the batch when you are ready to do that. You can also pay bills in Xero in the usual way, and they will show as paid here.
+Only a studio admin can approve and pay bills. Under **Pay Approved Bills**, tick the bills and choose **Pay Selected Bills**. Xero marks them paid and gives you a file to load into your bank.
+
+<Callout type="warning" title="No Money Moves Until You Load the File">
+Paying in Studio Anju only marks the bills paid in Xero. Make the batch when you are ready to load the file into your bank. You can also pay bills in Xero in the usual way, and they show as paid here.
+</Callout>
 
 ## Seeing What Has Been Paid
 
 When Xero records a payment, it shows here within a few minutes. **Check Xero for Payments** looks straight away.
 
-The figures at the top of the screen show what has been invoiced and received, what suppliers have billed and been paid, and the margin so far against the margin planned. All amounts include GST. Drafts and voided documents are not counted.
+<UiMock caption="The figures at the top of the screen: what has been invoiced and received, what suppliers have billed and been paid, and the margin so far against the margin planned.">
+  <MockTiles>
+    <MockTile label="Invoiced to Client" value="$40,000" />
+    <MockTile label="Received From Client" value="$20,000" />
+    <MockTile label="Billed by Suppliers" value="$18,500" />
+    <MockTile label="Paid to Suppliers" value="$12,000" />
+    <MockTile label="Margin So Far" value="$6,100" highlight />
+    <MockTile label="Planned Margin" value="$15,000" />
+  </MockTiles>
+</UiMock>
+
+All amounts include GST. Drafts and voided documents are not counted.
 
 ## If Something Is Not Sent
 
-If Xero refuses an invoice or bill, the reason is shown under it and it stays a draft. Fix the cause and send it again. Common causes are accounts or tax rates not yet chosen in Accounting settings, and a connection that needs reconnecting.
+If Xero refuses an invoice or bill, the reason is shown under it and it stays a draft. Fix the cause and send it again.
+
+<Callout type="tip" title="The Usual Causes">
+Accounts or tax rates not yet chosen in Accounting settings, or a Xero connection that needs reconnecting.
+</Callout>

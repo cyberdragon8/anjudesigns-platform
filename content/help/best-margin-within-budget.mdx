@@ -1,33 +1,57 @@
-Once items have options, **Best Margin Within Budget** on the Selections page works out which option to choose for each item so your studio earns the most while the client stays in budget.
+Once items have options, **Best Margin Within Budget** on the Selections page picks one option for each item so your studio earns the most while the client stays in budget. You see every change before anything is applied.
+
+<Flow label="Using Best Margin Within Budget" steps={[
+  { title: "Lock Favourites", text: "Anything the client already loves.", icon: "lock" },
+  { title: "Set a Style Fit", text: "Options below it are left out.", icon: "palette" },
+  { title: "Show Me the Best Mix", text: "See each change and the effect on margin.", icon: "calculator" },
+  { title: "Apply or Keep", text: "Nothing changes until you apply.", icon: "circle-check" },
+]} />
 
 ## How to Use It
 
-1. Choose a minimum style fit. Options scoring below it are not considered.
-2. Choose **Show Me the Best Mix**. You see every change it would make and the effect on margin.
-3. Choose **Apply These Changes**, or **Keep My Selections**. Nothing changes until you apply.
+<Steps>
+<Step title="Choose a Minimum Style Fit">
+Under **Only Use Options With a Style Fit Of**, pick the lowest score you are happy with. Options scoring below it are not considered.
+</Step>
+<Step title="Choose Show Me the Best Mix">
+You see every change it would make, room by room, and the effect on your margin.
+</Step>
+<Step title="Apply or Keep">
+Choose **Apply These Changes**, or **Keep My Selections** to leave everything as it is.
+</Step>
+</Steps>
 
 ## What It Does
 
-- Picks **one option per item**.
-- Never goes over the **project budget** or any **room budget**.
-- Among plans that fit, prefers the one that fills the most items, then the one with the most margin, then the one with the better style fit.
-- Leaves **locked** choices exactly as they are and works around them.
-- Skips products that are discontinued, out of stock or unpriced.
+It picks one option per item and never goes over the project budget or any room budget. **Locked** choices stay exactly as they are, and it works around them.
 
-If nothing suitable fits for an item, it is left without a selection and you are told which.
+<Compare
+  left={{ title: "What It Aims For", points: ["Fill as many items as possible.", "Then earn the most margin.", "Then the better style fit."] }}
+  right={{ title: "What It Never Does", points: ["Go over the project or a room budget.", "Change a locked choice.", "Use discontinued, out of stock or unpriced products."] }}
+/>
+
+If nothing suitable fits an item, it is left without a selection and you are told which.
 
 ## It Is a Calculation, Not a Guess
 
-This is ordinary arithmetic, not AI. The same inputs always give the same answer, and it is checked against trying every possible combination. Amounts are in whole cents.
+This is ordinary arithmetic, not AI. The same inputs always give the same answer, and it is checked against trying every possible combination.
 
-On large budgets it works in small steps (about $5 on a $100,000 budget) and rounds each price up to the next step, so a result can come in a few dollars under what was strictly possible but never over budget.
+<Callout type="note" title="A Few Dollars Under, Never Over">
+On large budgets it works in small steps, about $5 on a $100,000 budget, and rounds each price up. A result can come in a few dollars under what was strictly possible, but never over budget.
+</Callout>
 
 ## How Margin Is Measured
 
-Margin is what the client pays less what you pay the supplier, with GST taken out of both. The client's price follows the project's pricing: retail, a markup on your cost, a discount off retail, or an exact price on the item. See [Setting Client Prices](/help/client-pricing). What you pay comes from [your trade pricing](/help/trade-pricing).
+Margin is what the client pays less what you pay the supplier, with GST taken out of both.
+
+What the client pays follows the project's pricing: retail, a markup on your cost, a discount off retail, or an exact price on the item. See [Setting Client Prices](/help/client-pricing). What you pay comes from [your trade pricing](/help/trade-pricing).
 
 ## Tips
 
-- **Lock** anything the client has already fallen for, then let the rest be worked out around it.
-- Raise the minimum style fit if the result drifts from the look. Lower it if too many items are left empty.
-- More options per item gives it more room to find a better mix.
+<Callout type="tip" title="Lock First, Then Optimise">
+Lock anything the client has already fallen for, then let the rest be worked out around it.
+</Callout>
+
+<Callout type="tip" title="Too Far From the Look? Too Many Gaps?">
+Raise the minimum style fit if the result drifts from the look. Lower it if too many items are left empty. More options per item gives it more room to find a better mix.
+</Callout>

@@ -14,7 +14,7 @@ const body = Instrument_Sans({ variable: "--font-body", subsets: ["latin"] });
 export const metadata: Metadata = {
   title: { default: "Studio Anju", template: "%s | Studio Anju" },
   description: "The interior design platform for Studio Anju. Briefs, sourcing, renders, client approvals and ordering in one place.",
-  icons: { icon: "/brand/studio-anju-mark.png" },
+  icons: { icon: "/brand/studio-anju-icon.png", apple: "/brand/apple-touch-icon.png" },
 };
 
 export const viewport: Viewport = {

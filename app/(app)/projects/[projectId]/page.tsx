@@ -129,6 +129,7 @@ export default async function ProjectPage({ params }: { params: Promise<{ projec
         title="Room Schemes"
         description={rooms.length ? "Have the AI furnish each room three ways from your suppliers' products, drawn from the inspiration, then choose one." : "Add rooms first, then have the AI propose schemes for each one."}
         action={<Sparkles aria-hidden className="size-5 text-brand" strokeWidth={1.6} />}
+        actionClassName="max-lg:hidden"
       >
         {rooms.length ? (
           <ul aria-label="Room schemes" className="flex flex-wrap gap-2.5">

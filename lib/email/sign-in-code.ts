@@ -4,14 +4,14 @@ import { codeBlock, layout, note, para, sendEmail } from "./index";
 export async function sendSignInCode(to: string, code: string) {
   await sendEmail({
     to,
-    subject: `Your Studio Anju Sign In Code: ${code}`,
+    subject: `${code} Is Your Studio Anju Sign In Code`,
     text: `Your Studio Anju sign in code is ${code}. It expires in 10 minutes. If you did not ask for this code you can ignore this email.`,
     html: layout(
       "Your Sign In Code",
-      `${para("Enter this code on the sign in screen to continue. It works once and expires in 10 minutes.", true)}
+      `${para("Enter this code on the sign in screen to continue. It works once.", true)}
 ${codeBlock(code)}
 ${note("If you did not ask for this code, someone may have typed your email address by mistake. You can ignore this email and your account stays as it is.")}`,
-      { eyebrow: "Sign In", preheader: `${code} is your sign in code. It expires in 10 minutes.` },
+      { eyebrow: "Sign In", preheader: `${code} is your sign in code. It expires in 10 minutes.`, reason: `You are receiving this because someone asked to sign in to Studio Anju as ${to}.` },
     ),
   });
 }

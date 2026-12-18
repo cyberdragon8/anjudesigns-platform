@@ -70,8 +70,8 @@ export default async function InspirationPage({ params, searchParams }: { params
         </PageHeader>
       </div>
 
-      <nav aria-label="Show inspiration for" className="rise -mt-4 mb-10 max-w-full overflow-x-auto">
-        <div className="inline-flex gap-1 rounded-full bg-card p-1 shadow-[var(--shadow-soft)] ring-1 ring-foreground/[0.06]">
+      <nav aria-label="Show inspiration for" className="rise -mt-4 mb-10 w-fit max-w-full overflow-x-auto overscroll-x-contain rounded-full bg-card p-1 shadow-[var(--shadow-soft)] ring-1 ring-foreground/[0.06] [scrollbar-width:none]">
+        <div className="flex w-max gap-1">
           {[{ id: "", name: "Whole Project" }, ...rooms].map((r) => {
             const active = (room?.id ?? "") === r.id;
             return (
@@ -79,7 +79,7 @@ export default async function InspirationPage({ params, searchParams }: { params
                 key={r.id || "all"}
                 href={r.id ? `${base}?room=${r.id}` : base}
                 aria-current={active ? "page" : undefined}
-                className={cn("inline-flex h-10 items-center whitespace-nowrap rounded-full px-4 text-sm transition-colors", active ? "bg-foreground font-medium text-background" : "text-muted-foreground hover:bg-muted hover:text-foreground")}
+                className={cn("inline-flex h-11 items-center whitespace-nowrap rounded-full px-4 text-sm transition-colors pointer-fine:h-10", active ? "bg-foreground font-medium text-background" : "text-muted-foreground hover:bg-muted hover:text-foreground")}
               >
                 {r.name}
               </Link>

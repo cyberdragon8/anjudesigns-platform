@@ -23,14 +23,16 @@ export function Sidebar({
   items,
   userName,
   initials,
-  roleLine,
+  roleLabel,
+  studioName,
   initialCollapsed,
   initialClosed,
 }: {
   items: NavItem[];
   userName: string;
   initials: string;
-  roleLine: string;
+  roleLabel: string;
+  studioName: string;
   initialCollapsed: boolean;
   initialClosed: string[];
 }) {
@@ -67,8 +69,7 @@ export function Sidebar({
             <LogoMark className="size-11" />
           ) : (
             <>
-              <Logo tone="light" className="h-[26px]" />
-              <span className="mt-1.5 block text-[0.62rem] font-semibold uppercase tracking-[0.2em] text-sidebar-foreground/45">Design Platform</span>
+              <Logo tone="light" className="h-11" />
             </>
           )}
         </Link>
@@ -78,7 +79,7 @@ export function Sidebar({
           aria-label={collapsed ? "Open the side menu" : "Collapse the side menu"}
           aria-expanded={!collapsed}
           title={collapsed ? "Open the side menu" : "Collapse the side menu"}
-          className="flex size-9 shrink-0 items-center justify-center rounded-lg text-sidebar-foreground/55 transition-colors hover:bg-sidebar-accent hover:text-sidebar-foreground"
+          className="flex size-9 pointer-coarse:size-11 shrink-0 items-center justify-center rounded-lg text-sidebar-foreground/55 transition-colors hover:bg-sidebar-accent hover:text-sidebar-foreground"
         >
           {collapsed ? <PanelLeftOpen aria-hidden className="size-[18px]" strokeWidth={1.6} /> : <PanelLeftClose aria-hidden className="size-[18px]" strokeWidth={1.6} />}
         </button>
@@ -98,7 +99,7 @@ export function Sidebar({
                   onClick={() => toggleGroup(group)}
                   aria-expanded={open}
                   aria-controls={listId}
-                  className="group/sec flex h-7 w-full items-center justify-between rounded-md px-2.5 text-[0.64rem] font-semibold uppercase tracking-[0.18em] text-sidebar-foreground/45 transition-colors hover:text-sidebar-foreground/80"
+                  className="group/sec flex h-7 pointer-coarse:h-10 w-full items-center justify-between rounded-md px-2.5 text-[0.64rem] font-semibold uppercase tracking-[0.18em] text-sidebar-foreground/45 transition-colors hover:text-sidebar-foreground/80"
                 >
                   {group}
                   <ChevronDown aria-hidden className={cn("size-3.5 transition-transform duration-200", !open && "-rotate-90")} strokeWidth={2} />
@@ -119,7 +120,7 @@ export function Sidebar({
                             title={collapsed ? item.label : undefined}
                             className={cn(
                               "group flex items-center rounded-xl text-[14px] transition-colors",
-                              collapsed ? "mx-auto size-11 justify-center" : "gap-3 px-2.5 py-2",
+                              collapsed ? "mx-auto size-11 justify-center" : "gap-3 px-2.5 py-2 pointer-coarse:min-h-11",
                               active ? "bg-sidebar-accent font-medium text-sidebar-accent-foreground" : "text-sidebar-foreground/70 hover:bg-sidebar-accent/60 hover:text-sidebar-foreground",
                             )}
                           >
@@ -136,25 +137,32 @@ export function Sidebar({
         })}
       </nav>
 
-      <div className={cn("mt-6 flex flex-col gap-3", collapsed && "items-center")}>
-        <ThemeToggle compact={collapsed} />
+      <div className={cn("mt-6", collapsed && "flex flex-col items-center gap-2")}>
         {collapsed ? (
-          <span title={`${userName}, ${roleLine}`} className="flex size-10 items-center justify-center rounded-full bg-sidebar-foreground text-sm font-medium text-sidebar">
-            <span aria-hidden>{initials}</span>
-            <span className="sr-only">{userName}</span>
-          </span>
-        ) : (
-          <div className="flex items-center gap-3 rounded-2xl bg-sidebar-accent px-3 py-3">
-            <span aria-hidden className="flex size-9 shrink-0 items-center justify-center rounded-full bg-sidebar-foreground text-sm font-medium text-sidebar">
-              {initials}
+          <>
+            <ThemeToggle compact />
+            <span title={`${userName}, ${roleLabel}, ${studioName}`} className="avatar flex size-10 items-center justify-center rounded-full font-heading text-[17px] text-white">
+              <span aria-hidden>{initials}</span>
+              <span className="sr-only">{userName}</span>
             </span>
-            <div className="min-w-0 flex-1 text-sm">
-              <p className="truncate font-medium">{userName}</p>
-              <p className="truncate text-xs text-sidebar-foreground/55">{roleLine}</p>
+            <SignOutButton icon className="text-sidebar-foreground/60 hover:bg-sidebar-accent hover:text-sidebar-foreground" />
+          </>
+        ) : (
+          <div className="rounded-[1.25rem] bg-sidebar-accent p-2 ring-1 ring-white/[0.06] shadow-[inset_0_1px_0_rgb(255_255_255/0.04)]">
+            <div className="flex items-center gap-3 p-1.5">
+              <span aria-hidden className="avatar flex size-10 shrink-0 items-center justify-center rounded-full font-heading text-[17px] text-white">
+                {initials}
+              </span>
+              <div className="min-w-0 flex-1 leading-tight">
+                <p className="truncate text-[14px] font-medium">{userName}</p>
+                <p className="mt-0.5 truncate text-xs text-sidebar-foreground/60">{roleLabel}</p>
+                <p className="truncate text-xs text-sidebar-foreground/40">{studioName}</p>
+              </div>
+              <SignOutButton icon className="text-sidebar-foreground/55 hover:bg-white/[0.07] hover:text-sidebar-foreground" />
             </div>
+            <ThemeToggle className="mt-1.5 bg-black/25" />
           </div>
         )}
-        <SignOutButton className={cn("text-xs text-sidebar-foreground/70 hover:text-sidebar-foreground", collapsed ? "" : "self-start px-3")} />
       </div>
     </aside>
   );

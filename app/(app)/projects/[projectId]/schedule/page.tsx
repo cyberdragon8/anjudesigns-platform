@@ -4,13 +4,14 @@ import { HelpTip } from "@/components/help-tip";
 import { OptimisePanel } from "@/components/selection/optimise-panel";
 import { RoomItems, type SlotRow } from "@/components/selection/room-items";
 import { PageHeader } from "@/components/shell/page-header";
-import { Panel, Stat, StatGrid } from "@/components/ui/panel";
+import { Panel, Stat, StatGrid, stackBody, stackCaption, stackCell, stackHead, stackRow, stackTable } from "@/components/ui/panel";
 import { can } from "@/lib/auth/permissions";
 import { summariseBudget } from "@/lib/pricing/budget";
 import { formatMoney, formatPercent, moneyInputValue } from "@/lib/pricing/money";
 import { loadProject } from "@/lib/projects/load";
 import { againstBudget, marginBps, sellPolicyText } from "@/lib/selection/figures";
 import { loadSchedule, type ScheduleSlot } from "@/lib/selection/queries";
+import { cn } from "@/lib/utils";
 
 // Every screen here needs the signed-in session, so it renders on the server per request.
 export const instant = false;
@@ -91,7 +92,7 @@ export default async function SchedulePage({ params }: { params: Promise<{ proje
           />
           {canSeeCosts ? (
             <>
-              <Stat label="Paid to Suppliers" value={formatMoney(schedule.totals.costCents)} sub="including GST" />
+              <Stat label="Trade Cost" value={formatMoney(schedule.totals.costCents)} sub="including GST" />
               <Stat label="Margin So Far" value={formatMoney(schedule.totals.marginExGstCents)} sub={achieved == null ? "before GST" : `${formatPercent(achieved)} of sales, before GST`} help={<HelpTip tip="schedule.margin" />} />
               <Stat
                 label={`Target Margin (${formatPercent(project.targetMarginBps)})`}
@@ -124,16 +125,19 @@ export default async function SchedulePage({ params }: { params: Promise<{ proje
           ) : null}
 
           {schedule.rooms.length > 1 ? (
-            <nav aria-label="Rooms" className="sticky top-16 z-20 -mx-1 mt-10 overflow-x-auto px-1 py-2 lg:top-4">
-              <ul className="flex w-max gap-2 rounded-full bg-card/90 p-1.5 shadow-[var(--shadow-soft)] ring-1 ring-foreground/[0.06] backdrop-blur">
-                {schedule.rooms.map((room) => (
-                  <li key={room.id}>
-                    <a href={`#room-${room.id}`} className="inline-flex h-9 items-center rounded-full px-4 text-sm font-medium whitespace-nowrap text-foreground/80 transition-colors hover:bg-foreground hover:text-background">
-                      {room.name}
-                    </a>
-                  </li>
-                ))}
-              </ul>
+            <nav aria-label="Rooms" className="sticky top-16 z-20 mt-10 py-2 lg:top-4">
+              {/* The pill keeps its rounded ends and the rooms scroll sideways inside it on a narrow screen. */}
+              <div className="w-fit max-w-full overflow-x-auto overscroll-x-contain rounded-full bg-card/90 p-1.5 shadow-[var(--shadow-soft)] ring-1 ring-foreground/[0.06] backdrop-blur [scrollbar-width:none]">
+                <ul className="flex w-max gap-1 sm:gap-2">
+                  {schedule.rooms.map((room) => (
+                    <li key={room.id}>
+                      <a href={`#room-${room.id}`} className="inline-flex h-11 items-center rounded-full px-4 text-sm font-medium whitespace-nowrap text-foreground/80 transition-colors hover:bg-foreground hover:text-background pointer-fine:h-9">
+                        {room.name}
+                      </a>
+                    </li>
+                  ))}
+                </ul>
+              </div>
             </nav>
           ) : null}
 
@@ -148,15 +152,16 @@ export default async function SchedulePage({ params }: { params: Promise<{ proje
                     as="div"
                     title={room.name}
                     flush
+                    actionClassName="max-sm:basis-full"
                     action={
-                      <div className="grid gap-2 sm:justify-items-end">
+                      <div className="grid w-full gap-2 sm:w-auto sm:justify-items-end">
                         <p className={over ? "text-sm font-medium text-destructive sm:text-right" : "text-sm text-muted-foreground sm:text-right"}>
                           {formatMoney(roomSpent)} selected
                           {room.budgetCents == null ? ", no room budget" : over ? `, ${formatMoney(roomSpent - room.budgetCents)} over the ${formatMoney(room.budgetCents)} room budget` : ` of ${formatMoney(room.budgetCents)}`}
                           {canSeeCosts && room.totals.items ? `. Margin ${formatMoney(room.totals.marginExGstCents)}` : ""}
                         </p>
                         {share != null ? (
-                          <span aria-hidden className="block h-1.5 w-48 overflow-hidden rounded-full bg-muted sm:w-56">
+                          <span aria-hidden className="block h-1.5 w-full overflow-hidden rounded-full bg-muted sm:w-56">
                             <span className={`block h-full rounded-full ${over ? "bg-destructive" : "bg-foreground"}`} style={{ width: `${share}%` }} />
                           </span>
                         ) : null}
@@ -173,8 +178,8 @@ export default async function SchedulePage({ params }: { params: Promise<{ proje
           {canSeeCosts && schedule.bySupplier.length ? (
             <Panel className="mt-14" title="Margin by Supplier" flush>
               <div className="overflow-x-auto rounded-b-2xl">
-                <table className="min-w-[40rem] text-[15px]">
-                  <thead>
+                <table className={cn("min-w-[40rem] text-[15px]", stackTable)}>
+                  <thead className={stackHead}>
                     <tr>
                       <th scope="col">Supplier</th>
                       <th scope="col" className="text-right!">Items</th>
@@ -184,15 +189,15 @@ export default async function SchedulePage({ params }: { params: Promise<{ proje
                       <th scope="col" className="text-right!">Rate</th>
                     </tr>
                   </thead>
-                  <tbody>
+                  <tbody className={stackBody}>
                     {schedule.bySupplier.map((s) => (
-                      <tr key={s.name}>
-                        <td className="font-medium">{s.name}</td>
-                        <td className="text-right">{s.totals.items}</td>
-                        <td className="text-right">{formatMoney(s.totals.sellCents)}</td>
-                        <td className="text-right">{formatMoney(s.totals.costCents)}</td>
-                        <td className="text-right">{formatMoney(s.totals.marginExGstCents)}</td>
-                        <td className="text-right">{marginBps(s.totals) == null ? "" : formatPercent(marginBps(s.totals)!)}</td>
+                      <tr key={s.name} className={cn(stackRow, "max-sm:grid-cols-3")}>
+                        <td className={cn(stackCell, "font-medium max-sm:col-span-3")}>{s.name}</td>
+                        <td data-label="Items" className={cn(stackCaption, "text-right max-sm:text-left")}>{s.totals.items}</td>
+                        <td data-label="Client Pays" className={cn(stackCaption, "text-right max-sm:text-left")}>{formatMoney(s.totals.sellCents)}</td>
+                        <td data-label="You Pay" className={cn(stackCaption, "text-right max-sm:text-left")}>{formatMoney(s.totals.costCents)}</td>
+                        <td data-label="Margin Before GST" className={cn(stackCaption, "text-right max-sm:text-left")}>{formatMoney(s.totals.marginExGstCents)}</td>
+                        <td data-label="Rate" className={cn(stackCaption, "text-right max-sm:text-left")}>{marginBps(s.totals) == null ? "" : formatPercent(marginBps(s.totals)!)}</td>
                       </tr>
                     ))}
                   </tbody>

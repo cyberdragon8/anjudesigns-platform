@@ -1,29 +1,62 @@
-Every project has a rule for what the client pays for each item. You can also set an exact price on any single item.
+Every project has one rule for what the client pays for each piece. You can also set an exact price on any single item, which wins over the rule.
+
+<Flow label="How a client price is chosen" steps={[
+  { title: "Exact Price on the Item?", text: "If you entered one, that is the price.", icon: "tag" },
+  { title: "Otherwise, the Project's Rule", text: "Retail, cost plus a markup, or retail less a discount.", icon: "badge-percent" },
+  { title: "Shown Everywhere", text: "Selections, schemes, presentations and invoices.", icon: "presentation" },
+]} />
 
 ## The Project's Pricing
 
-Open the project, choose **Edit Details**, and under **Budget** set **Client Prices Are**:
+Open the project, choose **Edit Details**, and under **Budget** set **Client Prices Are** to one of three choices.
 
-- **The Retail Price.** The client pays what the public pays. Your margin is your trade discount.
-- **Your Trade Cost Plus a Markup.** The client pays what the item costs you, plus a percentage. With a 30% markup, an item that costs you $1,000 is $1,300 to the client. This can come out below or above retail.
-- **Retail Less a Discount.** The client pays retail less a percentage, sharing some of your trade discount with them. With 10% off, a $2,000 item is $1,800 to the client.
+<ScreenMap label="The three pricing choices" items={[
+  { name: "The Retail Price", text: "The client pays what the public pays. Your margin is your trade discount.", icon: "store" },
+  { name: "Your Trade Cost Plus a Markup", text: "The client pays your cost plus a percentage. This can land above or below retail.", icon: "hand-coins" },
+  { name: "Retail Less a Discount", text: "The client pays retail less a percentage, sharing some of your trade discount.", icon: "badge-percent" },
+]} />
 
-Only studio admins can change this. It applies to every item on the project straight away, including in presentations.
+Here is how the two adjustable choices work out on a single piece.
+
+<KeyFacts items={[
+  { label: "30% markup on a $1,000 trade cost", value: "$1,300" },
+  { label: "10% off a $2,000 retail price", value: "$1,800" },
+]} />
+
+<Callout type="note" title="Studio Admins Only">
+Only studio admins can change the pricing. A change applies to every item on the project straight away, including in presentations.
+</Callout>
 
 ## An Exact Price on One Item
 
-On the **Selections** page, open an item, choose **Edit Item** and enter **Client Price Each**. That price is used for that item whatever the project's pricing says. Clear it to go back to the project's pricing.
+<Steps>
+<Step title="Open Selections">
+On the project's **Selections** page, find the item.
+</Step>
+<Step title="Choose Edit Item">
+Enter **Client Price Each**. That price is used for the item whatever the project's rule says.
+</Step>
+<Step title="Clear It to Go Back">
+Leave the field empty to return to the project's pricing.
+</Step>
+</Steps>
 
 ## What Changes When You Change Pricing
 
-- The totals and margin on the Selections page
-- What **Best Margin Within Budget** chooses, since both spend and margin move
-- The prices clients see in presentations
+The totals and margin on the Selections page move, and so does what **Best Margin Within Budget** chooses, since both spend and margin change. The prices clients see in presentations update too.
 
 What you pay suppliers does not change. That comes from your [trade pricing](/help/trade-pricing).
 
 ## Worth Knowing
 
-- Prices include GST. Margin is always shown before GST.
-- With a markup, an item with no known trade cost has no client price until you add one.
-- Clients only ever see the final price. They never see the rule, your cost or your margin.
+<Callout type="tip" title="GST">
+Prices include GST. Margin is always shown before GST.
+</Callout>
+
+<Callout type="warning" title="Markups Need a Cost">
+With a markup, the markup is added to whatever Studio Anju works out as your cost. A product with no retail or trade price has no client price until you add one.
+</Callout>
+
+<Callout type="note" title="What Clients See">
+Clients only ever see the final price. They never see the rule, your cost or your margin.
+</Callout>

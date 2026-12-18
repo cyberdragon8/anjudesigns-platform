@@ -311,7 +311,7 @@ export function AddInspiration(props: Props) {
             type="button"
             role="tab"
             aria-selected={tab === t.id}
-            className={cn("h-11 whitespace-nowrap rounded-xl px-4 text-sm font-medium transition-colors sm:h-10 sm:rounded-full", tab === t.id ? "bg-card text-foreground shadow-[var(--shadow-soft)]" : "text-muted-foreground hover:text-foreground")}
+            className={cn("h-11 whitespace-nowrap rounded-xl px-4 text-sm font-medium transition-colors sm:rounded-full pointer-fine:h-10", tab === t.id ? "bg-card text-foreground shadow-[var(--shadow-soft)]" : "text-muted-foreground hover:text-foreground")}
             onClick={() => setTab(t.id)}
           >
             {t.label}

@@ -29,7 +29,9 @@ test("branding form validates colours and saves", async ({ page }) => {
   await expect(save).toBeDisabled();
 
   // Pick a colour that differs from the saved one so the form has a change to save.
-  const next = initial === "#223344" ? "#334455" : "#223344";
+  // Each device uses its own colours, since the desktop and iPad runs save to the same studio at the same time.
+  const [a, b] = test.info().project.name === "desktop" ? ["#223344", "#334455"] : ["#445566", "#556677"];
+  const next = initial === a ? b : a;
   await primary.fill(next);
   await expect(page.locator("p[role=alert]:visible")).toHaveCount(0);
   await save.click();

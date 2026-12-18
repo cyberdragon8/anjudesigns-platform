@@ -10,6 +10,6 @@ export default function manifest(): MetadataRoute.Manifest {
     display: "standalone",
     background_color: "#f7f3ed",
     theme_color: "#f7f3ed",
-    icons: [{ src: "/brand/studio-anju-mark.png", sizes: "512x512", type: "image/png" }],
+    icons: [{ src: "/brand/studio-anju-icon.png", sizes: "512x512", type: "image/png" }],
   };
 }

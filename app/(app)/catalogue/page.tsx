@@ -94,14 +94,14 @@ export default async function CataloguePage({ searchParams }: { searchParams: Pr
           {result.pages > 1 ? (
             <nav aria-label="Pages" className="mt-10 flex items-center justify-between border-t border-border pt-6 text-sm">
               {result.page > 1 ? (
-                <Link href={pageLink(result.page - 1)} className="underline underline-offset-4">
+                <Link href={pageLink(result.page - 1)} className="inline-flex min-h-11 items-center underline underline-offset-4">
                   Previous Page
                 </Link>
               ) : (
                 <span />
               )}
               {result.page < result.pages ? (
-                <Link href={pageLink(result.page + 1)} className="underline underline-offset-4">
+                <Link href={pageLink(result.page + 1)} className="inline-flex min-h-11 items-center underline underline-offset-4">
                   Next Page
                 </Link>
               ) : null}

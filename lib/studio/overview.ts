@@ -16,6 +16,7 @@ export async function studioOverview(studioId: string) {
     .where(and(eq(projects.studioId, studioId), ne(projects.stage, "complete")))
     .orderBy(desc(projects.updatedAt))
     .limit(6);
+  const [{ n: inProgress }] = await db.select({ n: count() }).from(projects).where(and(eq(projects.studioId, studioId), ne(projects.stage, "complete")));
   const ids = projectRows.map((p) => p.id);
 
   const [roomCounts, latestRenders, latestInspiration, [proposable], [supplierCount], [chosen]] = await Promise.all([
@@ -57,5 +58,5 @@ export async function studioOverview(studioId: string) {
     };
   });
 
-  return { projects: cards, proposableProducts: proposable.n, suppliers: supplierCount.n, chosenSchemes: chosen.n };
+  return { inProgress, projects: cards, proposableProducts: proposable.n, suppliers: supplierCount.n, chosenSchemes: chosen.n };
 }

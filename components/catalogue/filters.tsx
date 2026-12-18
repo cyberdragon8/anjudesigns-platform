@@ -28,19 +28,19 @@ export function CatalogueFilters({ suppliers, types }: { suppliers: { id: string
     <form
       role="search"
       aria-label="Filter products"
-      className="grid gap-4 sm:grid-cols-2 lg:grid-cols-[1.4fr_1fr_1fr_1fr_auto] lg:items-end"
+      className="grid grid-cols-2 gap-4 lg:grid-cols-[1.4fr_1fr_1fr_1fr_auto] lg:items-end"
       onSubmit={(e) => {
         e.preventDefault();
         apply({ q: q.trim() });
       }}
     >
-      <div className="grid gap-1.5">
+      <div className="col-span-2 grid gap-1.5 sm:col-span-1">
         <label htmlFor={ids.q} className="text-sm font-medium">
           Search
         </label>
         <Input id={ids.q} type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Name, brand or product code" maxLength={100} className="bg-card" />
       </div>
-      <div className="grid gap-1.5">
+      <div className="col-span-2 grid gap-1.5 sm:col-span-1">
         <label htmlFor={ids.supplier} className="text-sm font-medium">
           Supplier
         </label>
@@ -75,7 +75,7 @@ export function CatalogueFilters({ suppliers, types }: { suppliers: { id: string
           <option value="discontinued">Discontinued</option>
         </select>
       </div>
-      <Button type="submit" variant="outline">
+      <Button type="submit" variant="outline" className="col-span-2 lg:col-span-1">
         Search
       </Button>
     </form>

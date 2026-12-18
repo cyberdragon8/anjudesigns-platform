@@ -1,29 +1,61 @@
-If a client has sent you a proposal, specification or written brief, you do not need to retype it. Studio Anju reads the document and drafts the project details for you.
+If a client has sent a proposal, specification or written brief, you do not need to retype it. Studio Anju reads the document and drafts the project details for you to check.
+
+<Flow label="Importing a document" steps={[
+  { title: "Add the Document", text: "Upload a file or paste the text.", icon: "upload" },
+  { title: "AI Reads It", text: "Usually under a minute.", icon: "scan-eye" },
+  { title: "Check the Draft", text: "Fix anything wrong, untick rooms you do not want.", icon: "square-pen" },
+  { title: "Apply to Project", text: "Only now is anything saved.", icon: "circle-check" },
+]} />
 
 ## How to Import
 
-1. On **New Project**, or in the **Documents** section of an existing project, choose what kind of document it is.
-2. Upload a file or paste the text.
-3. Wait while the document is read. This usually takes under a minute, and you can leave the page and come back.
-4. Check the draft, fix anything that is wrong, untick any rooms you do not want, then choose **Apply to Project**.
+<Steps>
+<Step title="Choose Where to Start">
+On **New Project**, use **Start From a Document**. For a project you already have, use the **Documents** panel on the project page.
+</Step>
+<Step title="Pick the Document Type">
+Choose **Client Proposal**, **Specification or Scope**, or **Other Brief Document**.
+</Step>
+<Step title="Upload or Paste">
+Choose **Upload a File** or **Paste Text**, then **Read This Document**. You can leave the page while it is read and come back.
+</Step>
+<Step title="Check and Apply">
+Read the draft, correct anything that is wrong and untick any rooms you do not want. Then choose **Apply to Project**.
+</Step>
+</Steps>
 
 ## What Can Be Imported
 
-- PDF, Word (.docx) and plain text files up to 25 MB
-- Text pasted from an email or document
+<KeyFacts items={[
+  { label: "File types", value: "PDF, Word, Text" },
+  { label: "Largest file", value: "25 MB" },
+  { label: "Or simply", value: "Paste Text" },
+]} />
 
-Scanned PDFs work when the scan is clear. Floor plans and photos are handled separately in a later release.
+Text pasted from an email works just as well as a file. Scanned PDFs work when the scan is clear. Floor plans are uploaded separately under [Floor Plans](/help/floor-plans).
 
 ## What Gets Read
 
-Project name, client contact details, site address, the brief, scope of work, constraints, budget and whether it includes GST, dates, and each room with any size or budget mentioned. You also get a list of open questions the document leaves unanswered.
+<ScreenMap label="What the draft fills in" items={[
+  { name: "Project and Client", text: "Project name, client name, email and phone, and the site address.", icon: "users" },
+  { name: "Budget and Dates", text: "The budget, whether it includes GST, and start and finish dates.", icon: "calendar" },
+  { name: "Brief", text: "The brief, scope of work, and constraints and must haves.", icon: "file-text" },
+  { name: "Rooms", text: "Each room, with any size or budget the document mentions.", icon: "armchair" },
+  { name: "Open Questions", text: "Things the document leaves unanswered, to raise with the client.", icon: "message-square" },
+]} />
 
 ## Checking the Draft
 
-The draft is written by AI and can be wrong. It only records what the document says and leaves gaps empty, but always check names, amounts and dates. Nothing is saved to the project until you choose **Apply to Project**.
+The draft is written by AI and can be wrong. It only records what the document says and leaves gaps empty, but always check names, amounts and dates.
 
-If you import into a project that already has rooms, rooms with the same name are skipped so nothing is duplicated.
+<Callout type="warning" title="Nothing Is Saved Until You Apply">
+The project is only changed when you choose **Apply to Project**. Until then you can edit any field or leave the draft as it is.
+</Callout>
+
+<Callout type="note" title="No Doubled Rooms or Clients">
+If the project already has a room with the same name, that room is skipped. If a client with the same name already exists, the project is linked to them rather than creating a second client.
+</Callout>
 
 ## If Reading Fails
 
-Choose **Try Again**. If it still fails, the file may be a low quality scan or password protected. Paste the text instead, or enter the details by hand.
+Choose **Try Again**. If it still fails, the file may be a poor scan or password protected. Paste the text instead, or enter the details by hand.

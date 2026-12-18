@@ -1,6 +1,6 @@
 "use client";
 
-import { BookOpen, Building2, Calculator, FolderKanban, HelpCircle, LayoutGrid, Palette, Presentation, ShieldCheck, Sofa, Truck, Users, type LucideIcon } from "lucide-react";
+import { BookOpen, Building2, Calculator, FolderKanban, HelpCircle, LayoutGrid, LogOut, Palette, Presentation, ShieldCheck, Sofa, Truck, Users, type LucideIcon } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { authClient } from "@/lib/auth/client";
@@ -63,19 +63,27 @@ export function NavLinks({ items }: { items: NavItem[] }) {
   );
 }
 
-export function SignOutButton({ className }: { className?: string }) {
+export function SignOutButton({ className, icon }: { className?: string; icon?: boolean }) {
   const router = useRouter();
   return (
     <button
       type="button"
-      className={cn("text-sm underline underline-offset-4", className)}
+      title={icon ? "Sign Out" : undefined}
+      className={cn(icon ? "flex size-9 pointer-coarse:size-11 shrink-0 items-center justify-center rounded-xl transition-colors" : "text-sm underline underline-offset-4", className)}
       onClick={async () => {
         await authClient.signOut();
         router.push("/sign-in");
         router.refresh();
       }}
     >
-      Sign Out
+      {icon ? (
+        <>
+          <LogOut aria-hidden className="size-[17px]" strokeWidth={1.7} />
+          <span className="sr-only">Sign Out</span>
+        </>
+      ) : (
+        "Sign Out"
+      )}
     </button>
   );
 }

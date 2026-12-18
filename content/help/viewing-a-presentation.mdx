@@ -1,34 +1,52 @@
-Your designer shares their work with you as a presentation: a set of screens you move through at your own pace.
+Your designer shares their work with you as a presentation: a set of screens you look through at your own pace. On each screen you can say what you think.
+
+<Flow label="Looking through your presentation" steps={[
+  { title: "Open It", text: "From the email or a private link.", icon: "mail" },
+  { title: "Look Through", text: "Swipe or use Next.", icon: "eye" },
+  { title: "Tell Your Designer", text: "Approve, ask for changes or comment.", icon: "message-square" },
+]} />
 
 ## Opening It
 
-- **If you were invited by email:** choose **View Presentation** in the email, sign in with that email address, and enter the 6 digit code we send you. There is no password. Your presentations are listed under **Presentations**.
-- **If you were sent a private link:** open it and press **Open Presentation**. The link works once. After that, keep using the same device and browser.
+<Compare
+  left={{ title: "Invited by Email", points: ["Choose View Presentation in the email", "Sign in with that email address", "Enter the 6 digit code we send you", "Your presentations are listed under Presentations"] }}
+  right={{ title: "Sent a Private Link", points: ["Open the link", "Press Open Presentation", "The link works once", "Keep using the same device and browser after that"] }}
+/>
+
+There is no password to remember.
 
 ## Moving Through It
 
-Swipe left and right, or use **Back** and **Next** at the bottom. **Full Screen** hides everything else. On an iPad you can add it to your home screen from the share menu for a cleaner view.
+Swipe left and right, or use **Back** and **Next** at the bottom. **Full Screen** hides everything else.
+
+<Callout type="tip" title="On an iPad">
+Add the presentation to your home screen from the share menu for a cleaner view.
+</Callout>
 
 ## Telling Your Designer What You Think
 
-On each screen you can:
+<UiMock caption="The buttons under each screen: Approve, Ask for Changes and Add a Comment.">
+  <MockRow>
+    <MockButton variant="primary" highlight>Approve</MockButton>
+    <MockButton>Ask for Changes</MockButton>
+    <MockButton variant="text">Add a Comment</MockButton>
+  </MockRow>
+</UiMock>
 
-- **Approve** it
-- **Ask for Changes** and say what you would like different
-- **Add a Comment** or question
+On furniture screens you can approve or ask for changes on each piece, as well as on the room as a whole.
 
-On furniture screens you can approve or ask for changes on each item separately, as well as the room as a whole.
-
-Your designer is told straight away. You can change your mind at any time. Your most recent choice is the one that counts.
+Your designer is told straight away. You can change your mind at any time, and your most recent choice is the one that counts.
 
 ## About the Pictures and Prices
 
-Renders are indicative. They show the look and feel, and details may differ from the finished room. Prices include GST and are confirmed by your designer before anything is ordered.
+<Callout type="note">
+Room pictures show the look and feel, and details may differ from the finished room. Prices include GST and are confirmed by your designer before anything is ordered.
+</Callout>
 
 ## Your Invoices
 
-When you sign in, invoices from your designer are listed under your presentations, with what is due and when. **View and Pay** opens the invoice so you can pay it online. Once a payment is received it shows as paid.
+When you sign in, invoices from your designer are listed under your presentations, with what is due and when. **View and Pay** opens an invoice so you can pay it online. Once a payment is received it shows as paid.
 
 ## If Something Does Not Open
 
-A private link that says it has already been opened needs to be used on the device you first opened it on, or replaced. Ask your designer for a new one.
+A private link that says it has already been opened only works on the device you first opened it on. Ask your designer for a new one.

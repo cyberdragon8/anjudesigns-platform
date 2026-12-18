@@ -1,36 +1,70 @@
-The **Selections** page of a project is where you decide what goes in each room. Open it from the project page. You need at least one room, and it works best once you have [products in the catalogue](/help/catalogue) and a [style profile](/help/style-profiles-and-moodboards).
+The **Selections** page of a project is where you decide what goes in each room, and see what it means for the budget and your margin. Open it from the project page once the project has at least one room.
+
+<Callout type="tip" title="The Quickest Start">
+Most rooms start with a [room scheme](/help/room-schemes). Choosing a scheme fills the room's items and selections for you, and you fine tune from here.
+</Callout>
+
+To build a room by hand instead, follow these three steps.
+
+<Flow label="Choosing products by hand" steps={[
+  { title: "List What the Room Needs", text: "Sofa, coffee table, rug.", icon: "clipboard-list" },
+  { title: "Find Options", text: "Products from your catalogue that suit the style.", icon: "search" },
+  { title: "Select", text: "Pick one option for each item.", icon: "circle-check" },
+]} />
 
 ## 1. List What Each Room Needs
 
-Under each room, choose **Add an Item** and enter what is needed, such as Sofa, with a quantity. Search words are optional. They are tried when the name finds nothing in the catalogue, so use them for what a supplier might call the item, such as Lounge for Sofa.
+Under each room, choose **Add an Item** and enter what is needed, such as Sofa, with a quantity.
 
-Or choose **Suggest Items**. AI reads the room, brief and scope and proposes a list. Untick anything you do not want, then **Add Ticked Items**.
+**Search Words** are optional. They are tried when the item's name finds nothing in the catalogue, so use them for what a supplier might call it, such as Lounge for Sofa.
+
+<Callout type="tip" title="Let AI Suggest the List">
+Choose **Suggest Items**. AI reads the room, brief and scope and proposes a list. Untick anything you do not want, then **Add Ticked Items**.
+</Callout>
 
 ## 2. Find Options
 
-Beside an item, choose **Find Options**. Studio Anju:
+Beside an item, choose **Find Options**. Nothing is selected for you: you get a shortlist to choose from.
 
-1. Searches your catalogue for current, priced products whose name or category matches the item.
-2. Ranks them by how close they are to the room's style profile, or the project's if the room has none.
-3. Leaves out anything too large for the room when sizes are known.
-4. Asks AI to pick up to eight, score each for style fit out of 100, and say why.
+<Flow label="What Find Options does" steps={[
+  { title: "Search", text: "Current, priced products whose name or category matches the item.", icon: "search" },
+  { title: "Rank by Style", text: "Closest to the room's style profile, or the project's.", icon: "palette" },
+  { title: "Check Size", text: "Leaves out pieces too big for the room, when sizes are known.", icon: "ruler" },
+  { title: "Shortlist", text: "AI picks up to eight, each with a style fit out of 100 and a reason.", icon: "sparkles" },
+]} />
 
-Prices play no part in the style fit score. Nothing is selected for you.
-
-You can also search the catalogue yourself and choose **Add as an Option** for any product.
+Prices play no part in the style fit score. You can also search the catalogue yourself and choose **Add as an Option** for any product.
 
 ## 3. Select
 
-Open an item's options and choose **Select** on the one you want. Each option shows its price, what it costs you, your margin and its style fit.
+Open an item's options and choose **Select** on the one you want. Each option shows its client price, what it costs you, your margin and its style fit.
 
-- **Lock This Choice** keeps a selection fixed when you use [Best Margin Within Budget](/help/best-margin-within-budget).
-- **Clear Selection** leaves the item unchosen.
-- **Remove Option** takes a product out of consideration.
+<ScreenMap label="Option tools" items={[
+  { name: "Lock This Choice", text: "Keeps a selection fixed when you use Best Margin Within Budget.", icon: "lock", href: "/help/best-margin-within-budget" },
+  { name: "Clear Selection", text: "Leaves the item unchosen.", icon: "undo-2" },
+  { name: "Remove Option", text: "Takes a product out of consideration.", icon: "circle-x" },
+]} />
 
-Warnings appear on options the supplier has discontinued or shows as out of stock.
+<Callout type="warning" title="Watch for Warnings">
+Options show a warning when the supplier has discontinued the product or shows it as out of stock.
+</Callout>
 
 ## Reading the Totals
 
-The top of the page shows what is selected so far against the budget, what you will pay suppliers, and your margin against the project's target. Each room shows its own total against its room budget. **Margin by Supplier** at the bottom shows where the margin is coming from.
+The top of the page shows what is selected against the budget, what you will pay suppliers, and your margin against the project's target. Each room shows its own total against its room budget.
 
-Clients never see cost or margin. They are shown only what you choose to present.
+<UiMock title="Selections" caption="The totals at the top of the Selections page: selected so far, budget left, trade cost, margin so far and the target margin.">
+  <MockTiles>
+    <MockTile label="Selected So Far" value="$64,200" />
+    <MockTile label="Budget Left" value="$23,800" />
+    <MockTile label="Trade Cost" value="$46,900" />
+    <MockTile label="Margin So Far" value="$15,700" highlight />
+    <MockTile label="Target Margin (25%)" value="$20,000" />
+  </MockTiles>
+</UiMock>
+
+**Margin by Supplier** at the bottom of the page shows where your margin is coming from.
+
+<Callout type="note" title="Clients Never See Cost or Margin">
+Clients only see what you choose to present, at client prices.
+</Callout>

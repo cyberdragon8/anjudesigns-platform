@@ -1,31 +1,68 @@
-A passkey lets you sign in with your fingerprint, face or device PIN, without waiting for an email code. It is optional. Email codes always keep working.
+A passkey lets you sign in with your fingerprint, face or device PIN, with no email code to wait for. It is optional, and email codes always keep working.
+
+<Compare
+  left={{ title: "Email Code", caption: "Always available", points: ["A 6 digit code is emailed to you", "Works on any device", "Cannot be turned off, so you are never locked out"] }}
+  right={{ title: "Passkey", caption: "Optional and faster", points: ["Confirm with your fingerprint, face or PIN", "No email address to type", "Cannot be guessed or phished"] }}
+/>
 
 ## Adding a Passkey
 
-1. Sign in with an email code as usual.
-2. Open **Security** in the menu.
-3. Under **Passkeys**, give it a name that tells you where it lives, such as "Studio iPad", and choose **Add a Passkey**.
-4. Follow the prompt from your device or password manager.
+<Steps>
+<Step title="Sign In With an Email Code">
+Sign in as usual first.
+</Step>
+<Step title="Open Security">
+Choose **Security** in the side menu.
+</Step>
+<Step title="Name It and Add It">
+Under **Passkeys**, give it a name that says where it lives, such as Studio iPad. Then choose **Add a Passkey**.
+</Step>
+<Step title="Confirm on Your Device">
+Follow the prompt from your device or password manager.
+</Step>
+</Steps>
 
-We send you an email each time a passkey is added to your account. If you get one you did not expect, sign in with an email code, open **Security**, remove the passkey and [contact support](/help/support).
+<Callout type="warning" title="An Email You Did Not Expect">
+We email you each time a passkey is added to your account. If you did not add one, sign in with an email code, open **Security**, remove the passkey and [contact support](/help/support).
+</Callout>
 
 ## Signing In
 
-On the sign in screen choose **Sign In With a Passkey** and confirm with your fingerprint, face or PIN. There is no email address to type.
+On the sign in screen, choose **Sign In With a Passkey** and confirm with your fingerprint, face or PIN. There is no email address to type.
 
 ## Using More Than One Device
 
-- A passkey saved to iCloud Keychain, Google Password Manager or a password manager such as 1Password is available on your other devices signed in to the same account.
-- A passkey kept on one device only works on that device. Add another passkey on each device you use.
+<Compare
+  left={{ title: "Kept on One Device", points: ["Only works on the device that made it", "Add another passkey on each device you use"] }}
+  right={{ title: "Saved to a Password Manager", caption: "iCloud Keychain, Google Password Manager, 1Password and similar", points: ["Works on your other devices signed in to the same account", "One passkey covers them all"] }}
+/>
 
-The list under **Security** says which kind each one is.
+The list under **Security** says which kind each one is. You can also **Rename** any passkey there.
 
 ## If a Device Is Lost or Replaced
 
-Sign in with an email code, open **Security** and choose **Remove** next to the passkey for that device. You can add a new one on the replacement.
+<Steps>
+<Step title="Sign In With an Email Code">
+Email codes work even without the lost device.
+</Step>
+<Step title="Remove the Old Passkey">
+Open **Security**, choose **Remove** beside that device's passkey, then **Confirm Remove**.
+</Step>
+<Step title="Add a New One">
+Add a fresh passkey on the replacement device.
+</Step>
+</Steps>
 
 ## If It Does Not Work
 
-- **Nothing happens, or the prompt has no passkey to offer:** this device has no passkey for Studio Anju. Sign in with an email code and add one.
-- **The button is not shown:** the browser cannot use passkeys. Use a current version of Safari, Chrome or Edge.
-- **It stopped working after the web address changed:** a passkey belongs to the address it was made on. Sign in with an email code and add a new one.
+<Callout type="note" title="Nothing Happens, or There Is No Passkey to Offer">
+This device has no passkey for Studio Anju. Sign in with an email code and add one.
+</Callout>
+
+<Callout type="note" title="The Add Button Is Not Shown">
+This browser cannot use passkeys. Use a current version of Safari, Chrome or Edge.
+</Callout>
+
+<Callout type="note" title="It Stopped Working After the Web Address Changed">
+A passkey belongs to the address it was made on. Sign in with an email code and add a new one.
+</Callout>

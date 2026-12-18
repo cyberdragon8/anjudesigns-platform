@@ -1,40 +1,78 @@
-Room schemes are how a room gets furnished. The AI reads the project's inspiration and proposes three complete ways to furnish the room, using only products your suppliers have for sale. You compare them, choose one and fine tune it.
+Room schemes are how a room gets furnished. The AI reads the project's inspiration and proposes three complete ways to furnish the room, using only products your suppliers sell. You compare them, choose one and fine tune it.
+
+<Flow label="From inspiration to a chosen scheme" steps={[
+  { title: "Add Inspiration", text: "Plus the room's size and budget.", icon: "images", href: "/help/inspiration" },
+  { title: "Propose Schemes", text: "Three ways to furnish the room, in a few minutes.", icon: "sparkles" },
+  { title: "Compare", text: "Look, products, price and margin side by side.", icon: "arrow-left-right" },
+  { title: "Fine Tune", text: "Swap, lock and re-pick pieces.", icon: "square-pen" },
+  { title: "Choose One", text: "Its products become the room's selections.", icon: "circle-check", href: "/help/selections" },
+]} />
 
 ## Proposing Schemes
 
-On the project page, under **Room Schemes**, open a room and choose **Propose Schemes**. Within a few minutes you get three schemes side by side, each with:
+<Steps>
+<Step title="Open the Room">
+On the project page, under **Room Schemes**, choose the room.
+</Step>
+<Step title="Steer It, If You Like">
+Under **Anything to Steer the Schemes**, add a few words such as "light and coastal" or "keep the client's oak dining table". This is optional.
+</Step>
+<Step title="Choose Propose Schemes">
+Within a few minutes you get three schemes side by side. You can leave the page and come back.
+</Step>
+</Steps>
 
-- a name and a short description of how it draws on the inspiration
-- a palette and the key materials
-- a real product for every piece the room needs, with its picture
-- a render of the room furnished with exactly those products
-- the client price, studio margin and how it sits against the room budget
+<Callout type="tip" title="For the Best Schemes">
+Add [inspiration](/help/inspiration) first, the room's size so pieces are checked to fit, and a room budget.
+</Callout>
 
-You can add a few words to steer the schemes, such as "light and coastal" or "keep the client's oak dining table".
+Each scheme comes with a name, a short description of how it draws on the inspiration, a palette and key materials. It also has a real product for every piece the room needs, a render of the room with exactly those products, and the client price and studio margin against the room budget.
 
-For the best results add [inspiration](/help/inspiration) first, the room's size so pieces are checked to fit, and a room budget.
+<UiMock title="Living Room Schemes" caption="The three schemes for a room, side by side. Each card shows its price and margin, with Choose This Scheme and Open and Fine Tune at the bottom.">
+  <MockCards>
+    <MockCard title="Coastal Calm" image lines={["Client Price $18,400", "Studio Margin $4,100"]}>
+      <MockButton variant="primary">Choose This Scheme</MockButton>
+    </MockCard>
+    <MockCard title="Warm Timber" image highlight lines={["Client Price $21,900", "Studio Margin $5,300"]}>
+      <MockButton variant="primary" highlight>Choose This Scheme</MockButton>
+    </MockCard>
+    <MockCard title="Soft Modern" image lines={["Client Price $19,700", "Studio Margin $4,600"]}>
+      <MockButton variant="primary">Choose This Scheme</MockButton>
+    </MockCard>
+  </MockCards>
+</UiMock>
 
 ## Only Real Products
 
-Every piece is a product from your own catalogue that was in stock on the supplier's website when it was chosen. The AI picks only from products it is shown from the catalogue. It never makes one up, and anything it suggests that is not in the catalogue is thrown away. If nothing in the catalogue suits a piece, the piece is left empty and says so.
+Every piece is a product from your own catalogue that was in stock on the supplier's website when it was chosen. The AI picks only from the products it is shown, and anything else it suggests is thrown away.
 
-Each product in the catalogue is looked at by AI when it is imported: what it is, its colours, materials and style. That is how schemes match products to the look of your inspiration. Swatches, samples, covers and spare parts are never proposed.
+If nothing in the catalogue suits a piece, it is left empty and marked **Nothing Suitable Yet**.
+
+<Callout type="note" title="How Products Are Matched">
+Each product is looked at by AI when it is imported: what it is, its colours, materials and style. That is how schemes match products to your inspiration. Swatches, samples, covers and spare parts are never proposed.
+</Callout>
 
 The render shows only the listed products. It is indicative: the AI copies each product from its supplier photo closely, but not perfectly.
 
 ## Fine Tuning
 
-Open a scheme to see every piece, its supplier, size, price and why it was chosen.
+Choose **Open and Fine Tune** on a scheme to see every piece, its supplier, size, price and why it was chosen.
 
-- **Alternatives:** each piece has up to three other products the AI shortlisted. Choose **Use This** to swap.
-- **Lock:** keeps a piece as it is.
-- **Re-pick:** the AI chooses again for every piece that is not locked. Add a few words to say what should change, such as "warmer timbers" or "bring the total down".
-- **Render Again:** a fresh render after swapping pieces.
+<ScreenMap label="Fine tuning tools" items={[
+  { name: "Use This", text: "Each piece has up to three other products the AI shortlisted. Swap to one with a click.", icon: "shuffle" },
+  { name: "Lock", text: "Keeps a piece exactly as it is.", icon: "lock" },
+  { name: "Re-pick Unlocked Pieces", text: "The AI chooses again for every piece not locked. Say what should change, such as \"warmer timbers\".", icon: "refresh-cw" },
+  { name: "Render Again", text: "A fresh render after you have swapped pieces.", icon: "camera" },
+]} />
 
-Prices and margins are worked out by the app from your trade terms, never by the AI. If the best picks go over the room budget, the scheme is brought within budget automatically, earning the most margin from the shortlisted products.
+<Callout type="note" title="Prices Come From Your Trade Terms">
+Prices and margins are worked out from your trade terms, never by the AI. If the best picks go over the room budget, the scheme is brought within budget automatically, earning the most margin from the shortlisted products.
+</Callout>
 
 ## Choosing a Scheme
 
-**Choose This Scheme** copies its products into the room on the [Selections](/help/selections) page as the selected products. From there the schedule, client presentations, approvals, supplier orders and invoices work as usual. The room's other schemes are set aside but kept.
+**Choose This Scheme** copies its products into the room on the [Selections](/help/selections) page. From there, presentations, approvals, orders and invoices work as usual. The room's other schemes are set aside but kept.
 
-If you change a chosen scheme afterwards, choose **Update the Schedule** to copy the changes across.
+<Callout type="warning" title="Changed It After Choosing?">
+If you swap pieces in a scheme you have already chosen, choose **Update the Schedule** to copy the changes across to Selections.
+</Callout>
