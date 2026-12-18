@@ -287,7 +287,8 @@ export async function sendAgreement(agreementId: string, input: unknown) {
   if (move) statements.push(move);
   await db.batch(statements as [BatchItem<"pg">, ...BatchItem<"pg">[]]);
   await log(ctx, "agreement.sent", agreement.id, { to: email, days: Number(parsed.data.days) });
-  const emailed = await emailAgreementRequest({ to: email, name: parsed.data.name, studioName: ctx.studio.name, title: document.title, siteAddress: content.siteAddress, link: `${await appOrigin()}/sign/${token.token}`, expiresAt });
+  const { sending } = await getProposalSettings(ctx.studio.id);
+  const emailed = await emailAgreementRequest({ to: email, name: parsed.data.name, studioName: ctx.studio.name, title: document.title, siteAddress: content.siteAddress, link: `${await appOrigin()}/sign/${token.token}`, expiresAt, message: sending.message });
   return { ok: true as const, emailed };
 }
 

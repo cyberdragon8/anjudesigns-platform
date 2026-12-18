@@ -28,13 +28,13 @@ const signingLink = (email: string, after = 0) => {
 
 // The agreement needs the studio's legal name and address before it can be sent.
 async function studioDetails(page: Page) {
-  await page.goto("/settings/proposals");
+  await page.goto("/settings/proposals?section=studio");
   const details = form(page, "Studio details");
-  await details.getByLabel("Legal Name").fill("E2E Interiors Pty Ltd");
+  await details.getByLabel("Business Name on Proposals").fill("E2E Interiors Pty Ltd");
   await details.getByLabel("Studio Address").fill("1 Test Lane, Exampleton QLD 4000");
   await details.getByLabel("Website").fill("studioanju.test");
   await details.getByLabel("Who Signs for the Studio").fill("Parker Manager");
-  const save = details.getByRole("button", { name: "Save Studio Details" });
+  const save = details.getByRole("button", { name: "Save Changes" });
   if (await save.isEnabled()) {
     await save.click();
     await expect(text(page, "Studio details saved")).toBeVisible();

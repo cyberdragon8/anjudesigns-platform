@@ -32,9 +32,10 @@ function feeRulesFrom(v: unknown): FeeRules {
   const o = v as Record<string, unknown>;
   const per = (o.perRoomCents && typeof o.perRoomCents === "object" ? o.perRoomCents : {}) as Record<string, unknown>;
   return {
-    method: o.method === "percent_of_budget" ? "percent_of_budget" : "per_room",
+    method: o.method === "percent_of_budget" || o.method === "fixed" ? o.method : "per_room",
     perRoomCents: Object.fromEntries(proposalTypes.map((t) => [t, int(per[t], 0, 100_000_000, d.perRoomCents[t])])) as Record<ProposalType, number>,
     percentBps: int(o.percentBps, 0, 10_000, d.percentBps),
+    fixedCents: int(o.fixedCents, 0, 100_000_000, d.fixedCents),
     minimumCents: int(o.minimumCents, 0, 100_000_000, d.minimumCents),
     roundToCents: int(o.roundToCents, 100, 1_000_000, d.roundToCents),
   };
@@ -92,7 +93,8 @@ export function mergeClauses(v: unknown): MergedClauses {
     const before = defaultClauses.slice(0, i).reverse().find((p) => clauses.some((c) => c.key === p.key));
     const at = before ? clauses.findIndex((c) => c.key === before.key) + 1 : 0;
     clauses.splice(at, 0, libraryClause(d));
-    notices.push({ key: d.key, kind: "new", heading: d.heading, change: d.change });
+    // Optional terms that start switched off arrive quietly. Only terms that change proposals are announced.
+    if (d.enabledByDefault) notices.push({ key: d.key, kind: "new", heading: d.heading, change: d.change });
   });
   return { clauses, removed: [...removed], notices };
 }
@@ -114,6 +116,22 @@ function termsFrom(v: unknown): TermValues {
     damageReportDays: int(o.damageReportDays, 1, 60, d.damageReportDays),
     storageDays: int(o.storageDays, 0, 365, d.storageDays),
     noticeDays: int(o.noticeDays, 1, 90, d.noticeDays),
+    orderDepositBps: int(o.orderDepositBps, 0, 10_000, d.orderDepositBps),
+  };
+}
+
+// The rest of what is kept in the fee rules: the deposit and balance, sending, and how far through setup the
+// studio is. Anything missing or out of range falls back to the standard settings.
+function extrasFrom(v: unknown): Pick<ProposalSettings, "depositBps" | "balanceBusinessDays" | "sending" | "setup"> {
+  const o = (v && typeof v === "object" ? v : {}) as Record<string, unknown>;
+  const d = defaultProposalSettings;
+  const sending = (o.sending && typeof o.sending === "object" ? o.sending : {}) as Record<string, unknown>;
+  const setup = (o.setup && typeof o.setup === "object" ? o.setup : {}) as Record<string, unknown>;
+  return {
+    depositBps: typeof o.depositBps === "number" && Number.isInteger(o.depositBps) && o.depositBps >= 0 && o.depositBps <= 10_000 ? o.depositBps : null,
+    balanceBusinessDays: int(o.balanceBusinessDays, 0, 60, d.balanceBusinessDays),
+    sending: { message: str(sending.message).slice(0, 2000), reminderDays: int(sending.reminderDays, 0, 30, d.sending.reminderDays) },
+    setup: { fees: setup.fees === true, payment: setup.payment === true, types: setup.types === true, terms: setup.terms === true },
   };
 }
 
@@ -160,6 +178,7 @@ export function proposalSettingsFrom(row: Row | null | undefined): ProposalSetti
     clauseNotices: library.notices,
     feeTextNeedsReview: /non-?refundable/i.test(feeText) && !/law/i.test(feeText),
     terms: termsFrom((row.feeRules as { terms?: unknown } | null)?.terms),
+    ...extrasFrom(row.feeRules),
     types: typesFrom(row.types),
     saved: true,
   };

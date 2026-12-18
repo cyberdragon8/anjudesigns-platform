@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { parseMoney } from "@/lib/pricing/money";
 import { clauseGroups, proposalTypes } from "@/lib/proposals/types";
+import { abnField, auPhoneField, optionalEmailField, websiteField } from "./australian";
 import { emailField } from "./auth";
 
 const text = (max: number) => z.string().trim().max(max, `Keep this under ${max.toLocaleString("en-AU")} characters`);
@@ -107,50 +108,91 @@ export type SendAgreementInput = z.infer<typeof sendAgreementSchema>;
 
 // ----- Proposal Settings -----
 
-export const studioDetailsSchema = z.object({
-  legalName: z.string().trim().min(2, "Enter the studio's legal name").max(200, "Keep the name under 200 characters"),
-  abn: z
+// The plain lists the Proposal Types section edits.
+const listItem = z.object({ text: z.string().trim().max(400, "Keep each point under 400 characters") });
+const wordingList = z.object({ lead: wording(1500), items: z.array(listItem).max(20, "Keep to 20 points or fewer"), after: wording(3000) });
+
+export const studioSectionSchema = z.object({
+  legalName: z.string().trim().min(2, "Enter your business name as it should appear on proposals").max(200, "Keep the name under 200 characters"),
+  abn: abnField,
+  address: z.string().trim().min(5, "Enter your studio address. It appears on every proposal").max(300, "Keep the address under 300 characters"),
+  phone: auPhoneField,
+  email: optionalEmailField,
+  website: websiteField,
+  signatories: z
     .string()
     .trim()
-    .refine((v) => v === "" || /^\d{11}$/.test(v.replace(/\s+/g, "")), "An ABN is 11 digits, like 12 345 678 901"),
-  address: text(300),
-  phone: text(40),
-  email: optionalEmail,
-  website: text(200),
-  contactLines: text(1200),
-  signatories: text(600),
+    .min(2, "Enter at least one name")
+    .max(600, "Keep this under 600 characters"),
 });
-export type StudioDetailsInput = z.infer<typeof studioDetailsSchema>;
+export type StudioSectionInput = z.infer<typeof studioSectionSchema>;
 
-export const feeDefaultsSchema = z.object({
-  hourlyRate: moneyText.refine((v) => v !== "", "Enter your hourly rate"),
-  revisionRounds: wholeText(0, 10, "Enter between 0 and 10 rounds"),
-  expiryDays: wholeText(1, 60, "Enter between 1 and 60 days"),
-  feeMethod: z.enum(["per_room", "percent_of_budget"], "Choose how fees are suggested"),
-  perRoomFurniture: moneyText,
-  perRoomInteriors: moneyText,
-  perRoomFull: moneyText,
-  percent: percentText,
-  minimum: moneyText,
-  ...termFields,
-});
-export type FeeDefaultsInput = z.infer<typeof feeDefaultsSchema>;
+const percentOrBlank = z
+  .string()
+  .trim()
+  .refine((v) => v === "" || (/^\d{1,3}(\.\d{1,2})?$/.test(v) && Number(v) <= 100), "Enter a percentage between 0 and 100");
 
-const typeWording = z.object({
-  serviceName: z.string().trim().min(3, "Describe the service").max(200, "Keep this under 200 characters"),
-  scopeIntro: wording(3000),
-  scope: z.array(scopeSection).max(12, "Keep to 12 sections or fewer"),
-  deliverables: wording(3000),
-  budgetLabel: z.string().trim().min(2, "Name the budget line").max(60, "Keep this under 60 characters"),
-  budgetText: wording(1000),
-});
+export const feesSectionSchema = z
+  .object({
+    feeMethod: z.enum(["per_room", "percent_of_budget", "fixed"], "Choose how the fee is suggested"),
+    perRoomFurniture: moneyText,
+    perRoomInteriors: moneyText,
+    perRoomFull: moneyText,
+    percent: percentOrBlank,
+    fixed: moneyText,
+    minimum: moneyText,
+    depositPercent: percentText,
+    balanceDays: wholeText(0, 60, "Enter between 0 and 60 business days"),
+    hourlyRate: moneyText.refine((v) => v !== "", "Enter your hourly rate"),
+    revisionRounds: wholeText(0, 10, "Enter between 0 and 10 rounds"),
+  })
+  .refine((v) => v.feeMethod !== "per_room" || [v.perRoomFurniture, v.perRoomInteriors, v.perRoomFull].some((x) => x !== ""), { path: ["perRoomFurniture"], message: "Enter a fee per room for at least one kind of proposal" })
+  .refine((v) => v.feeMethod !== "percent_of_budget" || v.percent !== "", { path: ["percent"], message: "Enter the share of the budget" })
+  .refine((v) => v.feeMethod !== "fixed" || (v.fixed !== "" && parseMoney(v.fixed) !== 0), { path: ["fixed"], message: "Enter your set fee" });
+export type FeesSectionInput = z.infer<typeof feesSectionSchema>;
 
-export const wordingSchema = z.object({
-  projectText: wording(6000).refine((v) => v.trim().length > 0, "Write the project paragraph"),
-  feeText: wording(4000),
-  types: z.object({ furniture_styling: typeWording, interiors_finishes: typeWording, full_interior_design: typeWording }),
+export const paymentSectionSchema = z
+  .object({
+    paymentDays: termFields.paymentDays,
+    chargeInterest: z.boolean(),
+    interestRate: z.string().trim(),
+    orderDeposit: percentText,
+    damageReportDays: termFields.damageReportDays,
+    storageDays: termFields.storageDays,
+  })
+  .refine((v) => !v.chargeInterest || (/^\d{1,2}(\.\d{1,2})?$/.test(v.interestRate) && Number(v.interestRate) > 0 && Number(v.interestRate) <= 50), {
+    path: ["interestRate"],
+    message: "Enter a yearly rate between 0 and 50, like 10",
+  });
+export type PaymentSectionInput = z.infer<typeof paymentSectionSchema>;
+
+const typeSection = z.object({
+  serviceName: z.string().trim().min(3, "Describe the service in a few words").max(200, "Keep this under 200 characters"),
+  scope: z
+    .array(z.object({ heading: z.string().trim().min(2, "Give the part a heading").max(120, "Keep the heading under 120 characters"), list: wordingList }))
+    .max(12, "Keep to 12 parts or fewer"),
+  deliverables: wordingList,
 });
-export type WordingInput = z.infer<typeof wordingSchema>;
+export const typesSectionSchema = z.object({ furniture_styling: typeSection, interiors_finishes: typeSection, full_interior_design: typeSection });
+export type TypesSectionInput = z.infer<typeof typesSectionSchema>;
+
+export const sendingSectionSchema = z.object({
+  expiryDays: z.enum(["7", "14", "30", "60"], "Choose how long a link lasts"),
+  message: z.string().trim().max(1500, "Keep the message under 1,500 characters"),
+  reminders: z.boolean(),
+  reminderDays: z.enum(["1", "2", "3", "5", "7"], "Choose when to remind"),
+});
+export type SendingSectionInput = z.infer<typeof sendingSectionSchema>;
+
+export const choicesSchema = z.object({ photography: z.boolean(), interest: z.boolean(), cooling_off: z.boolean(), staff: z.boolean() });
+export type ChoicesInput = z.infer<typeof choicesSchema>;
+
+// The opening paragraph and payment wording, on the detailed terms page.
+export const openingWordingSchema = z.object({
+  projectText: wording(6000).refine((v) => v.trim().length > 0, "Write the opening paragraph"),
+  feeText: wording(4000).refine((v) => v.trim().length > 0, "Write the payment wording"),
+});
+export type OpeningWordingInput = z.infer<typeof openingWordingSchema>;
 
 export const clauseLibrarySchema = z.object({
   clauses: z
