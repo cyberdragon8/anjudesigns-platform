@@ -12,7 +12,9 @@ export const MAX_REFERENCE_IMAGES = 12;
 // Each product's picture follows straight after its name, which keeps the model from mixing products up.
 export type RenderPart = { text: string } | { image: number };
 
-export function buildRenderPrompt(input: { roomName: string; roomSize: string | null; baseKind: "photo" | "view" | "none"; profile: StyleProfileContent | null; items: RenderItem[]; notes: string | null }): { prompt: string; imageOrder: string[]; parts: RenderPart[] } {
+// finishes: the paints, tiles, floors and fabrics chosen for the room, one line each, such as
+// "Feature wall: Dulux Natural White (paint, low sheen, #ece6da)".
+export function buildRenderPrompt(input: { roomName: string; roomSize: string | null; baseKind: "photo" | "view" | "none"; profile: StyleProfileContent | null; items: RenderItem[]; notes: string | null; finishes?: string[] }): { prompt: string; imageOrder: string[]; parts: RenderPart[] } {
   const lines: string[] = [];
   const imageOrder: string[] = [];
   const parts: RenderPart[] = [];
@@ -67,9 +69,15 @@ export function buildRenderPrompt(input: { roomName: string; roomSize: string | 
     }
   }
 
+  const finishes = (input.finishes ?? []).map((f) => f.trim()).filter(Boolean).slice(0, 12);
+  if (finishes.length) say(`Finishes: ${finishes.join("; ")}.`);
   say(
     "Do not add any furniture, lighting, rugs, cushions, throws, bedding, curtains, art, mirrors, plants, flowers, vases, books, bowls or other objects that are not in the list. If something is not listed, leave that space empty. A sparse room is correct.",
-    input.baseKind === "photo" ? "Keep the walls, floor and ceiling as they are in the photograph." : "Keep the walls, floor and ceiling plain and neutral: white walls, a light timber floor and a white ceiling.",
+    finishes.length
+      ? "Apply the finishes listed above to the surfaces they name. Any surface without a listed finish stays as it is now, or plain and neutral."
+      : input.baseKind === "photo"
+        ? "Keep the walls, floor and ceiling as they are in the photograph."
+        : "Keep the walls, floor and ceiling plain and neutral: white walls, a light timber floor and a white ceiling.",
   );
   if (input.notes?.trim()) say(`Designer's notes: ${input.notes.trim()}`);
   say("Style of image: editorial interiors photography, eye level, natural daylight, realistic materials and shadows, true to life proportions. No people, no text, no logos, no watermarks.");
