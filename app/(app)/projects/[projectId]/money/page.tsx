@@ -2,6 +2,7 @@ import { and, desc, eq } from "drizzle-orm";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { BillRow, InvoiceRow, NewBill, NewInvoice, PayBills, RefreshMoney } from "@/components/accounting/money-forms";
+import { loadReminderRows, ReminderRows } from "@/components/finance/reminders-panel";
 import { HelpTip } from "@/components/help-tip";
 import { SectionHeader } from "@/components/shell/page-header";
 import { Panel, Pill, Stat, StatGrid } from "@/components/ui/panel";
@@ -33,7 +34,7 @@ const kindLabels: Record<string, string> = { deposit: "Deposit", progress: "Prog
 
 export default async function MoneyPage({ params }: { params: Promise<{ projectId: string }> }) {
   const { ctx, project } = await loadProjectForOrders(params);
-  const [money, schedule, awaiting, connection, cards, finance] = await Promise.all([
+  const [money, schedule, awaiting, connection, cards, finance, reminders] = await Promise.all([
     projectMoney(ctx.studio.id, project.id),
     invoiceableItems(ctx.studio.id, project.id),
     ordersAwaitingBill(ctx.studio.id, project.id),
@@ -47,6 +48,8 @@ export default async function MoneyPage({ params }: { params: Promise<{ projectI
       .orderBy(desc(cardPayments.createdAt))
       .limit(50),
     getFinanceSettings(ctx.studio.id),
+    // Payment reminders for this project's invoices. A problem reading them never stops the page.
+    loadReminderRows(ctx.studio.id, project.id).catch(() => null),
   ]);
   const admin = can({ platformRole: ctx.user.platformRole, role: ctx.role }, "studio.manage_accounting");
   const ready = connection?.status === "connected" && Boolean(connection.salesAccountCode && connection.salesTaxType && connection.purchasesAccountCode && connection.purchasesTaxType);
@@ -262,6 +265,24 @@ export default async function MoneyPage({ params }: { params: Promise<{ projectI
           </div>
         </Panel>
       </section>
+
+      {reminders?.rows.length ? (
+        <section className="rise mt-6 scroll-mt-[calc(var(--tabs-top,0px)+var(--tabs-h,0px)+1rem)]" aria-label="Reminders" id="reminders">
+          <Panel
+            as="div"
+            title="Reminders"
+            description={reminders.settings.enabled ? "Payment reminders for invoices still owing: what goes next, and what has gone." : "Payment reminders are switched off, so nothing is sent for you. You can still send one by hand."}
+            action={
+              <Link href="/finance/reminders" className="underline underline-offset-4">
+                All Reminders and Settings
+              </Link>
+            }
+            flush
+          >
+            <ReminderRows rows={reminders.rows} enabled={reminders.settings.enabled} today={reminders.today} showProject={false} canManage />
+          </Panel>
+        </section>
+      ) : null}
 
       {cards.length || cardPaymentsEnabled() ? (
         <section className="rise mt-6" aria-label="Card payments">

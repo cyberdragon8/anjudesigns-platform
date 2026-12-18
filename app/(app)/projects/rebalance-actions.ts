@@ -7,6 +7,7 @@ import { requirePermission } from "@/lib/auth/session";
 import { db } from "@/lib/db";
 import { audit } from "@/lib/db/audit";
 import { products, productVariants, slotOptions } from "@/lib/db/schema";
+import { marginGate } from "@/lib/finance/margin-guard";
 import { parseMoney } from "@/lib/pricing/money";
 import { getProject } from "@/lib/projects/queries";
 import { getSlot } from "@/lib/selection/queries";
@@ -49,12 +50,15 @@ export async function proposeRebalance(projectId: string, input: unknown) {
 
 // Applies the swaps the designer accepted. Each one is checked again against current data: the item must be in
 // this project and not locked, and the product must still be in the catalogue, in stock and not discontinued.
-export async function applyRebalance(projectId: string, input: unknown) {
+export async function applyRebalance(projectId: string, input: unknown, marginAck?: unknown) {
   const parsed = applyRebalanceSchema.safeParse(input);
   if (!parsed.success) return fail("Accept at least one swap first.");
   const s = await projectScope(projectId);
   if (!s) return missing;
   const studioId = s.ctx.studio.id;
+  // Cheaper products can earn less, so the margin is checked as the project would stand after the swaps.
+  const stop = await marginGate(s.ctx, s.project, "rebalance_apply", marginAck, { selectVariants: Object.fromEntries(parsed.data.swaps.map((swap) => [swap.slotId, swap.variantId])) });
+  if (stop) return stop;
 
   let changed = 0;
   const skipped: string[] = [];

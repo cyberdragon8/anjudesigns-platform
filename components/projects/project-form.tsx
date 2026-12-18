@@ -7,6 +7,7 @@ import { FormProvider, useForm, useWatch } from "react-hook-form";
 import { toast } from "sonner";
 import { saveProject } from "@/app/(app)/projects/actions";
 import { applyServerErrors, CheckboxField, FormError, genericFailure, SelectField, TextAreaField, TextField } from "@/components/form/field";
+import { useMarginGuard } from "@/components/pricing/margin-guard";
 import { Button } from "@/components/ui/button";
 import { projectSchema, type ProjectInput } from "@/lib/validation/projects";
 
@@ -27,10 +28,11 @@ export function ProjectForm({
   const clientId = useWatch({ control: form.control, name: "clientId" });
   const sellPolicy = useWatch({ control: form.control, name: "sellPolicy" });
 
+  const guard = useMarginGuard();
   const onSubmit = form.handleSubmit(async (values) => {
     setFormError(null);
     try {
-      const result = await saveProject(projectId, values);
+      const result = await guard.run((ack) => saveProject(projectId, values, ack));
       if (!result.ok) {
         if ("fieldErrors" in result) applyServerErrors<ProjectInput>(form.setError, result.fieldErrors);
         else setFormError(result.formError);
@@ -47,6 +49,7 @@ export function ProjectForm({
   return (
     <FormProvider {...form}>
       <form onSubmit={onSubmit} noValidate className="grid max-w-3xl gap-6">
+        {guard.dialog}
         <fieldset className="grid min-w-0 gap-6 rounded-2xl bg-card p-6 shadow-[var(--shadow-soft)] ring-1 ring-foreground/[0.06] sm:p-8">
           <legend className="float-left w-full font-heading text-[1.75rem] leading-tight">Project</legend>
           <TextField<ProjectInput> name="name" label="Project Name" maxLength={120} placeholder="For example, Paddington Terrace Renovation" autoComplete="off" />

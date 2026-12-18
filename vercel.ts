@@ -19,5 +19,7 @@ export const config: VercelConfig = {
     { path: "/api/cron/mail", schedule: "*/10 * * * *" },
     // 7am Monday Brisbane time (9pm Sunday UTC): the weekly summary of every active project, and its email.
     { path: "/api/cron/weekly-summaries", schedule: "0 21 * * 0" },
+    // 9am Brisbane time: payment reminders for client invoices, for studios that have switched them on.
+    { path: "/api/cron/payment-reminders", schedule: "5 23 * * *" },
   ],
 };

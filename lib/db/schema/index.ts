@@ -25,3 +25,4 @@ export * from "./deliveries";
 export * from "./sourcing";
 export * from "./clipper";
 export * from "./assistants";
+export * from "./cashflow";

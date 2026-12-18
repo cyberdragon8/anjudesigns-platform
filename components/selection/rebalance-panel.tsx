@@ -5,6 +5,7 @@ import { useEffect, useId, useRef, useState } from "react";
 import { toast } from "sonner";
 import { applyRebalance, proposeRebalance } from "@/app/(app)/projects/rebalance-actions";
 import { FormError, genericFailure } from "@/components/form/field";
+import { useMarginGuard } from "@/components/pricing/margin-guard";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -137,10 +138,11 @@ export function RebalancePanel({ projectId, canSeeCosts, rooms, projectOverCents
   const acceptedSaving = accepted.reduce((sum, s) => sum + optionOf(s).savingCents, 0);
   const share = proposal && proposal.targetCents > 0 ? Math.min(100, Math.round((acceptedSaving / proposal.targetCents) * 100)) : 0;
 
+  const guard = useMarginGuard();
   const apply = async () => {
     setError(null);
     setBusy("apply");
-    const result = await applyRebalance(projectId, { swaps: accepted.map((s) => ({ slotId: s.slotId, variantId: optionOf(s).variantId })) }).catch(() => null);
+    const result = await guard.run((ack) => applyRebalance(projectId, { swaps: accepted.map((s) => ({ slotId: s.slotId, variantId: optionOf(s).variantId })) }, ack)).catch(() => null);
     setBusy(null);
     if (!result) return setError(genericFailure);
     if (!result.ok) return setError(result.formError);
@@ -155,6 +157,7 @@ export function RebalancePanel({ projectId, canSeeCosts, rooms, projectOverCents
 
   return (
     <div ref={panel} id="rebalance" className="scroll-mt-[calc(var(--tabs-top,0px)+var(--tabs-h,0px)+1rem)]">
+      {guard.dialog}
       <Panel as="div" title="Budget Rebalancer" description={`${over}Swap selected products for cheaper ones that keep the look. Locked choices are never changed, and nothing changes until you apply the swaps you accept.`}>
         <div className="grid gap-5">
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">

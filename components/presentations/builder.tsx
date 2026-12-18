@@ -8,6 +8,7 @@ import { toast } from "sonner";
 import { addSection, createPresentation, createShareLink, deletePresentation, inviteClient, moveSection, removeClient, removeSection, replyAsStudio, revokeShareLink, setPublished, updatePresentation } from "@/app/(app)/projects/presentation-actions";
 import { applyServerErrors, FormError, genericFailure, SelectField, TextAreaField, TextField } from "@/components/form/field";
 import { startLiveSession } from "@/app/present/live/actions";
+import { useMarginGuard } from "@/components/pricing/margin-guard";
 import { Button } from "@/components/ui/button";
 import { ConfirmInline } from "@/components/ui/confirm-inline";
 import { inviteSchema, presentationSchema, sectionKinds, sectionSchema, shareLinkSchema, type InviteInput, type PresentationInput, type SectionInput, type ShareLinkInput } from "@/lib/validation/presentations";
@@ -223,8 +224,10 @@ export function PublishControls({ projectId, presentationId, published, hasSecti
   const [busy, setBusy] = useState(false);
   const [confirming, setConfirming] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const guard = useMarginGuard();
   return (
     <div className="grid gap-3">
+      {guard.dialog}
       <div className="flex flex-wrap items-center gap-x-6 gap-y-3">
         <Button
           type="button"
@@ -235,7 +238,7 @@ export function PublishControls({ projectId, presentationId, published, hasSecti
             setError(null);
             if (!published && !hasSections) return setError("Add at least one section before publishing.");
             setBusy(true);
-            const result = await setPublished(presentationId, !published).catch(() => null);
+            const result = await guard.run((ack) => setPublished(presentationId, !published, ack)).catch(() => null);
             setBusy(false);
             if (!result?.ok) return setError(result && "formError" in result ? result.formError : genericFailure);
             toast.success(published ? "Withdrawn. Clients can no longer open it." : result.notified ? `Published. ${result.notified === 1 ? "1 client was" : `${result.notified} clients were`} told.` : "Published");
@@ -347,10 +350,11 @@ export function ShareLinks({ presentationId, links, published }: { presentationI
   const [formError, setFormError] = useState<string | null>(null);
   const [made, setMade] = useState<{ url: string; recipient: string } | null>(null);
   const form = useForm<ShareLinkInput>({ resolver: zodResolver(shareLinkSchema), mode: "onTouched", defaultValues: { recipient: "", days: "7" } });
+  const guard = useMarginGuard();
   const onSubmit = form.handleSubmit(async (values) => {
     setFormError(null);
     setMade(null);
-    const result = await createShareLink(presentationId, values).catch(() => null);
+    const result = await guard.run((ack) => createShareLink(presentationId, values, ack)).catch(() => null);
     if (!result) return setFormError(genericFailure);
     if (!result.ok) return "fieldErrors" in result ? applyServerErrors<ShareLinkInput>(form.setError, result.fieldErrors) : setFormError(result.formError);
     setMade(result);
@@ -359,6 +363,7 @@ export function ShareLinks({ presentationId, links, published }: { presentationI
   });
   return (
     <div className="grid gap-6">
+      {guard.dialog}
       {made ? (
         <div role="status" className="rounded-xl bg-brand/[0.06] p-5 ring-1 ring-brand/20">
           <p className="font-semibold">Link for {made.recipient}. Copy it now. It will not be shown again.</p>

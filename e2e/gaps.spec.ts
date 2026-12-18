@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { mailTo, people, signIn } from "./fixtures";
+import { continuePastMargin, mailTo, people, signIn } from "./fixtures";
 
 const shown = { visible: true } as const;
 const form = (page: Page, name: string) => page.getByRole("form", { name }).filter(shown);
@@ -153,6 +153,8 @@ test("client pricing: markup, discount and an exact price on one item", async ({
   await expect(text(page, "Enter the percentage to use")).toBeVisible();
   await page.getByLabel("Markup on Trade Cost (%)").filter(shown).fill("30");
   await button(page, "Save Project").click();
+  // Cost plus 30% earns 23% of the price, under the 25% target, so the margin check asks for a reason.
+  expect(await continuePastMargin(page)).toBe(true);
   await page.waitForURL(/\/projects\/[0-9a-f-]{36}$/);
   await page.goto(`${projectUrl}/schedule`);
   await expect(text(page, "Client prices on this project are trade cost plus 30%")).toBeVisible();

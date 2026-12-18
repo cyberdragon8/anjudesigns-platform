@@ -8,6 +8,7 @@ import { requirePermission, type StudioContext } from "@/lib/auth/session";
 import { copyProductImages } from "@/lib/catalogue/upsert";
 import { db } from "@/lib/db";
 import { audit } from "@/lib/db/audit";
+import { marginGate } from "@/lib/finance/margin-guard";
 import { memberships, presentationComments, presentations, presentationSections, projectMembers, renders, shareLinks, users } from "@/lib/db/schema";
 import { appOrigin, notifyClients } from "@/lib/presentations/notify";
 import { loadSchedule } from "@/lib/selection/queries";
@@ -109,7 +110,7 @@ export async function removeSection(presentationId: string, sectionId: string) {
 }
 
 // Publishing makes the presentation visible to invited clients and to one time links, and tells invited clients.
-export async function setPublished(presentationId: string, published: boolean) {
+export async function setPublished(presentationId: string, published: boolean, marginAck?: unknown) {
   const s = await scope(presentationId);
   if (!s) return missing;
   const { ctx, presentation } = s;
@@ -118,6 +119,12 @@ export async function setPublished(presentationId: string, published: boolean) {
     if (!sections.length) return fail("Add at least one section before publishing.");
   }
   if ((presentation.status === "published") === published) return { ok: true as const, notified: 0 };
+  if (published) {
+    // Publishing puts prices in front of the client, so the project's margin is checked first.
+    const found = await getProject(ctx.studio.id, presentation.projectId);
+    const stop = found ? await marginGate(ctx, found.project, "publish_presentation", marginAck) : null;
+    if (stop) return stop;
+  }
   await db.update(presentations).set({ status: published ? "published" : "draft", publishedAt: published ? new Date() : null, reminderSentAt: null, updatedAt: new Date() }).where(eq(presentations.id, presentationId));
   await log(ctx, published ? "presentation.published" : "presentation.unpublished", presentationId);
   if (published) await advanceStage(ctx.studio.id, presentation.projectId, "presentation", { userId: ctx.user.id, reason: "presentation_published" });
@@ -189,12 +196,15 @@ export async function removeClient(projectId: string, memberId: string) {
 // ----- One time links -----
 
 // Makes a link that opens this presentation once. The link is shown here and never again, because only its hash is kept.
-export async function createShareLink(presentationId: string, input: unknown) {
+export async function createShareLink(presentationId: string, input: unknown, marginAck?: unknown) {
   const parsed = shareLinkSchema.safeParse(input);
   if (!parsed.success) return invalid(parsed.error);
   const s = await scope(presentationId);
   if (!s) return missing;
   if (s.presentation.status !== "published") return fail("Publish the presentation first. A link to a draft would not open.");
+  const found = await getProject(s.ctx.studio.id, s.presentation.projectId);
+  const stop = found ? await marginGate(s.ctx, found.project, "share_presentation", marginAck) : null;
+  if (stop) return stop;
   const { token, hash } = newToken();
   const expiresAt = expiryFromDays(Number(parsed.data.days));
   const [row] = await db.insert(shareLinks).values({ studioId: s.ctx.studio.id, presentationId, tokenHash: hash, recipient: parsed.data.recipient, expiresAt, createdBy: s.ctx.user.id }).returning({ id: shareLinks.id });

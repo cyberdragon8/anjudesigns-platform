@@ -8,6 +8,7 @@ import { FormProvider, useFieldArray, useForm, useWatch } from "react-hook-form"
 import { toast } from "sonner";
 import { applyVariationNow, billVariation, cancelVariation, deleteVariation, recordApproval, recordDecline, reopenVariation, saveVariation } from "@/app/(app)/projects/variation-actions";
 import { applyServerErrors, FormError, genericFailure, SelectField, TextAreaField, TextField } from "@/components/form/field";
+import { useMarginGuard } from "@/components/pricing/margin-guard";
 import { Button } from "@/components/ui/button";
 import { ConfirmInline } from "@/components/ui/confirm-inline";
 import { Pill, quietButton } from "@/components/ui/panel";
@@ -107,9 +108,10 @@ export function VariationForm({
   const free = choices.filter((c) => !used.has(c.key));
   const listError = form.formState.errors.lines?.root?.message ?? form.formState.errors.lines?.message;
 
+  const guard = useMarginGuard();
   const submit = form.handleSubmit(async (values) => {
     setFormError(null);
-    const result = (await saveVariation(projectId, variationId ?? null, values).catch(() => null)) as (Result & { id?: string }) | null;
+    const result = (await guard.run((ack) => saveVariation(projectId, variationId ?? null, values, ack)).catch(() => null)) as (Result & { id?: string }) | null;
     if (!result) return setFormError(genericFailure);
     if (!result.ok) {
       applyServerErrors<VariationInput>(form.setError, Object.fromEntries(Object.entries(result.fieldErrors ?? {}).filter(([name]) => name !== "lines")));
@@ -125,6 +127,7 @@ export function VariationForm({
   return (
     <FormProvider {...form}>
       <form onSubmit={submit} noValidate aria-label={variationId ? "Edit variation" : "Raise a variation"} className="grid gap-6">
+        {guard.dialog}
         <div className="grid gap-x-5 gap-y-1">
           <TextField<VariationInput> name="title" label="Title" maxLength={120} autoComplete="off" placeholder="For example, Swap the Sofa in the Living Room" />
           <TextAreaField<VariationInput> name="reason" label="Reason for the Change" rows={3} maxLength={2000} hint="The client reads this, so say it plainly." />

@@ -1,6 +1,7 @@
 import { Landmark } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
+import { MarginWatch, marginWatchRow } from "@/components/finance/margin-watch";
 import { PeriodSwitcher } from "@/components/finance/period-switcher";
 import { TrendChart } from "@/components/finance/trend-chart";
 import { PageHeader } from "@/components/shell/page-header";
@@ -9,6 +10,7 @@ import { can } from "@/lib/auth/permissions";
 import { requirePermission } from "@/lib/auth/session";
 import { ageDocuments, basSummary, formatMarginBps, isLive, monthlyTrend, payablesDue, projectPnl, sortPnl, summarisePeriod, totalPnl, type PnlSort } from "@/lib/finance/figures";
 import { inRange, lastMonths, resolvePeriod } from "@/lib/finance/periods";
+import { getMarginSettings } from "@/lib/finance/margin-guard";
 import { getFinanceSettings, loadStudioFinance, projectPlan } from "@/lib/finance/queries";
 import { formatDate } from "@/lib/format";
 import { formatMoney } from "@/lib/pricing/money";
@@ -28,7 +30,7 @@ const num = "text-right whitespace-nowrap";
 
 export default async function FinancePage({ searchParams }: { searchParams: Promise<Search> }) {
   const ctx = await requirePermission("projects.view_costs");
-  const [params, settings, data] = await Promise.all([searchParams, getFinanceSettings(ctx.studio.id), loadStudioFinance(ctx.studio.id)]);
+  const [params, settings, data, guardrails] = await Promise.all([searchParams, getFinanceSettings(ctx.studio.id), loadStudioFinance(ctx.studio.id), getMarginSettings(ctx.studio.id)]);
   const today = todayInBrisbane();
   const period = resolvePeriod(params, today, settings.financialYearStartMonth);
   const sort: PnlSort = sorts.includes(params.sort as PnlSort) ? (params.sort as PnlSort) : "margin";
@@ -54,6 +56,13 @@ export default async function FinancePage({ searchParams }: { searchParams: Prom
   );
   const totals = totalPnl(rows.map((r) => r.pnl));
   const belowTarget = rows.filter((r) => r.pnl.belowTarget).length;
+  // Margin Watch: running projects whose selections plan to earn less than their target.
+  const stageOf = new Map(data.projects.map((p) => [p.id, p.stage]));
+  const watch = rows.flatMap((r) => {
+    if (stageOf.get(r.id) === "complete") return [];
+    const row = marginWatchRow({ id: r.id, name: r.name, clientName: r.clientName, plannedMarginBps: r.pnl.plannedMarginBps, plannedMarginExGstCents: r.pnl.plannedMarginExGstCents, targetBps: r.pnl.targetMarginBps, warnBelowBps: guardrails.warnBelowBps, blockBelowBps: guardrails.blockBelowBps });
+    return row ? [row] : [];
+  });
 
   const bas = basSummary({ invoices: data.invoices, bills: data.bills, range: period, basPeriod: settings.basPeriod, gstRegistered: gst });
   const ageing = ageDocuments(data.invoices, today);
@@ -82,6 +91,12 @@ export default async function FinancePage({ searchParams }: { searchParams: Prom
   return (
     <>
       <PageHeader title="Finance" intro="Profit and loss by project, GST for your BAS, who owes what, and the money that has come in and gone out." route="/finance">
+        <Link href="/finance/cash-flow" className="inline-flex h-11 items-center rounded-full px-4 ring-1 ring-foreground/10 transition-colors hover:bg-card pointer-fine:h-10">
+          Cash Flow Forecast
+        </Link>
+        <Link href="/finance/reminders" className="inline-flex h-11 items-center rounded-full px-4 ring-1 ring-foreground/10 transition-colors hover:bg-card pointer-fine:h-10">
+          Payment Reminders
+        </Link>
         {admin ? (
           <Link href="/settings/accounting" className="inline-flex h-11 items-center rounded-full px-4 ring-1 ring-foreground/10 transition-colors hover:bg-card pointer-fine:h-10">
             Accounting Settings
@@ -201,6 +216,10 @@ export default async function FinancePage({ searchParams }: { searchParams: Prom
             </div>
           )}
         </Panel>
+      </section>
+
+      <section className="rise mt-6 scroll-mt-6" aria-label="Margin watch" id="margin-watch">
+        <MarginWatch rows={watch} canChangeGuardrails={admin} />
       </section>
 
       <section className="rise mt-6" aria-label="GST">
