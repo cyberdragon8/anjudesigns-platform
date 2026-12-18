@@ -49,3 +49,7 @@ next-env.d.ts
 
 # workflow (generated)
 /app/.well-known
+
+# Private one-off scripts and screenshot specs. Never commit these.
+scripts/zz-*
+e2e/zz-*
