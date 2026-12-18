@@ -93,7 +93,7 @@ On a phone or an upright tablet the menu is behind a Menu button. Everything abo
 - **For:** presenting the work and collecting decisions.
 - **Screens:** `/projects/[id]/presentations` (builder), `/present/[token]` (one time link), `/present/view/[id]` (the presentation), `/portal` (a client's list).
 - **Code:** `lib/presentations/`, `app/present/`, `components/presentations/`.
-- **Know this:** a presentation is built from notes, the moodboard, renders and a room's items at client prices. Clients are invited by email, or sent a one time link that needs no account. They comment and approve or ask for changes per screen and per item. The designer is told straight away. It runs full screen and can be added to an iPad's home screen.
+- **Know this:** a presentation is built from notes, the moodboard, renders and a room's items at client prices. Clients are invited by email, or sent a one time link that needs no account. They comment and approve or ask for changes per screen and per item. The designer is told straight away. It runs full screen and can be added to an iPad's home screen. Item approvals store the variant, product name and client price shown (`presentation_decisions.variant_id`, `product_name`, `client_price_cents`); a later swap or price change is flagged "Changed Since Approval" in the builder and the deck (`lib/presentations/summary.ts`). The deck has a Contents grid, keeps the screen in `?s=`, a pinch zoom lightbox, a before and after slider for renders made from a room photo, an item quick view, and a closing summary with Approve Everything Shown. Publishing stores copies of the product pictures shown. Removing a section, client access, a one time link, an option or a discount rule asks to confirm first.
 
 ## Ordering
 
