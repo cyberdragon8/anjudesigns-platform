@@ -12,7 +12,7 @@ const options = [
 ] as const;
 
 /** Light, dark or follow the device. Full width shows all three; compact shows one button that cycles. */
-export function ThemeToggle({ compact, labels = false, className }: { compact?: boolean; labels?: boolean; className?: string }) {
+export function ThemeToggle({ compact, labels = false, surface = "sidebar", className }: { compact?: boolean; labels?: boolean; surface?: "sidebar" | "card"; className?: string }) {
   const { theme, setTheme } = useTheme();
   // The chosen theme is only known in the browser, so the control waits a tick before showing a choice.
   const ready = useSyncExternalStore(
@@ -40,7 +40,7 @@ export function ThemeToggle({ compact, labels = false, className }: { compact?: 
   }
 
   return (
-    <div role="radiogroup" aria-label="Theme" className={cn("grid grid-cols-3 gap-1 rounded-full bg-sidebar-accent p-1", className)}>
+    <div role="radiogroup" aria-label="Theme" className={cn("grid grid-cols-3 gap-1 rounded-full p-1", surface === "card" ? "bg-muted" : "bg-sidebar-accent", className)}>
       {options.map(({ value, label, icon: Icon }) => {
         const on = current === value;
         return (
@@ -53,7 +53,13 @@ export function ThemeToggle({ compact, labels = false, className }: { compact?: 
             onClick={() => setTheme(value)}
             className={cn(
               "flex h-8 items-center justify-center gap-1.5 rounded-full text-xs font-medium transition-colors pointer-coarse:h-11",
-              on ? "bg-sidebar-foreground text-sidebar" : "text-sidebar-foreground/60 hover:text-sidebar-foreground",
+              surface === "card"
+                ? on
+                  ? "bg-card text-foreground shadow-sm"
+                  : "text-muted-foreground hover:text-foreground"
+                : on
+                  ? "bg-sidebar-foreground text-sidebar"
+                  : "text-sidebar-foreground/60 hover:text-sidebar-foreground",
             )}
           >
             <Icon aria-hidden className={labels ? "size-3.5" : "size-4"} strokeWidth={1.8} />

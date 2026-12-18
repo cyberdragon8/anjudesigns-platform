@@ -84,6 +84,7 @@ async function Shell({ children }: { children: ReactNode }) {
         initials={initials}
         roleLabel={roleLabels[ctx.role]}
         studioName={ctx.studio.name}
+        email={ctx.user.email}
         initialCollapsed={jar.get(RAIL_COOKIE)?.value === "collapsed"}
         initialClosed={(jar.get(GROUPS_COOKIE)?.value ?? "").split(",").filter(Boolean)}
         inboxCount={unread}
@@ -104,7 +105,7 @@ async function Shell({ children }: { children: ReactNode }) {
 
       <main className="flex min-w-0 flex-1 flex-col px-5 pt-8 sm:px-10 sm:pt-12 xl:px-14">
         <div className="mx-auto w-full max-w-6xl flex-1">{children}</div>
-        <AppFooter className="mx-auto mt-24 w-full max-w-6xl" />
+        <AppFooter className="mx-auto mb-8 mt-20 w-full max-w-6xl" />
       </main>
       {canSearch ? <CommandPalette /> : null}
     </div>

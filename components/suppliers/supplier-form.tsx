@@ -40,27 +40,36 @@ export function SupplierForm({ supplierId, initial }: { supplierId: string | nul
 
   return (
     <FormProvider {...form}>
-      <form onSubmit={onSubmit} noValidate aria-label="Supplier details" className="@container grid max-w-4xl gap-5">
-        <div className="grid gap-x-6 gap-y-4 @2xl:grid-cols-2">
-          <TextField<SupplierInput> name="name" label="Supplier Name" maxLength={120} autoComplete="off" />
-          <TextField<SupplierInput> name="website" label="Website" type="url" inputMode="url" placeholder="https://" autoComplete="off" />
+      <form onSubmit={onSubmit} noValidate aria-label="Supplier details" className="@container grid gap-5">
+        <fieldset className="grid gap-x-5 gap-y-2 @xl:grid-cols-2 @4xl:grid-cols-4">
+          <legend className="eyebrow mb-3">Terms</legend>
+          <div className="@4xl:col-span-2">
+            <TextField<SupplierInput> name="name" label="Supplier Name" maxLength={120} autoComplete="off" />
+          </div>
+          <div className="@4xl:col-span-2">
+            <TextField<SupplierInput> name="website" label="Website" type="url" inputMode="url" placeholder="https://" autoComplete="off" />
+          </div>
           <TextField<SupplierInput> name="defaultDiscount" label="Trade Discount Off Retail (%)" tip="supplier.discount" inputMode="decimal" autoComplete="off" />
           <TextField<SupplierInput> name="leadTimeDays" label="Usual Lead Time (Days)" tip="supplier.leadTime" inputMode="numeric" autoComplete="off" />
-        </div>
-        <div className="grid gap-x-6 gap-y-4 border-t border-border/70 pt-6 @2xl:grid-cols-2">
+          <div className="@xl:col-span-2">
+            <TextField<SupplierInput> name="freightNote" label="Freight and Delivery" maxLength={300} hint="For example, free delivery over $2,000 in Brisbane metro" autoComplete="off" />
+          </div>
+        </fieldset>
+        <fieldset className="grid gap-x-5 gap-y-2 border-t border-border/70 pt-5 @xl:grid-cols-2 @4xl:grid-cols-4">
+          <legend className="eyebrow mb-3">Contact</legend>
           <TextField<SupplierInput> name="contactName" label="Contact Name" maxLength={120} autoComplete="off" />
           <TextField<SupplierInput> name="phone" label="Phone" type="tel" inputMode="tel" autoComplete="off" />
           <TextField<SupplierInput> name="orderEmail" label="Email for Orders" tip="supplier.orderEmail" type="email" inputMode="email" autoComplete="off" />
           <TextField<SupplierInput> name="accountNumber" label="Your Trade Account Number" maxLength={80} autoComplete="off" />
-        </div>
-        <div className="grid gap-4 border-t border-border/70 pt-6">
-          <TextField<SupplierInput> name="freightNote" label="Freight and Delivery" maxLength={300} hint="For example, free delivery over $2,000 in Brisbane metro" autoComplete="off" />
-          <TextAreaField<SupplierInput> name="notes" label="Notes" rows={3} hint="Only your studio can see these notes" />
-          <CheckboxField<SupplierInput> name="active" label="Use This Supplier" tip="supplier.active" />
-        </div>
+        </fieldset>
+        <fieldset className="grid gap-2 border-t border-border/70 pt-5">
+          <legend className="eyebrow mb-3">Notes</legend>
+          <TextAreaField<SupplierInput> name="notes" label="Notes" rows={2} hint="Only your studio can see these notes" />
+        </fieldset>
         <FormError message={formError} />
-        <div className="border-t border-border/70 pt-6">
-          <Button type="submit" size="lg" disabled={isSubmitting || (supplierId !== null && !isDirty)}>
+        <div className="flex flex-wrap items-center justify-between gap-4 border-t border-border/70 pt-5">
+          <CheckboxField<SupplierInput> name="active" label="Use This Supplier" tip="supplier.active" />
+          <Button type="submit" disabled={isSubmitting || (supplierId !== null && !isDirty)}>
             {isSubmitting ? "Saving" : supplierId ? "Save Supplier" : "Add Supplier"}
           </Button>
         </div>

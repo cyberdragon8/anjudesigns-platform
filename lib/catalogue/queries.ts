@@ -197,3 +197,8 @@ export async function getProduct(studioId: string, id: string) {
     : [];
   return { ...rows[0], variants, history };
 }
+
+export async function countSupplierProducts(studioId: string, supplierId: string) {
+  const [row] = await db.select({ n: count() }).from(products).where(and(eq(products.studioId, studioId), eq(products.supplierId, supplierId)));
+  return Number(row?.n ?? 0);
+}

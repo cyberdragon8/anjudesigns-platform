@@ -79,7 +79,8 @@ test("suppliers: validation, discount rules, import settings and trade login", a
   await expect(text(page, "Import settings saved")).toBeVisible();
   await expect(page.getByRole("button", { name: "Import Products Now" }).filter(shown)).toBeEnabled();
 
-  // Trade login: stored encrypted, never shown again.
+  // Trade login: stored encrypted, never shown again. It sits folded away under Product Import.
+  await page.getByText("Trade Portal Login", { exact: true }).filter(shown).click();
   const login = form(page, "Trade login");
   await login.getByRole("button", { name: "Save Trade Login" }).click();
   await expect(text(page, "Enter the username or email for the trade account")).toBeVisible();

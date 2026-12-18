@@ -30,3 +30,20 @@ export function PageHeader({ title, intro, eyebrow, route, children }: { title: 
     </header>
   );
 }
+
+/** The help link on its own, for pages with their own header. */
+export function HelpLink({ route }: { route: keyof typeof routeHelp | string }) {
+  const article = routeHelp[route];
+  if (!article) return null;
+  return (
+    <Link
+      href={`/help/${article}`}
+      className="group inline-flex h-10 items-center gap-2 rounded-full pl-1.5 pr-4 text-muted-foreground ring-1 ring-foreground/10 transition-all hover:bg-card hover:text-foreground hover:ring-foreground/20 pointer-coarse:h-11"
+    >
+      <span className="flex size-7 items-center justify-center rounded-full bg-muted text-foreground/70 transition-colors group-hover:bg-foreground group-hover:text-background">
+        <HelpCircle aria-hidden className="size-4" strokeWidth={1.7} />
+      </span>
+      Help for This Page
+    </Link>
+  );
+}

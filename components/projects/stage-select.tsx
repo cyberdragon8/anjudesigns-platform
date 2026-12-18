@@ -6,6 +6,7 @@ import { useState, useTransition } from "react";
 import { toast } from "sonner";
 import { setStage } from "@/app/(app)/projects/actions";
 import { HelpTip } from "@/components/help-tip";
+import { accentSoft, accentSolid, stageAccent } from "@/lib/ui/accents";
 import { cn } from "@/lib/utils";
 import { stages, type Stage } from "@/lib/validation/projects";
 
@@ -56,15 +57,17 @@ export function StageSelect({ projectId, stage, dates }: { projectId: string; st
               aria-checked={on}
               onClick={() => choose(s.value)}
               className={cn(
-                "group flex min-h-14 min-w-0 flex-col justify-between gap-2 rounded-xl px-3 py-2.5 text-left text-[13px] transition-colors max-sm:min-w-28",
-                on && "bg-foreground text-background shadow-[var(--shadow-soft)]",
-                done && "bg-muted text-foreground hover:bg-secondary",
+                "group relative flex min-h-14 min-w-0 flex-col justify-between gap-2 overflow-hidden rounded-xl px-3 py-2.5 text-left text-[13px] transition-colors max-sm:min-w-28",
+                on && cn(accentSolid[stageAccent[s.value]], "shadow-[var(--shadow-soft)]"),
+                done && cn(accentSoft[stageAccent[s.value]], "hover:brightness-95"),
                 !on && !done && "text-muted-foreground ring-1 ring-inset ring-border hover:text-foreground hover:ring-foreground/25",
               )}
             >
+              {/* A coloured edge along the top shows each stage's colour, even before it is reached. */}
+              {!on && !done ? <span aria-hidden className={cn("absolute inset-x-3 top-0 h-[3px] rounded-b-full opacity-60", accentSolid[stageAccent[s.value]])} /> : null}
               <span className="flex items-center justify-between gap-2">
-                <span className={cn("text-[11px] font-semibold tabular-nums", on ? "text-background/60" : "text-muted-foreground")}>{String(i + 1).padStart(2, "0")}</span>
-                {done ? <Check aria-hidden className="size-3.5 text-brand" strokeWidth={2.5} /> : null}
+                <span className={cn("text-[11px] font-semibold tabular-nums", on ? "opacity-75" : done ? "opacity-80" : "text-muted-foreground")}>{String(i + 1).padStart(2, "0")}</span>
+                {done ? <Check aria-hidden className="size-3.5" strokeWidth={2.5} /> : null}
               </span>
               <span className={cn("truncate", on && "font-semibold")}>{s.label}</span>
             </button>

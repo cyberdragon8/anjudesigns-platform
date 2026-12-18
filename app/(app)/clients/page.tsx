@@ -55,7 +55,8 @@ export default async function ClientsPage() {
 function initials(name: string) {
   return name
     .split(/\s+/)
-    .filter(Boolean)
+    // "and" and "&" join two names, as in a couple, so they are not initials.
+    .filter((part) => part && !["and", "&"].includes(part.toLowerCase()))
     .slice(0, 2)
     .map((part) => part[0]?.toUpperCase())
     .join("");

@@ -1,13 +1,14 @@
 import { Inbox } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
-import { InboxItemLink } from "@/components/inbox/inbox-item";
+import { inboxAccents, inboxIcons, InboxItemRow } from "@/components/inbox/inbox-item";
 import { MarkSeenButton } from "@/components/inbox/mark-seen-button";
 import { PageHeader } from "@/components/shell/page-header";
-import { EmptyState, Panel } from "@/components/ui/panel";
+import { EmptyState } from "@/components/ui/panel";
 import { requirePermission } from "@/lib/auth/session";
 import { inboxFeed } from "@/lib/inbox/feed";
-import { filterItems, groupByWhen, inboxFilters, isFilterKey, isUnread, whenLabel } from "@/lib/inbox/group";
+import { filterItems, foldRepeats, groupByWhen, inboxFilters, isFilterKey, isUnread, whenLabel } from "@/lib/inbox/group";
+import { accentSoft, accentText } from "@/lib/ui/accents";
 import { cn } from "@/lib/utils";
 
 // Every screen here needs the signed-in session, so it renders on the server per request.
@@ -15,16 +16,30 @@ export const instant = false;
 
 export const metadata: Metadata = { title: "Inbox" };
 
-const chip = "inline-flex h-9 items-center gap-1.5 rounded-full px-4 text-sm font-medium transition-colors pointer-coarse:h-11";
+const sideLink = "flex h-9 items-center justify-between gap-3 rounded-lg px-3 text-[14px] transition-colors pointer-coarse:h-11";
 
-export default async function InboxPage({ searchParams }: { searchParams: Promise<{ type?: string }> }) {
+export default async function InboxPage({ searchParams }: { searchParams: Promise<{ type?: string; project?: string }> }) {
   const ctx = await requirePermission("projects.manage");
-  const [feed, { type }] = await Promise.all([inboxFeed(ctx, { limit: 200 }), searchParams]);
+  const [feed, { type, project }] = await Promise.all([inboxFeed(ctx, { limit: 200 }), searchParams]);
   const active = isFilterKey(type) ? type : null;
-  const shown = filterItems(feed.items, active);
+  const projectNames = [...new Set(feed.items.map((i) => i.projectName))].sort((a, b) => a.localeCompare(b));
+  const activeProject = typeof project === "string" && projectNames.includes(project) ? project : null;
+  const inProject = activeProject ? feed.items.filter((i) => i.projectName === activeProject) : feed.items;
+  const shown = filterItems(inProject, active);
   const now = new Date();
   const groups = groupByWhen(shown, now);
-  const filters = inboxFilters.map((f) => ({ ...f, count: filterItems(feed.items, f.key).length })).filter((f) => f.count > 0 || f.key === active);
+  const filters = inboxFilters.map((f) => ({ ...f, count: filterItems(inProject, f.key).length })).filter((f) => f.count > 0 || f.key === active);
+  const href = (next: { type?: string | null; project?: string | null }) => {
+    const q = new URLSearchParams();
+    const t = next.type === undefined ? active : next.type;
+    const p = next.project === undefined ? activeProject : next.project;
+    if (t) q.set("type", t);
+    if (p) q.set("project", p);
+    const s = q.toString();
+    return s ? `/inbox?${s}` : "/inbox";
+  };
+  const unreadShown = shown.filter((i) => isUnread(i, feed.seenAt)).length;
+  const problems = shown.filter((i) => i.problem).length;
 
   return (
     <>
@@ -32,53 +47,90 @@ export default async function InboxPage({ searchParams }: { searchParams: Promis
         <MarkSeenButton disabled={feed.unreadCount === 0} />
       </PageHeader>
 
-      <p className="rise -mt-6 mb-8 text-[15px] text-muted-foreground" aria-live="polite">
-        {feed.unreadCount > 0 ? `${feed.unreadCount} new since you last marked the inbox as seen.` : "Nothing new since you last marked the inbox as seen."}
-      </p>
+      <div className="rise -mt-4 mb-6 flex flex-wrap items-center gap-x-6 gap-y-2 text-sm">
+        <p aria-live="polite" className="text-muted-foreground">
+          {feed.unreadCount > 0 ? `${feed.unreadCount} new since you last marked the inbox as seen.` : "Nothing new since you last marked the inbox as seen."}
+        </p>
+        {problems ? <p className="font-medium text-destructive">{problems === 1 ? "1 needs attention" : `${problems} need attention`}</p> : null}
+      </div>
 
       {feed.items.length ? (
-        <nav aria-label="Filter by type" className="rise mb-8 flex flex-wrap gap-2">
-          <Link href="/inbox" aria-current={active ? undefined : "page"} className={cn(chip, active ? "bg-card text-foreground/80 ring-1 ring-foreground/12 hover:ring-foreground/30" : "bg-foreground text-background")}>
-            All <span className={active ? "text-muted-foreground" : "text-background/70"}>{feed.items.length}</span>
-          </Link>
-          {filters.map((f) => {
-            const on = f.key === active;
-            return (
-              <Link key={f.key} href={`/inbox?type=${f.key}`} aria-current={on ? "page" : undefined} className={cn(chip, on ? "bg-foreground text-background" : "bg-card text-foreground/80 ring-1 ring-foreground/12 hover:ring-foreground/30")}>
-                {f.label} <span className={on ? "text-background/70" : "text-muted-foreground"}>{f.count}</span>
+        <div className="grid items-start gap-6 lg:grid-cols-[15rem_minmax(0,1fr)]">
+          <aside className="rise grid gap-5 lg:sticky lg:top-6">
+            <nav aria-label="Filter by type" className="rounded-2xl bg-card p-2 shadow-[var(--shadow-soft)] ring-1 ring-foreground/[0.06]">
+              <p className="px-3 pb-1 pt-2 text-[11px] font-semibold uppercase tracking-[0.16em] text-muted-foreground">Show</p>
+              <Link href={href({ type: null })} aria-current={active ? undefined : "page"} className={cn(sideLink, active ? "text-foreground/80 hover:bg-muted" : "bg-foreground text-background")}>
+                All <span className={cn("text-xs tabular-nums", active ? "text-muted-foreground" : "text-background/70")}>{inProject.length}</span>
               </Link>
-            );
-          })}
-        </nav>
-      ) : null}
-
-      {groups.length ? (
-        <div className="grid gap-8">
-          {groups.map((group, i) => (
-            <Panel key={group.label} title={group.label} flush className="rise" as="section">
-              <ul aria-label={group.label} className="divide-y divide-border/70" style={{ animationDelay: `${i * 60}ms` }}>
-                {group.items.map((item) => (
-                  <li key={item.id}>
-                    <InboxItemLink item={item} when={whenLabel(item.at, now)} unread={isUnread(item, feed.seenAt)} />
-                  </li>
+              {filters.map((f) => {
+                const on = f.key === active;
+                const Icon = inboxIcons[f.kinds[0]];
+                const accent = inboxAccents[f.kinds[0]];
+                return (
+                  <Link key={f.key} href={href({ type: f.key })} aria-current={on ? "page" : undefined} className={cn(sideLink, on ? "bg-foreground text-background" : "text-foreground/80 hover:bg-muted")}>
+                    {f.label}{" "}
+                    <span className="flex items-center gap-2">
+                      <span className={cn("text-xs tabular-nums", on ? "text-background/70" : "text-muted-foreground")}>{f.count}</span>
+                      <span aria-hidden className={cn("flex size-6 items-center justify-center rounded-md", on ? "bg-background/15" : accentSoft[accent])}>
+                        <Icon className="size-3.5" strokeWidth={1.8} />
+                      </span>
+                    </span>
+                  </Link>
+                );
+              })}
+            </nav>
+            {projectNames.length > 1 ? (
+              <nav aria-label="Filter by project" className="rounded-2xl bg-card p-2 shadow-[var(--shadow-soft)] ring-1 ring-foreground/[0.06]">
+                <p className="px-3 pb-1 pt-2 text-[11px] font-semibold uppercase tracking-[0.16em] text-muted-foreground">Projects</p>
+                <Link href={href({ project: null })} aria-current={activeProject ? undefined : "page"} className={cn(sideLink, activeProject ? "text-foreground/80 hover:bg-muted" : "bg-muted font-medium")}>
+                  Every Project
+                </Link>
+                {projectNames.map((name) => (
+                  <Link key={name} href={href({ project: name })} aria-current={name === activeProject ? "page" : undefined} className={cn(sideLink, name === activeProject ? "bg-muted font-medium" : "text-foreground/80 hover:bg-muted")}>
+                    <span className="truncate">{name}</span>
+                    <span className="text-xs tabular-nums text-muted-foreground">{feed.items.filter((i) => i.projectName === name).length}</span>
+                  </Link>
                 ))}
-              </ul>
-            </Panel>
-          ))}
+              </nav>
+            ) : null}
+          </aside>
+
+          <div className="min-w-0">
+            {groups.length ? (
+              <div className="grid gap-6">
+                {groups.map((group, i) => (
+                  <section key={group.label} aria-label={`${group.label} items`} className="rise overflow-hidden rounded-2xl bg-card shadow-[var(--shadow-soft)] ring-1 ring-foreground/[0.06]" style={{ animationDelay: `${i * 60}ms` }}>
+                    <header className="flex items-baseline justify-between gap-4 border-b border-border/60 px-5 py-3 sm:px-6">
+                      <h2 className="font-heading text-[1.35rem] leading-none">{group.label}</h2>
+                      <span className="text-xs text-muted-foreground">
+                        {group.items.length} {group.items.length === 1 ? "item" : "items"}
+                        {i === 0 && unreadShown ? <span className={cn("ml-2 font-semibold", accentText.clay)}>{unreadShown} new</span> : null}
+                      </span>
+                    </header>
+                    <ul aria-label={group.label} className="divide-y divide-border/60">
+                      {foldRepeats(group.items).map(({ item, count }) => (
+                        <li key={item.id}>
+                          <InboxItemRow item={item} count={count} when={whenLabel(item.at, now)} unread={isUnread(item, feed.seenAt)} />
+                        </li>
+                      ))}
+                    </ul>
+                  </section>
+                ))}
+              </div>
+            ) : (
+              <EmptyState icon={Inbox} title="Nothing of This Type" className="rise">
+                Nothing of this type needs you right now.{" "}
+                <Link href="/inbox" className="underline underline-offset-4">
+                  Show everything
+                </Link>
+                .
+              </EmptyState>
+            )}
+          </div>
         </div>
       ) : (
-        <EmptyState icon={Inbox} title={active ? "Nothing of This Type" : "All Caught Up"} className="rise">
-          {active ? (
-            <>
-              Nothing of this type needs you right now.{" "}
-              <Link href="/inbox" className="underline underline-offset-4">
-                Show everything
-              </Link>
-              .
-            </>
-          ) : (
-            "Client comments and decisions, supplier replies, finished renders and schemes, and overdue invoices show here as they happen."
-          )}
+        <EmptyState icon={Inbox} title="All Caught Up" className="rise">
+          Client comments and decisions, supplier replies, finished renders and schemes, and overdue invoices show here as they happen.
         </EmptyState>
       )}
     </>

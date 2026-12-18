@@ -57,6 +57,10 @@ test("a wrong code is rejected, the right code signs in once, and sign out works
   await page.waitForURL("**/dashboard");
   await expect(page.getByRole("heading", { level: 1 }).filter({ visible: true })).toHaveText(/^Good (morning|afternoon|evening), Edie$/);
 
+  // Sign Out sits in the account menu on wide screens and in the Menu on phones.
+  const account = page.getByRole("button", { name: /^Account menu for / }).filter({ visible: true });
+  if (await account.count()) await account.first().click();
+  else await page.getByRole("button", { name: "Menu" }).filter({ visible: true }).click();
   await page.getByRole("button", { name: "Sign Out" }).filter({ visible: true }).first().click();
   await expect(page).toHaveURL(/\/sign-in$/);
   await page.goto("/dashboard");

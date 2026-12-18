@@ -1,15 +1,17 @@
 import { ArrowUpRight, Check, Inbox, Plus } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
+import { cn } from "@/lib/utils";
+import { accentSolid, stageAccent } from "@/lib/ui/accents";
 import { HelpTip } from "@/components/help-tip";
-import { InboxItemLink } from "@/components/inbox/inbox-item";
+import { InboxItemRow } from "@/components/inbox/inbox-item";
 import { ClientHome } from "@/components/portal/client-home";
 import { PageHeader } from "@/components/shell/page-header";
 import { Panel } from "@/components/ui/panel";
 import { can, roleLabels } from "@/lib/auth/permissions";
 import { requireContext } from "@/lib/auth/session";
 import { inboxFeed } from "@/lib/inbox/feed";
-import { isUnread, whenLabel } from "@/lib/inbox/group";
+import { foldRepeats, isUnread, whenLabel } from "@/lib/inbox/group";
 import { formatMoney } from "@/lib/pricing/money";
 import { studioOverview } from "@/lib/studio/overview";
 import { setupSteps } from "@/lib/studio/setup";
@@ -40,7 +42,7 @@ export default async function DashboardPage() {
   const [overview, steps, feed] = await Promise.all([
     isStudio ? studioOverview(ctx.studio.id) : null,
     can(actor, "studio.manage_branding") ? setupSteps(ctx.studio.id) : [],
-    isStudio ? inboxFeed(ctx, { limit: 5, now }) : null,
+    isStudio ? inboxFeed(ctx, { limit: 12, now }) : null,
   ]);
   const remaining = steps.filter((s) => !s.done).length;
 
@@ -72,10 +74,10 @@ export default async function DashboardPage() {
           className="rise"
         >
           {feed.items.length ? (
-            <ul aria-label="Needs you" className="divide-y divide-border/70" style={{ animationDelay: "60ms" }}>
-              {feed.items.map((item) => (
+            <ul aria-label="Needs you" className="divide-y divide-border/60" style={{ animationDelay: "60ms" }}>
+              {foldRepeats(feed.items).slice(0, 6).map(({ item, count }) => (
                 <li key={item.id}>
-                  <InboxItemLink item={item} when={whenLabel(item.at, now)} unread={isUnread(item, feed.seenAt)} />
+                  <InboxItemRow item={item} count={count} when={whenLabel(item.at, now)} unread={isUnread(item, feed.seenAt)} />
                 </li>
               ))}
             </ul>
@@ -115,7 +117,7 @@ export default async function DashboardPage() {
                           <span className="font-heading text-5xl italic text-foreground/25">{p.name.slice(0, 1)}</span>
                         </div>
                       )}
-                      <span className="absolute left-4 top-4 rounded-full bg-card/90 px-3 py-1 text-xs font-medium backdrop-blur">{stageLabel(p.stage)}</span>
+                      <span className={cn("absolute left-4 top-4 rounded-full px-3 py-1 text-xs font-medium shadow-sm", accentSolid[stageAccent[p.stage] ?? "slate"])}>{stageLabel(p.stage)}</span>
                     </div>
                     <div className="p-5">
                       <p className="font-heading text-2xl leading-tight">{p.name}</p>
