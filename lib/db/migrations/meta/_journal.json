@@ -155,6 +155,13 @@
       "when": 1797592620335,
       "tag": "0021_shallow_crystal",
       "breakpoints": true
+    },
+    {
+      "idx": 22,
+      "version": "7",
+      "when": 1797593012575,
+      "tag": "0022_polite_ultragirl",
+      "breakpoints": true
     }
   ]
 }
