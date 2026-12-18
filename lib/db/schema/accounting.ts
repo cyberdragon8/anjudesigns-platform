@@ -45,6 +45,26 @@ export const xeroConnections = pgTable("xero_connections", {
   updatedAt: stamp("updated_at").notNull().defaultNow(),
 });
 
+// How the studio runs its books: GST registration, how often it lodges a BAS, and the defaults for new
+// invoices. One row per studio. Until a studio saves this, the defaults below apply.
+export const studioFinanceSettings = pgTable("studio_finance_settings", {
+  studioId: uuid("studio_id")
+    .primaryKey()
+    .references(() => studios.id, { onDelete: "cascade" }),
+  // Registered studios charge and claim GST at 10%. Unregistered studios have no GST in their figures.
+  gstRegistered: boolean("gst_registered").notNull().default(true),
+  // quarterly or monthly.
+  basPeriod: text("bas_period").notNull().default("quarterly"),
+  // Days from the invoice date to the due date on new client invoices.
+  paymentTermsDays: integer("payment_terms_days").notNull().default(14),
+  // The deposit suggested on a new invoice, in basis points (5000 = 50%).
+  depositPercentBps: integer("deposit_percent_bps").notNull().default(5000),
+  // The month the financial year starts, 1 to 12. July in Australia.
+  financialYearStartMonth: integer("financial_year_start_month").notNull().default(7),
+  updatedBy: text("updated_by").references(() => users.id, { onDelete: "set null" }),
+  updatedAt: stamp("updated_at").notNull().defaultNow(),
+});
+
 // Which Xero contact a client or supplier is.
 export const xeroLinks = pgTable(
   "xero_links",

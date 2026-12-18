@@ -57,3 +57,22 @@ export type NewBillInput = z.infer<typeof newBillSchema>;
 // The Xero account card payments are recorded against. Empty means card payments wait until one is chosen.
 export const cardAccountSchema = z.object({ cardAccountId: optionalChoice });
 export type CardAccountInput = z.infer<typeof cardAccountSchema>;
+
+// How the studio runs its books. Whole numbers only, entered as text in the form.
+export const financeSettingsSchema = z.object({
+  gstRegistered: z.boolean(),
+  basPeriod: z.enum(["quarterly", "monthly"], "Choose how often you lodge a BAS"),
+  paymentTermsDays: z
+    .string()
+    .trim()
+    .refine((v) => /^\d{1,3}$/.test(v) && Number(v) >= 0 && Number(v) <= 120, "Enter a number of days from 0 to 120"),
+  depositPercent: z
+    .string()
+    .trim()
+    .refine((v) => /^\d{1,3}(\.\d{1,2})?$/.test(v) && Number(v) > 0 && Number(v) <= 100, "Enter a percentage between 1 and 100"),
+  financialYearStartMonth: z
+    .string()
+    .trim()
+    .refine((v) => /^\d{1,2}$/.test(v) && Number(v) >= 1 && Number(v) <= 12, "Choose the month your financial year starts"),
+});
+export type FinanceSettingsInput = z.infer<typeof financeSettingsSchema>;

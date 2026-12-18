@@ -5,10 +5,11 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { FormProvider, useForm } from "react-hook-form";
 import { toast } from "sonner";
-import { checkXeroNow, disconnectXero, saveCardAccount, saveMapping } from "@/app/(app)/settings/accounting/actions";
-import { applyServerErrors, CheckboxField, FormError, genericFailure, SelectField } from "@/components/form/field";
+import { checkXeroNow, disconnectXero, saveCardAccount, saveFinanceSettings, saveMapping } from "@/app/(app)/settings/accounting/actions";
+import { applyServerErrors, CheckboxField, FormError, genericFailure, SelectField, TextField } from "@/components/form/field";
 import { Button } from "@/components/ui/button";
-import { cardAccountSchema, mappingSchema, type CardAccountInput, type MappingInput } from "@/lib/validation/accounting";
+import { monthOptions } from "@/lib/finance/settings";
+import { cardAccountSchema, financeSettingsSchema, mappingSchema, type CardAccountInput, type FinanceSettingsInput, type MappingInput } from "@/lib/validation/accounting";
 import type { XeroChoices } from "@/lib/xero/sync";
 
 const link = "text-sm underline underline-offset-4 disabled:text-muted-foreground disabled:no-underline";
@@ -160,5 +161,82 @@ export function CardAccountForm({ options, initial }: { options: { value: string
         </div>
       </form>
     </FormProvider>
+  );
+}
+
+export function FinanceSettingsForm({ initial }: { initial: FinanceSettingsInput }) {
+  const router = useRouter();
+  const [formError, setFormError] = useState<string | null>(null);
+  const form = useForm<FinanceSettingsInput>({ resolver: zodResolver(financeSettingsSchema), mode: "onTouched", defaultValues: initial });
+  const submit = form.handleSubmit(async (values) => {
+    setFormError(null);
+    const result = await saveFinanceSettings(values).catch(() => null);
+    if (!result) return setFormError(genericFailure);
+    if (!result.ok) {
+      applyServerErrors<FinanceSettingsInput>(form.setError, result.fieldErrors);
+      return;
+    }
+    toast.success("Finance settings saved");
+    form.reset(values);
+    router.refresh();
+  });
+  return (
+    <FormProvider {...form}>
+      <form onSubmit={submit} noValidate aria-label="Finance settings" className="grid max-w-4xl gap-x-6 gap-y-4 sm:grid-cols-2">
+        <div className="self-center sm:col-span-2">
+          <CheckboxField<FinanceSettingsInput> name="gstRegistered" label="Registered for GST" />
+        </div>
+        <SelectField<FinanceSettingsInput>
+          name="basPeriod"
+          label="BAS Lodged"
+          placeholder="Choose"
+          options={[
+            { value: "quarterly", label: "Quarterly" },
+            { value: "monthly", label: "Monthly" },
+          ]}
+        />
+        <SelectField<FinanceSettingsInput> name="financialYearStartMonth" label="Financial Year Starts" placeholder="Choose a month" options={monthOptions} hint="July for most Australian businesses." />
+        <TextField<FinanceSettingsInput> name="paymentTermsDays" label="Payment Terms (Days)" inputMode="numeric" hint="Sets the due date on new client invoices." />
+        <TextField<FinanceSettingsInput> name="depositPercent" label="Deposit (%)" inputMode="decimal" hint="Suggested on a new deposit invoice." />
+        <div className="grid gap-3 border-t border-border/70 pt-6 sm:col-span-2">
+          <FormError message={formError} />
+          <div>
+            <Button type="submit" disabled={form.formState.isSubmitting}>
+              {form.formState.isSubmitting ? "Saving" : "Save Finance Settings"}
+            </Button>
+          </div>
+        </div>
+      </form>
+    </FormProvider>
+  );
+}
+
+// A value to paste somewhere else, such as a web address for the Xero or Stripe dashboard, with a Copy button.
+export function CopyValue({ label, value }: { label: string; value: string }) {
+  const [copied, setCopied] = useState(false);
+  return (
+    <div className="grid gap-1.5">
+      <span className="text-sm text-muted-foreground">{label}</span>
+      <div className="flex flex-wrap items-center gap-2">
+        <code className="min-w-0 rounded-lg bg-background px-3 py-2 text-sm break-all ring-1 ring-foreground/10">{value}</code>
+        <button
+          type="button"
+          className="inline-flex h-10 items-center rounded-full px-4 text-sm font-medium ring-1 ring-inset ring-foreground/15 transition-colors hover:ring-foreground/35 pointer-coarse:h-11"
+          aria-label={`Copy ${label}`}
+          onClick={async () => {
+            try {
+              await navigator.clipboard.writeText(value);
+              setCopied(true);
+              toast.success("Copied");
+              setTimeout(() => setCopied(false), 2000);
+            } catch {
+              toast.error("Could not copy. Select the address and copy it instead.");
+            }
+          }}
+        >
+          {copied ? "Copied" : "Copy"}
+        </button>
+      </div>
+    </div>
   );
 }

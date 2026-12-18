@@ -8,7 +8,7 @@ import type { ScheduleItem } from "./drafts";
 // Every query takes the studio id and filters on it.
 
 // The selected products on a project at the client's price, ready to be invoiced. Never includes trade cost.
-export async function invoiceableItems(studioId: string, projectId: string): Promise<{ items: ScheduleItem[]; sellCents: number; costCents: number }> {
+export async function invoiceableItems(studioId: string, projectId: string): Promise<{ items: ScheduleItem[]; sellCents: number; costCents: number; sellExGstCents: number; marginExGstCents: number }> {
   const schedule = await loadSchedule(studioId, projectId);
   const items: ScheduleItem[] = [];
   for (const room of schedule.rooms) {
@@ -18,7 +18,7 @@ export async function invoiceableItems(studioId: string, projectId: string): Pro
       items.push({ slotId: slot.id, description: `${room.name}: ${slot.name}, ${chosen.variantName === "Standard" ? chosen.productName : `${chosen.productName}, ${chosen.variantName}`}`.slice(0, 500), quantity: slot.quantity, unitCents: chosen.figures.sellCents });
     }
   }
-  return { items, sellCents: schedule.totals.sellCents, costCents: schedule.totals.costCents };
+  return { items, sellCents: schedule.totals.sellCents, costCents: schedule.totals.costCents, sellExGstCents: schedule.totals.sellExGstCents, marginExGstCents: schedule.totals.marginExGstCents };
 }
 
 export async function projectMoney(studioId: string, projectId: string) {

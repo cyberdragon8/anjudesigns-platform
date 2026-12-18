@@ -11,6 +11,30 @@ Each project has an **Invoices and Bills** screen for invoicing the client, reco
 [Xero must be connected](/help/connecting-xero) before anything can be sent. You can prepare drafts without it.
 </Callout>
 
+## Project P&L
+
+The top of the screen shows the project's profit and loss to date:
+
+<UiMock caption="Project P&L: what was planned, invoiced and billed, and the profit before GST.">
+  <MockTiles>
+    <MockTile label="Budget" value="$50,000" />
+    <MockTile label="Planned Sell" value="$44,000" />
+    <MockTile label="Invoiced" value="$22,000" />
+    <MockTile label="Received" value="$22,000" />
+    <MockTile label="Gross Profit" value="$6,200" highlight />
+    <MockTile label="Margin" value="31%" />
+  </MockTiles>
+</UiMock>
+
+- **Gross Profit** is what has been invoiced less what suppliers have billed, before GST, with the planned profit from the selections beside it.
+- **Margin** shows **Below Target** when it is under the project's target margin.
+- **GST Collected** and **GST Paid** are the GST in the invoices and bills.
+- The bar shows what has been received against the budget, or against the planned sell if there is no budget. The lighter part is invoiced and still owing.
+
+**Payment Schedule** lists the deposit, progress and final invoices in order with their status: Draft, Awaiting Payment, Part Paid, Overdue or Paid, and what is left to invoice.
+
+To compare every project, open [Finance](/help/finance).
+
 ## Invoicing the Client
 
 Invoices are worked out from the products selected on the project, at the client's prices. Trade costs never appear on an invoice.
@@ -23,7 +47,7 @@ Invoices are worked out from the products selected on the project, at the client
 
 <Steps>
 <Step title="Choose the Kind and Amount">
-Under **New Invoice**, choose the kind, how the amount is worked out, and when payment is due.
+Under **New Invoice**, choose the kind, how the amount is worked out, and when payment is due. The deposit percentage and due date start from your studio's defaults in Accounting settings.
 </Step>
 <Step title="Create the Draft">
 Choose **Create Draft Invoice**, then open its lines to check them.
