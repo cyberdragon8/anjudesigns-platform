@@ -3,7 +3,7 @@ Studio Anju can read a supplier's website, bring in their products and prices, a
 <Flow label="How a website import works" steps={[
   { title: "Choose the Pages", text: "Usually just the shop's home page.", icon: "globe" },
   { title: "Import", text: "Products, options, codes, pictures and prices come in.", icon: "download" },
-  { title: "Check the Result", text: "Finished, finished with gaps, or failed.", icon: "list-checks" },
+  { title: "Check the Result", text: "Imported, partial or failed.", icon: "list-checks" },
   { title: "Stay Up to Date", text: "Daily, weekly or monthly checks for changes.", icon: "refresh-cw" },
 ]} />
 
@@ -46,11 +46,15 @@ Products the supplier no longer lists are marked **discontinued**, because they 
 ## Reading the Result
 
 <Compare
-  left={{ title: "Finished", points: ["Everything was read.", "Products the supplier dropped are marked discontinued."] }}
-  right={{ title: "Finished With Gaps", points: ["Some pages failed, or the product limit was reached.", "Products that were read are saved.", "Nothing is marked discontinued."] }}
+  left={{ title: "Imported", points: ["Everything was read.", "Products the supplier dropped are marked discontinued."] }}
+  right={{ title: "Partial", points: ["Some pages failed, or the product limit was reached.", "Products that were read are saved.", "Nothing is marked discontinued."] }}
 />
 
 **Failed** means nothing could be read. The message says why.
+
+## Import History
+
+The supplier's page lists recent imports under **Import History**: when each one ran, whether it was started by hand or on the schedule, how long it took, the products found, how many were new, the price changes and the result. A small chart above it shows the products found by each import, with the latest one highlighted. For a failed import, choose **Show Error** to read what went wrong.
 
 ## Being a Good Visitor
 
