@@ -1,0 +1,6 @@
+import { writeFileSync } from "node:fs";
+import { button, codeBlock, layout, note, para, quote } from "@/lib/email";
+const out = "/private/tmp/claude-501/s/491193114529/scratchpad/mail";
+writeFileSync(out + "/code.html", layout("Your Sign In Code", para("Enter this code on the sign in screen to continue. It works once and expires in 10 minutes.", true) + codeBlock("482913") + note("If you did not ask for this code, someone may have typed your email address by mistake. You can ignore this email and your account stays as it is."), { eyebrow: "Sign In" }));
+writeFileSync(out + "/present.html", layout("Your Presentation Is Ready", para("Hi Jordan,") + para('Studio Anju has shared "Paddington Terrace, Living and Dining" with you.', true) + button("https://example.com", "View Presentation") + note("Sign in with this email address. There is no password. We will email you a one time code."), { eyebrow: "Studio Anju" }));
+writeFileSync(out + "/reply.html", layout("A Supplier Has Replied", para('Orders at Example Furniture replied to "Availability: Paddington Terrace".', true) + quote("Hi, the sofa is in stock in Sydney and can ship next week.\nThe rug is backordered until late January.") + button("https://example.com", "Open the Request"), { eyebrow: "Orders" }));

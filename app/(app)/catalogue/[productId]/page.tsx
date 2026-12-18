@@ -8,7 +8,9 @@ import { HelpTip } from "@/components/help-tip";
 import { PageHeader } from "@/components/shell/page-header";
 import { Panel, stackBody, stackCaption, stackCell, stackHead, stackRow, stackTable } from "@/components/ui/panel";
 import { requirePermission } from "@/lib/auth/session";
+import { productTypeName } from "@/lib/catalogue/product-types";
 import { getProduct, listRules } from "@/lib/catalogue/queries";
+import { moreLikeThis } from "@/lib/catalogue/search";
 import { productImageSrc } from "@/lib/catalogue/upsert";
 import { formatTimestamp } from "@/lib/format";
 import { formatMoney, formatPercent, moneyInputValue } from "@/lib/pricing/money";
@@ -28,7 +30,7 @@ export default async function ProductPage({ params }: { params: Promise<{ produc
   const found = z.uuid().safeParse(productId).success ? await getProduct(ctx.studio.id, productId) : null;
   if (!found) notFound();
   const { product, supplier, variants, history } = found;
-  const rules = await listRules(ctx.studio.id, supplier.id);
+  const [rules, similar] = await Promise.all([listRules(ctx.studio.id, supplier.id), moreLikeThis(ctx.studio.id, product.id, 8)]);
   const variantName = (id: string) => variants.find((v) => v.id === id)?.name ?? "";
 
   return (
@@ -116,6 +118,28 @@ export default async function ProductPage({ params }: { params: Promise<{ produc
       </div>
 
       <div className="mt-6 grid gap-6 sm:mt-8 sm:gap-8">
+        {similar.length ? (
+          <Panel className="rise" title="More Like This" description="The closest looks in your catalogue, matched from the product photos.">
+            <ul aria-label="More Like This" className="grid grid-cols-2 gap-x-4 gap-y-6 sm:grid-cols-4">
+              {similar.map((p) => (
+                <li key={p.id}>
+                  <Link href={`/catalogue/${p.id}`} className="group block">
+                    {productImageSrc(p) ? (
+                      // eslint-disable-next-line @next/next/no-img-element -- supplier's own product image
+                      <img src={productImageSrc(p)!} alt="" referrerPolicy="no-referrer" loading="lazy" className="aspect-square w-full rounded-2xl bg-white object-contain p-3 ring-1 ring-foreground/[0.06] transition-transform duration-500 group-hover:-translate-y-0.5" />
+                    ) : (
+                      <span className="flex aspect-square w-full items-center justify-center rounded-2xl bg-muted text-sm text-muted-foreground">No image</span>
+                    )}
+                    <span className="mt-2 block text-sm font-medium leading-snug group-hover:underline group-hover:underline-offset-4">{p.name}</span>
+                    <span className="block truncate text-sm text-muted-foreground">{[p.supplierName, p.productType ? productTypeName(p.productType) : p.category].filter(Boolean).join(", ")}</span>
+                    <span className="block text-sm">{p.minRetailCents == null ? "No price yet" : `${p.variantCount > 1 && p.maxRetailCents !== p.minRetailCents ? "From " : ""}${formatMoney(p.minRetailCents)}`}</span>
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </Panel>
+        ) : null}
+
         <Panel className="rise" title="Details">
           <ProductForm
             productId={product.id}

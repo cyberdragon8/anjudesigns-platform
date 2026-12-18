@@ -2,6 +2,7 @@ import { cookies } from "next/headers";
 import Link from "next/link";
 import { Logo } from "@/components/brand/logo";
 import { Suspense, type ReactNode } from "react";
+import { CommandPalette, TopBarSearchButton } from "@/components/shell/command-palette";
 import { MobileMenu } from "@/components/shell/mobile-menu";
 import { AppFooter } from "@/components/shell/app-footer";
 import { type NavItem } from "@/components/shell/nav";
@@ -58,6 +59,8 @@ async function Shell({ children }: { children: ReactNode }) {
     { href: "/settings/security", label: "Security", icon: "security", group: "Account" },
     { href: "/help", label: "Help", icon: "help", group: "Account" },
   ];
+  // The command palette is for the studio. Clients never see it.
+  const canSearch = can(actor, "projects.manage");
   const initials = ctx.user.name
     .split(/\s+/)
     .map((w) => w[0])
@@ -76,6 +79,7 @@ async function Shell({ children }: { children: ReactNode }) {
         initialCollapsed={jar.get(RAIL_COOKIE)?.value === "collapsed"}
         initialClosed={(jar.get(GROUPS_COOKIE)?.value ?? "").split(",").filter(Boolean)}
         inboxCount={unread}
+        canSearch={canSearch}
       />
 
       {/* Phones and upright tablets get a top bar with a menu. Wider screens get the side menu. */}
@@ -85,6 +89,7 @@ async function Shell({ children }: { children: ReactNode }) {
         </Link>
         <div className="flex items-center gap-1">
           {unread !== null ? <InboxBell count={unread} placement="topbar" /> : null}
+          {canSearch ? <TopBarSearchButton /> : null}
           <MobileMenu items={items} userName={ctx.user.name} roleLabel={roleLabels[ctx.role]} studioName={ctx.studio.name} />
         </div>
       </header>
@@ -93,6 +98,7 @@ async function Shell({ children }: { children: ReactNode }) {
         <div className="mx-auto w-full max-w-6xl flex-1">{children}</div>
         <AppFooter className="mx-auto mt-24 w-full max-w-6xl" />
       </main>
+      {canSearch ? <CommandPalette /> : null}
     </div>
   );
 }

@@ -58,9 +58,9 @@ export async function saveSlot(projectId: string, roomId: string, slotId: string
     return updated[0] ? { ok: true as const } : missing;
   }
   const [{ last }] = await db.select({ last: max(roomSlots.sortOrder) }).from(roomSlots).where(and(eq(roomSlots.studioId, s.ctx.studio.id), eq(roomSlots.roomId, roomId)));
-  await db.insert(roomSlots).values({ studioId: s.ctx.studio.id, projectId, roomId, sortOrder: (last ?? -1) + 1, ...values });
+  const [created] = await db.insert(roomSlots).values({ studioId: s.ctx.studio.id, projectId, roomId, sortOrder: (last ?? -1) + 1, ...values }).returning({ id: roomSlots.id });
   await log(s.ctx, "schedule.item_added", projectId, { name: values.name });
-  return { ok: true as const };
+  return { ok: true as const, id: created.id };
 }
 
 export async function deleteSlot(projectId: string, slotId: string) {

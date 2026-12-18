@@ -43,6 +43,14 @@ export const helpArticles: HelpArticle[] = [
     keywords: ["passkey", "face id", "touch id", "fingerprint", "biometric", "security", "login", "password manager"],
   },
   {
+    slug: "search",
+    title: "Search and Quick Actions",
+    summary: "Find projects, rooms, clients, suppliers, products and help from one box with Cmd K or Ctrl K.",
+    category: "Basics",
+    audience: "studio",
+    keywords: ["search", "find", "command", "palette", "shortcut", "keyboard", "cmd k", "ctrl k", "quick", "actions", "jump"],
+  },
+  {
     slug: "roles-and-permissions",
     title: "Roles and Permissions",
     summary: "What studio admins, designers and clients can each see and do.",
@@ -165,10 +173,10 @@ export const helpArticles: HelpArticle[] = [
   {
     slug: "catalogue",
     title: "Using the Catalogue",
-    summary: "Search every supplier's products, add one by hand and set prices.",
+    summary: "Search every supplier's products by description and price, add one to a room from Quick View, and set prices.",
     category: "Suppliers and Products",
     audience: "studio",
-    keywords: ["catalogue", "catalog", "product", "search", "filter", "add", "price history", "size"],
+    keywords: ["catalogue", "catalog", "product", "search", "filter", "add", "price history", "size", "quick view", "add to room", "more like this", "similar", "colour", "material", "price range"],
   },
   {
     slug: "room-schemes",

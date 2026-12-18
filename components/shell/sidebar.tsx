@@ -9,6 +9,7 @@ import { cn } from "@/lib/utils";
 import { isActive, navIcons, SignOutButton, type NavItem } from "./nav";
 import { InboxBell } from "./inbox-bell";
 import { GROUPS_COOKIE, RAIL_COOKIE } from "./nav-cookies";
+import { SidebarSearchButton } from "./command-palette";
 import { ThemeToggle } from "./theme-toggle";
 
 
@@ -29,6 +30,7 @@ export function Sidebar({
   initialCollapsed,
   initialClosed,
   inboxCount,
+  canSearch = false,
 }: {
   items: NavItem[];
   userName: string;
@@ -39,6 +41,8 @@ export function Sidebar({
   initialClosed: string[];
   /** New items in the inbox, or null for people who have no inbox. */
   inboxCount: number | null;
+  /** Studio users get the Search button for the command palette. */
+  canSearch?: boolean;
 }) {
   const pathname = usePathname();
   const [collapsed, setCollapsed] = useState(initialCollapsed);
@@ -92,7 +96,13 @@ export function Sidebar({
         </div>
       </div>
 
-      <nav aria-label="Main" className={cn("mt-8 flex flex-1 flex-col", collapsed ? "gap-3" : "gap-4")}>
+      {canSearch ? (
+        <div className="mt-6">
+          <SidebarSearchButton collapsed={collapsed} />
+        </div>
+      ) : null}
+
+      <nav aria-label="Main" className={cn(canSearch ? "mt-6" : "mt-8", "flex flex-1 flex-col", collapsed ? "gap-3" : "gap-4")}>
         {groups.map((group, gi) => {
           const open = collapsed || !closed.includes(group);
           const listId = `nav-${group.toLowerCase()}`;
