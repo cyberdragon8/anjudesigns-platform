@@ -132,7 +132,7 @@ export default async function ProjectOverviewPage({ params }: { params: Promise<
                   <Figure value={String(rooms.length)} label={rooms.length === 1 ? "Room" : "Rooms"} />
                   <Figure value={`${schemesChosen} of ${rooms.length}`} label="Schemes Chosen" />
                   <div className="col-span-2 sm:col-span-1">
-                    <Figure value={`${itemsChosen} of ${items}`} label="Items Selected" />
+                    <Figure value={items ? `${itemsChosen} of ${items}` : "0"} label="Items Selected" />
                   </div>
                 </div>
                 <BudgetBar use={budgetUse(summary.selectedCents, project.budgetCents, "project")} />
