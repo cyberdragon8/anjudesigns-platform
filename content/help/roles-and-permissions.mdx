@@ -1,15 +1,30 @@
-Every person in Studio Anju has one role in a studio. The role decides what they can see and change.
+Everyone in Studio Anju has one role in a studio. That role decides what they can see and change.
 
-| Role | Who It Is For | What They Can Do |
-| --- | --- | --- |
-| Studio Admin | Studio owners and managers | Everything in the studio, including the team, branding, suppliers and margin policy |
-| Designer | The design team | Work on projects, the product catalogue and orders. Cannot change the team or margin policy |
-| Client | Your customers | View what you share with them, comment, and approve or decline. Only for projects they are invited to |
+<ScreenMap label="The three roles" items={[
+  { name: "Studio Admin", text: "Studio owners and managers. Everything, including the team, branding, accounting and pricing policy.", icon: "building-2" },
+  { name: "Designer", text: "The design team. Runs projects, the catalogue, suppliers and ordering, and sees costs and margin.", icon: "pen-line" },
+  { name: "Client", text: "Your customers. Views what you share, comments, and approves or asks for changes, only on projects they are invited to.", icon: "users" },
+]} />
+
+## Who Can Do What
+
+| Task | Studio Admin | Designer | Client |
+| --- | --- | --- | --- |
+| Run projects, selections and presentations | Yes | Yes | No |
+| Manage suppliers and the catalogue | Yes | Yes | No |
+| Check stock and send orders | Yes | Yes | No |
+| See trade cost and margin | Yes | Yes | No |
+| Set the target margin and client pricing | Yes | No | No |
+| Approve and pay supplier bills | Yes | No | No |
+| Manage the team, branding and accounting | Yes | No | No |
+| Give the client's approval on a presentation | No | No | Own projects only |
 
 ## What Clients Never See
 
-Clients only ever see client prices. Trade cost, supplier discounts and studio margin are hidden from the client role everywhere in the product.
+<Callout type="warning" title="Kept From Clients Everywhere">
+Clients only ever see client prices. Trade cost, supplier discounts and studio margin are hidden from the client role in every part of Studio Anju.
+</Callout>
 
 ## Changing Someone's Role
 
-Studio admins can add people, change roles and remove access on the **Team** page. See [Managing Your Team](/help/team).
+Studio admins add people, change roles and remove access on the **Team** page. See [Managing Your Team](/help/team).

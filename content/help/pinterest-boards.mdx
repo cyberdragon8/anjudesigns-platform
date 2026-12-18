@@ -1,19 +1,35 @@
-Most clients already have a Pinterest board for their home. You can link it to the project so its pins sit alongside your other inspiration.
+Most clients already have a Pinterest board for their home. Link it to the project and its pins sit alongside your other inspiration, with new pins added every night.
+
+<Flow label="Linking a Pinterest board" steps={[
+  { title: "Copy the Board Link", text: "From Pinterest.", icon: "link" },
+  { title: "Paste It In", text: "Inspiration, then Pinterest Board.", icon: "pin" },
+  { title: "Pins Come In", text: "The most recent pins, with pictures.", icon: "images" },
+  { title: "Kept Up to Date", text: "New pins added every night.", icon: "refresh-cw" },
+]} />
 
 ## Linking a Board
 
-1. On Pinterest, open the board and copy its address. It looks like `pinterest.com.au/name/board-name`.
-2. In the project, open **Inspiration**, choose **Pinterest Board** and paste the link.
-3. Choose whether the board is for the whole project or one room, then **Link Board**.
+<Steps>
+<Step title="Copy the Board's Address">
+On Pinterest, open the board and copy its address. It looks like `pinterest.com.au/name/board-name`.
+</Step>
+<Step title="Open Pinterest Board">
+In the project, open **Inspiration** and choose the **Pinterest Board** tab. Paste the link into **Pinterest Board Link**.
+</Step>
+<Step title="Choose the Room and Link Board">
+Under **For**, leave **Whole Project** or pick one room, then choose **Link Board**.
+</Step>
+</Steps>
 
 You can link more than one board to a project.
 
 ## What Gets Imported
 
-- The board's **most recent pins**. Pinterest decides how many it shares, usually the latest 25.
-- Each pin's image, title and a link back to the pin.
+Each pin's picture, its title and a link back to the pin. Pinterest decides how many recent pins it shares, usually the latest 25.
 
-Pins are never imported twice.
+<Callout type="note">
+Pins are never imported twice, however often the board is checked.
+</Callout>
 
 ## Keeping It Up to Date
 
@@ -21,7 +37,9 @@ Linked boards are checked every night and new pins are added automatically. To c
 
 ## Secret Boards
 
-Only **public** boards can be read. If the client's board is secret, ask them to make it public, or save the key images and upload them instead.
+<Callout type="warning" title="The Board Must Be Public">
+Only public boards can be read. If the client's board is secret, ask them to make it public, or save the key images and upload them instead.
+</Callout>
 
 ## Unlinking
 
@@ -29,4 +47,4 @@ Only **public** boards can be read. If the client's board is secret, ask them to
 
 ## If Pins Do Not Import
 
-Check that the link is to a board, not a single pin or a profile, and that the board is public. Pinterest sometimes limits access for a while. Try again later, or upload the images.
+Check that the link is to a board, not a single pin or a profile, and that the board is public. Pinterest sometimes limits access for a while, so try again later or upload the images.

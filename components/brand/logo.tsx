@@ -10,9 +10,9 @@ export function Logo({ tone = "ink", className }: { tone?: "ink" | "light"; clas
     <img
       src={tone === "light" ? "/brand/studio-anju-logo-white.svg" : "/brand/studio-anju-logo.svg"}
       alt="Studio Anju"
-      width={4310}
-      height={1071}
-      className={cn("h-8 w-auto select-none", tone === "ink" && "dark:invert", className)}
+      width={433}
+      height={234}
+      className={cn("h-10 w-auto select-none", tone === "ink" && "dark:invert", className)}
       draggable={false}
     />
   );
@@ -22,6 +22,6 @@ export function Logo({ tone = "ink", className }: { tone?: "ink" | "light"; clas
 export function LogoMark({ className }: { className?: string }) {
   return (
     // eslint-disable-next-line @next/next/no-img-element
-    <img src="/brand/studio-anju-mark-white.svg" alt="Studio Anju" width={40} height={40} className={cn("size-10 select-none", className)} draggable={false} />
+    <img src="/brand/studio-anju-mark-white.svg" alt="Studio Anju" width={160} height={160} className={cn("size-10 select-none", className)} draggable={false} />
   );
 }

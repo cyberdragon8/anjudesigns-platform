@@ -5,7 +5,7 @@ import { notFound } from "next/navigation";
 import { z } from "zod";
 import { PageHeader } from "@/components/shell/page-header";
 import { CredentialsForm, ImportSettingsForm, RunControls } from "@/components/suppliers/import-settings";
-import { Panel, Pill } from "@/components/ui/panel";
+import { Panel, Pill, stackBody, stackCell, stackHead, stackRow, stackTable } from "@/components/ui/panel";
 import { RulesManager } from "@/components/suppliers/rules-manager";
 import { SupplierForm } from "@/components/suppliers/supplier-form";
 import { requirePermission } from "@/lib/auth/session";
@@ -13,6 +13,7 @@ import { getCredentialSummary, getScrapeConfig, getSupplier, listRules, listRuns
 import { formatTimestamp } from "@/lib/format";
 import { formatPercent } from "@/lib/pricing/money";
 import { proxyConfigured } from "@/lib/scraping/supplier-fetch";
+import { cn } from "@/lib/utils";
 import { runStatusLabels } from "@/lib/validation/catalogue";
 
 // Every screen here needs the signed-in session, so it renders on the server per request.
@@ -155,8 +156,8 @@ export default async function SupplierPage({ params }: { params: Promise<{ suppl
               <div className="border-t border-border/70">
                 <h3 className="px-6 pb-4 pt-6 text-[1.5rem] leading-tight sm:px-8">Earlier Imports</h3>
                 <div className="overflow-x-auto">
-                  <table className="w-full min-w-[36rem] text-left text-sm">
-                    <thead>
+                  <table className={cn("w-full min-w-[36rem] text-left text-sm", stackTable)}>
+                    <thead className={stackHead}>
                       <tr>
                         <th scope="col">Started</th>
                         <th scope="col">Status</th>
@@ -164,17 +165,17 @@ export default async function SupplierPage({ params }: { params: Promise<{ suppl
                         <th scope="col">Price Changes</th>
                       </tr>
                     </thead>
-                    <tbody>
+                    <tbody className={stackBody}>
                       {runs.slice(1).map((run) => (
-                        <tr key={run.id}>
-                          <td>
+                        <tr key={run.id} className={cn(stackRow, "max-sm:grid-cols-[minmax(0,1fr)_auto] max-sm:items-center max-sm:gap-y-1")}>
+                          <td className={stackCell}>
                             {formatTimestamp(run.startedAt)}, {run.trigger === "schedule" ? "scheduled" : "started by hand"}
                           </td>
-                          <td>
+                          <td className={cn(stackCell, "max-sm:justify-self-end")}>
                             <Pill tone={run.status === "failed" ? "warn" : "neutral"}>{runStatusLabels[run.status]}</Pill>
                           </td>
-                          <td className="text-muted-foreground">{run.productsSeen.toLocaleString("en-AU")} products</td>
-                          <td className="text-muted-foreground">{run.pricesChanged.toLocaleString("en-AU")} price changes</td>
+                          <td className={cn(stackCell, "text-muted-foreground")}>{run.productsSeen.toLocaleString("en-AU")} products</td>
+                          <td className={cn(stackCell, "text-muted-foreground max-sm:text-right!")}>{run.pricesChanged.toLocaleString("en-AU")} price changes</td>
                         </tr>
                       ))}
                     </tbody>

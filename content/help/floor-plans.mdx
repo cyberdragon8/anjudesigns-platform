@@ -1,49 +1,95 @@
-A floor plan in Studio Anju is a drawing you can edit: walls, doors, windows and rooms, all to scale. It is what the 3D view and, later, renders are built from. Open **Floor Plans** from the project page.
+A floor plan is a drawing of the home you can edit: walls, doors, windows and rooms, all to scale. The 3D view and renders are built from it. Open **Floor Plans** from the project page.
+
+<Flow label="From a plan to furniture in place" steps={[
+  { title: "Upload the Plan", text: "AI reads it and redraws it.", icon: "upload" },
+  { title: "Check and Correct", text: "Fix walls, doors and windows.", icon: "pen-line" },
+  { title: "Set the Scale", text: "Match one wall to its real length.", icon: "ruler" },
+  { title: "Link Rooms", text: "Join each space to a project room.", icon: "link" },
+  { title: "Place Furniture", text: "Drag pieces to where they will sit.", icon: "move" },
+]} />
 
 ## Uploading a Plan
 
-Give the plan a name, choose the file and select **Upload and Read Plan**. PDF, JPG, PNG and WebP are accepted, up to 25 MB.
+<Steps>
+<Step title="Name the Plan and Choose the File">
+PDF, JPG, PNG and WebP are accepted, up to 25 MB.
+</Step>
+<Step title="Choose Upload and Read Plan">
+AI reads the plan and redraws it, usually in under a minute.
+</Step>
+<Step title="Check the Result">
+Open the plan and compare it with the original before you rely on it.
+</Step>
+</Steps>
 
-AI reads the plan and redraws it, usually in under a minute. You get the best result from:
+<Callout type="tip" title="For the Best Result">
+Use a clean plan of **one level**, not a sheet with several drawings. Printed room dimensions help, because they set the scale. A clear scan works far better than a photo taken at an angle.
+</Callout>
 
-- A clean plan of **one level**, not a sheet with several drawings
-- **Printed room dimensions**, which are used to set the scale
-- A clear scan rather than a photo taken at an angle
-
-Or choose **Draw the Plan Yourself** to start with your project's rooms laid out and draw the walls by hand.
+Prefer to start fresh? Choose **Draw the Plan Yourself** to begin with your project's rooms laid out, then draw the walls by hand.
 
 ## Check It Before You Rely on It
 
-**The redrawn plan is a starting point, not a survey.** AI traces each room by its corners, so L shaped rooms and angled walls are followed, but positions are approximate and curves are not drawn. Correct what is wrong, then **Save Plan**. A plan is marked as checked only after you save it.
+<Callout type="warning" title="A Starting Point, Not a Survey">
+AI traces each room by its corners, so L shaped rooms and angled walls are followed. Positions are approximate and curved walls are not drawn. A plan is marked as checked only after you choose **Save Plan**.
+</Callout>
 
-When the plan was uploaded as an image, tick **Show the Original Plan Underneath** to see it faintly behind the drawing and check each wall against it. For a PDF, use **Open the Original** to compare side by side.
+For a plan uploaded as an image, tick **Show the Original Plan Underneath** to see it faintly behind the drawing. For a PDF, use **Open the Original** to compare side by side.
 
 If the plan had no printed dimensions, its size is a guess and you will be asked to set the scale.
 
 ## Editing
 
-- **Select** a wall, room, door or window by clicking it. Its details appear at the side.
-- **Reshape a wall** by dragging the round handle at either end. Ends snap to nearby walls and to square.
-- **Draw a Wall:** choose the button, click where it starts, click where it ends.
-- **Doors and windows:** select a wall and choose **Add a Door** or **Add a Window**, then set its width and how far along the wall it sits.
-- **Outside Wall:** tick for the building's outer walls.
-- **Rooms:** drag to move, drag the corner handle to resize, or type a width and depth.
+Click any wall, room, door or window to select it. Its details appear at the side.
+
+<ScreenMap label="Editing tools" items={[
+  { name: "Reshape a Wall", text: "Drag the round handle at either end. Ends snap to nearby walls and to square.", icon: "move" },
+  { name: "Draw a Wall", text: "Choose the button, click where it starts, then click where it ends.", icon: "pen-line" },
+  { name: "Doors and Windows", text: "Select a wall, choose Add a Door or Add a Window, then set its width and position.", icon: "square-pen" },
+  { name: "Outside Wall", text: "Tick this for the building's outer walls.", icon: "building-2" },
+  { name: "Rooms", text: "Drag to move, drag the corner handle to resize, or type a width and depth.", icon: "layout-grid" },
+]} />
 
 Everything is in millimetres and positions snap to 50 mm.
 
 ## Setting the Scale
 
-Select a wall whose real length you know, enter it under **This Wall Is Really**, and choose **Rescale Plan**. The whole plan is resized to match. Doors and windows keep their own sizes.
+<Steps>
+<Step title="Select a Wall You Know">
+Pick a wall whose real length you are sure of.
+</Step>
+<Step title="Enter Its Real Length">
+Type it under **This Wall Is Really**.
+</Step>
+<Step title="Choose Rescale Plan">
+The whole plan is resized to match. Doors and windows keep their own sizes.
+</Step>
+</Steps>
 
 ## Linking Rooms
 
-Select a room on the plan and choose its **Project Room**. That connects the space to the room in your project, so its selected furniture appears there in [3D](/help/viewing-in-3d).
+Select a room on the plan and choose its **Project Room**. That joins the space to the room in your project, so its selected furniture appears there and in [3D](/help/viewing-in-3d).
 
 ## Placing Furniture
 
-Once a room on the plan is linked to a project room, the products selected for it appear on the plan as blocks at their true size. Drag a block to where the piece will sit. Select it and choose **Turn a Quarter** to rotate it, or **Put Back Automatically** to undo your placing. Save the plan to keep the layout. The same positions are used in the 3D view.
+Once a room is linked, the products selected for it appear on the plan as blocks at their true size. Drag a block to where the piece will sit.
 
-Only products with a width and depth recorded in the catalogue can be shown.
+<UiMock caption="A selected furniture block on the plan. Turn a Quarter rotates it, Put Back Automatically undoes your placing, and Save Plan keeps the layout.">
+  <MockCard title="Three Seater Sofa" lines={["2400 × 950 mm"]} highlight />
+  <MockRow>
+    <MockButton>Turn a Quarter</MockButton>
+    <MockButton>Put Back Automatically</MockButton>
+  </MockRow>
+  <MockRow end>
+    <MockButton variant="primary" highlight>Save Plan</MockButton>
+  </MockRow>
+</UiMock>
+
+The same positions are used in the 3D view.
+
+<Callout type="note">
+Only products with a width and depth recorded in the catalogue can be shown on the plan.
+</Callout>
 
 ## Earlier Versions
 

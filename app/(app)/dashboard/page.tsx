@@ -72,7 +72,7 @@ export default async function DashboardPage() {
 
       {overview ? (
         <section aria-label="Studio at a glance" className="rise grid gap-4 sm:grid-cols-3" style={{ animationDelay: "60ms" }}>
-          <Figure label="Projects in Progress" value={String(overview.projects.length)} note="Not yet complete" />
+          <Figure label="Projects in Progress" value={String(overview.inProgress)} note="Not yet complete" />
           <Figure label="Products Ready to Propose" value={overview.proposableProducts.toLocaleString("en-AU")} note={`Described from their photos, from ${overview.suppliers} suppliers`} />
           <Figure label="Rooms With a Chosen Scheme" value={String(overview.chosenSchemes)} note="Furnished from real supplier products" />
         </section>

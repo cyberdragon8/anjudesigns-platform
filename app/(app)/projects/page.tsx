@@ -33,8 +33,9 @@ export default async function ProjectsPage() {
         </div>
       ) : (
         <div className="rise overflow-x-auto">
-          <table className="w-full text-left text-[15px]">
-            <thead>
+          {/* On a phone each row becomes a stacked card: the name across the top, the details under it. */}
+          <table className="w-full text-left text-[15px] max-sm:block">
+            <thead className="max-sm:sr-only">
               <tr className="border-b border-foreground text-sm">
                 <th scope="col" className="py-2 pr-4 font-semibold">Project</th>
                 <th scope="col" className="py-2 pr-4 font-semibold">Client</th>
@@ -43,18 +44,18 @@ export default async function ProjectsPage() {
                 <th scope="col" className="py-2 text-right font-semibold">Updated</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-border">
+            <tbody className="divide-y divide-border max-sm:block max-sm:border-t max-sm:border-foreground">
               {rows.map(({ project, clientName }) => (
-                <tr key={project.id}>
-                  <td className="py-3.5 pr-4">
-                    <Link href={`/projects/${project.id}`} className="font-medium underline-offset-4 hover:underline">
+                <tr key={project.id} className="max-sm:grid max-sm:grid-cols-[minmax(0,1fr)_auto] max-sm:gap-x-4 max-sm:gap-y-1 max-sm:py-4">
+                  <td className="py-3.5 pr-4 max-sm:col-span-2 max-sm:p-0">
+                    <Link href={`/projects/${project.id}`} className="font-medium underline-offset-4 hover:underline max-sm:inline-flex max-sm:min-h-11 max-sm:items-center max-sm:font-heading max-sm:text-[1.45rem] max-sm:leading-tight max-sm:font-normal">
                       {project.name}
                     </Link>
                   </td>
-                  <td className="py-3.5 pr-4 text-muted-foreground">{clientName ?? "No client yet"}</td>
-                  <td className="py-3.5 pr-4">{stageLabel(project.stage)}</td>
-                  <td className="py-3.5 pr-4 text-right">{formatMoney(project.budgetCents)}</td>
-                  <td className="py-3.5 text-right text-muted-foreground">{formatTimestamp(project.updatedAt)}</td>
+                  <td className="py-3.5 pr-4 text-muted-foreground max-sm:col-span-2 max-sm:p-0">{clientName ?? "No client yet"}</td>
+                  <td className="py-3.5 pr-4 max-sm:p-0 max-sm:pt-2">{stageLabel(project.stage)}</td>
+                  <td className="py-3.5 pr-4 text-right max-sm:p-0 max-sm:pt-2">{formatMoney(project.budgetCents)}</td>
+                  <td className="py-3.5 text-right text-muted-foreground max-sm:col-span-2 max-sm:p-0 max-sm:text-left max-sm:text-sm">{formatTimestamp(project.updatedAt)}</td>
                 </tr>
               ))}
             </tbody>

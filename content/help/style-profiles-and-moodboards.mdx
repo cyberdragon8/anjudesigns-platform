@@ -1,24 +1,59 @@
-A style profile is the design direction written down: a summary, keywords, a colour palette, materials and things to avoid. It is what furniture and finish suggestions are matched against in later stages.
+A style profile is the design direction written down: a summary, keywords, a colour palette, materials and things to avoid. Room schemes and product suggestions are matched against it, and the moodboard shows it to the client.
+
+<Flow label="From inspiration to moodboard" steps={[
+  { title: "Inspiration and Brief", text: "Your images and the client's brief.", icon: "images", href: "/help/inspiration" },
+  { title: "Draft From Inspiration", text: "AI fills in the profile.", icon: "wand-sparkles" },
+  { title: "Review and Save", text: "Change anything, then save.", icon: "square-pen" },
+  { title: "View Moodboard", text: "A clean page to show the client.", icon: "layout-grid" },
+]} />
 
 ## One for the Project, One for Each Room
 
-Every project can have a profile for the whole project, and each room can have its own. Use the room tabs on the **Inspiration** page to switch. A room without its own profile uses the project's.
+Every project can have a profile for the whole project, and each room can have its own. Use the room tabs on the **Inspiration** page to switch.
+
+<Callout type="note">
+A room without its own profile uses the project's profile.
+</Callout>
 
 ## Drafting With AI
 
-Choose **Draft From Inspiration**. AI reads the design brief and what it saw in your inspiration images and fills in the form. For a room, it uses that room's images plus the ones saved to the whole project.
-
-Nothing is saved until you choose **Save Style Profile**. Read the draft, change anything you like, then save. Where the images and the brief disagree, the draft follows the brief.
+<Steps>
+<Step title="Choose Draft From Inspiration">
+AI reads the design brief and what it saw in your inspiration images, then fills in the form. For a room, it uses that room's images plus the ones saved to the whole project.
+</Step>
+<Step title="Read and Change the Draft">
+Edit anything you like. Where the images and the brief disagree, the draft follows the brief and says so in the summary.
+</Step>
+<Step title="Choose Save Style Profile">
+Nothing is saved until you do. Once saved, the button reads **Redraft From Inspiration** if you want a fresh draft later.
+</Step>
+</Steps>
 
 ## Editing by Hand
 
-- **Style Keywords, Materials, Things to Avoid:** one per line.
-- **Colour Palette:** one colour per line, as a hex code followed by a name, for example `#e8dfd0 Warm Sand`.
+<ScreenMap label="Style profile fields" items={[
+  { name: "Design Direction", text: "A short summary of the look, in your own words.", icon: "file-text" },
+  { name: "Style Keywords", text: "One per line, such as Coastal or Relaxed.", icon: "tag" },
+  { name: "Colour Palette", text: "One colour per line: a hex code then a name.", icon: "palette" },
+  { name: "Materials and Finishes", text: "One per line, such as Washed Oak.", icon: "layout-grid" },
+  { name: "Things to Avoid", text: "One per line, such as High Gloss.", icon: "circle-x" },
+]} />
+
+<Callout type="tip" title="Writing a Colour">
+Write each colour as a hex code followed by a name, for example `#e8dfd0 Warm Sand`.
+</Callout>
 
 ## The Moodboard
 
-**View Moodboard** shows a clean page with the style summary, palette and your chosen images, for the whole project or one room. It is designed to be shown on a large screen or an iPad.
+**View Moodboard** shows a clean page with the style summary, palette and your chosen images, for the whole project or one room. It is designed for a large screen or an iPad.
 
-To keep an image for reference without showing it, open the image and untick **Show on the Moodboard**. Notes you add to an image appear under it on the moodboard, so write them for the client's eyes.
+<Compare
+  left={{ title: "Shown on the Moodboard", points: ["Inspiration images left ticked", "Your note under each image", "The style summary and palette"] }}
+  right={{ title: "Never Shown", points: ["Images with Show on the Moodboard unticked", "Photos of the room as it is now"] }}
+/>
 
-Photos of the existing room never appear on the moodboard.
+To keep an image for reference without showing it, open the image and untick **Show on the Moodboard**.
+
+<Callout type="warning" title="Notes Are Seen by the Client">
+A note you add to an image appears under it on the moodboard, so write it for the client's eyes.
+</Callout>

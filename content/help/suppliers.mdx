@@ -1,23 +1,48 @@
-A supplier is a business your studio buys from on trade terms. Setting them up once lets Studio Anju work out your cost and margin on every product.
+A supplier is a business your studio buys from on trade terms. Set each one up once, and Studio Anju works out your cost and margin on every product they sell.
+
+<Flow label="Setting up a supplier" steps={[
+  { title: "Add the Supplier", text: "Name, trade discount and order email.", icon: "store" },
+  { title: "Add Discount Rules", text: "Only if some brands or categories differ.", icon: "badge-percent", href: "/help/trade-pricing" },
+  { title: "Bring In Products", text: "From their website or a price list.", icon: "package", href: "/help/importing-products" },
+  { title: "Use in Projects", text: "Their products appear in schemes and selections.", icon: "sofa" },
+]} />
 
 ## Adding a Supplier
 
-Go to **Suppliers**, then **Add Supplier**. Only the name is required. The most useful things to add straight away are:
+<Steps>
+<Step title="Open Suppliers">
+Choose **Suppliers** in the side menu, then **Add Supplier**.
+</Step>
+<Step title="Fill In the Basics">
+Only the name is required. The three fields most worth filling in now are below.
+</Step>
+<Step title="Save">
+The supplier's page opens, ready for rules, imports and a trade login.
+</Step>
+</Steps>
 
-- **Trade Discount Off Retail.** The percentage they give you, for example 10 or 40.
-- **Email for Orders.** Where stock checks and orders will be sent.
-- **Usual Lead Time.** Shown when you are choosing products.
+<KeyFacts items={[
+  { label: "Trade Discount Off Retail", value: "e.g. 10% or 40%" },
+  { label: "Email for Orders", value: "Stock checks and orders" },
+  { label: "Usual Lead Time", value: "In days" },
+]} />
 
-You can also record a contact, your trade account number, freight terms and private notes.
+You can also record a contact name, phone, your trade account number, freight and delivery terms, and private notes. Only your studio sees the notes.
 
 ## After Adding
 
-The supplier's page has three more sections:
+The supplier's page has three more sections, each with its own guide.
 
-- **Trade Discount Rules** for brands or categories with a different discount. See [Trade Pricing and Discount Rules](/help/trade-pricing).
-- **Product Import** to bring products in from their website. See [Importing Products From a Supplier's Website](/help/importing-products).
-- **Trade Portal Login** for suppliers whose trade prices sit behind a sign in.
+<ScreenMap label="Sections on a supplier's page" items={[
+  { name: "Trade Discount Rules", text: "A different discount for certain brands or categories.", icon: "badge-percent", href: "/help/trade-pricing" },
+  { name: "Product Import", text: "Bring products in from their website, on a schedule if you like.", icon: "globe", href: "/help/importing-products" },
+  { name: "Trade Portal Login", text: "For suppliers whose trade prices sit behind a sign in.", icon: "key-round", href: "/help/importing-products" },
+]} />
 
 ## Pausing a Supplier
 
-Untick **Use This Supplier** to stop scheduled imports for them. Nothing is deleted, and you can switch them back on at any time.
+Untick **Use This Supplier** to stop scheduled imports for them, and to keep their products out of new suggestions. Nothing is deleted, and you can switch them back on at any time.
+
+<Callout type="tip">
+Not sure what discount to enter? Use the supplier's usual discount for now. You can add brand and category rules later, and every price updates straight away.
+</Callout>

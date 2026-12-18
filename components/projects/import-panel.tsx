@@ -99,7 +99,7 @@ export function ImportPanel({ projectId }: { projectId: string | null }) {
               type="button"
               role="tab"
               aria-selected={mode === m}
-              className={cn("h-11 rounded-full px-5 text-sm transition-colors sm:h-10", mode === m ? "bg-card font-semibold text-foreground shadow-sm" : "text-muted-foreground hover:text-foreground")}
+              className={cn("h-11 rounded-full px-5 text-sm transition-colors pointer-fine:h-10", mode === m ? "bg-card font-semibold text-foreground shadow-sm" : "text-muted-foreground hover:text-foreground")}
               onClick={() => {
                 setMode(m);
                 setFormError(null);

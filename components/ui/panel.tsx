@@ -16,6 +16,7 @@ export function Panel({
   children,
   className,
   bodyClassName,
+  actionClassName,
   flush,
   id,
   as: Tag = "section",
@@ -27,6 +28,8 @@ export function Panel({
   children?: ReactNode;
   className?: string;
   bodyClassName?: string;
+  /** Extra classes for the box holding the action, for example to give it its own full row on a phone. */
+  actionClassName?: string;
   /** Let lists and tables run to the panel's edges. */
   flush?: boolean;
   id?: string;
@@ -42,7 +45,7 @@ export function Panel({
             {title ? <h2 className="text-[1.75rem] leading-tight">{title}</h2> : null}
             {description ? <div className="mt-1.5 text-[15px] leading-relaxed text-muted-foreground">{description}</div> : null}
           </div>
-          {action ? <div className="flex flex-wrap items-center gap-3 text-sm">{action}</div> : null}
+          {action ? <div className={cn("flex flex-wrap items-center gap-3 text-sm", actionClassName)}>{action}</div> : null}
         </header>
       ) : null}
       {children != null ? <div className={cn(flush ? "border-t border-border/70" : "px-6 pb-6 pt-5 sm:px-8 sm:pb-8", !hasHead && !flush && "pt-6 sm:pt-7", bodyClassName)}>{children}</div> : null}
@@ -84,13 +87,16 @@ export function EmptyState({ icon: IconC, title, children, action, className }: 
 /** A large tappable card that opens part of a project or the studio. */
 export function ToolCard({ href, icon: IconC, title, description, meta }: { href: string; icon: Icon; title: string; description: string; meta?: ReactNode }) {
   return (
-    <Link href={href} className="card-link group flex h-full flex-col rounded-2xl bg-card p-6 shadow-[var(--shadow-soft)] ring-1 ring-foreground/[0.06]">
-      <span className="flex size-11 items-center justify-center rounded-full bg-background text-brand transition-colors group-hover:bg-foreground group-hover:text-background">
+    <Link
+      href={href}
+      className="card-link group grid h-full grid-cols-[2.75rem_minmax(0,1fr)] content-start gap-x-4 rounded-2xl bg-card p-5 shadow-[var(--shadow-soft)] ring-1 ring-foreground/[0.06] sm:flex sm:flex-col sm:p-6"
+    >
+      <span className="row-span-3 flex size-11 items-center justify-center rounded-full bg-background text-brand transition-colors group-hover:bg-foreground group-hover:text-background">
         <IconC aria-hidden className="size-5" strokeWidth={1.6} />
       </span>
-      <span className="mt-5 font-heading text-[1.6rem] leading-tight">{title}</span>
-      <span className="mt-1.5 text-sm leading-relaxed text-muted-foreground">{description}</span>
-      {meta ? <span className="mt-auto pt-5 text-sm font-medium text-foreground">{meta}</span> : null}
+      <span className="font-heading text-[1.45rem] leading-tight sm:mt-5 sm:text-[1.6rem]">{title}</span>
+      <span className="mt-1 text-sm leading-relaxed text-muted-foreground sm:mt-1.5">{description}</span>
+      {meta ? <span className="mt-auto pt-3 text-sm font-medium text-foreground sm:pt-5">{meta}</span> : null}
     </Link>
   );
 }
@@ -98,11 +104,11 @@ export function ToolCard({ href, icon: IconC, title, description, meta }: { href
 /** One figure with its label, for rows of key numbers. */
 export function Stat({ label, value, sub, tone, help }: { label: ReactNode; value: ReactNode; sub?: ReactNode; tone?: "warn" | "good"; help?: ReactNode }) {
   return (
-    <div className="bg-card p-5 sm:p-6">
-      <dt className="flex items-center gap-1.5 text-sm text-muted-foreground">
+    <div className="flex flex-col bg-card p-4 sm:p-6">
+      <dt className="mb-auto flex items-center gap-1.5 text-sm text-muted-foreground">
         {label} {help}
       </dt>
-      <dd className={cn("mt-1.5 font-heading text-[2rem] leading-none", tone === "warn" && "text-destructive", tone === "good" && "text-[var(--success)]")}>{value}</dd>
+      <dd className={cn("mt-1.5 font-heading text-[1.7rem] leading-none sm:text-[2rem]", tone === "warn" && "text-destructive", tone === "good" && "text-[var(--success)]")}>{value}</dd>
       {sub ? <p className="mt-2 text-xs text-muted-foreground">{sub}</p> : null}
     </div>
   );
@@ -110,7 +116,7 @@ export function Stat({ label, value, sub, tone, help }: { label: ReactNode; valu
 
 /** Rows of Stat tiles joined into one rounded panel. */
 export function StatGrid({ children, className }: { children: ReactNode; className?: string }) {
-  return <dl className={cn("grid gap-px overflow-hidden rounded-2xl bg-border shadow-[var(--shadow-soft)] ring-1 ring-foreground/[0.06] sm:grid-cols-2 lg:grid-cols-3", className)}>{children}</dl>;
+  return <dl className={cn("grid grid-cols-2 gap-px overflow-hidden rounded-2xl bg-border shadow-[var(--shadow-soft)] ring-1 ring-foreground/[0.06] max-sm:[&>*:last-child:nth-child(odd)]:col-span-2 lg:grid-cols-3", className)}>{children}</dl>;
 }
 
 /** A plain word label for a state. Text only, never a coloured dot. */
@@ -124,3 +130,15 @@ export function Pill({ children, tone = "neutral" }: { children: ReactNode; tone
   };
   return <span className={cn("inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-medium whitespace-nowrap", tones[tone])}>{children}</span>;
 }
+
+/**
+ * Classes for a table inside a flush panel that turns each row into a stacked card on a phone. Put stackTable on
+ * the table, stackHead on the thead, stackBody on the tbody, a grid on each row, stackCell on each cell, and
+ * stackCaption with a data-label on cells whose meaning needs the column name shown above the value.
+ */
+export const stackTable = "max-sm:block max-sm:min-w-0";
+export const stackHead = "max-sm:sr-only";
+export const stackBody = "max-sm:block max-sm:divide-y max-sm:divide-border/70";
+export const stackRow = "max-sm:grid max-sm:items-end max-sm:gap-x-4 max-sm:gap-y-3 max-sm:px-6 max-sm:py-4";
+export const stackCell = "max-sm:p-0! max-sm:border-0!";
+export const stackCaption = `${stackCell} max-sm:before:mb-1 max-sm:before:block max-sm:before:text-[0.68rem] max-sm:before:font-semibold max-sm:before:tracking-[0.12em] max-sm:before:text-muted-foreground max-sm:before:uppercase max-sm:before:content-[attr(data-label)]`;

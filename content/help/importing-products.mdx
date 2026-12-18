@@ -1,56 +1,91 @@
-Studio Anju can read a supplier's website, bring in their products and prices, and check back on a schedule.
+Studio Anju can read a supplier's website, bring in their products and prices, and check back on a schedule. You set it up once per supplier, on the supplier's page under **Product Import**.
+
+<Flow label="How a website import works" steps={[
+  { title: "Choose the Pages", text: "Usually just the shop's home page.", icon: "globe" },
+  { title: "Import", text: "Products, options, codes, pictures and prices come in.", icon: "download" },
+  { title: "Check the Result", text: "Finished, finished with gaps, or failed.", icon: "list-checks" },
+  { title: "Stay Up to Date", text: "Daily, weekly or monthly checks for changes.", icon: "refresh-cw" },
+]} />
 
 ## Setting It Up
 
-Open the supplier and go to **Product Import**.
+<Steps>
+<Step title="Pages to Start From">
+Usually just the shop's home page. To bring in one range only, use that collection's page.
+</Step>
+<Step title="How to Read the Site">
+Pick one of the three ways below. Most shops suit the first.
+</Step>
+<Step title="Check for Changes">
+Choose **Every Day**, **Every Week**, **Every Month**, or **Only When I Ask**.
+</Step>
+<Step title="Most Products per Import">
+A safety limit. Raise it for a large range.
+</Step>
+<Step title="Save, Then Import">
+Choose **Save Import Settings**, then **Import Products Now**. The activity log updates as it works, and you can leave the page.
+</Step>
+</Steps>
 
-1. **Pages to Start From.** Usually just the shop's home page. To bring in one range only, use that collection's page.
-2. **How to Read the Site.**
-   - *Product Feed and Page Data* is the fastest and most accurate. It works for most online shops, including every Shopify store.
-   - *Read Pages With AI* is for sites with no product data. Give it the listing pages you want read. It is slower and reads only the pages you list.
-   - *Signed In Trade Portal* is for prices behind a login. See below.
-3. **Check for Changes.** Choose daily, weekly or monthly, or only when you ask.
-4. **Most Products per Import.** A safety cap. Raise it for a large range.
-
-Save the settings, then choose **Import Products Now**. The activity log updates as it works, and you can leave the page.
+<ScreenMap label="Ways to read a supplier's site" items={[
+  { name: "Product Feed and Page Data", text: "Fastest and most accurate. Works for most online shops, including every Shopify store.", icon: "package" },
+  { name: "Read Pages With AI", text: "For sites with no product data. Slower, and reads only the listing pages you give it.", icon: "scan-eye" },
+  { name: "Signed In Trade Portal", text: "For trade prices behind a login. See below.", icon: "key-round" },
+]} />
 
 ## What Each Import Does
 
-- Adds new products with their options, codes, images and retail prices.
-- Records every price change in the product's price history.
-- Marks products the supplier no longer lists as **discontinued**. They are never deleted, because they may be on a project. This only happens after a complete, clean import.
-- Never overwrites a trade price you entered by hand.
+New products arrive with their options, codes, pictures and retail prices. Every price change is saved in the product's price history, and a trade price you entered by hand is never overwritten.
 
 Running an import twice does not create duplicates.
 
+<Callout type="note" title="Products Are Never Deleted">
+Products the supplier no longer lists are marked **discontinued**, because they may already be on a project. This only happens after a complete import with no gaps.
+</Callout>
+
+## Reading the Result
+
+<Compare
+  left={{ title: "Finished", points: ["Everything was read.", "Products the supplier dropped are marked discontinued."] }}
+  right={{ title: "Finished With Gaps", points: ["Some pages failed, or the product limit was reached.", "Products that were read are saved.", "Nothing is marked discontinued."] }}
+/>
+
+**Failed** means nothing could be read. The message says why.
+
 ## Being a Good Visitor
 
-Imports identify themselves, follow each site's robots rules, pause between pages and stop at your product cap. If a site's rules do not allow reading its products, the import says so and stops. Ask the supplier for a price list instead and [import that](/help/price-lists).
+Imports introduce themselves, follow each site's rules for automated visitors, pause between pages and stop at your product limit. If a site's rules do not allow reading its products, the import says so and stops.
 
-Before importing from a supplier, check your trade agreement allows it. A price list or data feed from the supplier is always the better option when one is offered.
+<Callout type="warning" title="Check Your Trade Agreement">
+Before importing from a supplier's website, check your trade agreement allows it. A price list or data feed from the supplier is always the better option when one is offered. See [Importing a Price List](/help/price-lists).
+</Callout>
 
 ## If a Site Blocks the Import
 
-Some sites turn away automated visitors. If an import fails for that reason, the proxy can be switched on for that supplier. It routes requests through a paid service, so it is off by default and its use is counted in each import's summary. The proxy needs to be connected for your studio first. Contact support.
+Some sites turn away automated visitors. If an import fails for that reason, tick **Use the Proxy for This Supplier**. This sends the visits through a paid service, so it is off by default and its use is counted in each import's summary.
+
+The service needs to be connected for your studio first. If the tick box says it is not connected yet, [contact support](/help/support).
 
 ## Trade Portals Behind a Login
 
-If trade prices only show after signing in:
+If trade prices only show after signing in, Studio Anju can sign in for you.
 
-1. Under **Trade Portal Login**, save the address of the portal's sign in page and your trade account's username and password. The login is encrypted and never shown again.
-2. Under **Product Import**, set **How to Read the Site** to **Signed In Trade Portal** and list the pages to read, such as the category pages you buy from.
-3. Choose **Import Products Now**.
+<Steps>
+<Step title="Save the Login">
+Under **Trade Portal Login**, enter the portal's sign in page, your username and password, then **Save Trade Login**. The login is encrypted and never shown again.
+</Step>
+<Step title="Choose Signed In Trade Portal">
+Under **Product Import**, set **How to Read the Site** to **Signed In Trade Portal** and list the pages to read, such as the category pages you buy from.
+</Step>
+<Step title="Import Products Now">
+The import signs in through the portal's own form, then reads your pages. **Prices read while signed in are saved as your trade prices**, and your retail prices are kept.
+</Step>
+</Steps>
 
-The import signs in through the portal's own sign in form, then reads the pages you listed. **Prices read while signed in are saved as your trade prices**, and the retail prices you already have are kept.
-
-This works for portals with an ordinary sign in form. It cannot sign in where the form only appears after the page loads, or where the portal asks for a captcha or a code sent by text. If the import reports that no sign in form was found or the login was not accepted, check the details, then contact support about a custom setup for that supplier.
+<Callout type="warning" title="When a Portal Will Not Work">
+This works for portals with an ordinary sign in form. It cannot sign in where the form only appears after the page loads, or where the portal asks for a captcha or a code sent by text. If the import says no sign in form was found or the login was not accepted, check the details, then contact support about a custom setup.
+</Callout>
 
 ## Product Pictures
 
 After each import, product pictures are copied into your own library, so they keep showing if a supplier moves or blocks them. A picture that cannot be copied is shown from the supplier's site and tried again a week later.
-
-## Reading the Result
-
-- **Finished:** everything was read.
-- **Finished with gaps:** some pages failed or the cap was reached. Products that were read are saved. Nothing is marked discontinued.
-- **Failed:** nothing could be read. The message says why.

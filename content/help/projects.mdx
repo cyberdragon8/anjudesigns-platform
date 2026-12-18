@@ -1,23 +1,52 @@
-A project holds everything for one client job: the brief, the budget, the rooms and, as later stages are released, the selections, renders and orders.
+A project holds everything for one client job. The brief, budget and rooms come first, and the inspiration, room schemes, selections, renders, presentations, orders and invoices all hang off the same project page.
 
 ## Creating a Project
 
-Go to **Projects**, then **New Project**. You have two ways to start:
+Go to **Projects**, then **New Project**. There are two ways to start.
 
-- **Start From a Document.** Upload or paste the client's proposal or specification and AI drafts the details for you to check. See [Importing a Proposal or Specification](/help/importing-a-document).
-- **Enter the Details Yourself.** Fill in the form. Only the project name is required, so you can start small and add more later.
+<Compare
+  left={{ title: "Start From a Document", caption: "Quickest when the client has sent something", points: ["Upload or paste their proposal, specification or brief", "AI drafts the project, client, budget and rooms", "You check the draft before anything is saved"] }}
+  right={{ title: "Enter the Details Yourself", caption: "Best for a fresh enquiry", points: ["Fill in the form on the same page", "Only the project name is required", "Add the rest whenever you are ready"] }}
+/>
+
+For the document route, see [Importing a Proposal or Specification](/help/importing-a-document).
+
+<Callout type="tip">
+Start small. A name is enough to open a project, and you can add the client, budget and brief later from **Edit Details**.
+</Callout>
 
 ## Rooms
 
-Add each room or space you are designing. For each room you can record:
+Rooms are what everything else is built around: inspiration, schemes, selections and renders are all done room by room.
 
-- **Size** in metres (length, width and ceiling height). This is used later to check that furniture fits.
-- **Room budget**, the share of the project budget set aside for that room.
-- **Notes**, such as light, existing pieces to keep or how the room is used.
+<Steps>
+<Step title="Open the Project">
+Scroll to the **Rooms** panel on the project page.
+</Step>
+<Step title="Choose Add a Room">
+Give it a name, such as Living Room, and a type, such as Living.
+</Step>
+<Step title="Add What You Know">
+Fill in any of the extra details below, then choose **Add Room**. You can edit or remove a room at any time.
+</Step>
+</Steps>
+
+<ScreenMap label="Room details" items={[
+  { name: "Size", text: "Length, width and ceiling height in metres. Used to check that furniture fits.", icon: "ruler" },
+  { name: "Room Budget", text: "This room's share of the project budget.", icon: "wallet" },
+  { name: "Notes", text: "Light, pieces to keep, or how the room is used.", icon: "pen-line" },
+]} />
 
 ## Stages
 
-Every project moves through seven stages. Change the stage from the top of the project page whenever the project moves on.
+Every project moves through seven stages, shown as a bar across the top of the project page. Change the **Stage** there whenever the project moves on.
+
+<UiMock caption="The stage bar on a project page. Stages up to the current one are filled in, and the current stage is in bold. The Stage list above it changes the stage.">
+  <MockRow>
+    <MockField label="Stage" value="Selection" highlight />
+  </MockRow>
+  <MockStages stages={["Brief", "Concept", "Selection", "Presentation", "Approved", "Ordering", "Complete"]} current={2} />
+</UiMock>
 
 | Stage | What It Means |
 | --- | --- |
@@ -28,3 +57,7 @@ Every project moves through seven stages. Change the stage from the top of the p
 | Approved | The client has signed off |
 | Ordering | Orders are with suppliers |
 | Complete | Installed and finished |
+
+<Callout type="note">
+The stage is a label for you and your team. It does not lock or unlock anything, so you can open any part of the project at any stage. Once a project is marked Complete, it leaves the list of projects in progress on your dashboard.
+</Callout>

@@ -1,25 +1,48 @@
-The **Catalogue** is every product from every supplier in one place.
-
-## Finding Products
-
-Search by name, brand or product code, and filter by supplier or category. Each product shows its retail price, what it costs you and your margin if the client pays retail.
-
-Choose **Discontinued** under **Show** to see products a supplier has stopped listing.
+The **Catalogue** is every product from every supplier in one place. Each product shows its retail price, what it costs you and the margin you keep.
 
 ## Three Ways Products Get In
 
-- **From the supplier's website,** automatically. See [Importing Products From a Supplier's Website](/help/importing-products).
-- **From a price list.** See [Importing a Price List](/help/price-lists).
-- **By hand.** Choose **Add Product**, pick the supplier and fill in what you know. Only the name is required.
+<Compare
+  left={{ title: "Automatically", caption: "Best for suppliers with an online shop", points: ["Read from the supplier's website.", "Checked again on a schedule.", "See Importing Products From a Supplier's Website."] }}
+  right={{ title: "From a File or by Hand", caption: "Best for price lists and one off pieces", points: ["Upload the supplier's price list as a CSV file.", "Or choose Add Product and fill in what you know.", "Only the product name is required."] }}
+/>
+
+Guides: [Importing Products From a Supplier's Website](/help/importing-products) and [Importing a Price List](/help/price-lists).
+
+<Callout type="note" title="AI Looks at Every New Product">
+After a product is added, AI looks at its photo and notes what it is, its colours, materials and style. That is how room schemes match products to the look you want. A new product is not used in room schemes until this is done.
+</Callout>
+
+## Finding Products
+
+Search by name, brand or product code. Narrow the list by **Supplier** or by **Type**, such as sofas or pendant lights.
+
+Set **Show** to **Discontinued** to see products a supplier has stopped listing.
+
+<UiMock title="Catalogue" caption="The filters along the top of the Catalogue: Search, Supplier, Type and Show, then the Search button.">
+  <MockRow>
+    <MockField label="Search" value="Name, brand or product code" />
+    <MockField label="Supplier" value="All Suppliers" />
+    <MockField label="Type" value="All Types" />
+    <MockField label="Show" value="Current Products" />
+  </MockRow>
+  <MockRow end>
+    <MockButton highlight>Search</MockButton>
+  </MockRow>
+</UiMock>
 
 ## The Product Page
 
-- **Prices and Margin** for each option, with a note on how the cost was worked out. You can set the retail and trade price by hand here.
-- **Details** such as brand, category, size in millimetres, materials and colour. Size is used later to check a piece fits a room.
-- **Price History**, showing every change and where it came from.
+<ScreenMap label="Sections on a product page" items={[
+  { name: "Prices and Margin", text: "Retail, what it costs you and your margin for each option, with how the cost was worked out. Set prices by hand here.", icon: "tag" },
+  { name: "Details", text: "Brand, category, size in millimetres, materials and colour.", icon: "ruler" },
+  { name: "Price History", text: "Every price change and where it came from.", icon: "history" },
+]} />
 
-Brand and category matter: they decide which [discount rule](/help/trade-pricing) applies.
+<Callout type="tip" title="Brand, Category and Size Matter">
+Brand and category decide which [discount rule](/help/trade-pricing) applies. Size is used to check a piece fits a room and to show it on the floor plan.
+</Callout>
 
 ## Pictures
 
-Product pictures are copied into your own library shortly after a product is added, and are used in the catalogue, presentations and renders. Until a copy is stored, the picture is shown from the supplier's website.
+Product pictures are copied into your own library shortly after a product is added. They are used in the catalogue, presentations and renders. Until a copy is stored, the picture is shown from the supplier's website.

@@ -152,7 +152,7 @@ test("client pricing: markup, discount and an exact price on one item", async ({
   await page.goto(`${projectUrl}/schedule`);
   await expect(text(page, "Client prices on this project are trade cost plus 30%")).toBeVisible();
   await expect(figure(page, "Selected So Far")).toHaveText("$4,290");
-  await expect(figure(page, "Paid to Suppliers")).toHaveText("$3,300");
+  await expect(figure(page, "Trade Cost")).toHaveText("$3,300");
   await expect(figure(page, "Margin So Far")).toHaveText("$900");
 
   // Retail less 10%: $4,950 sold, margin before GST $1,500. A discount over 90% is refused.

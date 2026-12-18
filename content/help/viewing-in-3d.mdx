@@ -1,30 +1,36 @@
-Any plan with walls can be viewed as a 3D model. Choose **View in 3D** on the plan.
+Any plan with walls can be seen as a 3D model, with the selected furniture shown at true size. Choose **View in 3D** on the plan. It works on an iPad as well as a desktop.
 
 ## Moving Around
 
-- **Whole Plan From Above:** drag to turn the model, pinch or scroll to zoom, and use two fingers or a right drag to move it.
-- **Standing in a Room:** choose a room from the **View** list to stand in the middle of it at eye height. Drag to look around, and use **Walk Forward**, **Step Back**, **Turn Left** and **Turn Right**, or the arrow keys, to move through the house. You can walk through walls, which is handy for getting from room to room.
-
-It works on an iPad as well as a desktop.
+<Compare
+  left={{ title: "Whole Plan From Above", caption: "See the whole home at once.", points: ["Drag to turn the model", "Pinch or scroll to zoom", "Two fingers or a right drag to move it"] }}
+  right={{ title: "Standing in a Room", caption: "Choose a room from the View list.", points: ["You stand in the middle at eye height", "Drag to look around", "Walk Forward, Step Back, Turn Left and Turn Right, or the arrow keys", "Walk through walls to get from room to room"] }}
+/>
 
 ## What You See
 
-- Walls at their real height and thickness, with door and window openings cut out
-- Each room's floor
-- **Selected furniture as plain blocks at true size**, for rooms that are linked to the plan
+<KeyFacts items={[
+  { label: "Walls", value: "Real Height" },
+  { label: "Doors and Windows", value: "Cut Out" },
+  { label: "Furniture", value: "True Size" },
+]} />
+
+Walls show at their real height and thickness, with door and window openings cut out. Each room has its floor, and selected furniture appears as plain blocks for rooms linked to the plan.
 
 ## About the Furniture Blocks
 
-Blocks show how much space the selected pieces take up. They are plain shapes, not models of the products. A piece you have placed on the [plan](/help/floor-plans) appears where you put it. Pieces you have not placed are set out in rows inside the room until you do.
+Blocks show how much space the selected pieces take up. They are plain shapes, not models of the products.
 
-A piece is shown only when:
+A piece you placed on the [plan](/help/floor-plans) appears where you put it. Pieces you have not placed are set out in rows inside the room until you do.
 
-- Its item has a product **selected** on the [Selections](/help/selections) page
-- The product has a **width and depth** recorded in the catalogue
-- The room on the plan is **linked** to the project room. See [Floor Plans](/help/floor-plans)
-
-The page lists anything left out and why.
+<Callout type="warning" title="Why a Piece Might Be Missing">
+A piece only shows when its item has a product **selected** on the [Selections](/help/selections) page, the product has a **width and depth** in the catalogue, and the room on the plan is **linked** to the project room. The page lists anything left out and why.
+</Callout>
 
 ## If the Model Looks Wrong
 
-The 3D view is drawn straight from the plan. Go back to the plan, correct the walls, scale or ceiling height, and save.
+The 3D view is drawn straight from the plan. Go back to the [plan](/help/floor-plans), correct the walls, scale or ceiling height, and save.
+
+<Callout type="tip" title="Use a View for a Render">
+Stand in a room, turn to the angle you like and choose **Use This View for a Render**. See [Room Renders](/help/renders).
+</Callout>

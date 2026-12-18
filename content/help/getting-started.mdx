@@ -1,21 +1,70 @@
-Studio Anju is where your studio runs an interior design project from the first brief through to ordered furniture.
+Studio Anju is where your studio runs each interior design project, from the client's first brief to furniture delivered and invoices paid. Everything for one job lives inside its project.
+
+## How a Project Flows
+
+Most projects follow the same path. Each step below has its own guide.
+
+<Flow label="How a project flows" steps={[
+  { title: "Brief and Budget", text: "Rooms, budget and what the client wants.", icon: "clipboard-list", href: "/help/projects" },
+  { title: "Inspiration", text: "Images, Pinterest boards and a style profile.", icon: "images", href: "/help/inspiration" },
+  { title: "Room Schemes", text: "AI furnishes each room three ways from real supplier products.", icon: "sparkles", href: "/help/room-schemes" },
+  { title: "Selections", text: "Fine tune every piece against the budget.", icon: "sofa", href: "/help/selections" },
+  { title: "Renders", text: "Photoreal pictures of each room.", icon: "camera", href: "/help/renders" },
+  { title: "Presentation", text: "Show the client the design.", icon: "presentation", href: "/help/presentations" },
+  { title: "Client Approvals", text: "The client approves or asks for changes.", icon: "thumbs-up", href: "/help/viewing-a-presentation" },
+  { title: "Ordering", text: "Stock checks and purchase orders.", icon: "truck", href: "/help/ordering" },
+  { title: "Invoices and Bills", text: "Invoice the client and pay suppliers.", icon: "receipt", href: "/help/invoices-and-bills" },
+]} />
+
+You can move between steps in any order. The stage bar at the top of each project page shows where it is up to.
 
 ## Finding Your Way Around
 
-- **Dashboard** is your home screen. It shows your studio, your role and shortcuts to the things you use most.
-- **Projects** is where the work happens: the brief, budget, rooms, imported documents and proposals for each job.
-- **Clients** holds contact details for everyone you work for.
-- **Catalogue** is every product from your suppliers, with what it costs you and the margin you keep.
-- **Suppliers** holds trade discounts and where each supplier's products come from.
-- **Settings** holds studio level setup such as branding. Only studio admins can change these.
-- **Help** is always in the side menu and in the top right corner of every screen.
+The side menu is grouped into Work, Sourcing, Studio and Account. Here is what each area is for.
+
+<ScreenMap label="Side menu areas" items={[
+  { name: "Dashboard", text: "Your home screen, with your studio, your role and shortcuts.", icon: "layout-grid" },
+  { name: "Projects", text: "Every client job: brief, budget, rooms and all the work for each one.", icon: "folder-kanban", href: "/help/projects" },
+  { name: "Clients", text: "Contact details for everyone you work for.", icon: "users", href: "/help/clients" },
+  { name: "Catalogue", text: "Every product from your suppliers, with your cost and margin.", icon: "sofa", href: "/help/catalogue" },
+  { name: "Suppliers", text: "Trade discounts, order emails and where products come from.", icon: "truck", href: "/help/suppliers" },
+  { name: "Team, Branding and Accounting", text: "Studio setup. Only studio admins see these.", icon: "building-2", href: "/help/roles-and-permissions" },
+  { name: "Security", text: "Add a passkey to sign in with your face or fingerprint.", icon: "shield-check", href: "/help/passkeys" },
+  { name: "Help", text: "These guides, and a way to contact support.", icon: "life-buoy" },
+]} />
+
+<Callout type="note" title="On a Phone or iPad">
+On a phone or an upright tablet, the side menu sits behind the **Menu** button at the top of the screen.
+</Callout>
+
+## Inside a Project
+
+Open any project to see its stage bar, its budget and a set of cards for each part of the work.
+
+<UiMock title="Coastal Family Home" caption="A project page. The stage bar runs across the top, the budget tiles sit under it, and the workspace cards open each part of the project.">
+  <MockStages stages={["Brief", "Concept", "Selection", "Presentation", "Approved", "Ordering", "Complete"]} current={2} />
+  <MockTiles>
+    <MockTile label="Client Budget Including GST" value="$88,000" />
+    <MockTile label="Allocated to Rooms" value="$72,000" />
+    <MockTile label="Left to Allocate" value="$16,000" />
+  </MockTiles>
+  <MockCards>
+    <MockCard title="Inspiration" lines={["24 images collected"]} />
+    <MockCard title="Selections" lines={["Furniture for each room"]} highlight />
+    <MockCard title="Renders" lines={["Photoreal room pictures"]} />
+  </MockCards>
+</UiMock>
 
 ## Getting Help on Any Screen
 
-Look for the small question mark beside a field or heading. Hover over it, or tap it on a tablet, for a short explanation. Most tips link to a full article like this one.
-
-If you are stuck, [send a support request](/help/support) and we will reply by email.
-
-## What Is Coming
-
-New areas appear in the side menu as they are released: accounting.
+<Steps>
+<Step title="Look for the Question Mark">
+A small question mark sits beside many fields and headings. Hover over it, or tap it on an iPad, for a short tip.
+</Step>
+<Step title="Open the Full Guide">
+Most tips link to a full article like this one. **Help for This Page** at the top right opens the guide for the screen you are on.
+</Step>
+<Step title="Still Stuck? Ask Us">
+[Send a support request](/help/support) and we will reply by email.
+</Step>
+</Steps>

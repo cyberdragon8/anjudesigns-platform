@@ -15,7 +15,7 @@ export function HelpTip({ tip }: { tip: TipKey }) {
         openOnHover
         delay={150}
         aria-label="More information"
-        className="inline-flex size-6 items-center justify-center rounded-full text-muted-foreground hover:text-foreground"
+        className="relative inline-flex size-6 items-center justify-center rounded-full text-muted-foreground hover:text-foreground pointer-coarse:after:absolute pointer-coarse:after:-inset-2 pointer-coarse:after:content-['']"
       >
         <CircleHelp className="size-4" aria-hidden />
       </PopoverTrigger>

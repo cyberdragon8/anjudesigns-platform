@@ -2,10 +2,11 @@ import { Plus } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { PageHeader } from "@/components/shell/page-header";
-import { Panel, Pill } from "@/components/ui/panel";
+import { Panel, Pill, stackBody, stackCaption, stackCell, stackHead, stackRow, stackTable } from "@/components/ui/panel";
 import { requirePermission } from "@/lib/auth/session";
 import { listSuppliers } from "@/lib/catalogue/queries";
 import { formatPercent } from "@/lib/pricing/money";
+import { cn } from "@/lib/utils";
 
 // Every screen here needs the signed-in session, so it renders on the server per request.
 export const instant = false;
@@ -38,8 +39,9 @@ export default async function SuppliersPage() {
       ) : (
         <Panel flush className="rise overflow-hidden" bodyClassName="border-t-0">
           <div className="overflow-x-auto">
-            <table className="w-full min-w-[40rem] text-left text-[15px]">
-              <thead>
+            {/* On a phone each supplier becomes a stacked card, with the column names shown as small captions. */}
+            <table className={cn("w-full min-w-[40rem] text-left text-[15px]", stackTable)}>
+              <thead className={stackHead}>
                 <tr>
                   <th scope="col">Supplier</th>
                   <th scope="col">Trade Discount</th>
@@ -48,22 +50,22 @@ export default async function SuppliersPage() {
                   <th scope="col">Status</th>
                 </tr>
               </thead>
-              <tbody>
+              <tbody className={stackBody}>
                 {rows.map(({ supplier, productCount }) => (
-                  <tr key={supplier.id}>
-                    <td>
-                      <Link href={`/suppliers/${supplier.id}`} className="font-heading text-xl leading-tight underline-offset-4 hover:underline">
+                  <tr key={supplier.id} className={cn(stackRow, "max-sm:grid-cols-3")}>
+                    <td className={cn(stackCell, "max-sm:col-span-2")}>
+                      <Link href={`/suppliers/${supplier.id}`} className="font-heading text-xl leading-tight underline-offset-4 hover:underline max-sm:inline-flex max-sm:min-h-11 max-sm:items-center">
                         {supplier.name}
                       </Link>
                     </td>
-                    <td>{formatPercent(supplier.defaultDiscountBps)} off retail</td>
-                    <td className="text-muted-foreground">{supplier.leadTimeDays == null ? "Not set" : supplier.leadTimeDays === 1 ? "1 day" : `${supplier.leadTimeDays} days`}</td>
-                    <td>
+                    <td data-label="Trade Discount" className={cn(stackCaption, "max-sm:row-start-2")}>{formatPercent(supplier.defaultDiscountBps)} off retail</td>
+                    <td data-label="Lead Time" className={cn(stackCaption, "text-muted-foreground max-sm:row-start-2")}>{supplier.leadTimeDays == null ? "Not set" : supplier.leadTimeDays === 1 ? "1 day" : `${supplier.leadTimeDays} days`}</td>
+                    <td data-label="Products" className={cn(stackCaption, "max-sm:row-start-2")}>
                       <Link href={`/catalogue?supplier=${supplier.id}`} className="underline decoration-foreground/25 underline-offset-4 transition-colors hover:decoration-foreground">
                         {productCount.toLocaleString("en-AU")}
                       </Link>
                     </td>
-                    <td>
+                    <td className={cn(stackCell, "max-sm:col-start-3 max-sm:row-start-1 max-sm:self-center max-sm:justify-self-end")}>
                       <Pill tone={supplier.active ? "good" : "neutral"}>{supplier.active ? "In use" : "Not in use"}</Pill>
                     </td>
                   </tr>

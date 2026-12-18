@@ -84,7 +84,7 @@ test("selections: suggest items, find options, select, lock and take the best ma
   await expect(text(page, "3 selections updated")).toBeVisible();
   await expect(figure(page, "Selected So Far")).toHaveText("$8,580");
   await expect(figure(page, "Budget Left")).toHaveText("$220");
-  await expect(figure(page, "Paid to Suppliers")).toHaveText("$5,148");
+  await expect(figure(page, "Trade Cost")).toHaveText("$5,148");
   await expect(figure(page, "Margin So Far")).toHaveText("$3,120");
   await expect(text(page, "40% of sales, before GST")).toBeVisible();
   await expect(page.getByRole("row", { name: /Selection Supplier/ }).filter(shown)).toContainText("$3,120");

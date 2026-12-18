@@ -1,25 +1,57 @@
-The budget section of a project shows how the client's money divides up and what your studio can spend with suppliers.
+The budget section of a project shows how the client's money divides up and how much your studio can spend with suppliers. Set it under **Edit Details**, in the **Budget** section.
+
+<Flow label="How the budget divides" steps={[
+  { title: "Client Budget", text: "What the client has to spend.", icon: "wallet" },
+  { title: "Take Out GST", text: "Margin is always worked out before GST.", icon: "calculator" },
+  { title: "Your Target Margin", text: "The share your studio keeps.", icon: "hand-coins" },
+  { title: "Supplier Spend", text: "The most to spend with suppliers.", icon: "truck" },
+]} />
 
 ## The Client Budget
 
-Enter the total the client has to spend. Tick **This Budget Includes GST** if their figure already includes GST, which is usual for households. Studio Anju then shows the budget both including and before GST.
+Enter the total in **Client Budget**. Tick **This Budget Includes GST** if their figure already includes GST, which is usual for households.
+
+Studio Anju then shows the budget both including and before GST, so you never have to work it out.
+
+<UiMock title="Budget" caption="The budget tiles on a project page: the client budget including GST, the same amount before GST, how much is allocated to rooms, what is left, the target margin and the most to spend with suppliers.">
+  <MockTiles>
+    <MockTile label="Client Budget Including GST" value="$110,000" />
+    <MockTile label="Before GST" value="$100,000" />
+    <MockTile label="Allocated to Rooms" value="$95,000" />
+    <MockTile label="Left to Allocate" value="$15,000" />
+    <MockTile label="Target Margin (25%)" value="$25,000" />
+    <MockTile label="Most to Spend With Suppliers" value="$75,000" highlight />
+  </MockTiles>
+</UiMock>
 
 ## Room Budgets
 
-Give each room a share of the budget. The project page shows how much is allocated and how much is left. If rooms add up to more than the budget you will see a warning, so you can adjust before selecting products.
+Give each room a share of the budget when you add or edit the room. The project page shows how much is allocated and how much is left.
+
+<Callout type="warning" title="Rooms Over the Budget">
+If the room budgets add up to more than the project budget, the tile changes to **Over Allocated By** and a warning appears. Adjust a room or raise the budget before you start selecting.
+</Callout>
 
 Room budgets are entered on the same basis as the project budget. If the project budget includes GST, so do the room budgets.
 
 ## Target Margin
 
-The target margin is the share of the budget, before GST, that your studio aims to keep after paying suppliers.
+The target margin is the share of the budget, before GST, that your studio aims to keep after paying suppliers. Here is how a $110,000 budget including GST works out with a 25% target margin.
 
-For a budget of $110,000 including GST with a 25% target margin:
+<KeyFacts items={[
+  { label: "Budget including GST", value: "$110,000" },
+  { label: "Budget before GST", value: "$100,000" },
+  { label: "Target margin at 25%", value: "$25,000" },
+  { label: "Most to spend with suppliers", value: "$75,000" },
+]} />
 
-- Budget before GST: $100,000
-- Target margin: $25,000
-- Most you can spend with suppliers: $75,000 before GST
+## Who Sees What
 
-Only studio admins can change the target margin. Designers can see it. **Clients never see margin, trade cost or supplier discounts.**
+<Compare
+  left={{ title: "Designers", points: ["See the target margin and supplier spend", "Cannot change the target margin"] }}
+  right={{ title: "Studio Admins", points: ["See everything designers see", "Can change the target margin and how client prices are set"] }}
+/>
 
-All amounts are calculated in whole cents, so figures always add up exactly.
+<Callout type="note" title="Clients Never See Margin">
+Clients never see your margin, trade costs or supplier discounts. All amounts are worked out in whole cents, so figures always add up exactly.
+</Callout>

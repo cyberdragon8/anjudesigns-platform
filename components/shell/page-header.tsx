@@ -16,8 +16,13 @@ export function PageHeader({ title, intro, eyebrow, route, children }: { title: 
       <div className="flex flex-wrap items-center gap-3 text-sm">
         {children}
         {article ? (
-          <Link href={`/help/${article}`} className="inline-flex h-9 items-center gap-1.5 rounded-full border border-input bg-card px-4 text-muted-foreground transition-colors hover:text-foreground">
-            <HelpCircle aria-hidden className="size-4" strokeWidth={1.6} />
+          <Link
+            href={`/help/${article}`}
+            className="group inline-flex h-11 pointer-fine:h-10 items-center gap-2 rounded-full pl-1.5 pr-4 text-muted-foreground ring-1 ring-foreground/10 transition-all hover:bg-card hover:text-foreground hover:ring-foreground/20 hover:shadow-[var(--shadow-soft)]"
+          >
+            <span className="flex size-7 items-center justify-center rounded-full bg-muted text-foreground/70 transition-colors group-hover:bg-foreground group-hover:text-background">
+              <HelpCircle aria-hidden className="size-4" strokeWidth={1.7} />
+            </span>
             Help for This Page
           </Link>
         ) : null}

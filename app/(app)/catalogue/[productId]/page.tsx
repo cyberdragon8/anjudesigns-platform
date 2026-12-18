@@ -6,13 +6,14 @@ import { z } from "zod";
 import { ProductForm, VariantPriceForm } from "@/components/catalogue/product-form";
 import { HelpTip } from "@/components/help-tip";
 import { PageHeader } from "@/components/shell/page-header";
-import { Panel } from "@/components/ui/panel";
+import { Panel, stackBody, stackCaption, stackCell, stackHead, stackRow, stackTable } from "@/components/ui/panel";
 import { requirePermission } from "@/lib/auth/session";
 import { getProduct, listRules } from "@/lib/catalogue/queries";
 import { productImageSrc } from "@/lib/catalogue/upsert";
 import { formatTimestamp } from "@/lib/format";
 import { formatMoney, formatPercent, moneyInputValue } from "@/lib/pricing/money";
 import { basisLabels, marginAtRetail, tradeCost } from "@/lib/pricing/trade";
+import { cn } from "@/lib/utils";
 
 // Every screen here needs the signed-in session, so it renders on the server per request.
 export const instant = false;
@@ -142,8 +143,8 @@ export default async function ProductPage({ params }: { params: Promise<{ produc
         {history.length ? (
           <Panel className="rise overflow-hidden" title="Price History" flush>
             <div className="overflow-x-auto">
-              <table className="w-full min-w-[36rem] text-left text-sm">
-                <thead>
+              <table className={cn("w-full min-w-[36rem] text-left text-sm", stackTable)}>
+                <thead className={stackHead}>
                   <tr>
                     <th scope="col">Date</th>
                     <th scope="col">Option</th>
@@ -152,14 +153,14 @@ export default async function ProductPage({ params }: { params: Promise<{ produc
                     <th scope="col">Source</th>
                   </tr>
                 </thead>
-                <tbody>
+                <tbody className={stackBody}>
                   {history.map((h) => (
-                    <tr key={h.id}>
-                      <td>{formatTimestamp(h.capturedAt)}</td>
-                      <td>{variantName(h.variantId)}</td>
-                      <td>{formatMoney(h.retailCents)}</td>
-                      <td>{h.tradeCents == null ? "By discount" : formatMoney(h.tradeCents)}</td>
-                      <td className="text-muted-foreground">{sourceText[h.source]}</td>
+                    <tr key={h.id} className={cn(stackRow, "max-sm:grid-cols-3")}>
+                      <td className={cn(stackCell, "font-medium max-sm:col-span-2")}>{formatTimestamp(h.capturedAt)}</td>
+                      <td className={cn(stackCell, "max-sm:text-right")}>{variantName(h.variantId)}</td>
+                      <td data-label="Retail" className={stackCaption}>{formatMoney(h.retailCents)}</td>
+                      <td data-label="Trade Price" className={stackCaption}>{h.tradeCents == null ? "By discount" : formatMoney(h.tradeCents)}</td>
+                      <td data-label="Source" className={cn(stackCaption, "text-muted-foreground")}>{sourceText[h.source]}</td>
                     </tr>
                   ))}
                 </tbody>

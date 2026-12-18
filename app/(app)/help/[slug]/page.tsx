@@ -33,7 +33,8 @@ export default async function HelpArticlePage({ params }: { params: Promise<{ sl
         <p className="mt-4 max-w-2xl text-[17px] leading-relaxed text-muted-foreground">{article.summary}</p>
       </header>
       <Panel className="max-w-4xl" bodyClassName="sm:px-10 sm:pb-10 sm:pt-9">
-        <div className="prose-help">
+        {/* Diagrams use the panel's full width. Running text keeps a comfortable line length. */}
+        <div className="prose-help !max-w-none [&>h2]:max-w-[68ch] [&>ol]:max-w-[68ch] [&>p]:max-w-[68ch] [&>ul]:max-w-[68ch]">
           <Content />
         </div>
       </Panel>
