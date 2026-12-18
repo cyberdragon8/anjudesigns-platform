@@ -1,3 +1,4 @@
+import { AgreementView, type SignedMarks } from "@/components/proposals/agreement-view";
 import { formatMoney } from "@/lib/pricing/money";
 import { describeDevice, formatSignedAt, groupedHash, maskIp, type SignedDocument } from "@/lib/signatures/document";
 
@@ -41,7 +42,8 @@ function Body({ text }: { text: string }) {
 }
 
 // The document exactly as it was sent to be signed. It is a copy, so it reads the same after signing.
-export function DocumentView({ document }: { document: SignedDocument }) {
+export function DocumentView({ document, signed }: { document: SignedDocument; signed?: SignedMarks | null }) {
+  if (document.kind === "agreement") return <AgreementView document={document} signed={signed} />;
   if (document.kind === "proposal") {
     return (
       <article aria-label="Document to sign" className="text-[16px]">

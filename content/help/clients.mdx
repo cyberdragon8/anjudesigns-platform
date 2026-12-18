@@ -3,7 +3,7 @@ The **Clients** page lists everyone your studio works for, with their contact de
 <Flow label="Where client details are used" steps={[
   { title: "Add the Client", text: "Only a name is needed to start.", icon: "user-plus" },
   { title: "Link a Project", text: "Each project belongs to a client.", icon: "folder-kanban" },
-  { title: "Invite and Present", text: "Their email is used to share presentations.", icon: "presentation" },
+  { title: "Give Portal Access", text: "They sign in to follow their project.", icon: "key-round" },
 ]} />
 
 ## Adding a Client
@@ -24,9 +24,43 @@ Choose **Save Client**.
 You can add a client while creating a project, or let a [document import](/help/importing-a-document) create one from the details in a proposal.
 </Callout>
 
+## The Client Page
+
+Open a client to see their projects, their **Leads and Proposals**, signed or not, and who has **Portal Access**. The figures at the top show their projects, total budget, what has been invoiced and is still owing, and how many proposals are open.
+
+## Portal Access
+
+The client portal is where clients sign in to see where their project is up to, presentations to review, documents to sign, invoices and messages with you. They never see costs or margin.
+
+<Flow label="Giving portal access" steps={[
+  { title: "Enter Their Details", text: "Name, email and an optional mobile.", icon: "user-plus" },
+  { title: "Tick the Projects", text: "Choose which projects they can see.", icon: "list-checks" },
+  { title: "They Are Emailed", text: "How to sign in, with no password.", icon: "mail" },
+]} />
+
+<Steps>
+<Step title="Open the Client">
+Choose **Clients**, then the client.
+</Step>
+<Step title="Fill In Portal Access">
+Under **Portal Access**, enter their name, email and, if you like, a mobile for text messages.
+</Step>
+<Step title="Choose the Projects">
+Tick each of the client's projects they can see, then choose **Give Portal Access**.
+</Step>
+</Steps>
+
+Each person is listed with the projects they can see, and either when they last signed in or when they were invited. **Resend Invite** emails them how to sign in again. **Remove Access** stops them signing in to this client's projects. Their comments and signatures are kept.
+
+<Callout type="tip" title="It Happens by Itself When a Lead Signs">
+When a lead signs their agreement online, the person who signed is given access to their new project straight away. See [Leads and Enquiries](/help/leads).
+</Callout>
+
+You can also invite someone to a single project from that project's **Presentations** page.
+
 ## Email Address
 
-The client's email is used later to invite them to view and approve [presentations](/help/presentations). Clients sign in with a one time code sent to that address.
+The client's email is used to invite them to the portal and to send them documents to sign. Clients sign in with a one time code sent to that address.
 
 ## Notes
 

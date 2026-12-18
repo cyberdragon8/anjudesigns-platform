@@ -1,12 +1,13 @@
 import { and, desc, eq, inArray, max, notInArray } from "drizzle-orm";
-import { Breadcrumbs } from "@/components/shell/breadcrumbs";
-import { Mail, MapPin, Phone } from "lucide-react";
+import { FileText, Handshake, Mail, MapPin, Phone } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { z } from "zod";
 import { ClientForm } from "@/components/clients/client-form";
+import { PortalAccess, type PortalPerson } from "@/components/clients/portal-access";
 import { ProjectCard } from "@/components/projects/project-card";
+import { Breadcrumbs } from "@/components/shell/breadcrumbs";
 import { HelpLink } from "@/components/shell/page-header";
 import { EmptyState, Panel, PanelList, PanelRow, Pill } from "@/components/ui/panel";
 import { can } from "@/lib/auth/permissions";
@@ -14,9 +15,13 @@ import { requirePermission } from "@/lib/auth/session";
 import { db } from "@/lib/db";
 import { invoices, projectMembers, sessions, users } from "@/lib/db/schema";
 import { formatDate, formatTimestamp } from "@/lib/format";
+import { leadStatusAccent, leadStatusLabels, proposalState, proposalStateDetail, proposalStateLabels, proposalStateTones } from "@/lib/leads/pipeline";
+import { leadsForClient } from "@/lib/leads/queries";
 import { formatMoney } from "@/lib/pricing/money";
 import { projectCovers } from "@/lib/projects/covers";
 import { getClient, listProjects } from "@/lib/projects/queries";
+import { latestRequestByAgreement, listAgreements, requestsForAgreements } from "@/lib/proposals/queries";
+import { proposalTypeLabels } from "@/lib/proposals/types";
 import { cn } from "@/lib/utils";
 
 // Every screen here needs the signed-in session, so it renders on the server per request.
@@ -33,7 +38,7 @@ export default async function ClientPage({ params }: { params: Promise<{ clientI
   const projects = (await listProjects(ctx.studio.id)).filter((p) => p.project.clientId === client.id);
   const ids = projects.map((p) => p.project.id);
 
-  const [covers, billed, people] = await Promise.all([
+  const [covers, billed, members, leads, projectAgreements] = await Promise.all([
     projectCovers(ctx.studio.id, ids),
     ids.length
       ? db
@@ -43,21 +48,73 @@ export default async function ClientPage({ params }: { params: Promise<{ clientI
       : [],
     ids.length
       ? db
-          .select({ userId: users.id, name: users.name, email: users.email, projectId: projectMembers.projectId, lastSeen: max(sessions.updatedAt) })
+          .select({ userId: users.id, name: users.name, email: users.email, projectId: projectMembers.projectId, invitedAt: projectMembers.createdAt, lastSeen: max(sessions.updatedAt) })
           .from(projectMembers)
           .innerJoin(users, eq(projectMembers.userId, users.id))
           .leftJoin(sessions, eq(sessions.userId, users.id))
           .where(and(eq(projectMembers.studioId, ctx.studio.id), inArray(projectMembers.projectId, ids)))
-          .groupBy(users.id, users.name, users.email, projectMembers.projectId)
+          .groupBy(users.id, users.name, users.email, projectMembers.projectId, projectMembers.createdAt)
           .orderBy(desc(max(sessions.updatedAt)))
       : [],
+    leadsForClient(ctx.studio.id, client),
+    listAgreements(ctx.studio.id, { projectIds: ids }),
   ]);
+
+  // Proposals written on the client's projects, with where each is up to.
+  const agreementRequests = latestRequestByAgreement(await requestsForAgreements(ctx.studio.id, projectAgreements.map((a) => a.id)));
+  const now = new Date();
+  const projectName = new Map(projects.map((p) => [p.project.id, p.project.name]));
+  const proposalRows = [
+    ...leads.map(({ lead, status, agreement, request, proposal }) => ({
+      key: `lead-${lead.id}`,
+      href: agreement ? `/proposals/${agreement.id}` : `/leads/${lead.id}`,
+      title: agreement ? `${proposalTypeLabels[agreement.type]}, Version ${agreement.version}` : `Lead: ${lead.clientName}`,
+      detail: agreement && proposal ? proposalStateDetail(proposal, request) : `Lead ${leadStatusLabels[status].toLowerCase()}, added ${formatTimestamp(lead.createdAt)}`,
+      context: lead.siteAddress ?? lead.clientName,
+      pill: proposal ? { label: proposalStateLabels[proposal], tone: proposalStateTones[proposal] } : { label: leadStatusLabels[status], tone: leadStatusAccent[status] },
+      icon: agreement ? FileText : Handshake,
+      leadHref: `/leads/${lead.id}` as string | null,
+      open: proposal ? ["draft", "sent", "viewed", "expired"].includes(proposal) : status !== "signed" && status !== "lost",
+    })),
+    ...projectAgreements
+      .filter((a) => !leads.some((l) => l.agreement?.id === a.id))
+      .map((a) => {
+        const request = agreementRequests.get(a.id) ?? null;
+        const state = proposalState(a.status, request, now);
+        return {
+          key: `agreement-${a.id}`,
+          href: `/proposals/${a.id}`,
+          title: `${proposalTypeLabels[a.type]}, Version ${a.version}`,
+          detail: proposalStateDetail(state, request),
+          context: a.projectId ? (projectName.get(a.projectId) ?? "") : "",
+          pill: { label: proposalStateLabels[state], tone: proposalStateTones[state] },
+          icon: FileText,
+          leadHref: null as string | null,
+          open: ["draft", "sent", "viewed", "expired"].includes(state),
+        };
+      }),
+  ];
+
+  // Everyone with portal access, with the projects each can see and when they last signed in.
+  const byPerson = new Map<string, PortalPerson & { lastSeen: Date | null; invitedAt: Date }>();
+  for (const m of members) {
+    const existing = byPerson.get(m.userId);
+    const project = { id: m.projectId, name: projectName.get(m.projectId) ?? "A project" };
+    if (existing) {
+      if (!existing.projects.some((p) => p.id === project.id)) existing.projects.push(project);
+      if (m.invitedAt < existing.invitedAt) existing.invitedAt = m.invitedAt;
+    } else byPerson.set(m.userId, { userId: m.userId, name: m.name, email: m.email, projects: [project], status: "", signedIn: Boolean(m.lastSeen), lastSeen: m.lastSeen, invitedAt: m.invitedAt });
+  }
+  const people: PortalPerson[] = [...byPerson.values()].map(({ lastSeen, invitedAt, ...p }) => ({
+    ...p,
+    status: lastSeen ? `Last signed in ${formatTimestamp(lastSeen)}` : `Invited ${formatTimestamp(invitedAt)}, not signed in yet`,
+  }));
 
   const active = projects.filter((p) => p.project.stage !== "complete").length;
   const budget = projects.reduce((sum, p) => sum + (p.project.budgetCents ?? 0), 0);
   const invoiced = billed.reduce((sum, i) => sum + i.total, 0);
   const paid = billed.reduce((sum, i) => sum + i.paid, 0);
-  const portal = [...new Map(people.map((p) => [p.userId, p])).values()];
+  const openProposals = proposalRows.filter((r) => r.open).length;
   const initials = client.name
     .split(/\s+/)
     .filter((w) => /^[A-Za-z]/.test(w) && !["and", "&"].includes(w.toLowerCase()))
@@ -66,17 +123,17 @@ export default async function ClientPage({ params }: { params: Promise<{ clientI
     .slice(0, 2)
     .toUpperCase();
 
-  const facts: { label: string; value: string; tone?: "warn" }[] = [
+  const facts: { label: string; value: string; tone?: "warn"; href?: string }[] = [
     { label: "Projects", value: `${projects.length}${active ? `, ${active} active` : ""}` },
     { label: "Total Budget", value: budget ? formatMoney(budget) : "Not set" },
     ...(showMoney
       ? [
           { label: "Invoiced", value: formatMoney(invoiced) },
-          { label: "Paid", value: formatMoney(paid) },
           { label: "Owing", value: formatMoney(Math.max(0, invoiced - paid)), tone: invoiced - paid > 0 ? ("warn" as const) : undefined },
         ]
       : []),
-    { label: "Portal Access", value: portal.length ? `${portal.length} ${portal.length === 1 ? "person" : "people"}` : "Not invited" },
+    { label: "Proposals", value: proposalRows.length ? `${proposalRows.length}${openProposals ? `, ${openProposals} open` : ""}` : "None", href: "#proposals" },
+    { label: "Portal Access", value: people.length ? `${people.length} ${people.length === 1 ? "person" : "people"}` : "Not invited", href: "#portal" },
   ];
 
   return (
@@ -117,69 +174,120 @@ export default async function ClientPage({ params }: { params: Promise<{ clientI
             </div>
           </div>
           <div className="flex flex-wrap items-center gap-2.5 text-sm">
-            <Link href={`/projects/new?client=${client.id}`} className="inline-flex h-10 items-center gap-2 rounded-full bg-primary px-5 font-medium text-primary-foreground">
+            <Link href={`/projects/new?client=${client.id}`} className="inline-flex h-10 items-center gap-2 rounded-full bg-primary px-5 font-medium text-primary-foreground pointer-coarse:h-11">
               New Project
             </Link>
             <HelpLink route="/clients/[clientId]" />
           </div>
         </div>
-        <dl className={cn("mt-5 grid grid-cols-2 gap-px overflow-hidden rounded-xl bg-border/70 ring-1 ring-border/70 sm:grid-cols-3", showMoney ? "lg:grid-cols-6" : "lg:grid-cols-3")}>
+        <dl className={cn("mt-5 grid grid-cols-2 gap-px overflow-hidden rounded-xl bg-border/70 ring-1 ring-border/70 sm:grid-cols-3", showMoney ? "lg:grid-cols-6" : "lg:grid-cols-4")}>
           {facts.map((f) => (
             <div key={f.label} className="bg-background/60 px-4 py-3">
               <dt className="text-xs text-muted-foreground">{f.label}</dt>
-              <dd className={cn("mt-0.5 truncate text-[15px] font-medium", f.tone === "warn" && "text-destructive")}>{f.value}</dd>
+              <dd className={cn("mt-0.5 truncate text-[15px] font-medium", f.tone === "warn" && "text-destructive")}>
+                {f.href ? (
+                  <a href={f.href} className="underline-offset-4 hover:underline">
+                    {f.value}
+                  </a>
+                ) : (
+                  f.value
+                )}
+              </dd>
             </div>
           ))}
         </dl>
       </header>
 
       <div className="mt-6 grid items-start gap-6 xl:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)]">
-        <section aria-label="Projects" className="min-w-0">
-          <h2 className="mb-4 text-[1.75rem]">Projects</h2>
-          {projects.length ? (
-            <ul className="grid gap-5 sm:grid-cols-2">
-              {projects.map(({ project, clientName }) => (
-                <li key={project.id}>
-                  <ProjectCard
-                    p={{
-                      id: project.id,
-                      name: project.name,
-                      clientName,
-                      stage: project.stage,
-                      budgetCents: project.budgetCents,
-                      rooms: covers.get(project.id)?.rooms ?? 0,
-                      cover: covers.get(project.id)?.cover ?? null,
-                      updated: formatTimestamp(project.updatedAt),
-                    }}
-                  />
-                </li>
-              ))}
-            </ul>
-          ) : (
-            <EmptyState title="No projects yet">Start a project for this client to begin the brief, rooms and budget.</EmptyState>
-          )}
-        </section>
+        <div className="grid min-w-0 gap-6">
+          <section aria-label="Projects" className="rise min-w-0">
+            <div className="mb-4 flex items-end justify-between gap-3">
+              <h2 className="text-[1.75rem]">Projects</h2>
+              {projects.length ? <span className="text-sm text-muted-foreground">{projects.length === 1 ? "1 project" : `${projects.length} projects`}</span> : null}
+            </div>
+            {projects.length ? (
+              <ul className="grid gap-5 sm:grid-cols-2">
+                {projects.map(({ project, clientName }) => (
+                  <li key={project.id}>
+                    <ProjectCard
+                      p={{
+                        id: project.id,
+                        name: project.name,
+                        clientName,
+                        stage: project.stage,
+                        budgetCents: project.budgetCents,
+                        rooms: covers.get(project.id)?.rooms ?? 0,
+                        cover: covers.get(project.id)?.cover ?? null,
+                        updated: formatTimestamp(project.updatedAt),
+                      }}
+                    />
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <EmptyState title="No Projects Yet">Start a project for this client to begin the brief, rooms and budget. A lead that signs its proposal becomes a project by itself.</EmptyState>
+            )}
+          </section>
 
-        <div className="grid min-w-0 gap-6 xl:sticky xl:top-6">
-          <Panel className="rise" title="Details" bodyClassName="pt-4">
-            <ClientForm clientId={client.id} initial={{ name: client.name, email: client.email ?? "", phone: client.phone ?? "", address: client.address ?? "", notes: client.notes ?? "" }} />
-          </Panel>
-          <Panel className="rise" title="Portal Access" description="People who can sign in to see this client's presentations and invoices." flush={portal.length > 0}>
-            {portal.length ? (
-              <PanelList>
-                {portal.map((p) => (
-                  <PanelRow key={p.userId} className="py-3 text-sm">
-                    <span className="min-w-0">
-                      <span className="block font-medium">{p.name}</span>
-                      <span className="block truncate text-xs text-muted-foreground">{p.email}</span>
+          <Panel className="rise" id="proposals" title="Leads and Proposals" description="Enquiries from this client and every interior design agreement written for them, signed or not." flush={proposalRows.length > 0}>
+            {proposalRows.length ? (
+              <PanelList label="Leads and proposals">
+                {proposalRows.map((r) => (
+                  <PanelRow key={r.key} className="items-start">
+                    <span className="flex min-w-0 items-start gap-3">
+                      <span aria-hidden className="mt-0.5 flex size-9 shrink-0 items-center justify-center rounded-xl bg-background text-brand ring-1 ring-foreground/[0.06]">
+                        <r.icon className="size-4" strokeWidth={1.7} />
+                      </span>
+                      <span className="min-w-0">
+                        <Link href={r.href} className="font-medium underline-offset-4 hover:underline">
+                          {r.title}
+                        </Link>
+                        <span className="mt-0.5 block text-sm text-muted-foreground">
+                          {[r.context, r.detail].filter(Boolean).join(". ")}
+                          {r.leadHref && r.href !== r.leadHref ? (
+                            <>
+                              {". "}
+                              <Link href={r.leadHref} className="underline underline-offset-4">
+                                Open the lead
+                              </Link>
+                            </>
+                          ) : null}
+                        </span>
+                      </span>
                     </span>
-                    <span className="text-xs text-muted-foreground">{p.lastSeen ? `Active ${formatTimestamp(p.lastSeen)}` : "Never signed in"}</span>
+                    <Pill tone={r.pill.tone}>{r.pill.label}</Pill>
                   </PanelRow>
                 ))}
               </PanelList>
             ) : (
-              <p className="text-sm text-muted-foreground">Invite them from a project&apos;s Presentations page.</p>
+              <p className="text-muted-foreground">
+                No leads or proposals yet. Proposals are written from a{" "}
+                <Link href="/leads" className="underline underline-offset-4">
+                  lead
+                </Link>{" "}
+                or from a project&apos;s Proposal page.
+              </p>
             )}
+          </Panel>
+        </div>
+
+        <div className="grid min-w-0 gap-6 xl:sticky xl:top-6">
+          <Panel
+            className="rise"
+            id="portal"
+            title="Portal Access"
+            description="Clients sign in with an emailed code to see where their project is up to, presentations to review, documents to sign, invoices and messages. They never see costs or margin."
+            flush
+          >
+            <PortalAccess
+              clientId={client.id}
+              people={people}
+              projects={projects.map((p) => ({ id: p.project.id, name: p.project.name }))}
+              defaults={{ name: people.length ? "" : client.name, email: people.length ? "" : (client.email ?? ""), phone: "" }}
+            />
+          </Panel>
+          <Panel className="rise" title="Details" bodyClassName="pt-4">
+            <ClientForm clientId={client.id} initial={{ name: client.name, email: client.email ?? "", phone: client.phone ?? "", address: client.address ?? "", notes: client.notes ?? "" }} />
           </Panel>
         </div>
       </div>

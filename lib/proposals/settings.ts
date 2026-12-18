@@ -1,0 +1,99 @@
+import { blankStudio, defaultProposalSettings } from "./defaults";
+import { proposalTypes, type FeeRules, type LibraryClause, type ProposalSettings, type ProposalType, type StudioParty, type TypeDefaults } from "./types";
+
+// A studio's saved proposal settings, with the defaults filling anything missing or out of range. Pure, so
+// pages, actions and tests share it.
+
+type Row = {
+  studio: unknown;
+  hourlyRateCents: number;
+  revisionRounds: number;
+  expiryDays: number;
+  feeRules: unknown;
+  projectText: string;
+  feeText: string;
+  clauses: unknown;
+  types: unknown;
+};
+
+const str = (v: unknown) => (typeof v === "string" ? v : "");
+const strings = (v: unknown) => (Array.isArray(v) ? v.filter((x): x is string => typeof x === "string") : []);
+const int = (v: unknown, min: number, max: number, fallback: number) => (typeof v === "number" && Number.isInteger(v) && v >= min && v <= max ? v : fallback);
+
+function studioFrom(v: unknown): StudioParty {
+  if (!v || typeof v !== "object") return blankStudio;
+  const o = v as Record<string, unknown>;
+  return { legalName: str(o.legalName), abn: str(o.abn), address: str(o.address), phone: str(o.phone), email: str(o.email), website: str(o.website), contactLines: strings(o.contactLines), signatories: strings(o.signatories) };
+}
+
+function feeRulesFrom(v: unknown): FeeRules {
+  const d = defaultProposalSettings.feeRules;
+  if (!v || typeof v !== "object") return d;
+  const o = v as Record<string, unknown>;
+  const per = (o.perRoomCents && typeof o.perRoomCents === "object" ? o.perRoomCents : {}) as Record<string, unknown>;
+  return {
+    method: o.method === "percent_of_budget" ? "percent_of_budget" : "per_room",
+    perRoomCents: Object.fromEntries(proposalTypes.map((t) => [t, int(per[t], 0, 100_000_000, d.perRoomCents[t])])) as Record<ProposalType, number>,
+    percentBps: int(o.percentBps, 0, 10_000, d.percentBps),
+    minimumCents: int(o.minimumCents, 0, 100_000_000, d.minimumCents),
+    roundToCents: int(o.roundToCents, 100, 1_000_000, d.roundToCents),
+  };
+}
+
+function clausesFrom(v: unknown): LibraryClause[] {
+  if (!Array.isArray(v)) return defaultProposalSettings.clauses;
+  return v.flatMap((c) => {
+    if (!c || typeof c !== "object") return [];
+    const o = c as Record<string, unknown>;
+    const heading = str(o.heading).trim();
+    if (!heading) return [];
+    return [{ key: str(o.key) || heading.toLowerCase().replace(/[^a-z0-9]+/g, "_"), heading, body: str(o.body), enabledByDefault: o.enabledByDefault !== false }];
+  });
+}
+
+function typesFrom(v: unknown): Record<ProposalType, TypeDefaults> {
+  const saved = (v && typeof v === "object" ? v : {}) as Record<string, unknown>;
+  return Object.fromEntries(
+    proposalTypes.map((t) => {
+      const d = defaultProposalSettings.types[t];
+      const o = (saved[t] && typeof saved[t] === "object" ? saved[t] : {}) as Record<string, unknown>;
+      const scope = Array.isArray(o.scope)
+        ? o.scope.flatMap((s) => (s && typeof s === "object" && str((s as Record<string, unknown>).heading).trim() ? [{ heading: str((s as Record<string, unknown>).heading), body: str((s as Record<string, unknown>).body) }] : []))
+        : d.scope;
+      return [
+        t,
+        {
+          serviceName: str(o.serviceName) || d.serviceName,
+          scopeIntro: typeof o.scopeIntro === "string" ? o.scopeIntro : d.scopeIntro,
+          scope,
+          deliverables: typeof o.deliverables === "string" ? o.deliverables : d.deliverables,
+          budgetLabel: str(o.budgetLabel) || d.budgetLabel,
+          budgetText: typeof o.budgetText === "string" ? o.budgetText : d.budgetText,
+        },
+      ];
+    }),
+  ) as Record<ProposalType, TypeDefaults>;
+}
+
+export function proposalSettingsFrom(row: Row | null | undefined): ProposalSettings {
+  if (!row) return defaultProposalSettings;
+  const d = defaultProposalSettings;
+  return {
+    studio: studioFrom(row.studio),
+    hourlyRateCents: int(row.hourlyRateCents, 0, 10_000_000, d.hourlyRateCents),
+    revisionRounds: int(row.revisionRounds, 0, 10, d.revisionRounds),
+    expiryDays: int(row.expiryDays, 1, 60, d.expiryDays),
+    feeRules: feeRulesFrom(row.feeRules),
+    projectText: row.projectText || d.projectText,
+    feeText: row.feeText || d.feeText,
+    clauses: clausesFrom(row.clauses),
+    types: typesFrom(row.types),
+    saved: true,
+  };
+}
+
+// The signing times a designer can choose, with the studio's own default always offered.
+export function expiryChoices(defaultDays: number): { value: string; label: string }[] {
+  const days = [...new Set([7, 14, 30, defaultDays])].sort((a, b) => a - b);
+  return days.map((d) => ({ value: String(d), label: `${d} days` }));
+}
