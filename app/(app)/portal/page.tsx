@@ -2,13 +2,18 @@ import { and, desc, eq, inArray, notInArray } from "drizzle-orm";
 import type { Metadata } from "next";
 import { ArrowUpRight } from "lucide-react";
 import Link from "next/link";
+import { PayByCard } from "@/components/payments/pay-by-card";
 import { PageHeader } from "@/components/shell/page-header";
-import { Panel } from "@/components/ui/panel";
+import { Panel, Pill } from "@/components/ui/panel";
 import { requireContext } from "@/lib/auth/session";
 import { db } from "@/lib/db";
 import { invoices, presentations, projectMembers, projects } from "@/lib/db/schema";
 import { formatDate, formatTimestamp } from "@/lib/format";
+import { canPayByCard } from "@/lib/payments/amounts";
+import { cardPaymentsEnabled } from "@/lib/payments/stripe";
 import { formatMoney } from "@/lib/pricing/money";
+import { requestState, requestStateLabels, requestStateTones } from "@/lib/signatures/document";
+import { requestsForClient } from "@/lib/signatures/queries";
 
 // Every screen here needs the signed-in session, so it renders on the server per request.
 export const instant = false;
@@ -36,6 +41,8 @@ export default async function PortalPage() {
         .orderBy(desc(invoices.createdAt))
     : [];
   const issued = owed.filter((i) => i.xeroStatus !== "DRAFT" && i.xeroStatus !== "SUBMITTED");
+  const cards = cardPaymentsEnabled();
+  const toSign = (await requestsForClient(ctx.studio.id, mine.map((m) => m.projectId))).map((r) => ({ ...r, state: requestState(r) })).filter((r) => r.state === "sent" || r.state === "signed");
 
   return (
     <>
@@ -66,6 +73,31 @@ export default async function PortalPage() {
         </div>
       )}
 
+      {toSign.length ? (
+        <section className="rise mt-14" aria-label="Documents to sign">
+          <Panel as="div" title="Documents to Sign" description="Read each one and sign it with your name. Signed documents stay here for your records." flush>
+            <ul className="divide-y divide-border/70">
+              {toSign.map((r) => (
+                <li key={r.id}>
+                  <Link href={`/portal/signatures/${r.id}`} className="flex min-h-11 flex-wrap items-center justify-between gap-x-6 gap-y-2 px-6 py-5 transition-colors hover:bg-muted/40 sm:px-8">
+                    <span>
+                      <span className="font-medium">{r.title}</span>
+                      <span className="mt-1 block text-sm text-muted-foreground">
+                        {r.projectName}, {r.state === "signed" && r.respondedAt ? `signed ${formatTimestamp(r.respondedAt)}` : `open until ${formatTimestamp(r.expiresAt)}`}
+                      </span>
+                    </span>
+                    <span className="flex items-center gap-3">
+                      <Pill tone={requestStateTones[r.state]}>{r.state === "sent" ? "Waiting for You" : requestStateLabels[r.state]}</Pill>
+                      <span className="text-sm font-medium underline underline-offset-4">{r.state === "sent" ? "Read and Sign" : "View"}</span>
+                    </span>
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </Panel>
+        </section>
+      ) : null}
+
       {issued.length ? (
         <section className="rise mt-14" aria-label="Your invoices">
           <Panel as="div" title="Your Invoices" description="Amounts include GST." flush>
@@ -81,9 +113,18 @@ export default async function PortalPage() {
                       </span>
                       <span className="mt-1 block text-sm text-muted-foreground">{invoice.status === "paid" ? "Paid, thank you" : invoice.status === "part_paid" ? `${formatMoney(invoice.paidCents)} paid, ${formatMoney(owing)} due ${formatDate(invoice.dueDate)}` : `Due ${formatDate(invoice.dueDate)}`}</span>
                     </span>
-                    <span className="flex items-center gap-5">
+                    <span className="flex flex-wrap items-center justify-end gap-x-5 gap-y-2">
                       <span className="font-heading text-[1.75rem] leading-none">{formatMoney(invoice.totalCents)}</span>
-                      {invoice.status !== "paid" && invoice.onlineUrl ? (
+                      {cards && canPayByCard({ status: invoice.status, xeroStatus: invoice.xeroStatus, totalCents: invoice.totalCents, amountPaidCents: invoice.paidCents }) ? (
+                        <>
+                          {invoice.onlineUrl ? (
+                            <a href={invoice.onlineUrl} target="_blank" rel="noreferrer" className="inline-flex h-11 items-center px-2 text-sm underline underline-offset-4">
+                              View Invoice
+                            </a>
+                          ) : null}
+                          <PayByCard invoiceId={invoice.id} label={`${invoice.title}${invoice.number ? `, ${invoice.number}` : ""}`} />
+                        </>
+                      ) : invoice.status !== "paid" && invoice.onlineUrl ? (
                         <a href={invoice.onlineUrl} target="_blank" rel="noreferrer" className="inline-flex h-10 items-center rounded-full bg-foreground px-5 text-sm font-medium text-background transition-opacity hover:opacity-90">
                           View and Pay
                         </a>

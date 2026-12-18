@@ -5,10 +5,10 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { FormProvider, useForm } from "react-hook-form";
 import { toast } from "sonner";
-import { checkXeroNow, disconnectXero, saveMapping } from "@/app/(app)/settings/accounting/actions";
+import { checkXeroNow, disconnectXero, saveCardAccount, saveMapping } from "@/app/(app)/settings/accounting/actions";
 import { applyServerErrors, CheckboxField, FormError, genericFailure, SelectField } from "@/components/form/field";
 import { Button } from "@/components/ui/button";
-import { mappingSchema, type MappingInput } from "@/lib/validation/accounting";
+import { cardAccountSchema, mappingSchema, type CardAccountInput, type MappingInput } from "@/lib/validation/accounting";
 import type { XeroChoices } from "@/lib/xero/sync";
 
 const link = "text-sm underline underline-offset-4 disabled:text-muted-foreground disabled:no-underline";
@@ -118,6 +118,45 @@ export function MappingForm({ choices, initial }: { choices: XeroChoices; initia
               {form.formState.isSubmitting ? "Saving" : "Save Accounting Settings"}
             </Button>
           </div>
+        </div>
+      </form>
+    </FormProvider>
+  );
+}
+
+export function CardAccountForm({ options, initial }: { options: { value: string; label: string }[]; initial: CardAccountInput }) {
+  const router = useRouter();
+  const [formError, setFormError] = useState<string | null>(null);
+  const form = useForm<CardAccountInput>({ resolver: zodResolver(cardAccountSchema), defaultValues: initial });
+  const submit = form.handleSubmit(async (values) => {
+    setFormError(null);
+    const result = await saveCardAccount(values).catch(() => null);
+    if (!result) return setFormError(genericFailure);
+    if (!result.ok) {
+      if ("fieldErrors" in result) applyServerErrors<CardAccountInput>(form.setError, result.fieldErrors);
+      else setFormError(result.formError);
+      return;
+    }
+    toast.success(result.sent ? `Card account saved. ${result.sent === 1 ? "1 waiting payment" : `${result.sent} waiting payments`} sent to Xero.` : "Card account saved");
+    form.reset(values);
+    router.refresh();
+  });
+  return (
+    <FormProvider {...form}>
+      <form onSubmit={submit} noValidate aria-label="Card payments account" className="grid max-w-xl gap-3">
+        <SelectField<CardAccountInput>
+          name="cardAccountId"
+          label="Card Payments Account"
+          placeholder="Not chosen"
+          allowEmpty
+          options={options}
+          hint="Usually a clearing account for your payment provider. Card payments are recorded here in Xero."
+        />
+        <FormError message={formError} />
+        <div>
+          <Button type="submit" disabled={form.formState.isSubmitting}>
+            {form.formState.isSubmitting ? "Saving" : "Save Card Payments Account"}
+          </Button>
         </div>
       </form>
     </FormProvider>

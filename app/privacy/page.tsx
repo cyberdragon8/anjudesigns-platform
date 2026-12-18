@@ -16,6 +16,8 @@ export default function PrivacyPage() {
         <li>Project information: briefs, budgets, room details, plans, photos, inspiration images, comments and approvals.</li>
         <li>Records of what happens on a project, such as who approved an item and when, so decisions are clear later.</li>
         <li>Basic technical information, such as your browser and the pages you visit, to keep the platform secure and working well.</li>
+        <li>When you sign a document online: your name, email address, the name you type and any signature you draw, the exact words you agreed to, the time, your internet address and the device and browser you used, with a fingerprint of the document. This is kept as evidence of the signature.</li>
+        <li>When you pay an invoice by card: the amount, the time and the payment provider&apos;s reference. Card payments are processed by a payment provider on its own secure page. We never see or store card numbers.</li>
       </ul>
 
       <h2>How We Use It</h2>
@@ -27,7 +29,7 @@ export default function PrivacyPage() {
       <p>We do not sell personal information, and we do not use it for advertising.</p>
 
       <h2>Where It Is Stored</h2>
-      <p>Project data and files are stored on servers in Sydney, Australia. Some features use artificial intelligence services, such as reading a plan or making a render. The content needed for that task is sent to those services, which may process it outside Australia. Email and text messages are delivered by specialist providers.</p>
+      <p>Project data and files are stored on servers in Sydney, Australia. Some features use artificial intelligence services, such as reading a plan or making a render. The content needed for that task is sent to those services, which may process it outside Australia. Email and text messages are delivered by specialist providers. Card payments are handled by a payment provider, which may process them outside Australia.</p>
 
       <h2>Cookies</h2>
       <p>We use cookies to keep you signed in and to remember choices such as light or dark mode. We use privacy friendly analytics to understand how the platform is used. We do not use advertising cookies.</p>

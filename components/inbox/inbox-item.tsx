@@ -1,4 +1,4 @@
-import { Camera, FileText, HandCoins, MessageSquare, Receipt, Ruler, Sparkles, ThumbsUp, Truck, type LucideIcon } from "lucide-react";
+import { Camera, FileText, HandCoins, MessageSquare, PenLine, Receipt, Ruler, Sparkles, ThumbsUp, Truck, type LucideIcon } from "lucide-react";
 import Link from "next/link";
 import { Pill } from "@/components/ui/panel";
 import type { InboxItem, InboxKind } from "@/lib/inbox/group";
@@ -7,6 +7,7 @@ import { cn } from "@/lib/utils";
 export const inboxIcons: Record<InboxKind, LucideIcon> = {
   comment: MessageSquare,
   decision: ThumbsUp,
+  signature: PenLine,
   supplier: Truck,
   render: Camera,
   scheme: Sparkles,
@@ -20,6 +21,7 @@ export const inboxIcons: Record<InboxKind, LucideIcon> = {
 export const inboxKindLabels: Record<InboxKind, string> = {
   comment: "Comment",
   decision: "Decision",
+  signature: "Signature",
   supplier: "Supplier",
   render: "Render",
   scheme: "Scheme",

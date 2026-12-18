@@ -53,3 +53,7 @@ export const newBillSchema = z
   })
   .refine((value) => !isDate(value.issueDate) || !isDate(value.dueDate) || value.dueDate >= value.issueDate, { path: ["dueDate"], message: "The due date cannot be before the invoice date" });
 export type NewBillInput = z.infer<typeof newBillSchema>;
+
+// The Xero account card payments are recorded against. Empty means card payments wait until one is chosen.
+export const cardAccountSchema = z.object({ cardAccountId: optionalChoice });
+export type CardAccountInput = z.infer<typeof cardAccountSchema>;

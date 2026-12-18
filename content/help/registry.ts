@@ -290,6 +290,22 @@ export const helpArticles: HelpArticle[] = [
     audience: "studio",
     keywords: ["invoice", "deposit", "bill", "payment", "paid", "xero", "batch", "margin", "reconcile"],
   },
+  {
+    slug: "signatures",
+    title: "Signing Proposals and Selections Online",
+    summary: "Send a proposal or final selections for the client to sign with their name, and see when it is signed.",
+    category: "Projects",
+    audience: "everyone",
+    keywords: ["sign", "signature", "e-signature", "esign", "proposal", "approve", "sign off", "certificate", "agree", "contract"],
+  },
+  {
+    slug: "card-payments",
+    title: "Card Payments",
+    summary: "Let clients pay invoices by card, marked paid here and recorded in Xero.",
+    category: "Projects",
+    audience: "everyone",
+    keywords: ["card", "credit card", "pay", "payment", "stripe", "invoice", "xero", "clearing", "fee", "receipt"],
+  },
 ];
 
 // Every signed-in screen maps to the article that explains it. Checked by tests.
@@ -342,6 +358,9 @@ export const routeHelp: Record<string, string> = {
   "/clients": "clients",
   "/clients/new": "clients",
   "/clients/[clientId]": "clients",
+  "/sign/[token]": "signatures",
+  "/portal/signatures/[requestId]": "signatures",
+  "/portal/paid": "card-payments",
 };
 
 export function getArticle(slug: string) {

@@ -1,11 +1,16 @@
+import { and, desc, eq } from "drizzle-orm";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { BillRow, InvoiceRow, NewBill, NewInvoice, PayBills, RefreshMoney } from "@/components/accounting/money-forms";
 import { HelpTip } from "@/components/help-tip";
 import { PageHeader } from "@/components/shell/page-header";
-import { Panel, Stat, StatGrid } from "@/components/ui/panel";
+import { Panel, Pill, Stat, StatGrid } from "@/components/ui/panel";
 import { can } from "@/lib/auth/permissions";
-import { formatDate } from "@/lib/format";
+import { db } from "@/lib/db";
+import { cardPayments, invoices } from "@/lib/db/schema";
+import { formatDate, formatTimestamp } from "@/lib/format";
+import { cardPaymentLabel, xeroRecordLabel } from "@/lib/payments/amounts";
+import { cardPaymentsEnabled } from "@/lib/payments/stripe";
 import { loadProjectForOrders } from "@/lib/orders/load";
 import { formatMoney } from "@/lib/pricing/money";
 import { getConnection } from "@/lib/xero/client";
@@ -22,7 +27,20 @@ const kindLabels: Record<string, string> = { deposit: "Deposit", progress: "Prog
 
 export default async function MoneyPage({ params }: { params: Promise<{ projectId: string }> }) {
   const { ctx, project } = await loadProjectForOrders(params);
-  const [money, schedule, awaiting, connection] = await Promise.all([projectMoney(ctx.studio.id, project.id), invoiceableItems(ctx.studio.id, project.id), ordersAwaitingBill(ctx.studio.id, project.id), getConnection(ctx.studio.id)]);
+  const [money, schedule, awaiting, connection, cards] = await Promise.all([
+    projectMoney(ctx.studio.id, project.id),
+    invoiceableItems(ctx.studio.id, project.id),
+    ordersAwaitingBill(ctx.studio.id, project.id),
+    getConnection(ctx.studio.id),
+    // Card payments clients have made or started on this project's invoices.
+    db
+      .select({ payment: cardPayments, title: invoices.title, number: invoices.xeroNumber })
+      .from(cardPayments)
+      .innerJoin(invoices, eq(cardPayments.invoiceId, invoices.id))
+      .where(and(eq(cardPayments.studioId, ctx.studio.id), eq(invoices.projectId, project.id)))
+      .orderBy(desc(cardPayments.createdAt))
+      .limit(50),
+  ]);
   const admin = can({ platformRole: ctx.user.platformRole, role: ctx.role }, "studio.manage_accounting");
   const ready = connection?.status === "connected" && Boolean(connection.salesAccountCode && connection.salesTaxType && connection.purchasesAccountCode && connection.purchasesTaxType);
   const totals = reconcile({ invoices: money.invoices, bills: money.bills, plannedSellCents: schedule.sellCents, plannedCostCents: schedule.costCents });
@@ -110,6 +128,43 @@ export default async function MoneyPage({ params }: { params: Promise<{ projectI
           </div>
         </Panel>
       </section>
+
+      {cards.length || cardPaymentsEnabled() ? (
+        <section className="rise mt-6" aria-label="Card payments">
+          <Panel as="div" title="Card Payments" description="Payments clients made by card from their portal. Each one is marked paid here and recorded in Xero against the invoice." flush>
+            {cards.length ? (
+              <ul className="divide-y divide-border/70">
+                {cards.map(({ payment, title, number }) => {
+                  const state = cardPaymentLabel(payment);
+                  const xeroState = xeroRecordLabel(payment);
+                  return (
+                    <li key={payment.id} className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2 px-6 py-4 sm:px-8">
+                      <span className="min-w-0">
+                        <span className="font-medium">
+                          {title}
+                          {number ? `, ${number}` : ""}
+                        </span>
+                        <span className="mt-1 block text-sm text-muted-foreground">
+                          {payment.paidAt ? `Paid ${formatTimestamp(payment.paidAt)}` : `Started ${formatTimestamp(payment.createdAt)}`}
+                          {payment.feeCents != null ? `, provider fee ${formatMoney(payment.feeCents)}` : ""}
+                        </span>
+                        {payment.status === "paid" && payment.xeroStatus !== "recorded" && payment.xeroError ? <span className="mt-1 block text-sm font-medium text-destructive">{payment.xeroError}</span> : null}
+                      </span>
+                      <span className="flex flex-wrap items-center gap-2">
+                        <span className="mr-2 font-heading text-[1.5rem] leading-none">{formatMoney(payment.amountCents)}</span>
+                        <Pill tone={state.tone}>{state.label}</Pill>
+                        {xeroState ? <Pill tone={xeroState.tone}>{xeroState.label}</Pill> : null}
+                      </span>
+                    </li>
+                  );
+                })}
+              </ul>
+            ) : (
+              <p className="px-6 py-6 text-muted-foreground sm:px-8">No card payments yet. Clients see Pay by Card on approved invoices in their portal.</p>
+            )}
+          </Panel>
+        </section>
+      ) : null}
 
       <section className="rise mt-6" aria-label="Supplier bills">
         <Panel as="div" title="Supplier Bills" flush>

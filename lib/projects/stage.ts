@@ -6,7 +6,7 @@ import { presentationDecisions, presentationSections, projects, roomSlots, slotO
 import { stages, type Stage } from "@/lib/validation/projects";
 import { tallyApprovals } from "./next-step";
 
-export type StageReason = "scheme_chosen" | "presentation_published" | "all_approved" | "order_sent";
+export type StageReason = "scheme_chosen" | "presentation_published" | "all_approved" | "order_sent" | "proposal_signed" | "selections_signed";
 
 const order = (stage: string) => stages.findIndex((s) => s.value === stage);
 

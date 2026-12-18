@@ -50,6 +50,8 @@ const reasonText: Record<string, string> = {
   presentation_published: "a presentation was published",
   all_approved: "the client approved every item in a presentation",
   order_sent: "the first order went to a supplier",
+  proposal_signed: "the client signed the proposal",
+  selections_signed: "the client signed off the final selections",
 };
 
 export function describeActivity(entry: ActivityEntry, ctx: ActivityContext): ActivityItem {

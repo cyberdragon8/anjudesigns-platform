@@ -6,6 +6,8 @@ export const smsCaptureFile = "/tmp/studioanju-e2e-sms.jsonl";
 // A signing secret used only by the tests to send the app a correctly signed inbound mail webhook.
 // Signs pretend Xero webhooks in the browser tests.
 export const xeroWebhookKey = "e2e-xero-webhook-key";
+// Signs pretend Stripe webhooks in the card payment test.
+export const stripeWebhookSecret = "whsec_e2e_stripe_signing_secret";
 export const webhookSecret = `whsec_${Buffer.from("e2e-only-webhook-signing-secret!!").toString("base64")}`;
 
 export default defineConfig({
@@ -29,6 +31,6 @@ export default defineConfig({
     url: `http://localhost:${port}`,
     reuseExistingServer: false,
     timeout: 120_000,
-    env: { RATE_LIMITS: "off", XERO_MOCK: "1", XERO_WEBHOOK_KEY: xeroWebhookKey, EMAIL_CAPTURE_FILE: captureFile, BETTER_AUTH_URL: `http://localhost:${port}`, RESEND_API_KEY: "", AI_MOCK: "1", SMS_CAPTURE_FILE: smsCaptureFile, RESEND_WEBHOOK_SECRET: webhookSecret, INBOUND_EMAIL_DOMAIN: "mail.studioanju.test" },
+    env: { RATE_LIMITS: "off", XERO_MOCK: "1", STRIPE_MOCK: "1", STRIPE_WEBHOOK_SECRET: stripeWebhookSecret, XERO_WEBHOOK_KEY: xeroWebhookKey, EMAIL_CAPTURE_FILE: captureFile, BETTER_AUTH_URL: `http://localhost:${port}`, RESEND_API_KEY: "", AI_MOCK: "1", SMS_CAPTURE_FILE: smsCaptureFile, RESEND_WEBHOOK_SECRET: webhookSecret, INBOUND_EMAIL_DOMAIN: "mail.studioanju.test" },
   },
 });

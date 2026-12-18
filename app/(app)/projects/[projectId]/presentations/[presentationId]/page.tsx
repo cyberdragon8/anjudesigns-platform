@@ -5,6 +5,7 @@ import { notFound } from "next/navigation";
 import { z } from "zod";
 import { AddSection, PresentationForm, PublishControls, SectionsList, ShareLinks } from "@/components/presentations/builder";
 import { PageHeader } from "@/components/shell/page-header";
+import { SignaturePanel } from "@/components/signatures/signature-panel";
 import { Panel, Pill } from "@/components/ui/panel";
 import { db } from "@/lib/db";
 import { presentationComments, presentationDecisions, presentationEvents, presentations, shareLinks } from "@/lib/db/schema";
@@ -140,6 +141,10 @@ export default async function PresentationPage({ params }: { params: Promise<{ p
         <Panel title="Details" className="self-start">
           <PresentationForm projectId={project.id} presentationId={presentation.id} initial={{ title: presentation.title, intro: presentation.intro ?? "" }} />
         </Panel>
+      </div>
+
+      <div className="mt-6 max-w-5xl">
+        <SignaturePanel studioId={ctx.studio.id} projectId={project.id} kind="presentation" targetId={presentation.id} blocked={published ? null : "Publish the presentation first. Then the client can sign off its final selections."} />
       </div>
     </>
   );
