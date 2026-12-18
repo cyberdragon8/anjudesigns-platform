@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { useId, useState } from "react";
 import { toast } from "sonner";
 import { deleteSample, moveSample, setSampleDueBack } from "@/app/(app)/finishes/actions";
+import { saveLibrarySample } from "@/app/(app)/finishes/library-actions";
 import { Button } from "@/components/ui/button";
 import { ConfirmInline } from "@/components/ui/confirm-inline";
 import { Pill } from "@/components/ui/panel";
@@ -178,6 +179,22 @@ export function SampleBoard({ samples, today }: { samples: SampleCard[]; today: 
                           </Button>
                         ) : null}
                       </div>
+                      {status === "arrived" ? (
+                        // An arrived sample can be put in the Sample Library, where it is tracked in and out of the studio.
+                        <button
+                          type="button"
+                          className="inline-flex items-center justify-self-start text-sm underline underline-offset-4 pointer-coarse:min-h-11"
+                          aria-label={`Add ${title} to the Sample Library`}
+                          onClick={async () => {
+                            const result = await saveLibrarySample(null, { name: title.slice(0, 160), label: "", finishId: "", notes: "" }, { requestId: s.id }).catch(() => null);
+                            if (!result?.ok) return void toast.error("That did not save. Try again.");
+                            toast.success("Added to the Sample Library");
+                            router.refresh();
+                          }}
+                        >
+                          Add to Sample Library
+                        </button>
+                      ) : null}
                       <ConfirmInline
                         label="Remove"
                         ariaLabel={`Remove ${title}`}

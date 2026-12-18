@@ -3,6 +3,8 @@ import { notFound } from "next/navigation";
 import { z } from "zod";
 import { liveState, SchemePicture } from "@/components/schemes/scheme-card";
 import { ChooseScheme, LockPiece, RenderAgain, RepickScheme, SchemeProgressProvider, SwapPiece } from "@/components/schemes/scheme-forms";
+import { FitLine } from "@/components/sourcing/fit-pill";
+import { SaveTemplate } from "@/components/sourcing/save-template";
 import { Pill } from "@/components/ui/panel";
 import { SectionHeader } from "@/components/shell/page-header";
 import { productTypeName } from "@/lib/catalogue/product-types";
@@ -13,6 +15,8 @@ import { RENDER_CAPTION } from "@/lib/renders/prompt";
 import type { SchemeCandidate } from "@/lib/schemes/candidates";
 import { formatDelta, swapDeltas } from "@/lib/schemes/compare";
 import { getScheme } from "@/lib/schemes/queries";
+import { fitWarning } from "@/lib/sourcing/fit-notes";
+import { loadFitChecker } from "@/lib/sourcing/queries";
 
 // Every screen here needs the signed-in session, so it renders on the server per request.
 export const instant = false;
@@ -35,7 +39,7 @@ export default async function SchemePage({ params }: { params: Promise<{ project
   const { schemeId } = await params;
   const scheme = z.uuid().safeParse(schemeId).success ? await getScheme(ctx.studio.id, project.id, schemeId) : null;
   if (!scheme) notFound();
-  const room = await getRoom(ctx.studio.id, project.id, scheme.roomId);
+  const [room, fit] = await Promise.all([getRoom(ctx.studio.id, project.id, scheme.roomId), loadFitChecker(ctx.studio.id, project.id)]);
   const busy = scheme.status === "proposing";
   const settled = scheme.status === "ready" || scheme.status === "chosen" || scheme.status === "set_aside";
   const over = room?.budgetCents != null && scheme.totals.againstBudgetCents > room.budgetCents;
@@ -99,6 +103,7 @@ export default async function SchemePage({ params }: { params: Promise<{ project
               <ChooseScheme projectId={project.id} schemeId={scheme.id} chosen={scheme.status === "chosen"} />
               {/* When the render is out of date its own Render Again button sits over the picture. */}
               {stale ? null : <RenderAgain projectId={project.id} schemeId={scheme.id} />}
+              <SaveTemplate source={{ kind: "scheme", projectId: project.id, schemeId: scheme.id }} suggestedName={scheme.name} label="Save as a Template" />
             </div>
           ) : null}
         </div>
@@ -148,6 +153,11 @@ export default async function SchemePage({ params }: { params: Promise<{ project
                       <span className="text-muted-foreground">{formatMoney(piece.product.figures.marginExGstCents)} margin ex GST</span>
                     </div>
                     {!piece.product.available || piece.product.discontinued ? <p className="text-sm font-medium text-destructive">No longer available to buy</p> : null}
+                    {(() => {
+                      // Will it get through the door? Shown to the studio only.
+                      const note = fitWarning(fit, scheme.roomId, piece.product);
+                      return note ? <FitLine note={note} projectId={project.id} className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-muted-foreground" /> : null;
+                    })()}
                   </>
                 ) : null}
                 {piece.reason ? <p className="text-sm leading-relaxed text-muted-foreground">{piece.reason}</p> : null}

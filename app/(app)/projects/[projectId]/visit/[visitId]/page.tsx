@@ -7,6 +7,7 @@ import { SectionHeader } from "@/components/shell/page-header";
 import { VisitCapture } from "@/components/site-visits/capture";
 import { PhotoToInspiration, VisitItemBody, type TimelineItem } from "@/components/site-visits/timeline";
 import { VisitReview, VisitStateButton } from "@/components/site-visits/visit-review";
+import { AccessEditor } from "@/components/sourcing/access-editor";
 import { Panel } from "@/components/ui/panel";
 import { siteVisitDraftSchema } from "@/lib/ai/site-visit";
 import { activityTime } from "@/lib/projects/activity-text";
@@ -15,6 +16,7 @@ import { listRooms } from "@/lib/projects/queries";
 import { draftFromVisit } from "@/lib/site-visits/draft";
 import { dimensionsByRoom } from "@/lib/site-visits/measure";
 import { getVisit, listVisitItems } from "@/lib/site-visits/queries";
+import { listAccessPoints } from "@/lib/sourcing/queries";
 import { projectPrefix } from "@/lib/storage";
 
 // Every screen here needs the signed-in session, so it renders on the server per request.
@@ -29,7 +31,7 @@ export default async function SiteVisitPage({ params }: { params: Promise<{ proj
   const { visitId } = await params;
   const visit = z.uuid().safeParse(visitId).success ? await getVisit(ctx.studio.id, project.id, visitId) : null;
   if (!visit) notFound();
-  const [rooms, rows] = await Promise.all([listRooms(ctx.studio.id, project.id), listVisitItems(ctx.studio.id, visit.id)]);
+  const [rooms, rows, access] = await Promise.all([listRooms(ctx.studio.id, project.id), listVisitItems(ctx.studio.id, visit.id), listAccessPoints(ctx.studio.id, project.id)]);
   const roomNames = new Map(rooms.map((r) => [r.id, r.name]));
   const items: TimelineItem[] = rows.map((i) => ({
     id: i.id,
@@ -125,6 +127,17 @@ export default async function SiteVisitPage({ params }: { params: Promise<{ proj
           </div>
         </>
       ) : null}
+
+      {/* Door, hallway, stair and lift sizes measured while on site. They feed the project's Fit Check. */}
+      <Panel className="mt-10 max-w-4xl" title="Access Sizes" description="Measure the front door, halls, stairs, lifts and each room's door and ceiling while you are here. Selected products are checked against them on the project's Fit Check.">
+        <AccessEditor
+          projectId={project.id}
+          visitId={visit.id}
+          uploadPrefix={projectPrefix(ctx.studio.id, project.id)}
+          rooms={rooms.map((r) => ({ id: r.id, name: r.name }))}
+          points={access.map((p) => ({ id: p.id, kind: p.kind, label: p.label, roomId: p.roomId, widthMm: p.widthMm, heightMm: p.heightMm, depthMm: p.depthMm, diagonalMm: p.diagonalMm, turnMm: p.turnMm, notes: p.notes, photos: p.photos.map((path) => path.slice(-12).replace(/[^a-zA-Z0-9]/g, "")), fromVisit: Boolean(p.siteVisitId) }))}
+        />
+      </Panel>
 
       {visit.status !== "capturing" && items.length ? (
         <Panel className="mt-10 max-w-4xl" title="Captured on the Visit" description="Photos can be added to Inspiration as photos of the rooms as they are today." flush>

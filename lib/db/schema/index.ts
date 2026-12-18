@@ -18,3 +18,4 @@ export * from "./finishes";
 export * from "./layouts";
 export * from "./signatures";
 export * from "./card-payments";
+export * from "./sourcing";

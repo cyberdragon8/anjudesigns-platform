@@ -11,6 +11,7 @@ import { HelpTip } from "@/components/help-tip";
 import { Button } from "@/components/ui/button";
 import { ConfirmInline } from "@/components/ui/confirm-inline";
 import { Input } from "@/components/ui/input";
+import { FitLine, type FitNote } from "@/components/sourcing/fit-pill";
 import { PanelList, PanelRow, Pill } from "@/components/ui/panel";
 import { formatMoney } from "@/lib/pricing/money";
 import { cn } from "@/lib/utils";
@@ -32,8 +33,10 @@ export type OptionRow = {
   warning: string | null;
   // Set when, ordered today, it would arrive after the project's target date. Says when it would arrive.
   late: string | null;
+  // Set when the product is tight, will not fit through an opening on the way in, or has no size to check.
+  fit: FitNote | null;
 };
-export type SlotRow = { id: string; name: string; quantity: number; searchTerms: string; notes: string; clientPrice: string; summary: string; late: string | null; total: string | null; margin: string | null; options: OptionRow[] };
+export type SlotRow = { id: string; name: string; quantity: number; searchTerms: string; notes: string; clientPrice: string; summary: string; late: string | null; fit: FitNote | null; total: string | null; margin: string | null; options: OptionRow[] };
 
 const link = "text-sm underline underline-offset-4 disabled:text-muted-foreground disabled:no-underline";
 const chip = "inline-flex h-8 pointer-coarse:h-11 items-center rounded-full border border-input bg-card px-3.5 text-sm font-medium transition-colors hover:border-foreground disabled:text-muted-foreground disabled:hover:border-input aria-expanded:border-foreground aria-expanded:bg-foreground aria-expanded:text-background";
@@ -208,6 +211,7 @@ function SlotCard({ projectId, roomId, slot, canSeeCosts }: { projectId: string;
                 <span>{slot.late}</span>
               </p>
             ) : null}
+            {slot.fit ? <FitLine note={slot.fit} projectId={projectId} /> : null}
           </div>
         </div>
         <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-sm">
@@ -263,6 +267,7 @@ function SlotCard({ projectId, roomId, slot, canSeeCosts }: { projectId: string;
                         <span>{o.late}</span>
                       </p>
                     ) : null}
+                    {o.fit ? <FitLine note={o.fit} /> : null}
                     <div className="mt-3 flex flex-wrap items-center gap-x-5 gap-y-2">
                       {o.selected ? (
                         <>
@@ -278,6 +283,9 @@ function SlotCard({ projectId, roomId, slot, canSeeCosts }: { projectId: string;
                           Select
                         </button>
                       )}
+                      <a href={`/catalogue/similar?product=${o.productId}&project=${projectId}&slot=${slot.id}`} className={link} aria-label={`Find similar to ${o.title}`}>
+                        Find Similar
+                      </a>
                       <ConfirmInline
                         label="Remove Option"
                         ariaLabel={`Remove option ${o.title}`}

@@ -5,6 +5,7 @@ import { z } from "zod";
 import { AddSection, PresentationForm, PublishControls, SectionsList, ShareLinks } from "@/components/presentations/builder";
 import { SectionHeader } from "@/components/shell/page-header";
 import { SignaturePanel } from "@/components/signatures/signature-panel";
+import { FitNotice } from "@/components/sourcing/fit-notice";
 import { Panel, Pill } from "@/components/ui/panel";
 import { db } from "@/lib/db";
 import { presentationComments, presentationDecisions, presentationEvents, presentations, shareLinks } from "@/lib/db/schema";
@@ -58,6 +59,9 @@ export default async function PresentationPage({ params }: { params: Promise<{ p
       <Panel className="rise -mt-4" bodyClassName="pt-6">
         <PublishControls projectId={project.id} presentationId={presentation.id} published={published} hasSections={sections.length > 0} />
       </Panel>
+
+      {/* Studio side only: selected pieces that are tight or will not fit through an opening on the way in. */}
+      <FitNotice studioId={ctx.studio.id} projectId={project.id} />
 
       <div className="mt-6 grid gap-6 xl:grid-cols-[1.45fr_1fr]">
         <Panel title="Sections" flush className="rise self-start">

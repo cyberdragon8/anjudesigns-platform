@@ -7,6 +7,7 @@ import { productsFromCsv } from "@/lib/catalogue/csv";
 import { getProduct, getSupplier } from "@/lib/catalogue/queries";
 import { upsertProducts } from "@/lib/catalogue/upsert";
 import { jobs } from "@/lib/jobs/start";
+import { raiseAlertsSafely } from "@/lib/sourcing/alerts-server";
 import { db } from "@/lib/db";
 import { audit } from "@/lib/db/audit";
 import { priceSnapshots, products, productVariants } from "@/lib/db/schema";
@@ -93,6 +94,8 @@ export async function importCsv(supplierId: string, text: unknown, confirm: bool
   const summary = { products: result.products.length, options, rows: result.rowCount, errors: result.errors.slice(0, 50), moreErrors: Math.max(0, result.errors.length - 50) };
   if (!confirm || !result.products.length) return { ok: true as const, saved: false as const, ...summary };
 
+  // A few seconds of slack, since prices are stamped by the database's clock.
+  const importStarted = new Date(Date.now() - 5000);
   let created = 0;
   let pricesChanged = 0;
   for (let i = 0; i < result.products.length; i += 100) {
@@ -101,6 +104,8 @@ export async function importCsv(supplierId: string, text: unknown, confirm: bool
     pricesChanged += counts.pricesChanged;
   }
   await audit({ studioId: ctx.studio.id, userId: ctx.user.id, action: "catalogue.csv_imported", targetType: "supplier", targetId: supplierId, meta: { products: summary.products, created, pricesChanged } });
+  // Projects with a changed product selected get a price and stock alert. The import stands even if this fails.
+  await raiseAlertsSafely(ctx.studio.id, supplierId, importStarted);
   await jobs.catalogueUpkeep(ctx.studio.id, supplierId);
   return { ok: true as const, saved: true as const, created, pricesChanged, ...summary };
 }

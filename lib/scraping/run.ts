@@ -5,6 +5,7 @@ import { describeMissingLooks } from "@/lib/catalogue/looks";
 import { copyProductImages, embedMissingProducts, markDiscontinued, upsertProducts } from "@/lib/catalogue/upsert";
 import { db } from "@/lib/db";
 import { decryptSecret, encryptSecret } from "@/lib/crypto/secret-box";
+import { raiseAlertsSafely } from "@/lib/sourcing/alerts-server";
 import { scrapeConfigs, scrapeRuns, supplierCredentials, suppliers, type ScrapeLogEntry } from "@/lib/db/schema";
 import { FetchBlockedError, FetchStatusError } from "@/lib/net/safe-fetch";
 import { parseJsonLdProducts } from "./jsonld";
@@ -246,6 +247,9 @@ export async function finishRun(runId: string, plan: ScrapePlan, outcome: { fail
   let discontinued = 0;
   if (!outcome.failures && !outcome.capped && outcome.seen > 0) discontinued = await markDiscontinued(plan.studioId, plan.supplierId, new Date(plan.startedAt));
 
+  // Tell projects about prices that moved and products that went out of stock or were discontinued. Never stops the import.
+  const alerts = await raiseAlertsSafely(plan.studioId, plan.supplierId, new Date(plan.startedAt));
+
   // Style matching vectors for anything new or reworded. Leftovers are picked up by the next run.
   let embedded = 0;
   try {
@@ -308,5 +312,5 @@ export async function finishRun(runId: string, plan: ScrapePlan, outcome: { fail
     .update(scrapeRuns)
     .set({ status, discontinued, finishedAt: new Date(), error: summary || null })
     .where(and(eq(scrapeRuns.id, runId)));
-  await record(runId, `Finished. ${discontinued} marked discontinued, ${embedded} prepared for style matching, ${copied} pictures checked, ${described} described from their photos, ${sized} sizes found.`);
+  await record(runId, `Finished. ${discontinued} marked discontinued, ${embedded} prepared for style matching, ${copied} pictures checked, ${described} described from their photos, ${sized} sizes found${alerts ? `, ${alerts === 1 ? "1 project alert" : `${alerts} project alerts`} raised` : ""}.`);
 }
