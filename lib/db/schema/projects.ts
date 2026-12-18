@@ -1,4 +1,4 @@
-import { boolean, date, index, integer, jsonb, pgEnum, pgTable, text, timestamp, uuid } from "drizzle-orm/pg-core";
+import { boolean, date, index, integer, jsonb, pgEnum, pgTable, text, timestamp, uniqueIndex, uuid } from "drizzle-orm/pg-core";
 import { users } from "./auth";
 import { studios } from "./studio";
 
@@ -51,11 +51,14 @@ export const projects = pgTable(
     sellAdjustBps: integer("sell_adjust_bps").notNull().default(0),
     startDate: date("start_date"),
     targetDate: date("target_date"),
+    // The short reference used on every email about the project, such as AD-0042. Given the first time the
+    // project needs one (see lib/mail/settings ensureProjectCode), so projects made anywhere get one.
+    code: text("code"),
     createdBy: text("created_by").references(() => users.id, { onDelete: "set null" }),
     createdAt: createdAt(),
     updatedAt: updatedAt(),
   },
-  (t) => [index("projects_studio_idx").on(t.studioId, t.updatedAt)],
+  (t) => [index("projects_studio_idx").on(t.studioId, t.updatedAt), uniqueIndex("projects_studio_code_idx").on(t.studioId, t.code)],
 );
 
 export const rooms = pgTable(
