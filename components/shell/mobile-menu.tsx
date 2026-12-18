@@ -31,7 +31,7 @@ export function MobileMenu({ items, userName, roleLabel, studioName }: { items: 
       <dialog ref={dialog} aria-label="Menu" className="m-0 h-dvh max-h-none w-screen max-w-none bg-sidebar p-0 text-sidebar-foreground backdrop:bg-foreground/30 open:flex open:flex-col">
         <div className="flex items-center justify-between border-b border-sidebar-border px-5 py-3">
           <div>
-            <Logo tone="light" className="h-10" />
+            <Logo tone="light" className="h-7" />
           </div>
           <button type="button" className="-mr-2 inline-flex h-11 items-center gap-2 px-2 text-[15px] font-medium" onClick={close}>
             <X className="size-5" aria-hidden />

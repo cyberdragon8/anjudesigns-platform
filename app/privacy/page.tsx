@@ -1,0 +1,45 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import { LegalPage } from "@/components/legal/legal-page";
+
+export const metadata: Metadata = { title: "Privacy Policy" };
+
+export default function PrivacyPage() {
+  return (
+    <LegalPage title="Privacy Policy" updated="18 December 2026" intro="How Studio Anju collects, uses, stores and protects personal information, under the Australian Privacy Principles.">
+      <h2>Who We Are</h2>
+      <p>Studio Anju is an interior design studio in Brisbane, Australia. This policy covers the Studio Anju platform, which our team and our clients use to run design projects.</p>
+
+      <h2>What We Collect</h2>
+      <ul>
+        <li>Account details: your name, email address and, if you give it, a mobile number for text messages.</li>
+        <li>Project information: briefs, budgets, room details, plans, photos, inspiration images, comments and approvals.</li>
+        <li>Records of what happens on a project, such as who approved an item and when, so decisions are clear later.</li>
+        <li>Basic technical information, such as your browser and the pages you visit, to keep the platform secure and working well.</li>
+      </ul>
+
+      <h2>How We Use It</h2>
+      <ul>
+        <li>To run your project: design, sourcing, presentations, ordering and invoicing.</li>
+        <li>To sign you in with a one time code or a passkey, and to keep your account secure.</li>
+        <li>To send you messages about your project, such as a presentation that is ready to view.</li>
+      </ul>
+      <p>We do not sell personal information, and we do not use it for advertising.</p>
+
+      <h2>Where It Is Stored</h2>
+      <p>Project data and files are stored on servers in Sydney, Australia. Some features use artificial intelligence services, such as reading a plan or making a render. The content needed for that task is sent to those services, which may process it outside Australia. Email and text messages are delivered by specialist providers.</p>
+
+      <h2>Cookies</h2>
+      <p>We use cookies to keep you signed in and to remember choices such as light or dark mode. We use privacy friendly analytics to understand how the platform is used. We do not use advertising cookies.</p>
+
+      <h2>Keeping It Safe</h2>
+      <p>Access is by invitation only. Clients see only their own projects, and never see trade costs or studio margins. Sensitive credentials are encrypted.</p>
+
+      <h2>Your Choices</h2>
+      <p>
+        You can ask to see or correct the personal information we hold about you, or ask us to delete it, unless we need to keep it by law. Send a request through{" "}
+        <Link href="/help/support">Contact Support</Link> once signed in, or contact the studio directly.
+      </p>
+    </LegalPage>
+  );
+}

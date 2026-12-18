@@ -169,7 +169,7 @@ export function DeletePlan({ projectId, planId }: { projectId: string; planId: s
     <span className="flex items-center gap-5 text-sm">
       <button
         type="button"
-        className="font-medium text-destructive underline underline-offset-4"
+        className="inline-flex h-9 items-center rounded-full bg-destructive px-4 text-sm font-medium text-white transition-opacity hover:opacity-90 pointer-coarse:h-11 dark:text-[#1c1a18]"
         onClick={async () => {
           const result = await deletePlan(projectId, planId).catch(() => null);
           if (!result?.ok) return void toast.error("The plan could not be deleted. Try again.");

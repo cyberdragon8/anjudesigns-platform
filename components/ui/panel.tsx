@@ -142,3 +142,35 @@ export const stackBody = "max-sm:block max-sm:divide-y max-sm:divide-border/70";
 export const stackRow = "max-sm:grid max-sm:items-end max-sm:gap-x-4 max-sm:gap-y-3 max-sm:px-6 max-sm:py-4";
 export const stackCell = "max-sm:p-0! max-sm:border-0!";
 export const stackCaption = `${stackCell} max-sm:before:mb-1 max-sm:before:block max-sm:before:text-[0.68rem] max-sm:before:font-semibold max-sm:before:tracking-[0.12em] max-sm:before:text-muted-foreground max-sm:before:uppercase max-sm:before:content-[attr(data-label)]`;
+
+/** Shared looks for destructive buttons: an outlined red first step and a solid red confirm. */
+export const dangerOutline =
+  "inline-flex h-10 items-center gap-2 rounded-full px-5 text-sm font-medium text-destructive ring-1 ring-inset ring-destructive/40 transition-colors hover:bg-destructive/10 pointer-coarse:h-11";
+export const dangerSolid =
+  "inline-flex h-10 items-center gap-2 rounded-full bg-destructive px-5 text-sm font-medium text-white shadow-[0_8px_20px_-10px_rgb(163_38_28/0.6)] transition-opacity hover:opacity-90 disabled:opacity-50 pointer-coarse:h-11 dark:text-[#1c1a18]";
+export const quietButton =
+  "inline-flex h-10 items-center rounded-full px-5 text-sm font-medium ring-1 ring-inset ring-foreground/15 transition-colors hover:ring-foreground/35 pointer-coarse:h-11";
+
+/**
+ * The place for actions that cannot be undone, set apart in red so nobody wanders into them.
+ */
+export function DangerZone({ title = "Danger Zone", description, children, className }: { title?: string; description?: ReactNode; children: ReactNode; className?: string }) {
+  return (
+    <section aria-label={title} className={cn("rounded-2xl bg-destructive/[0.04] p-6 ring-1 ring-destructive/30 sm:p-7", className)}>
+      <div className="flex items-start gap-3">
+        <span aria-hidden className="flex size-9 shrink-0 items-center justify-center rounded-full bg-destructive/10 text-destructive">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" className="size-[18px]">
+            <path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3" />
+            <path d="M12 9v4" />
+            <path d="M12 17h.01" />
+          </svg>
+        </span>
+        <div className="min-w-0">
+          <h2 className="font-heading text-[1.5rem] leading-tight text-destructive">{title}</h2>
+          {description ? <div className="mt-1 text-sm leading-relaxed text-muted-foreground">{description}</div> : null}
+        </div>
+      </div>
+      <div className="mt-5">{children}</div>
+    </section>
+  );
+}

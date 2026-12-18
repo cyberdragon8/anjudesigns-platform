@@ -161,3 +161,29 @@ export async function startImport(supplierId: string) {
   await log(s.ctx, "supplier.import_started", supplierId);
   return { ok: true as const };
 }
+
+const quickSchema = z.object({
+  defaultDiscount: supplierSchema.shape.defaultDiscount.optional(),
+  leadTimeDays: supplierSchema.shape.leadTimeDays.optional(),
+  active: z.boolean().optional(),
+});
+
+// One field at a time, edited in place on the suppliers list.
+export async function updateSupplierQuick(supplierId: string, input: unknown) {
+  const s = await scope(supplierId);
+  if (!s) return gone;
+  const parsed = quickSchema.safeParse(input);
+  if (!parsed.success) return invalid(parsed.error);
+  const d = parsed.data;
+  const values: Partial<typeof suppliers.$inferInsert> = {};
+  if (d.defaultDiscount !== undefined) values.defaultDiscountBps = discountToBps(d.defaultDiscount);
+  if (d.leadTimeDays !== undefined) values.leadTimeDays = toInt(d.leadTimeDays);
+  if (d.active !== undefined) values.active = d.active;
+  if (!Object.keys(values).length) return { ok: true as const };
+  await db
+    .update(suppliers)
+    .set({ ...values, updatedAt: new Date() })
+    .where(and(eq(suppliers.studioId, s.ctx.studio.id), eq(suppliers.id, supplierId)));
+  await log(s.ctx, "supplier.updated", supplierId, values);
+  return { ok: true as const };
+}

@@ -288,6 +288,8 @@ export const routeHelp: Record<string, string> = {
   "/help/support": "contacting-support",
   "/help/[slug]": "getting-started",
   "/sign-in": "signing-in",
+  "/privacy": "getting-started",
+  "/terms": "getting-started",
   "/projects": "projects",
   "/projects/new": "projects",
   "/projects/[projectId]": "projects",

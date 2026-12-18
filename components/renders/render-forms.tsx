@@ -1,8 +1,10 @@
 "use client";
 
+import { Trash2 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useEffect, useId, useState } from "react";
 import { toast } from "sonner";
+import { dangerOutline, dangerSolid, quietButton } from "@/components/ui/panel";
 import { changeOneItem, createRender, deleteRender, makeNewVersion } from "@/app/(app)/projects/render-actions";
 import { FormError } from "@/components/form/field";
 import { HelpTip } from "@/components/help-tip";
@@ -183,16 +185,18 @@ export function DeleteRender({ projectId, renderId }: { projectId: string; rende
   const [confirming, setConfirming] = useState(false);
   if (!confirming) {
     return (
-      <button type="button" className="text-sm underline underline-offset-4" onClick={() => setConfirming(true)}>
+      <button type="button" className={dangerOutline} onClick={() => setConfirming(true)}>
+        <Trash2 aria-hidden className="size-4" strokeWidth={1.8} />
         Delete This Render
       </button>
     );
   }
   return (
-    <span className="flex items-center gap-5 text-sm">
+    <span className="flex flex-wrap items-center gap-3 text-sm">
+      <span className="w-full text-sm font-medium text-destructive">This cannot be undone.</span>
       <button
         type="button"
-        className="font-medium text-destructive underline underline-offset-4"
+        className={dangerSolid}
         onClick={async () => {
           const result = await deleteRender(projectId, renderId).catch(() => null);
           if (!result?.ok) return void toast.error("The render could not be deleted. Try again.");
@@ -203,7 +207,7 @@ export function DeleteRender({ projectId, renderId }: { projectId: string; rende
       >
         Confirm Delete
       </button>
-      <button type="button" className="underline underline-offset-4" onClick={() => setConfirming(false)}>
+      <button type="button" className={quietButton} onClick={() => setConfirming(false)}>
         Keep
       </button>
     </span>

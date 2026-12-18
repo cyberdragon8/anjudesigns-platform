@@ -14,7 +14,7 @@ import { formatMoney, formatPercent, moneyInputValue } from "@/lib/pricing/money
 import { loadProject } from "@/lib/projects/load";
 import { listInspiration } from "@/lib/inspiration/queries";
 import { getLatestProposal, listDocuments, listRooms } from "@/lib/projects/queries";
-import { documentKinds, mmToMetres, stageLabel, stages } from "@/lib/validation/projects";
+import { documentKinds, mmToMetres, stageLabel } from "@/lib/validation/projects";
 
 // Every screen here needs the signed-in session, so it renders on the server per request.
 export const instant = false;
@@ -40,7 +40,6 @@ export default async function ProjectPage({ params }: { params: Promise<{ projec
   const budget = summariseBudget({ budgetCents: project.budgetCents, gstInclusive: project.gstInclusive, targetMarginBps: project.targetMarginBps, roomBudgets: rooms.map((r) => r.budgetCents) });
 
   const base = `/projects/${project.id}`;
-  const stageIndex = stages.findIndex((st) => st.value === project.stage);
   const dates = project.startDate || project.targetDate ? `${formatDate(project.startDate)} to ${formatDate(project.targetDate)}` : "No dates set";
 
   return (
@@ -62,21 +61,7 @@ export default async function ProjectPage({ params }: { params: Promise<{ projec
       </div>
 
       <Panel className="rise -mt-4" bodyClassName="pt-6">
-        <div className="flex flex-wrap items-center justify-between gap-4">
-          <StageSelect projectId={project.id} stage={project.stage} />
-          <p className="text-sm text-muted-foreground">{dates}</p>
-        </div>
-        <ol aria-label="Project progress" className="mt-6 grid grid-cols-7 gap-1.5">
-          {stages.map((st, i) => (
-            <li key={st.value} className="min-w-0">
-              <span aria-hidden className={`block h-1.5 rounded-full ${i <= stageIndex ? "bg-foreground" : "bg-muted"}`} />
-              <span className={`mt-2 hidden truncate text-xs sm:block ${i === stageIndex ? "font-semibold text-foreground" : "text-muted-foreground"}`}>
-                {st.label}
-                {i === stageIndex ? <span className="sr-only"> (current)</span> : null}
-              </span>
-            </li>
-          ))}
-        </ol>
+        <StageSelect projectId={project.id} stage={project.stage} dates={dates} />
       </Panel>
 
       <section className="rise mt-12" style={{ animationDelay: "60ms" }}>

@@ -3,6 +3,7 @@ import Link from "next/link";
 import { Logo } from "@/components/brand/logo";
 import { Suspense, type ReactNode } from "react";
 import { MobileMenu } from "@/components/shell/mobile-menu";
+import { AppFooter } from "@/components/shell/app-footer";
 import { type NavItem } from "@/components/shell/nav";
 import { GROUPS_COOKIE, RAIL_COOKIE } from "@/components/shell/nav-cookies";
 import { Sidebar } from "@/components/shell/sidebar";
@@ -64,13 +65,14 @@ async function Shell({ children }: { children: ReactNode }) {
       {/* Phones and upright tablets get a top bar with a menu. Wider screens get the side menu. */}
       <header className="sticky top-0 z-30 flex items-center justify-between bg-sidebar px-5 py-2 text-sidebar-foreground lg:hidden">
         <Link href="/dashboard" className="py-2">
-          <Logo tone="light" className="h-9" />
+          <Logo tone="light" className="h-7" />
         </Link>
         <MobileMenu items={items} userName={ctx.user.name} roleLabel={roleLabels[ctx.role]} studioName={ctx.studio.name} />
       </header>
 
-      <main className="min-w-0 flex-1 px-5 pb-16 pt-8 sm:px-10 sm:pt-12 xl:px-14">
-        <div className="mx-auto max-w-6xl">{children}</div>
+      <main className="flex min-w-0 flex-1 flex-col px-5 pt-8 sm:px-10 sm:pt-12 xl:px-14">
+        <div className="mx-auto w-full max-w-6xl flex-1">{children}</div>
+        <AppFooter className="mx-auto mt-24 w-full max-w-6xl" />
       </main>
     </div>
   );

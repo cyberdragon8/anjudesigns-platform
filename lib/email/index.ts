@@ -88,7 +88,7 @@ export function layout(title: string, body: string, opts: { eyebrow?: string; pr
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:${paper}"><tr><td align="center" style="padding:36px 14px 44px">
 <table role="presentation" width="560" cellpadding="0" cellspacing="0" style="width:100%;max-width:560px">
 <tr><td class="pad" style="background:${ink};border-radius:22px 22px 0 0;padding:30px 40px 26px">
-<img src="${assetOrigin}/brand/studio-anju-logo-white.png" width="104" height="56" alt="Studio Anju" style="display:block;border:0;height:56px;width:auto">
+<img src="${assetOrigin}/brand/studio-anju-logo-white.png" width="145" height="36" alt="Studio Anju" style="display:block;border:0;height:36px;width:auto">
 </td></tr>
 <tr><td style="background:${brand};height:3px;line-height:3px;font-size:0">&nbsp;</td></tr>
 <tr><td class="pad" style="background:#ffffff;padding:40px 40px 40px;font-size:15px;line-height:1.65;color:#3a3732">

@@ -160,7 +160,7 @@
     font-feature-settings: "ss01", "cv11";
   }
   /* Panels across the app share one surface: white, a hairline edge, rounded corners and soft depth. */
-  [class~="bg-card"][class~="border"] {
+  [class~="bg-card"][class~="border"]:not(select, input, textarea, button) {
     border-radius: 1rem;
     box-shadow: var(--shadow-soft);
   }
@@ -314,6 +314,37 @@
 /* Initials avatar: a warm terracotta disc with a soft inner light. */
 .avatar {
   background: radial-gradient(120% 120% at 30% 20%, var(--brand-soft), var(--brand) 60%, color-mix(in oklch, var(--brand), black 25%));
-  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.25), 0 0 0 2px var(--sidebar), 0 0 0 3px color-mix(in oklch, var(--brand-soft), transparent 55%);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.25);
   letter-spacing: 0.02em;
+}
+
+/* Every dropdown: our own chevron with room around it, so the arrow never crowds or overlaps the text.
+   Outside the layers so per-field padding utilities cannot squeeze the arrow. */
+select:not([multiple]) {
+  -webkit-appearance: none;
+  appearance: none;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23615c54' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 0.9rem center;
+  background-size: 1rem 1rem;
+  padding-right: 2.6rem !important;
+  text-overflow: ellipsis;
+  cursor: pointer;
+}
+.dark select:not([multiple]) {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23aaa398' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+}
+select:not([multiple]):disabled { cursor: not-allowed; opacity: 0.6; }
+select option { color: var(--foreground); background: var(--popover); }
+
+/* Form fields: a quiet edge, a clear focus ring, no card shadow. */
+@layer base {
+  select, input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="file"]), textarea {
+    transition: border-color 0.15s, box-shadow 0.15s;
+  }
+  select:focus-visible, input:not([type="checkbox"]):not([type="radio"]):focus-visible, textarea:focus-visible {
+    outline: none;
+    border-color: var(--foreground);
+    box-shadow: 0 0 0 3px color-mix(in oklch, var(--foreground), transparent 85%);
+  }
 }

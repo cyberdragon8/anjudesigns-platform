@@ -99,7 +99,7 @@ export function RoomsManager({ projectId, rooms }: { projectId: string; rooms: R
                     <span className="font-medium">{room.budget}</span>
                     {confirming === room.id ? (
                       <>
-                        <button type="button" className="font-medium text-destructive underline underline-offset-4" onClick={() => remove(room.id)}>
+                        <button type="button" className="inline-flex h-9 items-center rounded-full bg-destructive px-4 text-sm font-medium text-white transition-opacity hover:opacity-90 pointer-coarse:h-11 dark:text-[#1c1a18]" onClick={() => remove(room.id)}>
                           Confirm Remove
                         </button>
                         <button type="button" className="underline underline-offset-4" onClick={() => setConfirming(null)}>

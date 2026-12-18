@@ -97,12 +97,13 @@ test.describe("projects", () => {
 
   test("stage changes are saved", async ({ page }) => {
     await createProject(page, "Stage Check");
-    await page.getByLabel("Stage").filter({ visible: true }).selectOption("selection");
+    const stages = page.getByRole("radiogroup", { name: "Project stage" }).filter({ visible: true });
+    await stages.getByRole("radio", { name: /Selection/ }).click();
     await expect(page.getByText("Stage updated").filter({ visible: true })).toBeVisible();
     await page.reload();
-    await expect(page.getByLabel("Stage").filter({ visible: true })).toHaveValue("selection");
+    await expect(stages.getByRole("radio", { name: /Selection/ })).toHaveAttribute("aria-checked", "true");
     await page.goto("/projects");
-    await expect(page.getByRole("row", { name: /Stage Check/ }).filter({ visible: true })).toContainText("Selection");
+    await expect(page.getByRole("link", { name: /Stage Check/ }).filter({ visible: true })).toContainText("Selection");
   });
 
   test("pasted document becomes a reviewed draft before anything is saved", async ({ page }) => {

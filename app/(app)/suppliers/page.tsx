@@ -1,79 +1,112 @@
 import { Plus } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
+import { and, desc, eq, gte } from "drizzle-orm";
 import { PageHeader } from "@/components/shell/page-header";
-import { Panel, Pill, stackBody, stackCaption, stackCell, stackHead, stackRow, stackTable } from "@/components/ui/panel";
+import { SupplierList, type SupplierRowData } from "@/components/suppliers/supplier-list";
+import { Panel, Stat, StatGrid } from "@/components/ui/panel";
 import { requirePermission } from "@/lib/auth/session";
 import { listSuppliers } from "@/lib/catalogue/queries";
-import { formatPercent } from "@/lib/pricing/money";
-import { cn } from "@/lib/utils";
+import { db } from "@/lib/db";
+import { scrapeConfigs, scrapeRuns } from "@/lib/db/schema";
+import { formatTimestamp } from "@/lib/format";
 
 // Every screen here needs the signed-in session, so it renders on the server per request.
 export const instant = false;
 
 export const metadata: Metadata = { title: "Suppliers" };
 
-const primaryLink = "inline-flex h-10 items-center gap-2 rounded-full bg-primary px-5 font-medium text-primary-foreground shadow-sm transition-colors hover:bg-primary/85";
+const primaryLink = "inline-flex h-10 items-center gap-2 rounded-full bg-primary px-5 font-medium text-primary-foreground";
+
+// The start of a window of recent days, for counting this week's import results.
+function daysAgo(days: number) {
+  return new Date(Date.now() - days * 24 * 60 * 60 * 1000);
+}
+
+const percent = (bps: number) => String(Math.round(bps) / 100).replace(/\.0+$/, "");
 
 export default async function SuppliersPage() {
   const ctx = await requirePermission("suppliers.manage");
-  const rows = await listSuppliers(ctx.studio.id);
+  const studioId = ctx.studio.id;
+  const weekAgo = daysAgo(7);
+  const [rows, latestRuns, configs, recentRuns] = await Promise.all([
+    listSuppliers(studioId),
+    db
+      .selectDistinctOn([scrapeRuns.supplierId], {
+        supplierId: scrapeRuns.supplierId,
+        status: scrapeRuns.status,
+        startedAt: scrapeRuns.startedAt,
+        finishedAt: scrapeRuns.finishedAt,
+        productsNew: scrapeRuns.productsNew,
+        pricesChanged: scrapeRuns.pricesChanged,
+        productsSeen: scrapeRuns.productsSeen,
+      })
+      .from(scrapeRuns)
+      .where(eq(scrapeRuns.studioId, studioId))
+      .orderBy(scrapeRuns.supplierId, desc(scrapeRuns.startedAt)),
+    db.select({ supplierId: scrapeConfigs.supplierId, schedule: scrapeConfigs.schedule, startUrls: scrapeConfigs.startUrls }).from(scrapeConfigs).where(eq(scrapeConfigs.studioId, studioId)),
+    db
+      .select({ status: scrapeRuns.status, pricesChanged: scrapeRuns.pricesChanged, productsNew: scrapeRuns.productsNew })
+      .from(scrapeRuns)
+      .where(and(eq(scrapeRuns.studioId, studioId), gte(scrapeRuns.startedAt, weekAgo))),
+  ]);
+
+  const data: SupplierRowData[] = rows.map(({ supplier, productCount }) => {
+    const run = latestRuns.find((r) => r.supplierId === supplier.id);
+    const config = configs.find((c) => c.supplierId === supplier.id);
+    const detail = !run
+      ? ""
+      : run.status === "failed"
+        ? "Check the supplier page"
+        : run.status === "running" || run.status === "queued"
+          ? `${run.productsSeen.toLocaleString("en-AU")} products read so far`
+          : `${run.pricesChanged} price ${run.pricesChanged === 1 ? "change" : "changes"}, ${run.productsNew} new`;
+    return {
+      id: supplier.id,
+      name: supplier.name,
+      website: supplier.website,
+      orderEmail: supplier.orderEmail,
+      discount: percent(supplier.defaultDiscountBps),
+      leadTimeDays: supplier.leadTimeDays,
+      active: supplier.active,
+      products: Number(productCount),
+      schedule: config?.schedule ?? "off",
+      canImport: Boolean(config?.startUrls?.length),
+      lastRun: run ? { status: run.status, when: formatTimestamp(run.finishedAt ?? run.startedAt), detail } : null,
+    };
+  });
+
+  const inUse = data.filter((s) => s.active).length;
+  const totalProducts = data.reduce((sum, s) => sum + s.products, 0);
+  const weekChanges = recentRuns.reduce((sum, r) => sum + r.pricesChanged, 0);
+  const weekNew = recentRuns.reduce((sum, r) => sum + r.productsNew, 0);
+  const failed = recentRuns.filter((r) => r.status === "failed").length;
+  const noEmail = data.filter((s) => !s.orderEmail).length;
+
   return (
     <>
-      <PageHeader title="Suppliers" intro="Your trade suppliers, their discount terms and where their products come from." route="/suppliers">
+      <PageHeader eyebrow="Sourcing" title="Suppliers" intro="Your trade suppliers, their discount terms and where their products come from. Click a discount or lead time to change it." route="/suppliers">
         <Link href="/suppliers/new" className={primaryLink}>
           <Plus aria-hidden className="size-4" />
           Add Supplier
         </Link>
       </PageHeader>
       {rows.length === 0 ? (
-        <Panel
-          className="rise"
-          title="Add Your First Supplier"
-          description="Record their trade discount, then bring in their products from their website or a price list."
-        >
+        <Panel className="rise" title="Add Your First Supplier" description="Record their trade discount, then bring in their products from their website or a price list.">
           <Link href="/suppliers/new" className={primaryLink}>
             Add Supplier
           </Link>
         </Panel>
       ) : (
-        <Panel flush className="rise overflow-hidden" bodyClassName="border-t-0">
-          <div className="overflow-x-auto">
-            {/* On a phone each supplier becomes a stacked card, with the column names shown as small captions. */}
-            <table className={cn("w-full min-w-[40rem] text-left text-[15px]", stackTable)}>
-              <thead className={stackHead}>
-                <tr>
-                  <th scope="col">Supplier</th>
-                  <th scope="col">Trade Discount</th>
-                  <th scope="col">Lead Time</th>
-                  <th scope="col">Products</th>
-                  <th scope="col">Status</th>
-                </tr>
-              </thead>
-              <tbody className={stackBody}>
-                {rows.map(({ supplier, productCount }) => (
-                  <tr key={supplier.id} className={cn(stackRow, "max-sm:grid-cols-3")}>
-                    <td className={cn(stackCell, "max-sm:col-span-2")}>
-                      <Link href={`/suppliers/${supplier.id}`} className="font-heading text-xl leading-tight underline-offset-4 hover:underline max-sm:inline-flex max-sm:min-h-11 max-sm:items-center">
-                        {supplier.name}
-                      </Link>
-                    </td>
-                    <td data-label="Trade Discount" className={cn(stackCaption, "max-sm:row-start-2")}>{formatPercent(supplier.defaultDiscountBps)} off retail</td>
-                    <td data-label="Lead Time" className={cn(stackCaption, "text-muted-foreground max-sm:row-start-2")}>{supplier.leadTimeDays == null ? "Not set" : supplier.leadTimeDays === 1 ? "1 day" : `${supplier.leadTimeDays} days`}</td>
-                    <td data-label="Products" className={cn(stackCaption, "max-sm:row-start-2")}>
-                      <Link href={`/catalogue?supplier=${supplier.id}`} className="underline decoration-foreground/25 underline-offset-4 transition-colors hover:decoration-foreground">
-                        {productCount.toLocaleString("en-AU")}
-                      </Link>
-                    </td>
-                    <td className={cn(stackCell, "max-sm:col-start-3 max-sm:row-start-1 max-sm:self-center max-sm:justify-self-end")}>
-                      <Pill tone={supplier.active ? "good" : "neutral"}>{supplier.active ? "In use" : "Not in use"}</Pill>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        </Panel>
+        <>
+          <StatGrid className="rise mb-10 lg:grid-cols-4">
+            <Stat label="In Use" value={`${inUse}`} sub={`of ${data.length} suppliers`} />
+            <Stat label="Products" value={totalProducts.toLocaleString("en-AU")} sub="across every supplier" />
+            <Stat label="This Week" value={`${weekChanges.toLocaleString("en-AU")}`} sub={`price changes, ${weekNew.toLocaleString("en-AU")} new products`} />
+            <Stat label="To Check" value={`${failed + noEmail}`} tone={failed + noEmail ? "warn" : undefined} sub={[failed ? `${failed} failed ${failed === 1 ? "import" : "imports"}` : null, noEmail ? `${noEmail} without an order email` : null].filter(Boolean).join(", ") || "Nothing needs attention"} />
+          </StatGrid>
+          <SupplierList rows={data} />
+        </>
       )}
     </>
   );
