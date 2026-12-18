@@ -69,10 +69,10 @@ export default async function PlanPage({ params }: { params: Promise<{ projectId
               <span className="font-semibold">This plan was redrawn by AI and is a starting point, not a survey.</span> Rooms are drawn as rectangles and positions are approximate. Open the original alongside and correct walls, doors, windows and sizes before relying on it.
             </p>
           ) : null}
-          {/* The key resets the editor after a new read of the plan. Not on a save, or the refresh that follows
-              would throw away the mode and selection the designer has moved on to. */}
+          {/* The editor only shows once a plan has been read, so a new read mounts it afresh. A save, which can move
+              the plan from draft to ready, must not remount it, or the designer's mode and selection would be lost. */}
           <PlanEditor
-            key={`${plan.id}-${plan.status}`}
+            key={plan.id}
             projectId={project.id}
             planId={plan.id}
             initialName={plan.name}

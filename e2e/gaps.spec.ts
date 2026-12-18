@@ -271,8 +271,9 @@ test("renders: one item can be changed in a finished render, and furniture can b
   await button(page, "Draw a Wall").click();
   const drawing = page.getByRole("group", { name: "Floor plan drawing" }).filter(shown);
   const box = (await drawing.boundingBox())!;
-  await page.mouse.click(box.x + box.width * 0.1, box.y + box.height * 0.9);
-  await page.mouse.click(box.x + box.width * 0.6, box.y + box.height * 0.91);
+  // Near the top, so both clicks land on screen on a tall drawing.
+  await page.mouse.click(box.x + box.width * 0.1, box.y + box.height * 0.1);
+  await page.mouse.click(box.x + box.width * 0.6, box.y + box.height * 0.11);
   await button(page, "Save Plan").click();
   await expect(text(page, "Plan saved")).toBeVisible();
   await page.reload();
