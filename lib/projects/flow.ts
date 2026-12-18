@@ -3,7 +3,7 @@ import { and, count, eq, inArray, isNotNull, isNull } from "drizzle-orm";
 import { db } from "@/lib/db";
 import { invoices, presentationDecisions, presentationSections, presentations, renders, roomSchemes, supplierRequests } from "@/lib/db/schema";
 import { loadSchedule } from "@/lib/selection/queries";
-import { tallyApprovals, type ApprovalItem } from "./next-step";
+import { tallyApprovals, waitingSlotIds, type ApprovalItem } from "./next-step";
 
 // What the project page needs to suggest the next step and show spend per room.
 export async function loadProjectFlow(studioId: string, projectId: string) {
@@ -45,6 +45,8 @@ export async function loadProjectFlow(studioId: string, projectId: string) {
     readyRenders: renderCount?.n ?? 0,
     publishedPresentations: publishedIds.length,
     approvals: tallyApprovals(items, decisions),
+    // Which items those are, for anything that lists them by name.
+    waitingSlotIds: waitingSlotIds(items, decisions),
     ordersSent: orderCount?.n ?? 0,
     invoices: invoiceCount?.n ?? 0,
   };

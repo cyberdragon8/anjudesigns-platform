@@ -1,6 +1,7 @@
 "use server";
 
 import { and, asc, desc, eq, ilike, or } from "drizzle-orm";
+import { z } from "zod";
 import { articlesFor } from "@/content/help/registry";
 import { can } from "@/lib/auth/permissions";
 import { getContext } from "@/lib/auth/session";
@@ -22,6 +23,19 @@ export type PaletteResults = {
 
 const empty: PaletteResults = { projects: [], rooms: [], clients: [], suppliers: [], help: [], products: [] };
 const like = (term: string) => `%${term.replace(/[%_\\]/g, "\\$&")}%`;
+
+// The name of the project a page belongs to, so Ask AI's starter questions can name it. Studio users only.
+export async function paletteProjectName(input: unknown): Promise<string | null> {
+  const ctx = await getContext();
+  if (!ctx || !z.uuid().safeParse(input).success) return null;
+  if (!can({ platformRole: ctx.user.platformRole, role: ctx.role }, "projects.manage")) return null;
+  const [row] = await db
+    .select({ name: projects.name })
+    .from(projects)
+    .where(and(eq(projects.studioId, ctx.studio.id), eq(projects.id, input as string)))
+    .limit(1);
+  return row?.name ?? null;
+}
 
 // One search for the command palette: projects, rooms, clients, suppliers, help and products.
 // Studio users only. Clients never reach the palette, and get nothing back if they call this.

@@ -35,6 +35,8 @@ const nextConfig: NextConfig = {
   serverExternalPackages: ["@react-pdf/renderer", "mammoth", "undici"],
   partialPrefetching: true,
   poweredByHeader: false,
+  // Ask AI reads help articles as text so it can quote their steps.
+  outputFileTracingIncludes: { "/api/ask": ["./content/help/*.mdx"] },
   async headers() {
     return [{ source: "/:path*", headers: securityHeaders }];
   },
