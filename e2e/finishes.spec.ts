@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { people, signIn } from "./fixtures";
+import { openProjectMore, people, projectTab, signIn } from "./fixtures";
 
 const shown = { visible: true } as const;
 const text = (page: Page, value: string | RegExp) => page.getByText(value).filter(shown);
@@ -57,10 +57,15 @@ test("finishes: add a finish, choose it for a room, request a sample and move it
   await create.getByLabel("Project Name").fill("Finish Check");
   await create.getByRole("button", { name: "Create Project" }).click();
   await page.waitForURL(/\/projects\/[0-9a-f-]{36}$/);
+  await projectTab(page, "Rooms").click();
+  await page.waitForURL(/\/rooms$/);
   await button(page, "Add a Room").click();
   await form(page, "Add room").getByLabel("Room Name").fill("Living Room");
   await form(page, "Add room").getByRole("button", { name: "Add Room" }).click();
   await expect(button(page, "Edit Living Room")).toBeVisible();
+  // A project's finishes are under More at the end of its tabs.
+  await openProjectMore(page, "Finishes");
+  await page.waitForURL(/\/finishes$/);
 
   const living = page.getByRole("region", { name: "Living Room finishes" }).filter(shown);
   await living.getByRole("button", { name: "Add a finish to Living Room" }).click();

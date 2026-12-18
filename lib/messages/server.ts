@@ -145,7 +145,7 @@ export async function projectDesigners(studioId: string, projectId: string): Pro
 
 /** Emails the project's designers that a client has written. A failed email never undoes the message. */
 export async function emailDesigners(input: { studioId: string; studioName: string; projectId: string; projectName: string; clientName: string; body: string; origin: string }) {
-  const link = `${input.origin}/projects/${input.projectId}#messages`;
+  const link = `${input.origin}/projects/${input.projectId}/messages`;
   const preview = oneLine(input.body, 90);
   for (const designer of await projectDesigners(input.studioId, input.projectId)) {
     try {

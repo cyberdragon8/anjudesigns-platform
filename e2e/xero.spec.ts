@@ -1,7 +1,7 @@
 import { createHmac } from "node:crypto";
 import { expect, test, type Page } from "@playwright/test";
 import { xeroWebhookKey } from "../playwright.config";
-import { people, signIn } from "./fixtures";
+import { people, projectTab, signIn } from "./fixtures";
 
 const shown = { visible: true } as const;
 const form = (page: Page, name: string) => page.getByRole("form", { name }).filter(shown);
@@ -74,6 +74,8 @@ test("xero: connect, invoice a client, record and pay a supplier bill, and see p
   await create.getByRole("button", { name: "Create Project" }).click();
   await page.waitForURL(/\/projects\/[0-9a-f-]{36}$/);
   const projectUrl = page.url();
+  // Rooms are added on the project's Rooms tab.
+  await page.goto(`${projectUrl}/rooms`);
   await button(page, "Add a Room").click();
   await form(page, "Add room").getByLabel("Room Name").fill("Study");
   await form(page, "Add room").getByRole("button", { name: "Add Room" }).click();
@@ -93,7 +95,7 @@ test("xero: connect, invoice a client, record and pay a supplier bill, and see p
 
   // The money screen starts empty: $6,600 to invoice, planned margin $6,600 less $3,960.
   await page.goto(projectUrl);
-  await page.getByRole("link", { name: "Open Invoices and Bills" }).filter(shown).click();
+  await projectTab(page, "Money").click();
   await expect(page.getByRole("heading", { level: 1 }).filter(shown)).toHaveText("Invoices and Bills");
   await expect(figure(page, "Still to Invoice")).toHaveText("$6,600");
   await expect(figure(page, "Planned Margin")).toHaveText("$2,640");

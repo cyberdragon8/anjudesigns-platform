@@ -1,0 +1,100 @@
+import { Pencil } from "lucide-react";
+import Link from "next/link";
+import { OnOverview, ProjectCrumbs, ProjectTabs, ProjectTitle, type ProjectTab } from "@/components/projects/workspace/project-chrome";
+import { HelpLink } from "@/components/shell/page-header";
+import { can } from "@/lib/auth/permissions";
+import { formatDate } from "@/lib/format";
+import { unreadText } from "@/lib/messages/unread";
+import { formatMoney } from "@/lib/pricing/money";
+import { loadProject } from "@/lib/projects/load";
+import { loadWorkspaceSummary } from "@/lib/projects/workspace";
+import { accentSolid, stageAccent } from "@/lib/ui/accents";
+import { cn } from "@/lib/utils";
+import { stageLabel } from "@/lib/validation/projects";
+
+// Every screen here needs the signed-in session, so it renders on the server per request.
+export const instant = false;
+
+const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
+
+/**
+ * Every project page sits inside this: a compact header with the project's key facts, then a bar of tabs that
+ * stays in view while scrolling. Each tab is its own page, so a long project never has to be one long screen.
+ */
+export default async function ProjectLayout({ children, params }: LayoutProps<"/projects/[projectId]">) {
+  const { ctx, project, client } = await loadProject(params);
+  const showCosts = can({ platformRole: ctx.user.platformRole, role: ctx.role }, "projects.view_costs");
+  const summary = await loadWorkspaceSummary(ctx.studio.id, project.id, project.gstInclusive);
+  const base = `/projects/${project.id}`;
+
+  // Trade cost and margin are only for people allowed to see costs. Clients never reach project pages at all.
+  const facts = [
+    { label: "Budget", value: project.budgetCents == null ? "Not set" : formatMoney(project.budgetCents) },
+    { label: "Selected", value: formatMoney(summary.selectedCents) },
+    ...(showCosts ? [{ label: "Margin", value: formatMoney(summary.marginCents) }] : []),
+    { label: "Target Date", value: project.targetDate ? formatDate(project.targetDate) : "Not set" },
+  ];
+
+  const tabs: ProjectTab[] = [
+    { key: "overview", label: "Overview", href: base, match: ["", "edit"] },
+    { key: "rooms", label: "Rooms", href: `${base}/rooms`, match: ["rooms", "schemes"], count: summary.rooms, countText: plural(summary.rooms, "room", "rooms") },
+    { key: "selections", label: "Selections", href: `${base}/schedule`, match: ["schedule"], count: summary.itemsToChoose, countText: plural(summary.itemsToChoose, "item to choose", "items to choose") },
+    { key: "inspiration", label: "Inspiration", href: `${base}/inspiration`, match: ["inspiration", "moodboard"] },
+    { key: "plans", label: "Plans", href: `${base}/plans`, match: ["plans"] },
+    { key: "renders", label: "Renders", href: `${base}/renders`, match: ["renders"] },
+    { key: "presentations", label: "Presentations", href: `${base}/presentations`, match: ["presentations"] },
+    { key: "proposal", label: "Proposal", href: `${base}/proposal`, match: ["proposal"] },
+    ...(showCosts
+      ? [
+          { key: "ordering", label: "Ordering", href: `${base}/orders`, match: ["orders"] },
+          { key: "money", label: "Money", href: `${base}/money`, match: ["money"] },
+        ]
+      : []),
+    { key: "messages", label: "Messages", href: `${base}/messages`, match: ["messages"], count: summary.unreadMessages, countText: unreadText(summary.unreadMessages), tone: "brand" },
+    { key: "activity", label: "Activity", href: `${base}/activity`, match: ["activity"] },
+  ];
+  const more: ProjectTab[] = [
+    { key: "visits", label: "Site Visits", href: `${base}/visits`, match: ["visits", "visit"] },
+    { key: "finishes", label: "Finishes", href: `${base}/finishes`, match: ["finishes"] },
+    { key: "documents", label: "Documents", href: `${base}/documents`, match: ["documents"], count: summary.documents, countText: plural(summary.documents, "document", "documents") },
+  ];
+
+  return (
+    // The tab bar sits under the phone's top bar, and at the very top once the side menu shows instead.
+    <div className="[--tabs-h:3rem] [--tabs-top:3.75rem] lg:[--tabs-top:0px] pointer-fine:[--tabs-h:2.75rem]">
+      <header className="rise">
+        <ProjectCrumbs base={base} name={project.name} />
+        <div className="flex flex-wrap items-start justify-between gap-x-8 gap-y-4">
+          <div className="min-w-0 max-w-3xl">
+            <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+              <ProjectTitle base={base} name={project.name} />
+              <span className={cn("inline-flex items-center rounded-full px-3 py-1 text-xs font-medium whitespace-nowrap", accentSolid[stageAccent[project.stage] ?? "slate"])}>{stageLabel(project.stage)} Stage</span>
+            </div>
+            <p className="mt-1.5 text-[15px] leading-relaxed text-muted-foreground">{[client ? client.name : "No client yet", project.siteAddress].filter(Boolean).join(", ")}</p>
+          </div>
+          <div className="flex flex-wrap items-center gap-3 text-sm">
+            <Link href={`${base}/edit`} className="inline-flex h-10 items-center gap-2 rounded-full bg-foreground px-4 font-medium text-background transition-opacity hover:opacity-90 pointer-coarse:h-11">
+              <Pencil aria-hidden className="size-3.5" strokeWidth={1.8} />
+              Edit Details
+            </Link>
+            <OnOverview base={base}>
+              <HelpLink route="/projects/[projectId]" />
+            </OnOverview>
+          </div>
+        </div>
+        <ul aria-label="Key facts" className="mt-4 flex flex-wrap gap-x-6 gap-y-1.5 text-sm">
+          {facts.map((fact) => (
+            <li key={fact.label} className="flex items-baseline gap-1.5">
+              <span className="text-muted-foreground">{fact.label}</span>
+              <span className="font-medium text-foreground">{fact.value}</span>
+            </li>
+          ))}
+        </ul>
+      </header>
+
+      <ProjectTabs base={base} tabs={tabs} more={more} />
+
+      {children}
+    </div>
+  );
+}

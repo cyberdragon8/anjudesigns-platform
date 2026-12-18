@@ -152,7 +152,7 @@ const base: NextStepInput = {
 describe("nextStep", () => {
   it("walks through the project in order", () => {
     expect(nextStep({ ...base, hasBudget: false, rooms: [] })).toMatchObject({ key: "budget", title: "Add the Budget", href: "/projects/p1/edit" });
-    expect(nextStep({ ...base, rooms: [] })).toMatchObject({ key: "rooms", title: "Add Rooms", href: "/projects/p1#rooms" });
+    expect(nextStep({ ...base, rooms: [] })).toMatchObject({ key: "rooms", title: "Add Rooms", href: "/projects/p1/rooms" });
     expect(nextStep({ ...base, inspirationCount: 0 })?.title).toBe("Add Inspiration");
     expect(nextStep({ ...base, rooms: [...base.rooms, { id: "r2", name: "Main Bedroom", hasChosenScheme: false, selectedCount: 0 }] })).toMatchObject({ title: "Propose Schemes for Main Bedroom", href: "/projects/p1/rooms/r2/schemes" });
     expect(nextStep({ ...base, itemsWithoutSelection: 2 })).toMatchObject({ title: "Finish Selections", text: "2 items still need a product selected." });

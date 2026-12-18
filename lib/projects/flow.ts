@@ -2,13 +2,13 @@ import "server-only";
 import { and, count, eq, inArray, isNotNull, isNull } from "drizzle-orm";
 import { db } from "@/lib/db";
 import { invoices, presentationDecisions, presentationSections, presentations, renders, roomSchemes, supplierRequests } from "@/lib/db/schema";
-import { loadSchedule } from "@/lib/selection/queries";
 import { tallyApprovals, waitingSlotIds, type ApprovalItem } from "./next-step";
+import { projectSchedule } from "./workspace";
 
 // What the project page needs to suggest the next step and show spend per room.
 export async function loadProjectFlow(studioId: string, projectId: string) {
   const [schedule, chosen, [renderCount], published, [orderCount], [invoiceCount]] = await Promise.all([
-    loadSchedule(studioId, projectId),
+    projectSchedule(studioId, projectId),
     db.selectDistinct({ roomId: roomSchemes.roomId }).from(roomSchemes).where(and(eq(roomSchemes.studioId, studioId), eq(roomSchemes.projectId, projectId), eq(roomSchemes.status, "chosen"))),
     // Only renders of a room's chosen products count. Scheme previews are made automatically.
     db.select({ n: count() }).from(renders).where(and(eq(renders.studioId, studioId), eq(renders.projectId, projectId), eq(renders.status, "ready"), isNull(renders.schemeId))),

@@ -1,8 +1,7 @@
 import type { Metadata } from "next";
-import { Breadcrumbs } from "@/components/shell/breadcrumbs";
 import Link from "next/link";
 import { StartRequest } from "@/components/orders/order-forms";
-import { PageHeader } from "@/components/shell/page-header";
+import { SectionHeader } from "@/components/shell/page-header";
 import { Panel, PanelList, PanelRow } from "@/components/ui/panel";
 import { formatTimestamp } from "@/lib/format";
 import { lineStatusLabels, orderTotal, requestStatusLabels } from "@/lib/orders/compose";
@@ -25,10 +24,7 @@ export default async function OrdersPage({ params }: { params: Promise<{ project
 
   return (
     <>
-      <Breadcrumbs items={[{ label: "Projects", href: "/projects" }, { label: project.name, href: `/projects/${project.id}` }, { label: "Ordering" }]} />
-      <div>
-        <PageHeader title="Ordering" intro="Check stock with each supplier, then send purchase orders and track them through to delivery." route="/projects/[projectId]/orders" />
-      </div>
+      <SectionHeader title="Ordering" intro="Check stock with each supplier, then send purchase orders and track them through to delivery." route="/projects/[projectId]/orders" />
 
       {requests.length ? (
         <Panel className="rise mb-14" title="Requests and Orders" flush>

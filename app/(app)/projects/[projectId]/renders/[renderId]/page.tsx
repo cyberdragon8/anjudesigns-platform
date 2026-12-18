@@ -1,10 +1,9 @@
 import type { Metadata } from "next";
-import { Breadcrumbs } from "@/components/shell/breadcrumbs";
 import { Download } from "lucide-react";
 import { notFound } from "next/navigation";
 import { z } from "zod";
 import { ChangeOneItem, DeleteRender, NewVersion, RenderWatcher } from "@/components/renders/render-forms";
-import { PageHeader } from "@/components/shell/page-header";
+import { SectionHeader } from "@/components/shell/page-header";
 import { DangerZone, Panel } from "@/components/ui/panel";
 import { formatTimestamp } from "@/lib/format";
 import { loadProject } from "@/lib/projects/load";
@@ -41,10 +40,7 @@ export default async function RenderPage({ params }: { params: Promise<{ project
   return (
     <>
       {render.status === "generating" ? <RenderWatcher /> : null}
-      <Breadcrumbs items={[{ label: "Projects", href: "/projects" }, { label: project.name, href: `/projects/${project.id}` }, { label: "Renders", href: list }, { label: `${room?.name ?? "Room"} Render` }]} />
-      <div>
-        <PageHeader title={`${room?.name ?? "Room"} Render`} intro={`Made ${formatTimestamp(render.createdAt)}`} route="/projects/[projectId]/renders/[renderId]" />
-      </div>
+      <SectionHeader back={{ href: list, label: "Back to Renders" }} title={`${room?.name ?? "Room"} Render`} intro={`Made ${formatTimestamp(render.createdAt)}`} route="/projects/[projectId]/renders/[renderId]" />
 
       {render.status === "generating" ? (
         <div role="status" className="rise relative max-w-2xl overflow-hidden rounded-3xl bg-card p-8 shadow-[var(--shadow-soft)] ring-1 ring-foreground/[0.06] sm:p-10">

@@ -319,7 +319,7 @@ export async function inboxFeed(ctx: StudioContext, options: { limit?: number; n
       detail: `"${oneLine(m.body, 120)}"`,
       projectName: m.projectName,
       at: m.at.toISOString(),
-      href: `/projects/${m.projectId}#messages`,
+      href: `/projects/${m.projectId}/messages`,
     })),
     ...comments.map((c) => ({
       id: `comment:${c.id}`,

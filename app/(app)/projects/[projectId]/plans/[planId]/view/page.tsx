@@ -1,9 +1,8 @@
 import type { Metadata } from "next";
-import { Breadcrumbs } from "@/components/shell/breadcrumbs";
 import Link from "next/link";
 import { PlanViewerLoader } from "@/components/plans/plan-viewer-loader";
 import { CaptureView } from "@/components/renders/capture-view";
-import { PageHeader } from "@/components/shell/page-header";
+import { SectionHeader } from "@/components/shell/page-header";
 import { loadPlan } from "@/lib/plans/load";
 import { furnitureForPlan } from "@/lib/plans/furniture";
 import { layoutForPlan } from "@/lib/plans/placements";
@@ -21,10 +20,7 @@ export default async function PlanViewPage({ params }: { params: Promise<{ proje
 
   return (
     <>
-      <Breadcrumbs items={[{ label: "Projects", href: "/projects" }, { label: project.name, href: `/projects/${project.id}` }, { label: plan.name, href: base }, { label: "3D View" }]} />
-      <div>
-        <PageHeader title="3D View" intro={`${plan.name}, ${project.name}`} route="/projects/[projectId]/plans/[planId]/view" />
-      </div>
+      <SectionHeader back={{ href: base, label: `Back to ${plan.name}` }} title="3D View" intro={`${plan.name}, ${project.name}`} route="/projects/[projectId]/plans/[planId]/view" />
       {plan.geometry.walls.length === 0 ? (
         <p className="max-w-2xl rounded-2xl border border-dashed border-foreground/15 bg-background/60 px-6 py-8 sm:px-8">
           This plan has no walls yet.{" "}

@@ -116,7 +116,7 @@ describe("client messages in the studio inbox", () => {
   it("has its own filter", () => {
     expect(isFilterKey("message")).toBe(true);
     const items: InboxItem[] = [
-      { id: "message:1", kind: "message", title: "Message From a Client", detail: "", projectName: "Sample Project", at: "2026-12-18T00:00:00Z", href: "/projects/p#messages" },
+      { id: "message:1", kind: "message", title: "Message From a Client", detail: "", projectName: "Sample Project", at: "2026-12-18T00:00:00Z", href: "/projects/p/messages" },
       { id: "comment:1", kind: "comment", title: "Comment", detail: "", projectName: "Sample Project", at: "2026-12-18T00:00:00Z", href: "/inbox" },
     ];
     expect(filterItems(items, "message").map((i) => i.id)).toEqual(["message:1"]);

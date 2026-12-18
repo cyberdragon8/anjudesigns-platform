@@ -98,7 +98,7 @@ export function DraftReview({ projectId, documentId, initial }: { projectId: str
 
         <fieldset className="grid min-w-0 gap-4 rounded-2xl bg-card p-6 shadow-[var(--shadow-soft)] ring-1 ring-foreground/[0.06] sm:p-8">
           <legend className="float-left w-full font-heading text-[1.75rem] leading-tight">Rooms</legend>
-          {rooms.fields.length === 0 ? <p className="text-muted-foreground">No rooms were found in the document. You can add rooms on the project page.</p> : null}
+          {rooms.fields.length === 0 ? <p className="text-muted-foreground">No rooms were found in the document. You can add rooms on the project&apos;s Rooms tab.</p> : null}
           {rooms.fields.map((room, i) => (
             <div key={room.id} className="grid gap-5 rounded-2xl bg-background/60 p-5 ring-1 ring-foreground/[0.06] sm:p-6">
               <CheckboxField<DraftInput> name={`rooms.${i}.include`} label="Add This Room" />

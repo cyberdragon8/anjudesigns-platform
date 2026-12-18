@@ -1,12 +1,11 @@
 import type { Metadata } from "next";
-import { Breadcrumbs } from "@/components/shell/breadcrumbs";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { z } from "zod";
 import { liveState, SchemeCard } from "@/components/schemes/scheme-card";
 import { SchemeCompare } from "@/components/schemes/scheme-compare";
 import { ProposeSchemes, SchemeProgressProvider } from "@/components/schemes/scheme-forms";
-import { PageHeader } from "@/components/shell/page-header";
+import { SectionHeader } from "@/components/shell/page-header";
 import { EmptyState, Panel } from "@/components/ui/panel";
 import { formatTimestamp } from "@/lib/format";
 import { loadProject } from "@/lib/projects/load";
@@ -49,14 +48,12 @@ export default async function RoomSchemesPage({ params, searchParams }: { params
 
   return (
     <SchemeProgressProvider projectId={project.id} schemes={watched}>
-      <Breadcrumbs items={[{ label: "Projects", href: "/projects" }, { label: project.name, href: `/projects/${project.id}` }, { label: `${room.name} Schemes` }]} />
-      <div>
-        <PageHeader
-          title={`${room.name} Schemes`}
-          intro="Three complete ways to furnish this room, drawn from the project's inspiration and made only of products your suppliers have for sale. Choose one, then fine tune it."
-          route="/projects/[projectId]/rooms/[roomId]/schemes"
-        />
-      </div>
+      <SectionHeader
+        back={{ href: `/projects/${project.id}/rooms`, label: "Back to Rooms" }}
+        title={`${room.name} Schemes`}
+        intro="Three complete ways to furnish this room, drawn from the project's inspiration and made only of products your suppliers have for sale. Choose one, then fine tune it."
+        route="/projects/[projectId]/rooms/[roomId]/schemes"
+      />
 
       {chosen ? (
         <p className="rise -mt-4 mb-8 max-w-3xl rounded-2xl bg-brand/10 px-5 py-4 text-[15px] leading-relaxed">

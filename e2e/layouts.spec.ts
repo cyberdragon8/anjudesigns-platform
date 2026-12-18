@@ -37,6 +37,8 @@ test("layouts: place selected products on a plan at true size, and they stay aft
   await create.getByRole("button", { name: "Create Project" }).click();
   await page.waitForURL(/\/projects\/[0-9a-f-]{36}$/);
   const projectUrl = page.url();
+  // Rooms are added on the project's Rooms tab.
+  await page.goto(`${projectUrl}/rooms`);
   await button(page, "Add a Room").click();
   await form(page, "Add room").getByLabel("Room Name").fill("Living Room");
   await form(page, "Add room").getByRole("button", { name: "Add Room" }).click();

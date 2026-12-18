@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { people, signIn } from "./fixtures";
+import { people, projectTab, signIn } from "./fixtures";
 
 const png = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==", "base64");
 const shown = { visible: true } as const;
@@ -13,12 +13,14 @@ async function newProject(page: Page, name: string) {
   await create.getByLabel("Design Brief").fill("A relaxed coastal family home with natural timber and linen.");
   await create.getByRole("button", { name: "Create Project" }).click();
   await page.waitForURL(/\/projects\/[0-9a-f-]{36}$/);
+  const projectUrl = page.url();
+  await projectTab(page, "Rooms").click();
+  await page.waitForURL(/\/rooms$/);
   await page.getByRole("button", { name: "Add a Room" }).filter(shown).click();
   await form(page, "Add room").getByLabel("Room Name").fill("Living Room");
   await form(page, "Add room").getByRole("button", { name: "Add Room" }).click();
   await expect(page.getByRole("button", { name: "Edit Living Room" }).filter(shown)).toBeVisible();
-  const projectUrl = page.url();
-  await page.getByRole("link", { name: "Add Inspiration" }).filter(shown).click();
+  await projectTab(page, "Inspiration").click();
   await page.waitForURL(/\/inspiration$/);
   return projectUrl;
 }

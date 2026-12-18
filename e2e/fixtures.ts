@@ -16,6 +16,20 @@ export const people = {
 export const testStudios = { main: "e2e-studio", other: "e2e-other-studio", selections: "e2e-selections-studio" } as const;
 export const otherStudioProjectName = "Other Studio Secret Project";
 
+/** A tab in the bar under a project's header. A tab's name can carry a count after it, such as "Rooms, 2 rooms". */
+export function projectTab(page: Page, name: string) {
+  return page
+    .getByRole("navigation", { name: "Project sections" })
+    .filter({ visible: true })
+    .getByRole("link", { name: new RegExp(`^${name}\\b`) });
+}
+
+/** Opens one of the project sections kept in the More menu at the end of the tab bar, such as Site Visits. */
+export async function openProjectMore(page: Page, name: string) {
+  await page.getByRole("navigation", { name: "Project sections" }).filter({ visible: true }).getByRole("button", { name: "More", exact: true }).click();
+  await page.getByRole("list", { name: "More project sections" }).getByRole("link", { name: new RegExp(`^${name}\\b`) }).click();
+}
+
 // Next.js keeps the previous page mounted but hidden, so every locator in these tests filters to visible elements.
 export function mailTo(email: string): { to: string; subject: string; text: string; replyTo?: string | null; attachments?: string[] }[] {
   if (!existsSync(captureFile)) return [];

@@ -71,12 +71,13 @@ test.describe("site visit", () => {
     await v.button("Apply to Project").click();
 
     await page.waitForURL(projectUrl);
-    const rooms = page.locator("#rooms").filter({ visible: true });
-    await expect(rooms.getByText("Sunroom")).toBeVisible();
-    await expect(rooms.getByText("4.2 m")).toBeVisible();
     await expect(page.getByText(/lighter and more open/).filter({ visible: true })).toBeVisible();
     await expect(page.getByText("Keep the timber dining table").filter({ visible: true })).toBeVisible();
     await expect(page.getByText("Furniture layout for the living room").filter({ visible: true })).toHaveCount(0);
+    await page.goto(`${projectUrl}/rooms`);
+    const rooms = page.locator("#rooms").filter({ visible: true });
+    await expect(rooms.getByText("Sunroom")).toBeVisible();
+    await expect(rooms.getByText("4.2 m")).toBeVisible();
 
     // The visit is listed as applied.
     await page.goto(`${projectUrl}/visits`);

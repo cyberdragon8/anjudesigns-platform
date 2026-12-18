@@ -1,10 +1,9 @@
 import { and, desc, eq } from "drizzle-orm";
-import { Breadcrumbs } from "@/components/shell/breadcrumbs";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { BillRow, InvoiceRow, NewBill, NewInvoice, PayBills, RefreshMoney } from "@/components/accounting/money-forms";
 import { HelpTip } from "@/components/help-tip";
-import { PageHeader } from "@/components/shell/page-header";
+import { SectionHeader } from "@/components/shell/page-header";
 import { Panel, Pill, Stat, StatGrid } from "@/components/ui/panel";
 import { formatMarginBps, outstanding, projectPnl, shareOf } from "@/lib/finance/figures";
 import { daysBetween } from "@/lib/finance/periods";
@@ -102,12 +101,9 @@ export default async function MoneyPage({ params }: { params: Promise<{ projectI
 
   return (
     <>
-      <Breadcrumbs items={[{ label: "Projects", href: "/projects" }, { label: project.name, href: `/projects/${project.id}` }, { label: "Invoices and Bills" }]} />
-      <div>
-        <PageHeader title="Invoices and Bills" intro="Invoice the client, record supplier bills, and see what has been paid. Everything is sent to Xero, and payments recorded there show here." route="/projects/[projectId]/money">
-          {ready ? <RefreshMoney projectId={project.id} /> : null}
-        </PageHeader>
-      </div>
+      <SectionHeader title="Invoices and Bills" intro="Invoice the client, record supplier bills, and see what has been paid. Everything is sent to Xero, and payments recorded there show here." route="/projects/[projectId]/money">
+        {ready ? <RefreshMoney projectId={project.id} /> : null}
+      </SectionHeader>
 
       {ready ? null : (
         <p role="status" className="mb-10 max-w-3xl rounded-2xl border-l-4 border-destructive bg-card px-6 py-5 shadow-[var(--shadow-soft)] ring-1 ring-foreground/[0.06]">

@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { people, signIn } from "./fixtures";
+import { people, projectTab, signIn } from "./fixtures";
 
 const shown = { visible: true } as const;
 const form = (page: Page, name: string) => page.getByRole("form", { name }).filter(shown);
@@ -42,11 +42,13 @@ test("selections: suggest items, find options, select, lock and take the best ma
   await create.getByLabel("Client Budget (AUD)").fill("8800");
   await create.getByRole("button", { name: "Create Project" }).click();
   await page.waitForURL(/\/projects\/[0-9a-f-]{36}$/);
+  await projectTab(page, "Rooms").click();
+  await page.waitForURL(/\/rooms$/);
   await button(page, "Add a Room").click();
   await form(page, "Add room").getByLabel("Room Name").fill("Living Room");
   await form(page, "Add room").getByRole("button", { name: "Add Room" }).click();
   await expect(button(page, "Edit Living Room")).toBeVisible();
-  await page.getByRole("link", { name: "Open Selections" }).filter(shown).click();
+  await projectTab(page, "Selections").click();
   await page.waitForURL(/\/schedule$/);
   await expect(figure(page, "Selected So Far")).toHaveText("$0");
 
@@ -126,7 +128,7 @@ test("selections: suggest items, find options, select, lock and take the best ma
   await page.getByLabel("Client Budget (AUD)").filter(shown).fill("4000");
   await button(page, "Save Project").click();
   await page.waitForURL(/\/projects\/[0-9a-f-]{36}$/);
-  await page.getByRole("link", { name: "Open Selections" }).filter(shown).click();
+  await projectTab(page, "Selections").click();
   await expect(figure(page, "Over Budget By")).toHaveText("$4,250");
   await expect(page.getByRole("region", { name: "Project budget" }).filter(shown)).toContainText("$8,250 selected, $4,250 over the $4,000 budget");
   await button(page, "Show Me the Best Mix").click();
