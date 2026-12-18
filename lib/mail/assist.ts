@@ -2,8 +2,9 @@ import "server-only";
 import { and, asc, desc, eq, ne } from "drizzle-orm";
 import { analyseEmail, draftReply, suggestProject, summariseThread, type ThreadContext } from "@/lib/ai/mail";
 import { db } from "@/lib/db";
-import { clients, invoices, mailMessages, mailThreads, presentations, projects, rooms, studios, supplierRequests, suppliers } from "@/lib/db/schema";
+import { clients, invoices, mailMessages, mailThreads, presentations, projects, studios, supplierRequests, suppliers } from "@/lib/db/schema";
 import { formatMoney } from "@/lib/pricing/money";
+import { loadSchedule } from "@/lib/selection/queries";
 import type { MailAction } from "@/lib/db/schema";
 import { parseMailbox } from "./address";
 import { baseSubject } from "./codes";
@@ -27,7 +28,7 @@ async function threadContext(studioId: string, threadId: string) {
   const [messages, settings, roomRows, orderRows, invoiceRows, presentationRows, lines] = await Promise.all([
     db.select().from(mailMessages).where(and(eq(mailMessages.studioId, studioId), eq(mailMessages.threadId, threadId))).orderBy(asc(mailMessages.createdAt)),
     getMailSettings(studioId),
-    project ? db.select({ name: rooms.name }).from(rooms).where(and(eq(rooms.studioId, studioId), eq(rooms.projectId, project.id))).orderBy(asc(rooms.sortOrder)) : [],
+    project ? loadSchedule(studioId, project.id).then((schedule) => schedule.rooms).catch(() => []) : [],
     project
       ? db
           .select({ kind: supplierRequests.kind, status: supplierRequests.status, poNumber: supplierRequests.poNumber, supplier: suppliers.name })
@@ -47,7 +48,16 @@ async function threadContext(studioId: string, threadId: string) {
     kind: thread.kind,
     projectName: project?.name ?? null,
     projectBrief: project ? [project.brief, project.scope].filter(Boolean).join("\n") || null : null,
-    selections: roomRows.length ? `Rooms: ${roomRows.map((r) => r.name).join(", ")}` : null,
+    // What is chosen for each room, by name only. Never prices, so nothing about cost reaches a draft.
+    selections: roomRows.length
+      ? roomRows
+          .slice(0, 20)
+          .map((room) => {
+            const chosen = room.slots.flatMap((slot) => slot.options.filter((o) => o.selected).map((o) => `${slot.name}: ${o.variantName === "Standard" ? o.productName : `${o.productName}, ${o.variantName}`}`));
+            return `${room.name}${chosen.length ? `: ${chosen.slice(0, 15).join("; ")}` : ""}`;
+          })
+          .join("\n")
+      : null,
     orders: orderRows.length ? orderRows.map((o) => `${o.kind === "order" ? `Order ${o.poNumber ?? ""}` : "Stock check"} with ${o.supplier}: ${o.status}`).join("\n") : null,
     invoices: invoiceRows.length ? invoiceRows.map((i) => `${i.number ?? i.title}: ${i.status}, ${formatMoney(Math.max(0, i.total - i.paid))} to pay`).join("\n") : null,
     messages: messages

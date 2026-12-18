@@ -159,7 +159,7 @@ describe("merge fields", () => {
   it("gives every built-in template a name, subject and body without dashes", () => {
     for (const t of builtInTemplates) {
       expect(t.subject.length, t.key).toBeGreaterThan(3);
-      expect(/[–—]/.test(`${t.name}${t.subject}${t.body}`), t.key).toBe(false);
+      expect(/[\u2013\u2014]/.test(`${t.name}${t.subject}${t.body}`), t.key).toBe(false);
       expect(t.body.trim().endsWith(","), t.key).toBe(true);
     }
     expect(new Set(builtInTemplates.map((t) => t.key)).size).toBe(builtInTemplates.length);
@@ -277,7 +277,7 @@ describe("AI stand ins", () => {
     const draft = mockDraftReply({ senderName: "Jordan Lee", kind: "supplier", intent: "delivery_update", projectName: "Coastal Home" });
     expect(draft.body.startsWith("Hi Jordan,\n\n")).toBe(true);
     expect(draft.body.endsWith("Kind regards,")).toBe(true);
-    expect(/[–—]/.test(draft.body)).toBe(false);
+    expect(/[\u2013\u2014]/.test(draft.body)).toBe(false);
     expect(mockDraftReply({ senderName: null, kind: "client", intent: "other", projectName: null }).body.startsWith("Hello,")).toBe(true);
   });
 
@@ -298,7 +298,7 @@ describe("AI stand ins", () => {
     expect(mockSuggestProject({ subject: "Coastal home cushions", text: "", fromEmail: "x@example.com", fromName: null }, projects)).toMatchObject({ projectId: "p2" });
     expect(mockSuggestProject({ subject: "Hello", text: "", fromEmail: "ava@example.com", fromName: null }, projects)).toMatchObject({ projectId: "p1" });
     expect(mockSuggestProject({ subject: "Hello", text: "", fromEmail: "x@example.com", fromName: null }, projects)).toBeNull();
-    expect(noDashes("Thanks — see you")).toBe("Thanks, see you");
+    expect(noDashes("Thanks \u2014 see you")).toBe("Thanks, see you");
   });
 });
 

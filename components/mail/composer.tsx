@@ -205,10 +205,8 @@ export function Composer({ kit, initial, onClose, compact }: { kit: ComposeKit; 
     <form
       aria-label={initial.aiDrafted ? "Check and approve the AI draft" : isNew ? "New email" : "Reply"}
       noValidate
-      onSubmit={(e) => {
-        e.preventDefault();
-        void submit("send");
-      }}
+      // Enter in a field never sends. Only the Send button does.
+      onSubmit={(e) => e.preventDefault()}
       className={cn("grid gap-4", !compact && "rounded-2xl bg-card p-5 shadow-[var(--shadow-soft)] ring-1 ring-foreground/[0.06] sm:p-6")}
     >
       {initial.aiDrafted ? (
@@ -408,7 +406,7 @@ export function Composer({ kit, initial, onClose, compact }: { kit: ComposeKit; 
       <FormError message={error} />
 
       <div className="flex flex-wrap items-center gap-3">
-        <Button type="submit" size="lg" disabled={Boolean(busy)}>
+        <Button type="button" size="lg" disabled={Boolean(busy)} onClick={() => void submit("send")}>
           {busy === "send" ? "Sending" : initial.aiDrafted ? "Approve and Send" : "Send"}
         </Button>
         {scheduling ? (

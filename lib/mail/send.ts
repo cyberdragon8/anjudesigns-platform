@@ -66,7 +66,9 @@ const absolute = (url: string | null | undefined) => (!url ? null : url.startsWi
 export async function signatureFor(studioId: string, choice: string | null, user: { id: string; name: string }, studioName: string) {
   if (choice === "none") return null;
   const [all, [branding]] = await Promise.all([db.select().from(mailSignatures).where(eq(mailSignatures.studioId, studioId)), db.select({ logoUrl: studioBranding.logoUrl }).from(studioBranding).where(eq(studioBranding.studioId, studioId)).limit(1)]);
-  const chosen = (choice && all.find((s) => s.id === choice)) || chooseSignature(all, user);
+  const picked = choice ? all.find((s) => s.id === choice) : undefined;
+  // The studio's default always carries the sender's own name.
+  const chosen = picked ? (picked.userId ? picked : { ...picked, name: user.name }) : chooseSignature(all, user);
   return renderSignature(chosen, { name: studioName, logoUrl: absolute(branding?.logoUrl) });
 }
 

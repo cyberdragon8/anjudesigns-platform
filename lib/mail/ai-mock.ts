@@ -128,5 +128,5 @@ export function mockSuggestProject(mail: { subject: string; text: string; fromEm
 
 /** AI copy must never use em or en dashes. Spaced hyphens used as dashes become commas. */
 export function noDashes(text: string): string {
-  return text.replace(/\s*[–—]\s*/g, ", ").replace(/ - /g, ", ");
+  return text.replace(/\s*[\u2013\u2014]\s*/g, ", ").replace(/ - /g, ", ");
 }

@@ -83,7 +83,8 @@ export async function composeMail(input: unknown) {
     const project = d.projectId ? await ownProject(ctx, d.projectId) : null;
     if (d.projectId && !project) return fail("That project no longer exists.");
     const kind = d.kind ?? (await kindForAddress(ctx.studio.id, to[0].email));
-    thread = await createThread({ studioId: ctx.studio.id, projectId: project?.id ?? null, subject: d.subject, kind, createdBy: ctx.user.id, status: "waiting", assignedTo: ctx.user.id });
+    // A draft is still waiting on the studio. Once sent or scheduled, it is waiting on them.
+    thread = await createThread({ studioId: ctx.studio.id, projectId: project?.id ?? null, subject: d.subject, kind, createdBy: ctx.user.id, status: d.mode === "draft" ? "needs_reply" : "waiting", assignedTo: ctx.user.id });
   }
 
   const values = {
