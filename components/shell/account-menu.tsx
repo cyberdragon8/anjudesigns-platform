@@ -1,6 +1,6 @@
 "use client";
 
-import { ChevronsUpDown, HelpCircle, ShieldCheck } from "lucide-react";
+import { Bell, ChevronsUpDown, HelpCircle, ShieldCheck } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
@@ -59,6 +59,10 @@ export function AccountMenu({ userName, email, initials, roleLabel, studioName, 
           <Link href="/settings/security" onClick={close} className={item}>
             <ShieldCheck aria-hidden className="size-4 text-muted-foreground" strokeWidth={1.7} />
             Security and Sign-In
+          </Link>
+          <Link href="/settings/notifications" onClick={close} className={item}>
+            <Bell aria-hidden className="size-4 text-muted-foreground" strokeWidth={1.7} />
+            Notifications
           </Link>
           <Link href="/help" onClick={close} className={item}>
             <HelpCircle aria-hidden className="size-4 text-muted-foreground" strokeWidth={1.7} />

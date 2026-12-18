@@ -2,12 +2,12 @@
 
 import { useState } from "react";
 import { toast } from "sonner";
-import { setWeeklySummaryEmail } from "@/app/(app)/settings/notifications/actions";
+import { setMessagePreference } from "@/app/(app)/settings/notifications/actions";
 import { genericFailure } from "@/components/form/field";
 import { cn } from "@/lib/utils";
 
-/** Turns the Monday summary email on or off for the signed-in person. */
-export function WeeklyEmailSwitch({ enabled }: { enabled: boolean }) {
+/** Turns one kind of optional message on or off for the signed-in person. */
+export function MessageSwitch({ kind, name, enabled, label, toastName }: { kind: string; name: string; enabled: boolean; label?: string; toastName?: string }) {
   const [on, setOn] = useState(enabled);
   const [busy, setBusy] = useState(false);
   return (
@@ -15,19 +15,19 @@ export function WeeklyEmailSwitch({ enabled }: { enabled: boolean }) {
       type="button"
       role="switch"
       aria-checked={on}
-      aria-label="Email me the weekly project summary"
+      aria-label={label ?? `Send me ${name}`}
       disabled={busy}
       onClick={async () => {
         const next = !on;
         setOn(next);
         setBusy(true);
-        const result = await setWeeklySummaryEmail(next).catch(() => null);
+        const result = await setMessagePreference(kind, next).catch(() => null);
         setBusy(false);
         if (!result || !result.ok) {
           setOn(!next);
           return void toast.error(result?.formError ?? genericFailure);
         }
-        toast.success(next ? "Weekly summary email turned on" : "Weekly summary email turned off");
+        toast.success(`${toastName ?? name} turned ${next ? "on" : "off"}`);
       }}
       className="inline-flex min-h-11 items-center gap-3 text-[15px]"
     >

@@ -64,6 +64,14 @@ export default async function ProjectMailPage({ params, searchParams }: { params
         ) : null}
       </div>
 
+      <p className="rise -mt-2 mb-6 text-sm text-muted-foreground">
+        Reminders, signing requests and other emails the platform sends about this project are listed with their delivery in the{" "}
+        <Link href={`${base}/log`} className="text-foreground underline underline-offset-4">
+          Project Email Log
+        </Link>
+        .
+      </p>
+
       <MailWorkspace ctx={ctx} basePath={base} params={query} fixedProjectId={project.id} newEmailTo={recipients.client[0] ? `${recipients.client[0].name} <${recipients.client[0].email}>` : undefined} />
 
       <Panel className="rise mt-12" title="Trades on This Project" description="Their emails file here on their own, and they are suggested when you write about this project.">

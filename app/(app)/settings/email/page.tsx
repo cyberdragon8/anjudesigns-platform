@@ -1,13 +1,14 @@
-import { and, eq } from "drizzle-orm";
 import type { Metadata } from "next";
+import Link from "next/link";
 import { CopyButton, CopyValue } from "@/components/mail/copy-button";
 import { CodeAllButton, DigestToggle, MergeFieldList, SignatureForm, StudioMailForm, TemplateForm, TemplateRow, TestEmailButton } from "@/components/mail/settings-forms";
 import { PageHeader } from "@/components/shell/page-header";
 import { Panel, PanelList, PanelRow, Pill } from "@/components/ui/panel";
 import { can } from "@/lib/auth/permissions";
 import { requirePermission } from "@/lib/auth/session";
-import { db } from "@/lib/db";
-import { mailPreferences } from "@/lib/db/schema";
+import { identityLines } from "@/lib/email/footer";
+import { platformIdentity, studioIdentity } from "@/lib/email/identity";
+import { subscribedTo } from "@/lib/email/preferences";
 import { projectAddress, studioInboxAddress, threadAddress } from "@/lib/mail/address";
 import { requiredRecords } from "@/lib/mail/dns";
 import { listSignatures, listTemplates } from "@/lib/mail/queries";
@@ -23,11 +24,13 @@ const step = "grid gap-1 rounded-xl bg-muted/50 px-4 py-3 text-sm";
 export default async function EmailSettingsPage() {
   const ctx = await requirePermission("projects.manage");
   const admin = can({ platformRole: ctx.user.platformRole, role: ctx.role }, "studio.manage_branding");
-  const [settings, signatures, templates, [prefs]] = await Promise.all([
+  const [settings, signatures, templates, sender, digestOn] = await Promise.all([
     getMailSettings(ctx.studio.id),
     listSignatures(ctx.studio.id),
     listTemplates(ctx.studio.id),
-    db.select().from(mailPreferences).where(and(eq(mailPreferences.studioId, ctx.studio.id), eq(mailPreferences.userId, ctx.user.id))).limit(1),
+    studioIdentity(ctx.studio.id),
+    // The digest choice lives with every other optional email. One made before that is still read.
+    subscribedTo(ctx.studio.id, ctx.user.email, "mail_digest"),
   ]);
   const prefix = codePrefixFor(settings, ctx.studio.name);
   const book = addressBook(ctx.studio, settings);
@@ -86,6 +89,64 @@ export default async function EmailSettingsPage() {
             </div>
           </Panel>
         ) : null}
+
+        <Panel
+          className="rise"
+          id="sender"
+          title="Who Your Emails Are From"
+          description="Every email to a client, supplier or trade ends with your business name, ABN, address and a way to reach you, and one line saying why they are receiving it. Optional emails, such as reminders, also carry an unsubscribe link."
+          action={
+            admin ? (
+              <Link href="/settings/email/log" className="inline-flex h-10 items-center rounded-full bg-card px-5 font-medium ring-1 ring-foreground/12 hover:ring-foreground/30 pointer-coarse:h-11">
+                Open the Email Log
+              </Link>
+            ) : null
+          }
+        >
+          <div className="grid gap-5 sm:grid-cols-2">
+            <div className="grid content-start gap-1 rounded-xl bg-muted/50 px-4 py-3 text-sm">
+              <span className="font-medium">On Emails From Your Studio</span>
+              {identityLines(sender?.identity ?? { name: ctx.studio.name }).map((line) => (
+                <span key={line} className="text-muted-foreground">
+                  {line}
+                </span>
+              ))}
+            </div>
+            <div className="grid content-start gap-1 rounded-xl bg-muted/50 px-4 py-3 text-sm">
+              <span className="font-medium">On Platform Emails to Your Team</span>
+              {identityLines(platformIdentity()).map((line) => (
+                <span key={line} className="text-muted-foreground">
+                  {line}
+                </span>
+              ))}
+              <span className="text-muted-foreground">Sign in codes, security notices and summaries are sent by the platform.</span>
+            </div>
+          </div>
+          {sender?.missing.length ? (
+            <p role="status" className="mt-5 rounded-xl bg-destructive/10 px-4 py-3 text-sm text-destructive">
+              Still to add: {sender.missing.join(", ")}. Australian law expects commercial emails to say clearly who sent them and how to reach them.{" "}
+              {admin ? (
+                <Link href="/settings/proposals" className="font-medium underline underline-offset-4">
+                  Add Your Studio Details
+                </Link>
+              ) : (
+                "Ask a studio admin to add them under Settings, Proposals."
+              )}
+            </p>
+          ) : (
+            <p className="mt-5 text-sm text-muted-foreground">
+              These come from your studio details under{" "}
+              {admin ? (
+                <Link href="/settings/proposals" className="text-foreground underline underline-offset-4">
+                  Settings, Proposals
+                </Link>
+              ) : (
+                "Settings, Proposals"
+              )}
+              , the same details that go on your agreements.
+            </p>
+          )}
+        </Panel>
 
         <Panel className="rise" title="Setup Steps" description="Done once, by whoever looks after your domain. Each value can be copied.">
           <ol className="grid gap-3">
@@ -198,7 +259,7 @@ export default async function EmailSettingsPage() {
         </Panel>
 
         <Panel className="rise" title="Daily Digest">
-          <DigestToggle initial={prefs?.dailyDigest ?? false} />
+          <DigestToggle initial={digestOn} />
         </Panel>
       </div>
     </>
