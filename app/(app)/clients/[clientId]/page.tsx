@@ -1,9 +1,11 @@
+import { ChevronRight } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { z } from "zod";
 import { ClientForm } from "@/components/clients/client-form";
 import { PageHeader } from "@/components/shell/page-header";
+import { Panel, Pill } from "@/components/ui/panel";
 import { requirePermission } from "@/lib/auth/session";
 import { getClient, listProjects } from "@/lib/projects/queries";
 import { stageLabel } from "@/lib/validation/projects";
@@ -23,24 +25,30 @@ export default async function ClientPage({ params }: { params: Promise<{ clientI
   return (
     <>
       <PageHeader title={client.name} route="/clients/[clientId]" />
-      <ClientForm clientId={client.id} initial={{ name: client.name, email: client.email ?? "", phone: client.phone ?? "", address: client.address ?? "", notes: client.notes ?? "" }} />
-      <section className="mt-12">
-        <h2 className="text-2xl">Projects</h2>
-        {projects.length === 0 ? (
-          <p className="mt-3 text-muted-foreground">No projects for this client yet.</p>
-        ) : (
-          <ul className="mt-3 divide-y divide-border border-y border-border">
-            {projects.map(({ project }) => (
-              <li key={project.id}>
-                <Link href={`/projects/${project.id}`} className="group flex items-baseline justify-between gap-4 py-3">
-                  <span className="font-medium group-hover:underline group-hover:underline-offset-4">{project.name}</span>
-                  <span className="text-sm text-muted-foreground">{stageLabel(project.stage)}</span>
-                </Link>
-              </li>
-            ))}
-          </ul>
-        )}
-      </section>
+      <div className="grid items-start gap-6 sm:gap-8 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
+        <Panel className="rise">
+          <ClientForm clientId={client.id} initial={{ name: client.name, email: client.email ?? "", phone: client.phone ?? "", address: client.address ?? "", notes: client.notes ?? "" }} />
+        </Panel>
+        <Panel className="rise overflow-hidden" title="Projects" flush={projects.length > 0}>
+          {projects.length === 0 ? (
+            <p className="text-muted-foreground">No projects for this client yet.</p>
+          ) : (
+            <ul className="divide-y divide-border/70">
+              {projects.map(({ project }) => (
+                <li key={project.id}>
+                  <Link href={`/projects/${project.id}`} className="group flex flex-wrap items-center justify-between gap-x-4 gap-y-1.5 px-6 py-4 transition-colors hover:bg-background/60 sm:px-8">
+                    <span className="font-heading text-xl leading-tight group-hover:underline group-hover:underline-offset-4">{project.name}</span>
+                    <span className="flex items-center gap-2">
+                      <Pill>{stageLabel(project.stage)}</Pill>
+                      <ChevronRight aria-hidden className="size-4 text-muted-foreground" />
+                    </span>
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          )}
+        </Panel>
+      </div>
     </>
   );
 }

@@ -5,7 +5,7 @@ import { requirePermission } from "@/lib/auth/session";
 import { db } from "@/lib/db";
 import { audit } from "@/lib/db/audit";
 import { supportRequests } from "@/lib/db/schema";
-import { escapeHtml, layout, sendEmail } from "@/lib/email";
+import { escapeHtml, layout, quote, sendEmail } from "@/lib/email";
 import { allowRequest } from "@/lib/security/rate-limit";
 import { supportRequestSchema, supportTopics } from "@/lib/validation/support";
 
@@ -34,7 +34,7 @@ export async function submitSupportRequest(input: unknown) {
         replyTo: ctx.user.email,
         subject: `Support Request: ${subject}`,
         text: `${details}\n\n${message}`,
-        html: layout(subject, `<p style="white-space:pre-line;color:#6b635a;margin:0 0 20px">${escapeHtml(details)}</p><p style="white-space:pre-line;margin:0">${escapeHtml(message)}</p>`),
+        html: layout(subject, `<p style="white-space:pre-line;font-size:13px;color:#6f6a62;margin:0">${escapeHtml(details)}</p>${quote(message)}`, { eyebrow: "Support Request" }),
       });
     } catch (error) {
       console.error("Support email failed", error);

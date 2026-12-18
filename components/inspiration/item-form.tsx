@@ -71,7 +71,7 @@ export function ItemForm({ projectId, itemId, rooms, initial, backHref }: { proj
         <TextAreaField<ItemInput> name="note" label="Your Note" rows={3} hint="What you like about it, or what to take from it" />
         <CheckboxField<ItemInput> name="onMoodboard" label="Show on the Moodboard" tip="inspiration.moodboard" />
         <FormError message={formError} />
-        <div className="flex flex-wrap items-center gap-5">
+        <div className="flex flex-wrap items-center gap-5 border-t border-border/70 pt-5">
           <Button type="submit" disabled={form.formState.isSubmitting || !form.formState.isDirty}>
             {form.formState.isSubmitting ? "Saving" : "Save"}
           </Button>

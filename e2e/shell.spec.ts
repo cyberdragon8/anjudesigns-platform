@@ -6,7 +6,7 @@ test.beforeEach(async ({ page }) => {
 });
 
 test("dashboard shows studio, role and a working help tip", async ({ page }) => {
-  await expect(page.getByText("Studio Anju").filter({ visible: true }).first()).toBeVisible();
+  await expect(page.getByRole("img", { name: "Studio Anju" }).filter({ visible: true }).first()).toBeVisible();
   await expect(page.getByText("Studio Admin").filter({ visible: true }).first()).toBeVisible();
   await page.getByRole("button", { name: "More information" }).filter({ visible: true }).first().click();
   await expect(page.getByText("Clients never see trade costs or studio margin.").filter({ visible: true })).toBeVisible();

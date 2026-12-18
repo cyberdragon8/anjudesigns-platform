@@ -1,4 +1,5 @@
 import { eq } from "drizzle-orm";
+import { Logo } from "@/components/brand/logo";
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import { Deck } from "@/components/presentations/deck";
@@ -12,14 +13,20 @@ export const metadata: Metadata = { title: "Presentation", robots: { index: fals
 
 function Unavailable() {
   return (
-    <main className="flex min-h-dvh items-center justify-center px-6 py-16">
-      <div className="w-full max-w-lg">
-        <p className="mb-10 font-heading text-2xl">Studio Anju</p>
-        <h1 className="text-4xl">This Presentation Is Not Available</h1>
-        <p className="mt-4 text-lg leading-relaxed">It may have been withdrawn, or your access may have ended. If you were sent a link, open it on the device you first used. Otherwise sign in, or ask your designer for a new link.</p>
-        <a href="/sign-in" className="mt-8 inline-block underline underline-offset-4">
-          Sign In
-        </a>
+    <main className="grid min-h-dvh lg:grid-cols-[1.1fr_1fr]">
+      <div aria-hidden className="relative hidden overflow-hidden bg-foreground lg:block">
+        <div className="absolute inset-0 bg-[radial-gradient(120%_90%_at_15%_100%,rgb(176_72_43/0.55),transparent_60%),radial-gradient(90%_70%_at_100%_0%,rgb(227_161_132/0.25),transparent_55%)]" />
+        <Logo tone="light" className="absolute bottom-12 left-12 h-9" />
+      </div>
+      <div className="flex items-center justify-center px-6 py-16 sm:px-12">
+        <div className="rise w-full max-w-lg">
+          <Logo className="mb-12 h-8 lg:hidden" />
+          <h1 className="text-[2.75rem] leading-[1.02] sm:text-5xl">This Presentation Is Not Available</h1>
+          <p className="mt-5 text-lg leading-relaxed text-foreground/80">It may have been withdrawn, or your access may have ended. If you were sent a link, open it on the device you first used. Otherwise sign in, or ask your designer for a new link.</p>
+          <a href="/sign-in" className="mt-10 inline-flex h-12 items-center rounded-full bg-foreground px-7 text-[15px] font-medium text-background transition-opacity hover:opacity-90">
+            Sign In
+          </a>
+        </div>
       </div>
     </main>
   );
@@ -54,7 +61,7 @@ async function View({ params }: { params: Promise<{ presentationId: string }> })
 
 export default function PresentationViewPage({ params }: { params: Promise<{ presentationId: string }> }) {
   return (
-    <Suspense fallback={<div className="flex min-h-dvh items-center justify-center font-heading text-2xl text-muted-foreground">Studio Anju</div>}>
+    <Suspense fallback={<div className="flex min-h-dvh animate-pulse items-center justify-center font-heading text-3xl text-muted-foreground">Studio Anju</div>}>
       <View params={params} />
     </Suspense>
   );

@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { AccountingForms, MappingForm } from "@/components/accounting/settings-forms";
 import { PageHeader } from "@/components/shell/page-header";
+import { Panel } from "@/components/ui/panel";
 import { requirePermission } from "@/lib/auth/session";
 import { formatTimestamp } from "@/lib/format";
 import { getConnection } from "@/lib/xero/client";
@@ -43,75 +44,83 @@ export default async function AccountingPage({ searchParams }: { searchParams: P
       <PageHeader title="Accounting" intro="Connect your Xero organisation so client invoices and supplier bills are sent there, and payments show here." route="/settings/accounting" />
 
       {notice ? (
-        <p role="status" className={`mb-8 border-l-2 py-1 pl-4 ${notice.good ? "border-foreground" : "border-destructive font-medium text-destructive"}`}>
+        <p role="status" className={`rise mb-8 max-w-4xl rounded-2xl px-6 py-4 ${notice.good ? "bg-card ring-1 ring-foreground/[0.06]" : "bg-destructive/10 font-medium text-destructive"}`}>
           {notice.text}
         </p>
       ) : null}
 
-      <section className="rise" aria-label="Xero connection">
-        <h2 className="text-2xl">Xero</h2>
-        {!xeroConfigured() ? (
-          <p className="mt-3 max-w-2xl text-muted-foreground">Xero has not been set up for Studio Anju yet. Once it has, a studio admin can connect the studio&apos;s Xero organisation here.</p>
-        ) : connection ? (
-          <div className="mt-4 grid gap-px border border-border bg-border sm:grid-cols-2">
-            <div className="bg-card p-6">
-              <p className="text-sm text-muted-foreground">Organisation</p>
-              <p className="mt-1 font-heading text-3xl">{connection.tenantName}</p>
-            </div>
-            <div className="bg-card p-6">
-              <p className="text-sm text-muted-foreground">Status</p>
-              <p className="mt-1 font-heading text-3xl">{live ? (mapped ? "Connected" : "Connected, Accounts Not Chosen") : "Needs Reconnecting"}</p>
-              <p className="mt-1 text-sm text-muted-foreground">{live ? `Connected ${formatTimestamp(connection.connectedAt)}` : "Xero stopped accepting the saved connection. Connect again to carry on. Nothing is lost."}</p>
-            </div>
-          </div>
-        ) : (
-          <p className="mt-3 max-w-2xl text-muted-foreground">Not connected. You will be taken to Xero to sign in and choose the organisation, then brought back here.</p>
-        )}
-        {xeroConfigured() ? <AccountingForms connected={Boolean(connection)} live={live} /> : null}
-      </section>
-
-      {live ? (
-        <section className="rise mt-14" aria-label="Accounts and tax">
-          <h2 className="text-2xl">Accounts and Tax</h2>
-          <p className="mb-6 mt-2 max-w-2xl text-muted-foreground">Which of your Xero accounts and tax rates to use. Ask your bookkeeper if you are not sure. Nothing can be sent to Xero until the first four are chosen.</p>
-          {choices ? (
-            <MappingForm
-              choices={choices}
-              initial={{
-                salesAccountCode: connection.salesAccountCode ?? "",
-                salesTaxType: connection.salesTaxType ?? "",
-                purchasesAccountCode: connection.purchasesAccountCode ?? "",
-                purchasesTaxType: connection.purchasesTaxType ?? "",
-                bankAccountId: connection.bankAccountId ?? "",
-                trackingCategoryName: connection.trackingCategoryName ?? "",
-                brandingThemeId: connection.brandingThemeId ?? "",
-                approveInvoices: connection.approveInvoices,
-              }}
-            />
-          ) : (
-            <p role="alert" className="font-medium text-destructive">
-              {choicesProblem}
-            </p>
-          )}
+      <div className="grid max-w-4xl gap-6 sm:gap-8">
+        <section className="rise" aria-label="Xero connection">
+          <Panel as="div" title="Xero">
+            {!xeroConfigured() ? (
+              <p className="max-w-2xl text-muted-foreground">Xero has not been set up for Studio Anju yet. Once it has, a studio admin can connect the studio&apos;s Xero organisation here.</p>
+            ) : connection ? (
+              <div className="grid gap-4 sm:grid-cols-2">
+                <div className="rounded-xl bg-background/60 p-5 ring-1 ring-foreground/[0.06] sm:p-6">
+                  <p className="text-sm text-muted-foreground">Organisation</p>
+                  <p className="mt-1.5 font-heading text-3xl leading-tight">{connection.tenantName}</p>
+                </div>
+                <div className="rounded-xl bg-background/60 p-5 ring-1 ring-foreground/[0.06] sm:p-6">
+                  <p className="text-sm text-muted-foreground">Status</p>
+                  <p className={`mt-1.5 font-heading text-3xl leading-tight ${live ? "" : "text-destructive"}`}>{live ? (mapped ? "Connected" : "Connected, Accounts Not Chosen") : "Needs Reconnecting"}</p>
+                  <p className="mt-1.5 text-sm text-muted-foreground">{live ? `Connected ${formatTimestamp(connection.connectedAt)}` : "Xero stopped accepting the saved connection. Connect again to carry on. Nothing is lost."}</p>
+                </div>
+              </div>
+            ) : (
+              <p className="max-w-2xl text-muted-foreground">Not connected. You will be taken to Xero to sign in and choose the organisation, then brought back here.</p>
+            )}
+            {xeroConfigured() ? <AccountingForms connected={Boolean(connection)} live={live} /> : null}
+          </Panel>
         </section>
-      ) : null}
 
-      {log.length ? (
-        <section className="rise mt-14" aria-label="Xero activity">
-          <h2 className="mb-4 text-2xl">Recent Activity</h2>
-          <ul className="divide-y divide-border border-y border-border">
-            {log.map((entry) => (
-              <li key={entry.id} className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1 py-3">
-                <span className={entry.ok ? "" : "font-medium text-destructive"}>
-                  {entry.ok ? "" : "Problem: "}
-                  {entry.message}
-                </span>
-                <span className="shrink-0 text-sm text-muted-foreground">{formatTimestamp(entry.createdAt)}</span>
-              </li>
-            ))}
-          </ul>
-        </section>
-      ) : null}
+        {live ? (
+          <section className="rise" aria-label="Accounts and tax">
+            <Panel
+              as="div"
+              title="Accounts and Tax"
+              description="Which of your Xero accounts and tax rates to use. Ask your bookkeeper if you are not sure. Nothing can be sent to Xero until the first four are chosen."
+            >
+              {choices ? (
+                <MappingForm
+                  choices={choices}
+                  initial={{
+                    salesAccountCode: connection.salesAccountCode ?? "",
+                    salesTaxType: connection.salesTaxType ?? "",
+                    purchasesAccountCode: connection.purchasesAccountCode ?? "",
+                    purchasesTaxType: connection.purchasesTaxType ?? "",
+                    bankAccountId: connection.bankAccountId ?? "",
+                    trackingCategoryName: connection.trackingCategoryName ?? "",
+                    brandingThemeId: connection.brandingThemeId ?? "",
+                    approveInvoices: connection.approveInvoices,
+                  }}
+                />
+              ) : (
+                <p role="alert" className="rounded-xl bg-destructive/10 px-4 py-3 font-medium text-destructive">
+                  {choicesProblem}
+                </p>
+              )}
+            </Panel>
+          </section>
+        ) : null}
+
+        {log.length ? (
+          <section className="rise" aria-label="Xero activity">
+            <Panel as="div" title="Recent Activity" flush className="overflow-hidden">
+              <ul className="divide-y divide-border/70">
+                {log.map((entry) => (
+                  <li key={entry.id} className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1 px-6 py-4 sm:px-8">
+                    <span className={entry.ok ? "" : "font-medium text-destructive"}>
+                      {entry.ok ? "" : "Problem: "}
+                      {entry.message}
+                    </span>
+                    <span className="shrink-0 text-sm text-muted-foreground">{formatTimestamp(entry.createdAt)}</span>
+                  </li>
+                ))}
+              </ul>
+            </Panel>
+          </section>
+        ) : null}
+      </div>
     </>
   );
 }

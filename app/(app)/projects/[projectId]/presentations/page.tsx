@@ -1,8 +1,10 @@
 import { and, desc, eq } from "drizzle-orm";
+import { ArrowUpRight } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Clients, PresentationForm } from "@/components/presentations/builder";
 import { PageHeader } from "@/components/shell/page-header";
+import { Panel, Pill } from "@/components/ui/panel";
 import { db } from "@/lib/db";
 import { presentations } from "@/lib/db/schema";
 import { formatTimestamp } from "@/lib/format";
@@ -22,33 +24,42 @@ export default async function PresentationsPage({ params }: { params: Promise<{ 
   ]);
   return (
     <>
-      <Link href={`/projects/${project.id}`} className="text-sm underline underline-offset-4">
+      <Link href={`/projects/${project.id}`} className="text-sm text-muted-foreground underline underline-offset-4 hover:text-foreground">
         {project.name}
       </Link>
       <div className="mt-6">
         <PageHeader title="Presentations" intro="Show clients the moodboard, renders and selections, and collect their comments and approvals." route="/projects/[projectId]/presentations" />
       </div>
       {rows.length ? (
-        <ul className="rise mb-14 divide-y divide-border border-y border-border">
-          {rows.map((p) => (
-            <li key={p.id} className="flex flex-wrap items-baseline justify-between gap-4 py-4">
-              <Link href={`/projects/${project.id}/presentations/${p.id}`} className="font-medium underline-offset-4 hover:underline">
-                {p.title}
-              </Link>
-              <span className="text-sm text-muted-foreground">{p.status === "published" && p.publishedAt ? `Published ${formatTimestamp(p.publishedAt)}` : "Draft, not visible to clients"}</span>
-            </li>
-          ))}
+        <ul className="rise mb-10 grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+          {rows.map((p) => {
+            const live = p.status === "published" && p.publishedAt ? `Published ${formatTimestamp(p.publishedAt)}` : null;
+            return (
+              <li key={p.id} className="card-link group relative flex min-h-44 flex-col justify-between gap-6 overflow-hidden rounded-2xl bg-card p-6 shadow-[var(--shadow-soft)] ring-1 ring-foreground/[0.06] sm:p-7">
+                <div className="flex items-start justify-between gap-4">
+                  <Link href={`/projects/${project.id}/presentations/${p.id}`} className="min-w-0 break-words font-heading text-[1.75rem] leading-tight after:absolute after:inset-0 after:content-['']">
+                    {p.title}
+                  </Link>
+                  <span aria-hidden className="flex size-10 shrink-0 items-center justify-center rounded-full bg-background text-brand transition-colors group-hover:bg-foreground group-hover:text-background">
+                    <ArrowUpRight className="size-4" strokeWidth={1.6} />
+                  </span>
+                </div>
+                <div>
+                  <Pill tone={live ? "good" : "neutral"}>{live ?? "Draft, not visible to clients"}</Pill>
+                </div>
+              </li>
+            );
+          })}
         </ul>
       ) : null}
-      <section>
-        <h2 className="mb-6 text-2xl">New Presentation</h2>
-        <PresentationForm projectId={project.id} presentationId={null} initial={{ title: "", intro: "" }} />
-      </section>
-      <section className="mt-16 border-t border-border pt-12">
-        <h2 className="text-2xl">Clients on This Project</h2>
-        <p className="mb-6 mt-2 max-w-2xl text-muted-foreground">Invited clients sign in with an emailed code and see every published presentation for this project. They never see costs or margin.</p>
-        <Clients projectId={project.id} members={members.map((m) => ({ id: m.id, name: m.name, email: m.email, phone: m.phone }))} />
-      </section>
+      <div className="rise grid gap-6 xl:grid-cols-[1fr_1.1fr]" style={{ animationDelay: "60ms" }}>
+        <Panel title="New Presentation" className="self-start">
+          <PresentationForm projectId={project.id} presentationId={null} initial={{ title: "", intro: "" }} />
+        </Panel>
+        <Panel title="Clients on This Project" description="Invited clients sign in with an emailed code and see every published presentation for this project. They never see costs or margin." className="self-start">
+          <Clients projectId={project.id} members={members.map((m) => ({ id: m.id, name: m.name, email: m.email, phone: m.phone }))} />
+        </Panel>
+      </div>
     </>
   );
 }

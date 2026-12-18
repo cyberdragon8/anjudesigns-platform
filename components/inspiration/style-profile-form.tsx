@@ -51,7 +51,7 @@ export function StyleProfileForm({ projectId, roomId, initial, hasSaved }: { pro
 
   return (
     <FormProvider {...form}>
-      <form onSubmit={onSubmit} noValidate aria-label="Style profile" className="grid max-w-3xl gap-4">
+      <form onSubmit={onSubmit} noValidate aria-label="Style profile" className="grid max-w-4xl gap-5">
         <div className="flex flex-wrap items-center gap-4">
           <Button type="button" variant="outline" onClick={draft} disabled={drafting || isSubmitting}>
             {drafting ? "Drafting" : hasSaved ? "Redraft From Inspiration" : "Draft From Inspiration"}
@@ -63,7 +63,7 @@ export function StyleProfileForm({ projectId, roomId, initial, hasSaved }: { pro
           ) : null}
         </div>
         {notice ? (
-          <p role="status" className="border-l-2 border-brand bg-card p-4 text-sm">
+          <p role="status" className="rounded-2xl bg-brand/10 px-5 py-4 text-sm leading-relaxed">
             {notice}
           </p>
         ) : null}
@@ -75,7 +75,7 @@ export function StyleProfileForm({ projectId, roomId, initial, hasSaved }: { pro
           <TextAreaField<ProfileInput> name="avoid" label="Things to Avoid" tip="profile.avoid" rows={5} className="min-h-28" hint="One per line" />
         </div>
         <FormError message={formError} />
-        <div className="flex items-center gap-4">
+        <div className="flex flex-wrap items-center gap-4 border-t border-border/70 pt-5">
           <Button type="submit" size="lg" disabled={isSubmitting || !isDirty}>
             {isSubmitting ? "Saving" : "Save Style Profile"}
           </Button>

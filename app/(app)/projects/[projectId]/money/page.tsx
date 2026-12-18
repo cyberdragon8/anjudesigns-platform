@@ -3,6 +3,7 @@ import Link from "next/link";
 import { BillRow, InvoiceRow, NewBill, NewInvoice, PayBills, RefreshMoney } from "@/components/accounting/money-forms";
 import { HelpTip } from "@/components/help-tip";
 import { PageHeader } from "@/components/shell/page-header";
+import { Panel, Stat, StatGrid } from "@/components/ui/panel";
 import { can } from "@/lib/auth/permissions";
 import { formatDate } from "@/lib/format";
 import { loadProjectForOrders } from "@/lib/orders/load";
@@ -41,7 +42,7 @@ export default async function MoneyPage({ params }: { params: Promise<{ projectI
 
   return (
     <>
-      <Link href={`/projects/${project.id}`} className="text-sm underline underline-offset-4">
+      <Link href={`/projects/${project.id}`} className="text-sm text-muted-foreground underline underline-offset-4 hover:text-foreground">
         {project.name}
       </Link>
       <div className="mt-6">
@@ -51,7 +52,7 @@ export default async function MoneyPage({ params }: { params: Promise<{ projectI
       </div>
 
       {ready ? null : (
-        <p role="status" className="mb-10 max-w-3xl border-l-2 border-destructive py-1 pl-4">
+        <p role="status" className="mb-10 max-w-3xl rounded-2xl border-l-4 border-destructive bg-card px-6 py-5 shadow-[var(--shadow-soft)] ring-1 ring-foreground/[0.06]">
           {connection?.status === "needs_reconnect" ? "Xero needs to be connected again before anything can be sent." : connection ? "Xero is connected, but the accounts and tax rates have not been chosen yet." : "Xero is not connected yet. You can prepare invoices and bills here, and send them once it is."}{" "}
           {admin ? (
             <Link href="/settings/accounting" className="underline underline-offset-4">
@@ -64,113 +65,110 @@ export default async function MoneyPage({ params }: { params: Promise<{ projectI
       )}
 
       <section className="rise" aria-label="Money summary">
-        <dl className="grid grid-cols-2 gap-px border border-border bg-border lg:grid-cols-4">
+        <StatGrid className="grid-cols-2 lg:grid-cols-4">
           {figures.map((f) => (
-            <div key={f.label} className="bg-card p-5">
-              <dt className="flex items-center gap-1.5 text-sm text-muted-foreground">
-                {f.label} {f.tip ? <HelpTip tip={f.tip} /> : null}
-              </dt>
-              <dd className="mt-1 font-heading text-3xl">{formatMoney(f.value)}</dd>
-            </div>
+            <Stat key={f.label} label={f.label} value={formatMoney(f.value)} help={f.tip ? <HelpTip tip={f.tip} /> : null} />
           ))}
-        </dl>
+        </StatGrid>
         <p className="mt-3 text-sm text-muted-foreground">All amounts include GST. Drafts and voided documents are not counted.</p>
       </section>
 
       <section className="rise mt-14" aria-label="Client invoices">
-        <h2 className="mb-4 text-2xl">Client Invoices</h2>
-        {money.invoices.length ? (
-          <ul className="divide-y divide-border border-y border-border">
-            {money.invoices.map((invoice) => (
-              <InvoiceRow
-                key={invoice.id}
-                projectId={project.id}
-                canSend={ready}
-                invoice={{
-                  id: invoice.id,
-                  heading: `${kindLabels[invoice.kind] ?? invoice.kind}${invoice.xeroNumber ? ` ${invoice.xeroNumber}` : ""}`,
-                  status: invoice.status,
-                  statusLabel: invoice.status === "in_xero" ? (invoice.xeroStatus === "DRAFT" ? "Draft in Xero" : "Awaiting Payment") : (statusLabels[invoice.status] ?? invoice.status),
-                  total: formatMoney(invoice.totalCents),
-                  paid: invoice.amountPaidCents > 0 ? formatMoney(invoice.amountPaidCents) : null,
-                  due: formatDate(invoice.dueDate),
-                  onlineUrl: invoice.onlineUrl,
-                  problem: invoice.syncError,
-                  lines: invoice.lines.map((l) => ({ id: l.id, description: l.description, quantity: l.quantity, amount: formatMoney(l.quantity * l.unitCents) })),
-                  payments: invoice.payments.map((p) => ({ id: p.id, text: `${formatMoney(p.amountCents)} on ${formatDate(p.paidOn)}` })),
-                }}
-              />
-            ))}
-          </ul>
-        ) : (
-          <p className="text-muted-foreground">No invoices yet.</p>
-        )}
-        <div className="mt-10">
-          <h3 className="mb-1 text-xl">New Invoice</h3>
-          <p className="mb-5 max-w-2xl text-sm text-muted-foreground">
-            Worked out from the products selected on this project at the client&apos;s prices, {formatMoney(schedule.sellCents)} in total. It is saved as a draft for you to check before it goes to Xero.
-          </p>
-          <NewInvoice projectId={project.id} defaultDue={addDays(today, 14)} />
-        </div>
+        <Panel as="div" title="Client Invoices" flush>
+          {money.invoices.length ? (
+            <ul className="divide-y divide-border/70">
+              {money.invoices.map((invoice) => (
+                <InvoiceRow
+                  key={invoice.id}
+                  projectId={project.id}
+                  canSend={ready}
+                  invoice={{
+                    id: invoice.id,
+                    heading: `${kindLabels[invoice.kind] ?? invoice.kind}${invoice.xeroNumber ? ` ${invoice.xeroNumber}` : ""}`,
+                    status: invoice.status,
+                    statusLabel: invoice.status === "in_xero" ? (invoice.xeroStatus === "DRAFT" ? "Draft in Xero" : "Awaiting Payment") : (statusLabels[invoice.status] ?? invoice.status),
+                    total: formatMoney(invoice.totalCents),
+                    paid: invoice.amountPaidCents > 0 ? formatMoney(invoice.amountPaidCents) : null,
+                    due: formatDate(invoice.dueDate),
+                    onlineUrl: invoice.onlineUrl,
+                    problem: invoice.syncError,
+                    lines: invoice.lines.map((l) => ({ id: l.id, description: l.description, quantity: l.quantity, amount: formatMoney(l.quantity * l.unitCents) })),
+                    payments: invoice.payments.map((p) => ({ id: p.id, text: `${formatMoney(p.amountCents)} on ${formatDate(p.paidOn)}` })),
+                  }}
+                />
+              ))}
+            </ul>
+          ) : (
+            <p className="px-6 py-6 text-muted-foreground sm:px-8">No invoices yet.</p>
+          )}
+          <div className="rounded-b-2xl border-t border-border/70 bg-background/40 px-6 py-7 sm:px-8">
+            <h3 className="mb-1 text-2xl">New Invoice</h3>
+            <p className="mb-5 max-w-2xl text-sm text-muted-foreground">
+              Worked out from the products selected on this project at the client&apos;s prices, {formatMoney(schedule.sellCents)} in total. It is saved as a draft for you to check before it goes to Xero.
+            </p>
+            <NewInvoice projectId={project.id} defaultDue={addDays(today, 14)} />
+          </div>
+        </Panel>
       </section>
 
-      <section className="rise mt-16" aria-label="Supplier bills">
-        <h2 className="mb-4 text-2xl">Supplier Bills</h2>
-        {money.bills.length ? (
-          <ul className="divide-y divide-border border-y border-border">
-            {money.bills.map((bill) => (
-              <BillRow
-                key={bill.id}
-                projectId={project.id}
-                canSend={ready}
-                canApprove={admin}
-                bill={{
-                  id: bill.id,
-                  heading: `${bill.supplierName}, ${bill.supplierReference}`,
-                  order: bill.poNumber,
-                  status: bill.status,
-                  statusLabel: bill.status === "in_xero" ? "Awaiting Approval" : (statusLabels[bill.status] ?? bill.status),
-                  total: formatMoney(bill.totalCents),
-                  paid: bill.amountPaidCents > 0 ? formatMoney(bill.amountPaidCents) : null,
-                  due: formatDate(bill.dueDate),
-                  problem: bill.syncError,
-                  lines: bill.lines.map((l) => ({ id: l.id, description: l.description, quantity: l.quantity, amount: formatMoney(l.quantity * l.unitCents) })),
-                  payments: bill.payments.map((p) => ({ id: p.id, text: `${formatMoney(p.amountCents)} on ${formatDate(p.paidOn)}` })),
-                }}
-              />
-            ))}
-          </ul>
-        ) : (
-          <p className="text-muted-foreground">No bills yet.</p>
-        )}
-
-        {admin && approved.length ? (
-          <div className="mt-10">
-            <h3 className="mb-1 flex items-center gap-2 text-xl">
-              Pay Approved Bills <HelpTip tip="money.batch" />
-            </h3>
-            <p className="mb-5 max-w-2xl text-sm text-muted-foreground">Adds the bills you tick to one batch payment in Xero. Xero marks them as paid and gives you the file to load into your bank. No money moves until you do that.</p>
-            <PayBills projectId={project.id} bankChosen={Boolean(connection?.bankAccountId)} bills={approved.map((b) => ({ id: b.id, label: `${b.supplierName}, ${b.supplierReference}`, amount: formatMoney(b.totalCents - b.amountPaidCents) }))} />
-          </div>
-        ) : null}
-
-        <div className="mt-10">
-          <h3 className="mb-1 text-xl">Record a Supplier Bill</h3>
-          {awaiting.length ? (
-            <>
-              <p className="mb-5 max-w-2xl text-sm text-muted-foreground">When a supplier invoices you for a purchase order, record it here. The lines come from the order, and any difference from the supplier&apos;s total, such as freight, is added as its own line.</p>
-              <NewBill projectId={project.id} today={today} defaultDue={addDays(today, 30)} orders={awaiting.map((o) => ({ value: o.id, label: `${o.poNumber ?? "Order"}, ${o.supplierName}` }))} />
-            </>
+      <section className="rise mt-6" aria-label="Supplier bills">
+        <Panel as="div" title="Supplier Bills" flush>
+          {money.bills.length ? (
+            <ul className="divide-y divide-border/70">
+              {money.bills.map((bill) => (
+                <BillRow
+                  key={bill.id}
+                  projectId={project.id}
+                  canSend={ready}
+                  canApprove={admin}
+                  bill={{
+                    id: bill.id,
+                    heading: `${bill.supplierName}, ${bill.supplierReference}`,
+                    order: bill.poNumber,
+                    status: bill.status,
+                    statusLabel: bill.status === "in_xero" ? "Awaiting Approval" : (statusLabels[bill.status] ?? bill.status),
+                    total: formatMoney(bill.totalCents),
+                    paid: bill.amountPaidCents > 0 ? formatMoney(bill.amountPaidCents) : null,
+                    due: formatDate(bill.dueDate),
+                    problem: bill.syncError,
+                    lines: bill.lines.map((l) => ({ id: l.id, description: l.description, quantity: l.quantity, amount: formatMoney(l.quantity * l.unitCents) })),
+                    payments: bill.payments.map((p) => ({ id: p.id, text: `${formatMoney(p.amountCents)} on ${formatDate(p.paidOn)}` })),
+                  }}
+                />
+              ))}
+            </ul>
           ) : (
-            <p className="max-w-2xl text-sm text-muted-foreground">
-              No sent purchase order is waiting for a bill. Bills are recorded against purchase orders, which are sent from{" "}
-              <Link href={`/projects/${project.id}/orders`} className="underline underline-offset-4">
-                Ordering
-              </Link>
-              .
-            </p>
+            <p className="px-6 py-6 text-muted-foreground sm:px-8">No bills yet.</p>
           )}
-        </div>
+
+          {admin && approved.length ? (
+            <div className="border-t border-border/70 px-6 py-7 sm:px-8">
+              <h3 className="mb-1 flex items-center gap-2 text-2xl">
+                Pay Approved Bills <HelpTip tip="money.batch" />
+              </h3>
+              <p className="mb-5 max-w-2xl text-sm text-muted-foreground">Adds the bills you tick to one batch payment in Xero. Xero marks them as paid and gives you the file to load into your bank. No money moves until you do that.</p>
+              <PayBills projectId={project.id} bankChosen={Boolean(connection?.bankAccountId)} bills={approved.map((b) => ({ id: b.id, label: `${b.supplierName}, ${b.supplierReference}`, amount: formatMoney(b.totalCents - b.amountPaidCents) }))} />
+            </div>
+          ) : null}
+
+          <div className="rounded-b-2xl border-t border-border/70 bg-background/40 px-6 py-7 sm:px-8">
+            <h3 className="mb-1 text-2xl">Record a Supplier Bill</h3>
+            {awaiting.length ? (
+              <>
+                <p className="mb-5 max-w-2xl text-sm text-muted-foreground">When a supplier invoices you for a purchase order, record it here. The lines come from the order, and any difference from the supplier&apos;s total, such as freight, is added as its own line.</p>
+                <NewBill projectId={project.id} today={today} defaultDue={addDays(today, 30)} orders={awaiting.map((o) => ({ value: o.id, label: `${o.poNumber ?? "Order"}, ${o.supplierName}` }))} />
+              </>
+            ) : (
+              <p className="max-w-2xl text-sm text-muted-foreground">
+                No sent purchase order is waiting for a bill. Bills are recorded against purchase orders, which are sent from{" "}
+                <Link href={`/projects/${project.id}/orders`} className="underline underline-offset-4">
+                  Ordering
+                </Link>
+                .
+              </p>
+            )}
+          </div>
+        </Panel>
       </section>
     </>
   );

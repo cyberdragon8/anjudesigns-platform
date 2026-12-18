@@ -1,7 +1,7 @@
 import { eq } from "drizzle-orm";
 import { db } from "@/lib/db";
 import { emailMessages, supplierRequests, users } from "@/lib/db/schema";
-import { layout, escapeHtml, sendEmail } from "@/lib/email";
+import { button, escapeHtml, layout, para, quote, sendEmail } from "@/lib/email";
 import { stripQuotedReply, tokenFromAddress } from "@/lib/orders/compose";
 import { verifyWebhook } from "@/lib/orders/webhook";
 
@@ -42,7 +42,7 @@ export async function POST(request: Request) {
     const [designer] = await db.select({ email: users.email }).from(users).where(eq(users.id, found.createdBy)).limit(1);
     const link = `https://app.${process.env.NEXT_PUBLIC_ROOT_DOMAIN ?? "studioanju.com.au"}/projects/${found.projectId}/orders/${found.id}`;
     if (designer) {
-      await sendEmail({ to: designer.email, subject: `Supplier Reply: ${found.subject}`, text: `${from} replied:\n\n${text}\n\nOpen the request:\n${link}`, html: layout("A Supplier Has Replied", `<p style="margin:0 0 12px">${escapeHtml(from)} replied to "${escapeHtml(found.subject)}".</p><p style="margin:0 0 20px;padding-left:14px;border-left:2px solid #c4453f;white-space:pre-line">${escapeHtml(text.slice(0, 2000))}</p><p style="margin:0"><a href="${link}">Open the request</a></p>`) }).catch((error) => console.error("Reply notice failed", error));
+      await sendEmail({ to: designer.email, subject: `Supplier Reply: ${found.subject}`, text: `${from} replied:\n\n${text}\n\nOpen the request:\n${link}`, html: layout("A Supplier Has Replied", `${para(`${escapeHtml(from)} replied to "${escapeHtml(found.subject)}".`, true)}${quote(text.slice(0, 2000))}${button(link, "Open the Request")}`, { eyebrow: "Orders", preheader: `${from} replied to ${found.subject}` }) }).catch((error) => console.error("Reply notice failed", error));
     }
   }
   return Response.json({ stored: true });

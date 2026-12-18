@@ -46,9 +46,9 @@ export function ProjectForm({
 
   return (
     <FormProvider {...form}>
-      <form onSubmit={onSubmit} noValidate className="grid max-w-2xl gap-10">
-        <fieldset className="grid gap-6">
-          <legend className="mb-4 font-heading text-2xl">Project</legend>
+      <form onSubmit={onSubmit} noValidate className="grid max-w-3xl gap-6">
+        <fieldset className="grid min-w-0 gap-6 rounded-2xl bg-card p-6 shadow-[var(--shadow-soft)] ring-1 ring-foreground/[0.06] sm:p-8">
+          <legend className="float-left w-full font-heading text-[1.75rem] leading-tight">Project</legend>
           <TextField<ProjectInput> name="name" label="Project Name" maxLength={120} placeholder="For example, Paddington Terrace Renovation" autoComplete="off" />
           <SelectField<ProjectInput>
             name="clientId"
@@ -66,8 +66,8 @@ export function ProjectForm({
           </div>
         </fieldset>
 
-        <fieldset className="grid gap-6">
-          <legend className="mb-4 font-heading text-2xl">Budget</legend>
+        <fieldset className="grid min-w-0 gap-6 rounded-2xl bg-card p-6 shadow-[var(--shadow-soft)] ring-1 ring-foreground/[0.06] sm:p-8">
+          <legend className="float-left w-full font-heading text-[1.75rem] leading-tight">Budget</legend>
           <TextField<ProjectInput> name="budget" label="Client Budget (AUD)" tip="project.budget" inputMode="decimal" placeholder="For example, 85000" autoComplete="off" />
           <CheckboxField<ProjectInput> name="gstInclusive" label="This Budget Includes GST" tip="project.gst" />
           <TextField<ProjectInput>
@@ -96,15 +96,15 @@ export function ProjectForm({
           ) : null}
         </fieldset>
 
-        <fieldset className="grid gap-6">
-          <legend className="mb-4 font-heading text-2xl">Brief</legend>
+        <fieldset className="grid min-w-0 gap-6 rounded-2xl bg-card p-6 shadow-[var(--shadow-soft)] ring-1 ring-foreground/[0.06] sm:p-8">
+          <legend className="float-left w-full font-heading text-[1.75rem] leading-tight">Brief</legend>
           <TextAreaField<ProjectInput> name="brief" label="Design Brief" rows={5} className="min-h-32" hint="What the client wants, in a few sentences" />
           <TextAreaField<ProjectInput> name="scope" label="Scope of Work" rows={5} className="min-h-32" hint="One item per line" />
           <TextAreaField<ProjectInput> name="constraints" label="Constraints and Must Haves" rows={4} className="min-h-24" hint="One item per line" />
         </fieldset>
 
         <FormError message={formError} />
-        <div className="flex items-center gap-4">
+        <div className="flex flex-wrap items-center gap-x-6 gap-y-3 pt-2">
           <Button type="submit" size="lg" disabled={form.formState.isSubmitting}>
             {form.formState.isSubmitting ? "Saving" : projectId ? "Save Project" : "Create Project"}
           </Button>

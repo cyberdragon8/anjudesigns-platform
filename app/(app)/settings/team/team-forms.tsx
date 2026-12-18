@@ -13,20 +13,34 @@ import { changeTeamRole, inviteTeamMember, removeTeamMember } from "./actions";
 export type TeamRow = { membershipId: string; name: string; email: string; role: "studio_admin" | "designer"; isYou: boolean };
 const link = "text-sm underline underline-offset-4 disabled:text-muted-foreground disabled:no-underline";
 
+function initials(name: string) {
+  return name
+    .split(/\s+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((part) => part[0]?.toUpperCase())
+    .join("");
+}
+
 function Member({ member }: { member: TeamRow }) {
   const router = useRouter();
   const id = useId();
   const [confirming, setConfirming] = useState(false);
   const [error, setError] = useState<string | null>(null);
   return (
-    <li className="grid gap-2 py-4">
-      <div className="flex flex-wrap items-center justify-between gap-4">
-        <p>
-          <span className="font-medium">{member.name}</span>
-          {member.isYou ? <span className="text-muted-foreground"> (you)</span> : null}
-          <span className="block text-sm text-muted-foreground">{member.email}</span>
-        </p>
-        <div className="flex flex-wrap items-center gap-4">
+    <li className="grid gap-2 px-6 py-4 sm:px-8 sm:py-5">
+      <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3">
+        <div className="flex min-w-0 items-center gap-4">
+          <span aria-hidden className="flex size-11 shrink-0 items-center justify-center rounded-full bg-brand/10 font-heading text-lg text-brand">
+            {initials(member.name)}
+          </span>
+          <p className="min-w-0">
+            <span className="font-heading text-xl leading-tight">{member.name}</span>
+            {member.isYou ? <span className="text-muted-foreground"> (you)</span> : null}
+            <span className="block truncate text-sm text-muted-foreground">{member.email}</span>
+          </p>
+        </div>
+        <div className="flex flex-wrap items-center gap-4 sm:ml-auto">
           <label htmlFor={id} className="sr-only">
             Role for {member.name}
           </label>
@@ -34,7 +48,7 @@ function Member({ member }: { member: TeamRow }) {
             id={id}
             value={member.role}
             disabled={member.isYou}
-            className="h-10 rounded-xl border border-input bg-card px-3 text-sm disabled:text-muted-foreground"
+            className="h-10 rounded-full border border-input bg-card px-4 text-sm disabled:bg-muted/50 disabled:text-muted-foreground"
             onChange={async (e) => {
               setError(null);
               const result = await changeTeamRole(member.membershipId, e.target.value).catch(() => null);
@@ -82,7 +96,7 @@ function Member({ member }: { member: TeamRow }) {
 
 export function TeamList({ members }: { members: TeamRow[] }) {
   return (
-    <ul aria-label="Team members" className="max-w-3xl divide-y divide-border border-y border-border">
+    <ul aria-label="Team members" className="divide-y divide-border/70">
       {members.map((m) => (
         <Member key={`${m.membershipId}-${m.role}`} member={m} />
       ))}
@@ -106,8 +120,8 @@ export function InviteTeamMember() {
   });
   return (
     <FormProvider {...form}>
-      <form onSubmit={onSubmit} noValidate aria-label="Add a team member" className="grid max-w-3xl gap-4">
-        <div className="grid gap-4 sm:grid-cols-[1fr_1.2fr_11rem]">
+      <form onSubmit={onSubmit} noValidate aria-label="Add a team member" className="@container grid gap-4">
+        <div className="grid gap-x-6 gap-y-4 @2xl:grid-cols-[1fr_1.2fr_11rem]">
           <TextField<TeamInviteInput> name="name" label="Name" maxLength={120} autoComplete="off" />
           <TextField<TeamInviteInput> name="email" label="Email Address" type="email" inputMode="email" autoComplete="off" />
           <SelectField<TeamInviteInput> name="role" label="Role" tip="team.role" placeholder="Choose" options={teamRoles} />

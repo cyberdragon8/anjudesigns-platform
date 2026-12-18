@@ -1,9 +1,11 @@
+import { ArrowLeft, ArrowUpRight } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { z } from "zod";
 import { PageHeader } from "@/components/shell/page-header";
 import { CredentialsForm, ImportSettingsForm, RunControls } from "@/components/suppliers/import-settings";
+import { Panel, Pill } from "@/components/ui/panel";
 import { RulesManager } from "@/components/suppliers/rules-manager";
 import { SupplierForm } from "@/components/suppliers/supplier-form";
 import { requirePermission } from "@/lib/auth/session";
@@ -31,131 +33,158 @@ export default async function SupplierPage({ params }: { params: Promise<{ suppl
 
   return (
     <>
-      <Link href="/suppliers" className="text-sm underline underline-offset-4">
+      <Link href="/suppliers" className="inline-flex items-center gap-1.5 text-sm text-muted-foreground underline underline-offset-4 transition-colors hover:text-foreground">
+        <ArrowLeft aria-hidden className="size-4" />
         All Suppliers
       </Link>
       <div className="mt-6">
         <PageHeader title={supplier.name} intro={`${formatPercent(supplier.defaultDiscountBps)} off retail${supplier.active ? "" : ", not in use"}`} route="/suppliers/[supplierId]">
-          <Link href={`/catalogue?supplier=${supplier.id}`} className="underline underline-offset-4">
+          <Link href={`/catalogue?supplier=${supplier.id}`} className="inline-flex h-10 items-center gap-1.5 rounded-full border border-input bg-card px-5 font-medium transition-colors hover:bg-muted">
             View Products
+            <ArrowUpRight aria-hidden className="size-4" />
           </Link>
         </PageHeader>
       </div>
 
-      <section>
-        <h2 className="mb-6 text-2xl">Details</h2>
-        <SupplierForm
-          supplierId={supplier.id}
-          initial={{
-            name: supplier.name,
-            website: supplier.website ?? "",
-            contactName: supplier.contactName ?? "",
-            orderEmail: supplier.orderEmail ?? "",
-            phone: supplier.phone ?? "",
-            accountNumber: supplier.accountNumber ?? "",
-            defaultDiscount: String(supplier.defaultDiscountBps / 100),
-            leadTimeDays: supplier.leadTimeDays == null ? "" : String(supplier.leadTimeDays),
-            freightNote: supplier.freightNote ?? "",
-            notes: supplier.notes ?? "",
-            active: supplier.active,
-          }}
-        />
-      </section>
+      <div className="grid gap-6 sm:gap-8">
+        <Panel className="rise" title="Details">
+          <SupplierForm
+            supplierId={supplier.id}
+            initial={{
+              name: supplier.name,
+              website: supplier.website ?? "",
+              contactName: supplier.contactName ?? "",
+              orderEmail: supplier.orderEmail ?? "",
+              phone: supplier.phone ?? "",
+              accountNumber: supplier.accountNumber ?? "",
+              defaultDiscount: String(supplier.defaultDiscountBps / 100),
+              leadTimeDays: supplier.leadTimeDays == null ? "" : String(supplier.leadTimeDays),
+              freightNote: supplier.freightNote ?? "",
+              notes: supplier.notes ?? "",
+              active: supplier.active,
+            }}
+          />
+        </Panel>
 
-      <section className="mt-16 border-t border-border pt-12">
-        <h2 className="text-2xl">Trade Discount Rules</h2>
-        <p className="mb-6 mt-2 max-w-2xl text-muted-foreground">Use rules when a brand or category has a different discount from the rest. A trade price entered on a product always wins over these.</p>
-        <RulesManager
-          supplierId={supplier.id}
-          defaultDiscount={formatPercent(supplier.defaultDiscountBps)}
-          rules={rules.map((r) => ({ id: r.id, label: `${r.matchType === "brand" ? "Brand" : "Category"}: ${r.matchValue}`, discount: formatPercent(r.discountBps) }))}
-        />
-      </section>
+        <Panel
+          className="rise"
+          title="Trade Discount Rules"
+          description="Use rules when a brand or category has a different discount from the rest. A trade price entered on a product always wins over these."
+        >
+          <RulesManager
+            supplierId={supplier.id}
+            defaultDiscount={formatPercent(supplier.defaultDiscountBps)}
+            rules={rules.map((r) => ({ id: r.id, label: `${r.matchType === "brand" ? "Brand" : "Category"}: ${r.matchValue}`, discount: formatPercent(r.discountBps) }))}
+          />
+        </Panel>
 
-      <section className="mt-16 border-t border-border pt-12">
-        <h2 className="text-2xl">Product Import</h2>
-        <p className="mb-6 mt-2 max-w-2xl text-muted-foreground">
-          Bring this supplier&apos;s products and prices in from their website and keep them up to date. You can also{" "}
-          <Link href={`/catalogue/import?supplier=${supplier.id}`} className="text-foreground underline underline-offset-4">
-            import a price list
-          </Link>{" "}
-          or{" "}
-          <Link href={`/catalogue/new?supplier=${supplier.id}`} className="text-foreground underline underline-offset-4">
-            add a product by hand
-          </Link>
-          .
-        </p>
-        <ImportSettingsForm
-          supplierId={supplier.id}
-          proxyAvailable={proxyConfigured()}
-          initial={{
-            tier: config?.tier ?? "structured",
-            startUrls: config?.startUrls.join("\n") ?? supplier.website ?? "",
-            schedule: config?.schedule ?? "off",
-            useProxy: config?.useProxy ?? false,
-            maxProducts: String(config?.maxProducts ?? 500),
-          }}
-        />
-        <div className="mt-10">
-          <RunControls supplierId={supplier.id} running={running} canRun={Boolean(config?.startUrls.length)} />
+        <div className="grid items-start gap-6 sm:gap-8 xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
+          <Panel
+            className="rise"
+            title="Product Import"
+            description={
+              <>
+                Bring this supplier&apos;s products and prices in from their website and keep them up to date. You can also{" "}
+                <Link href={`/catalogue/import?supplier=${supplier.id}`} className="text-foreground underline decoration-brand underline-offset-4">
+                  import a price list
+                </Link>{" "}
+                or{" "}
+                <Link href={`/catalogue/new?supplier=${supplier.id}`} className="text-foreground underline decoration-brand underline-offset-4">
+                  add a product by hand
+                </Link>
+                .
+              </>
+            }
+          >
+            <ImportSettingsForm
+              supplierId={supplier.id}
+              proxyAvailable={proxyConfigured()}
+              initial={{
+                tier: config?.tier ?? "structured",
+                startUrls: config?.startUrls.join("\n") ?? supplier.website ?? "",
+                schedule: config?.schedule ?? "off",
+                useProxy: config?.useProxy ?? false,
+                maxProducts: String(config?.maxProducts ?? 500),
+              }}
+            />
+            <div className="mt-8 border-t border-border/70 pt-6">
+              <RunControls supplierId={supplier.id} running={running} canRun={Boolean(config?.startUrls.length)} />
+            </div>
+          </Panel>
+
+          <Panel
+            className="rise"
+            title="Trade Portal Login"
+            description="Only needed when trade prices sit behind a sign in. The login is encrypted, is never shown again after saving, and is used only to read this supplier's prices. Save it with the address of the sign in page, then choose Signed In Trade Portal under How to Read the Site."
+          >
+            <CredentialsForm supplierId={supplier.id} savedText={credentials ? `A login was saved on ${formatTimestamp(credentials.updatedAt)}.` : null} />
+          </Panel>
         </div>
 
         {latest ? (
-          <div className="mt-8 max-w-3xl">
-            <h3 className="font-sans text-sm font-semibold tracking-normal">Latest Import</h3>
-            <p className="mt-1">
-              <span className="font-medium">{runStatusLabels[latest.status]}</span>
-              <span className="text-muted-foreground">
-                , started {formatTimestamp(latest.startedAt)} at {timeFormat.format(latest.startedAt)}. {latest.productsSeen.toLocaleString("en-AU")} products read, {latest.productsNew.toLocaleString("en-AU")} new, {latest.pricesChanged.toLocaleString("en-AU")} price changes, {latest.discontinued.toLocaleString("en-AU")} discontinued
-                {latest.proxyRequests ? `, ${latest.proxyRequests.toLocaleString("en-AU")} proxy requests` : ""}.
-              </span>
-            </p>
-            {latest.error ? (
-              <p role="alert" className="mt-2 text-sm font-medium text-destructive">
-                {latest.error}
+          <Panel flush className="rise overflow-hidden" bodyClassName="border-t-0">
+            <div className="px-6 py-6 sm:px-8 sm:py-7">
+              <h3 className="text-[1.75rem] leading-tight">Latest Import</h3>
+              <p className="mt-2 max-w-3xl text-[15px] leading-relaxed">
+                <span className="font-medium">{runStatusLabels[latest.status]}</span>
+                <span className="text-muted-foreground">
+                  , started {formatTimestamp(latest.startedAt)} at {timeFormat.format(latest.startedAt)}. {latest.productsSeen.toLocaleString("en-AU")} products read, {latest.productsNew.toLocaleString("en-AU")} new, {latest.pricesChanged.toLocaleString("en-AU")} price changes, {latest.discontinued.toLocaleString("en-AU")} discontinued
+                  {latest.proxyRequests ? `, ${latest.proxyRequests.toLocaleString("en-AU")} proxy requests` : ""}.
+                </span>
               </p>
-            ) : null}
-            {latest.log.length ? (
-              <details className="mt-4" open={running}>
-                <summary className="cursor-pointer text-sm underline underline-offset-4">Activity Log</summary>
-                <ol aria-label="Import activity" className="mt-3 max-h-72 space-y-1 overflow-y-auto border border-border bg-card p-4 text-sm">
-                  {latest.log.map((entry, i) => (
-                    <li key={i}>
-                      <span className="text-muted-foreground">{timeFormat.format(new Date(entry.at))}</span> {entry.message}
-                    </li>
-                  ))}
-                </ol>
-              </details>
-            ) : null}
-          </div>
-        ) : null}
+              {latest.error ? (
+                <p role="alert" className="mt-3 rounded-xl bg-destructive/10 px-4 py-3 text-sm font-medium text-destructive">
+                  {latest.error}
+                </p>
+              ) : null}
+              {latest.log.length ? (
+                <details className="mt-4" open={running}>
+                  <summary className="cursor-pointer text-sm underline underline-offset-4">Activity Log</summary>
+                  <ol aria-label="Import activity" className="mt-3 max-h-72 space-y-1.5 overflow-y-auto rounded-xl bg-background/70 p-4 text-sm ring-1 ring-foreground/[0.06]">
+                    {latest.log.map((entry, i) => (
+                      <li key={i}>
+                        <span className="text-muted-foreground">{timeFormat.format(new Date(entry.at))}</span> {entry.message}
+                      </li>
+                    ))}
+                  </ol>
+                </details>
+              ) : null}
+            </div>
 
-        {runs.length > 1 ? (
-          <div className="mt-8 max-w-3xl">
-            <h3 className="font-sans text-sm font-semibold tracking-normal">Earlier Imports</h3>
-            <ul className="mt-2 divide-y divide-border border-y border-border text-sm">
-              {runs.slice(1).map((run) => (
-                <li key={run.id} className="flex flex-wrap items-baseline justify-between gap-3 py-2">
-                  <span>
-                    {formatTimestamp(run.startedAt)}, {run.trigger === "schedule" ? "scheduled" : "started by hand"}
-                  </span>
-                  <span className="text-muted-foreground">
-                    {runStatusLabels[run.status]}, {run.productsSeen.toLocaleString("en-AU")} products, {run.pricesChanged.toLocaleString("en-AU")} price changes
-                  </span>
-                </li>
-              ))}
-            </ul>
-          </div>
+            {runs.length > 1 ? (
+              <div className="border-t border-border/70">
+                <h3 className="px-6 pb-4 pt-6 text-[1.5rem] leading-tight sm:px-8">Earlier Imports</h3>
+                <div className="overflow-x-auto">
+                  <table className="w-full min-w-[36rem] text-left text-sm">
+                    <thead>
+                      <tr>
+                        <th scope="col">Started</th>
+                        <th scope="col">Status</th>
+                        <th scope="col">Products</th>
+                        <th scope="col">Price Changes</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {runs.slice(1).map((run) => (
+                        <tr key={run.id}>
+                          <td>
+                            {formatTimestamp(run.startedAt)}, {run.trigger === "schedule" ? "scheduled" : "started by hand"}
+                          </td>
+                          <td>
+                            <Pill tone={run.status === "failed" ? "warn" : "neutral"}>{runStatusLabels[run.status]}</Pill>
+                          </td>
+                          <td className="text-muted-foreground">{run.productsSeen.toLocaleString("en-AU")} products</td>
+                          <td className="text-muted-foreground">{run.pricesChanged.toLocaleString("en-AU")} price changes</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            ) : null}
+          </Panel>
         ) : null}
-      </section>
-
-      <section className="mt-16 border-t border-border pt-12">
-        <h2 className="text-2xl">Trade Portal Login</h2>
-        <p className="mb-6 mt-2 max-w-2xl text-muted-foreground">
-          Only needed when trade prices sit behind a sign in. The login is encrypted, is never shown again after saving, and is used only to read this supplier&apos;s prices. Save it with the address of the sign in page, then choose Signed In Trade Portal under How to Read the Site.
-        </p>
-        <CredentialsForm supplierId={supplier.id} savedText={credentials ? `A login was saved on ${formatTimestamp(credentials.updatedAt)}.` : null} />
-      </section>
+      </div>
     </>
   );
 }

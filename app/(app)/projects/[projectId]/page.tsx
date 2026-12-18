@@ -1,10 +1,12 @@
 import type { Metadata } from "next";
+import { Box, Camera, FileText, Images, LayoutGrid, Presentation, Receipt, Sofa, Sparkles, Truck } from "lucide-react";
 import Link from "next/link";
 import { HelpTip } from "@/components/help-tip";
 import { ImportPanel } from "@/components/projects/import-panel";
 import { RoomsManager } from "@/components/projects/rooms-manager";
 import { StageSelect } from "@/components/projects/stage-select";
 import { PageHeader } from "@/components/shell/page-header";
+import { EmptyState, Panel, PanelList, PanelRow, Pill, Stat, StatGrid, ToolCard } from "@/components/ui/panel";
 import { can } from "@/lib/auth/permissions";
 import { formatDate, formatDimensions, formatFileSize, formatTimestamp } from "@/lib/format";
 import { summariseBudget } from "@/lib/pricing/budget";
@@ -12,7 +14,7 @@ import { formatMoney, formatPercent, moneyInputValue } from "@/lib/pricing/money
 import { loadProject } from "@/lib/projects/load";
 import { listInspiration } from "@/lib/inspiration/queries";
 import { getLatestProposal, listDocuments, listRooms } from "@/lib/projects/queries";
-import { documentKinds, mmToMetres } from "@/lib/validation/projects";
+import { documentKinds, mmToMetres, stageLabel, stages } from "@/lib/validation/projects";
 
 // Every screen here needs the signed-in session, so it renders on the server per request.
 export const instant = false;
@@ -26,17 +28,6 @@ function Lines({ text }: { text: string | null }) {
   return <p className="max-w-3xl whitespace-pre-line leading-relaxed">{text}</p>;
 }
 
-function Figure({ label, value, tip, warn }: { label: string; value: string; tip?: Parameters<typeof HelpTip>[0]["tip"]; warn?: boolean }) {
-  return (
-    <div className="bg-card p-5">
-      <dt className="flex items-center gap-1.5 text-sm text-muted-foreground">
-        {label} {tip ? <HelpTip tip={tip} /> : null}
-      </dt>
-      <dd className={`mt-1 font-heading text-[28px] leading-tight ${warn ? "text-destructive" : ""}`}>{value}</dd>
-    </div>
-  );
-}
-
 export default async function ProjectPage({ params }: { params: Promise<{ projectId: string }> }) {
   const { ctx, project, client } = await loadProject(params);
   const [rooms, documents, proposal, inspiration] = await Promise.all([
@@ -48,46 +39,62 @@ export default async function ProjectPage({ params }: { params: Promise<{ projec
   const showCosts = can({ platformRole: ctx.user.platformRole, role: ctx.role }, "projects.view_costs");
   const budget = summariseBudget({ budgetCents: project.budgetCents, gstInclusive: project.gstInclusive, targetMarginBps: project.targetMarginBps, roomBudgets: rooms.map((r) => r.budgetCents) });
 
+  const base = `/projects/${project.id}`;
+  const stageIndex = stages.findIndex((st) => st.value === project.stage);
+  const dates = project.startDate || project.targetDate ? `${formatDate(project.startDate)} to ${formatDate(project.targetDate)}` : "No dates set";
+
   return (
     <>
-      <Link href="/projects" className="text-sm underline underline-offset-4">
+      <Link href="/projects" className="text-sm text-muted-foreground underline underline-offset-4 hover:text-foreground">
         All Projects
       </Link>
       <div className="mt-6">
         <PageHeader
+          eyebrow={`${stageLabel(project.stage)} Stage`}
           title={project.name}
           intro={[client ? client.name : "No client yet", project.siteAddress].filter(Boolean).join(", ")}
           route="/projects/[projectId]"
         >
-          <Link href={`/projects/${project.id}/edit`} className="underline underline-offset-4">
+          <Link href={`${base}/edit`} className="inline-flex h-9 items-center rounded-full bg-foreground px-4 font-medium text-background transition-opacity hover:opacity-90">
             Edit Details
           </Link>
         </PageHeader>
       </div>
 
-      <div className="rise -mt-4 mb-10 flex flex-wrap items-center justify-between gap-4">
-        <StageSelect projectId={project.id} stage={project.stage} />
-        <p className="text-sm text-muted-foreground">
-          {project.startDate || project.targetDate ? `${formatDate(project.startDate)} to ${formatDate(project.targetDate)}` : "No dates set"}
-        </p>
-      </div>
+      <Panel className="rise -mt-4" bodyClassName="pt-6">
+        <div className="flex flex-wrap items-center justify-between gap-4">
+          <StageSelect projectId={project.id} stage={project.stage} />
+          <p className="text-sm text-muted-foreground">{dates}</p>
+        </div>
+        <ol aria-label="Project progress" className="mt-6 grid grid-cols-7 gap-1.5">
+          {stages.map((st, i) => (
+            <li key={st.value} className="min-w-0">
+              <span aria-hidden className={`block h-1.5 rounded-full ${i <= stageIndex ? "bg-foreground" : "bg-muted"}`} />
+              <span className={`mt-2 hidden truncate text-xs sm:block ${i === stageIndex ? "font-semibold text-foreground" : "text-muted-foreground"}`}>
+                {st.label}
+                {i === stageIndex ? <span className="sr-only"> (current)</span> : null}
+              </span>
+            </li>
+          ))}
+        </ol>
+      </Panel>
 
-      <section className="rise">
-        <h2 className="text-2xl">Budget</h2>
+      <section className="rise mt-12" style={{ animationDelay: "60ms" }}>
+        <h2 className="mb-5 text-[2rem]">Budget</h2>
         {budget.hasBudget ? (
           <>
-            <dl className={`mt-4 grid gap-px border border-border bg-border sm:grid-cols-2 ${showCosts ? "lg:grid-cols-3" : "lg:grid-cols-4"}`}>
-              <Figure label="Client Budget Including GST" value={formatMoney(budget.incGst)} tip="project.budget" />
-              <Figure label="Before GST" value={formatMoney(budget.exGst)} />
-              <Figure label="Allocated to Rooms" value={formatMoney(budget.allocated)} tip="room.budget" />
-              <Figure label={budget.overAllocated ? "Over Allocated By" : "Left to Allocate"} value={formatMoney(Math.abs(budget.unallocated))} warn={budget.overAllocated} />
+            <StatGrid className={showCosts ? "lg:grid-cols-3" : "lg:grid-cols-4"}>
+              <Stat label="Client Budget Including GST" value={formatMoney(budget.incGst)} help={<HelpTip tip="project.budget" />} />
+              <Stat label="Before GST" value={formatMoney(budget.exGst)} />
+              <Stat label="Allocated to Rooms" value={formatMoney(budget.allocated)} help={<HelpTip tip="room.budget" />} />
+              <Stat label={budget.overAllocated ? "Over Allocated By" : "Left to Allocate"} value={formatMoney(Math.abs(budget.unallocated))} tone={budget.overAllocated ? "warn" : undefined} />
               {showCosts ? (
                 <>
-                  <Figure label={`Target Margin (${formatPercent(project.targetMarginBps)})`} value={formatMoney(budget.targetMargin)} tip="project.margin" />
-                  <Figure label="Most to Spend With Suppliers" value={formatMoney(budget.maxTradeSpend)} tip="project.tradeSpend" />
+                  <Stat label={`Target Margin (${formatPercent(project.targetMarginBps)})`} value={formatMoney(budget.targetMargin)} help={<HelpTip tip="project.margin" />} />
+                  <Stat label="Most to Spend With Suppliers" value={formatMoney(budget.maxTradeSpend)} help={<HelpTip tip="project.tradeSpend" />} />
                 </>
               ) : null}
-            </dl>
+            </StatGrid>
             {budget.overAllocated ? (
               <p role="alert" className="mt-3 text-sm font-medium text-destructive">
                 Room budgets add up to more than the project budget. Reduce a room or raise the budget.
@@ -95,192 +102,109 @@ export default async function ProjectPage({ params }: { params: Promise<{ projec
             ) : null}
           </>
         ) : (
-          <p className="mt-3 text-muted-foreground">
-            No budget yet.{" "}
-            <Link href={`/projects/${project.id}/edit`} className="text-foreground underline underline-offset-4">
-              Add the client budget
-            </Link>{" "}
-            to see GST, margin and room allocation.
-          </p>
+          <EmptyState title="No budget yet" action={<Link href={`${base}/edit`} className="underline underline-offset-4">Add the client budget</Link>}>
+            Add the budget to see GST, margin and how it splits across rooms.
+          </EmptyState>
         )}
       </section>
 
-      <section className="mt-14 grid gap-6">
-        <h2 className="text-2xl">Brief</h2>
-        <div>
-          <h3 className="mb-1 font-sans text-sm font-semibold tracking-normal">Design Brief</h3>
-          <Lines text={project.brief} />
-        </div>
-        <div className="grid gap-6 sm:grid-cols-2">
-          <div>
-            <h3 className="mb-1 font-sans text-sm font-semibold tracking-normal">Scope of Work</h3>
-            <Lines text={project.scope} />
-          </div>
-          <div>
-            <h3 className="mb-1 font-sans text-sm font-semibold tracking-normal">Constraints and Must Haves</h3>
-            <Lines text={project.constraints} />
-          </div>
+      <section className="mt-14">
+        <h2 className="mb-5 text-[2rem]">Workspace</h2>
+        <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+          <ToolCard href={`${base}/inspiration`} icon={Images} title="Inspiration" description={inspiration.length === 0 ? "No inspiration yet. Collect images, links and Pinterest boards." : `${inspiration.length} ${inspiration.length === 1 ? "image" : "images"} collected, read for style, palette and materials.`} meta={inspiration.length ? "Open Inspiration" : "Add Inspiration"} />
+          {rooms.length ? <ToolCard href={`${base}/schedule`} icon={Sofa} title="Selections" description="Furniture and finishes for each room, with budget and margin as you go." meta="Open Selections" /> : null}
+          <ToolCard href={`${base}/plans`} icon={Box} title="Floor Plans" description="Upload a plan to have it redrawn, then walk the space in 3D." meta="Open Floor Plans" />
+          <ToolCard href={`${base}/renders`} icon={Camera} title="Renders" description="Photoreal pictures of each room showing only its chosen products." meta="Open Renders" />
+          <ToolCard href={`${base}/presentations`} icon={Presentation} title="Presentations" description="Show clients the moodboard, renders and selections, and collect approvals." meta="Open Presentations" />
+          {showCosts ? <ToolCard href={`${base}/orders`} icon={Truck} title="Ordering" description="Check stock with suppliers, send purchase orders and track delivery." meta="Open Ordering" /> : null}
+          {showCosts ? <ToolCard href={`${base}/money`} icon={Receipt} title="Invoices and Bills" description="Invoice the client, record supplier bills and see what has been paid." meta="Open Invoices and Bills" /> : null}
+          <ToolCard href={`${base}/proposal`} icon={FileText} title="Proposal" description={proposal ? `${proposal.content.title}, last saved ${formatTimestamp(proposal.updatedAt)}.` : "No proposal yet. Draft one from a short brief and export it as a PDF."} meta={proposal ? "Open Proposal" : "Write a Proposal"} />
+          {inspiration.length ? <ToolCard href={`${base}/moodboard`} icon={LayoutGrid} title="Moodboard" description="The inspiration laid out as one board to share in presentations." meta="View Moodboard" /> : null}
         </div>
       </section>
 
-      <section className="mt-14">
-        <h2 className="mb-4 text-2xl">Rooms</h2>
-        <RoomsManager
-          projectId={project.id}
-          rooms={rooms.map((r) => ({
-            id: r.id,
-            name: r.name,
-            type: r.type,
-            dimensions: formatDimensions(r.lengthMm, r.widthMm, r.heightMm),
-            budget: r.budgetCents == null ? "No budget" : formatMoney(r.budgetCents),
-            notes: r.notes,
-            values: { name: r.name, type: r.type ?? "", length: mmToMetres(r.lengthMm), width: mmToMetres(r.widthMm), height: mmToMetres(r.heightMm), budget: moneyInputValue(r.budgetCents), notes: r.notes ?? "" },
-          }))}
-        />
-      </section>
-
-      <section className="mt-14">
-        <h2 className="text-2xl">Inspiration</h2>
-        <p className="mt-3">
-          <span className="text-muted-foreground">{inspiration.length === 0 ? "No inspiration yet. " : inspiration.length === 1 ? "1 image collected. " : `${inspiration.length} images collected. `}</span>
-          <Link href={`/projects/${project.id}/inspiration`} className="underline underline-offset-4">
-            {inspiration.length ? "Open Inspiration" : "Add Inspiration"}
-          </Link>
-          {inspiration.length ? (
-            <>
-              <span className="text-muted-foreground"> or </span>
-              <Link href={`/projects/${project.id}/moodboard`} className="underline underline-offset-4">
-                View Moodboard
-              </Link>
-            </>
-          ) : null}
-        </p>
-      </section>
-
-      <section className="mt-14">
-        <h2 className="text-2xl">Room Schemes</h2>
-        <p className="mt-3 text-muted-foreground">
-          {rooms.length ? "Have the AI furnish each room three ways from your suppliers' products, drawn from the inspiration, then choose one." : "Add rooms first, then have the AI propose schemes for each one."}
-        </p>
+      <Panel
+        className="mt-14"
+        eyebrow="AI Sourcing"
+        title="Room Schemes"
+        description={rooms.length ? "Have the AI furnish each room three ways from your suppliers' products, drawn from the inspiration, then choose one." : "Add rooms first, then have the AI propose schemes for each one."}
+        action={<Sparkles aria-hidden className="size-5 text-brand" strokeWidth={1.6} />}
+      >
         {rooms.length ? (
-          <ul aria-label="Room schemes" className="mt-3 flex flex-wrap gap-x-6 gap-y-2">
+          <ul aria-label="Room schemes" className="flex flex-wrap gap-2.5">
             {rooms.map((r) => (
               <li key={r.id}>
-                <Link href={`/projects/${project.id}/rooms/${r.id}/schemes`} className="underline underline-offset-4">
+                <Link href={`${base}/rooms/${r.id}/schemes`} className="inline-flex h-10 items-center rounded-full border border-input bg-background px-4 text-sm font-medium transition-colors hover:border-foreground hover:bg-foreground hover:text-background">
                   {r.name}
                 </Link>
               </li>
             ))}
           </ul>
         ) : null}
-      </section>
+      </Panel>
 
-      <section className="mt-14">
-        <h2 className="text-2xl">Selections</h2>
-        <p className="mt-3">
-          <span className="text-muted-foreground">{rooms.length ? "Choose furniture and finishes for each room and see budget and margin as you go. " : "Add rooms first, then choose products for each one. "}</span>
-          {rooms.length ? (
-            <Link href={`/projects/${project.id}/schedule`} className="underline underline-offset-4">
-              Open Selections
-            </Link>
-          ) : null}
-        </p>
-      </section>
+      <div className="mt-6 grid gap-6 xl:grid-cols-[1.35fr_1fr]">
+        <Panel title="Rooms" description={rooms.length ? `${rooms.length} ${rooms.length === 1 ? "room" : "rooms"} in this project.` : undefined} flush={rooms.length > 0}>
+          <div className={rooms.length ? "px-6 pb-6 sm:px-8" : ""}>
+            <RoomsManager
+              projectId={project.id}
+              rooms={rooms.map((r) => ({
+                id: r.id,
+                name: r.name,
+                type: r.type,
+                dimensions: formatDimensions(r.lengthMm, r.widthMm, r.heightMm),
+                budget: r.budgetCents == null ? "No budget" : formatMoney(r.budgetCents),
+                notes: r.notes,
+                values: { name: r.name, type: r.type ?? "", length: mmToMetres(r.lengthMm), width: mmToMetres(r.widthMm), height: mmToMetres(r.heightMm), budget: moneyInputValue(r.budgetCents), notes: r.notes ?? "" },
+              }))}
+            />
+          </div>
+        </Panel>
 
-      <section className="mt-14">
-        <h2 className="text-2xl">Floor Plans</h2>
-        <p className="mt-3">
-          <span className="text-muted-foreground">Upload a plan to have it redrawn, then see the space in 3D. </span>
-          <Link href={`/projects/${project.id}/plans`} className="underline underline-offset-4">
-            Open Floor Plans
-          </Link>
-        </p>
-      </section>
+        <Panel title="Brief">
+          <div className="grid gap-6">
+            <div>
+              <h3 className="eyebrow mb-2 font-sans">Design Brief</h3>
+              <Lines text={project.brief} />
+            </div>
+            <div>
+              <h3 className="eyebrow mb-2 font-sans">Scope of Work</h3>
+              <Lines text={project.scope} />
+            </div>
+            <div>
+              <h3 className="eyebrow mb-2 font-sans">Constraints and Must Haves</h3>
+              <Lines text={project.constraints} />
+            </div>
+          </div>
+        </Panel>
+      </div>
 
-      <section className="mt-14">
-        <h2 className="text-2xl">Renders</h2>
-        <p className="mt-3">
-          <span className="text-muted-foreground">Photoreal pictures of each room showing only its chosen products. </span>
-          <Link href={`/projects/${project.id}/renders`} className="underline underline-offset-4">
-            Open Renders
-          </Link>
-        </p>
-      </section>
-
-      <section className="mt-14">
-        <h2 className="text-2xl">Presentations</h2>
-        <p className="mt-3">
-          <span className="text-muted-foreground">Show clients the moodboard, renders and selections, and collect approvals. </span>
-          <Link href={`/projects/${project.id}/presentations`} className="underline underline-offset-4">
-            Open Presentations
-          </Link>
-        </p>
-      </section>
-
-      {showCosts ? (
-        <section className="mt-14">
-          <h2 className="text-2xl">Ordering</h2>
-          <p className="mt-3">
-            <span className="text-muted-foreground">Check stock with suppliers, send purchase orders and track delivery. </span>
-            <Link href={`/projects/${project.id}/orders`} className="underline underline-offset-4">
-              Open Ordering
-            </Link>
-          </p>
-          <p className="mt-2">
-            <span className="text-muted-foreground">Invoice the client, record supplier bills and see what has been paid. </span>
-            <Link href={`/projects/${project.id}/money`} className="underline underline-offset-4">
-              Open Invoices and Bills
-            </Link>
-          </p>
-        </section>
-      ) : null}
-
-      <section className="mt-14">
-        <h2 className="text-2xl">Proposal</h2>
-        <p className="mt-3">
-          {proposal ? (
-            <>
-              <span className="font-medium">{proposal.content.title}</span>
-              <span className="text-muted-foreground">, last saved {formatTimestamp(proposal.updatedAt)}. </span>
-            </>
-          ) : (
-            <span className="text-muted-foreground">No proposal yet. </span>
-          )}
-          <Link href={`/projects/${project.id}/proposal`} className="underline underline-offset-4">
-            {proposal ? "Open Proposal" : "Write a Proposal"}
-          </Link>
-        </p>
-      </section>
-
-      <section className="mt-14">
-        <h2 className="text-2xl">Documents</h2>
+      <Panel className="mt-6" title="Documents" description="Proposals, specifications and plans read into this project." flush={documents.length > 0}>
         {documents.length > 0 ? (
-          <ul className="mt-4 divide-y divide-border border-y border-border">
+          <PanelList>
             {documents.map((doc) => (
-              <li key={doc.id} className="flex flex-wrap items-baseline justify-between gap-4 py-3">
-                <span>
-                  <Link href={`/projects/${project.id}/documents/${doc.id}`} className="font-medium underline-offset-4 hover:underline">
+              <PanelRow key={doc.id}>
+                <span className="min-w-0">
+                  <Link href={`${base}/documents/${doc.id}`} className="font-medium underline-offset-4 hover:underline">
                     {doc.filename}
                   </Link>
-                  <span className="text-sm text-muted-foreground">
-                    , {documentKinds.find((k) => k.value === doc.kind)?.label ?? doc.kind}
-                    {doc.sizeBytes && doc.filename !== "Pasted Text" ? `, ${formatFileSize(doc.sizeBytes)}` : ""}
+                  <span className="block text-sm text-muted-foreground">
+                    {documentKinds.find((k) => k.value === doc.kind)?.label ?? doc.kind}
+                    {doc.sizeBytes && doc.filename !== "Pasted Text" ? `, ${formatFileSize(doc.sizeBytes)}` : ""}, {formatTimestamp(doc.createdAt)}
                   </span>
                 </span>
-                <span className="text-sm text-muted-foreground">
-                  {statusText[doc.status]}, {formatTimestamp(doc.createdAt)}
-                </span>
-              </li>
+                <Pill tone={doc.status === "failed" ? "warn" : doc.status === "draft" ? "brand" : "neutral"}>{statusText[doc.status]}</Pill>
+              </PanelRow>
             ))}
-          </ul>
+          </PanelList>
         ) : null}
-        <details className="mt-6">
+        <details className={documents.length > 0 ? "border-t border-border/70 px-6 py-5 sm:px-8" : ""}>
           <summary className="cursor-pointer font-medium underline underline-offset-4">Import a Proposal or Specification</summary>
           <div className="mt-6">
             <ImportPanel projectId={project.id} />
           </div>
         </details>
-      </section>
+      </Panel>
     </>
   );
 }

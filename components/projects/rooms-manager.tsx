@@ -38,7 +38,7 @@ function RoomForm({ projectId, roomId, initial, onDone }: { projectId: string; r
 
   return (
     <FormProvider {...form}>
-      <form onSubmit={onSubmit} noValidate aria-label={roomId ? "Edit room" : "Add room"} className="grid gap-5 border border-border bg-card p-6">
+      <form onSubmit={onSubmit} noValidate aria-label={roomId ? "Edit room" : "Add room"} className="grid gap-5 rounded-2xl bg-background p-6 ring-1 ring-foreground/[0.06]">
         <div className="grid gap-5 sm:grid-cols-2">
           <TextField<RoomInput> name="name" label="Room Name" maxLength={80} placeholder="For example, Living Room" autoComplete="off" autoFocus />
           <TextField<RoomInput> name="type" label="Room Type" maxLength={60} placeholder="For example, Living" autoComplete="off" />
@@ -81,7 +81,7 @@ export function RoomsManager({ projectId, rooms }: { projectId: string; rooms: R
     <div className="grid gap-4">
       {rooms.length === 0 && editing !== "new" ? <p className="text-muted-foreground">No rooms yet. Add each room or space you are designing so you can budget and present them one by one.</p> : null}
       {rooms.length > 0 ? (
-        <ul className="divide-y divide-border border-y border-border">
+        <ul className="-mt-px divide-y divide-border/70">
           {rooms.map((room) => (
             <li key={room.id} className="py-4">
               {editing === room.id ? (

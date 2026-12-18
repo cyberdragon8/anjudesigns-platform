@@ -38,15 +38,15 @@ export function BrandingForm({ initial, studioName }: { initial: BrandingInput; 
           </div>
         </div>
 
-        <div aria-label="Preview" className="border border-border bg-white p-8">
-          <p className="text-sm text-neutral-600">Preview of a Client Presentation</p>
+        <div aria-label="Preview" className="rounded-xl bg-white p-8 ring-1 ring-foreground/[0.08] sm:p-10">
+          <p className="eyebrow text-neutral-600">Preview of a Client Presentation</p>
           <p className="mt-6 font-heading text-4xl" style={{ color: isHex(primary) ? primary : undefined }}>
             Living Room Concept
           </p>
           <p className="mt-2 text-sm" style={{ color: isHex(accent) ? accent : undefined }}>
             Prepared by {studioName}
           </p>
-          <span className="mt-8 inline-block px-5 py-2.5 text-sm text-white" style={{ backgroundColor: isHex(primary) ? primary : "#1a1714" }}>
+          <span className="mt-8 inline-block rounded-full px-5 py-2.5 text-sm font-medium text-white" style={{ backgroundColor: isHex(primary) ? primary : "#1a1714" }}>
             Approve This Room
           </span>
         </div>

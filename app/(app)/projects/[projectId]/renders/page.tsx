@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { NewRender, RenderWatcher } from "@/components/renders/render-forms";
 import { PageHeader } from "@/components/shell/page-header";
+import { Panel } from "@/components/ui/panel";
 import { formatTimestamp } from "@/lib/format";
 import { listInspiration } from "@/lib/inspiration/queries";
 import { loadProject } from "@/lib/projects/load";
@@ -31,7 +32,7 @@ export default async function RendersPage({ params, searchParams }: { params: Pr
   return (
     <>
       {generating ? <RenderWatcher /> : null}
-      <Link href={`/projects/${project.id}`} className="text-sm underline underline-offset-4">
+      <Link href={`/projects/${project.id}`} className="text-sm text-muted-foreground underline underline-offset-4 hover:text-foreground">
         {project.name}
       </Link>
       <div className="mt-6">
@@ -39,7 +40,7 @@ export default async function RendersPage({ params, searchParams }: { params: Pr
       </div>
 
       {rooms.length === 0 ? (
-        <p>
+        <p className="rise rounded-2xl border border-dashed border-foreground/15 bg-card/60 px-6 py-8 text-[17px] leading-relaxed sm:px-8">
           This project has no rooms yet.{" "}
           <Link href={`/projects/${project.id}`} className="underline underline-offset-4">
             Add rooms on the project page
@@ -48,29 +49,30 @@ export default async function RendersPage({ params, searchParams }: { params: Pr
         </p>
       ) : (
         <>
-          <section>
-            <h2 className="mb-6 text-2xl">Make a Render</h2>
+          <Panel title="Make a Render" className="rise">
             <NewRender projectId={project.id} rooms={rooms} defaultRoomId={rooms.find((r) => r.id === requested)?.id ?? (rooms.length === 1 ? rooms[0].id : "")} />
-          </section>
+          </Panel>
 
           {rooms.map((room) => {
             const mine = renders.filter((r) => r.roomId === room.id);
             if (!mine.length) return null;
             return (
-              <section key={room.id} aria-label={`${room.name} renders`} className="mt-16">
-                <h2 className="mb-4 text-3xl">{room.name}</h2>
-                <ul className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+              <section key={room.id} aria-label={`${room.name} renders`} className="rise mt-16">
+                <h2 className="mb-6 text-[2.25rem] sm:text-[2.75rem]">{room.name}</h2>
+                <ul className="grid gap-x-6 gap-y-10 sm:grid-cols-2 xl:grid-cols-3">
                   {mine.map((render, i) => (
                     <li key={render.id}>
                       <Link href={`/projects/${project.id}/renders/${render.id}`} className="group block">
-                        {render.status === "ready" ? (
-                          // eslint-disable-next-line @next/next/no-img-element -- private file served by our own route
-                          <img src={`/api/renders/${render.id}/image`} alt={`Render of ${room.name}, version ${mine.length - i}`} loading="lazy" className="aspect-[4/3] w-full bg-muted object-cover transition-opacity group-hover:opacity-90" />
-                        ) : (
-                          <span className="flex aspect-[4/3] w-full items-center justify-center bg-muted px-4 text-center text-sm text-muted-foreground">{render.status === "generating" ? "Being made. This page updates by itself." : "Could not be made"}</span>
-                        )}
-                        <span className="mt-2 block font-medium group-hover:underline group-hover:underline-offset-4">Version {mine.length - i}</span>
-                        <span className="block text-sm text-muted-foreground">
+                        <span className="card-link block overflow-hidden rounded-2xl bg-card shadow-[var(--shadow-soft)] ring-1 ring-foreground/[0.06]">
+                          {render.status === "ready" ? (
+                            // eslint-disable-next-line @next/next/no-img-element -- private file served by our own route
+                            <img src={`/api/renders/${render.id}/image`} alt={`Render of ${room.name}, version ${mine.length - i}`} loading="lazy" className="aspect-[4/3] w-full bg-muted object-cover transition-transform duration-700 group-hover:scale-[1.03]" />
+                          ) : (
+                            <span className={`flex aspect-[4/3] w-full items-center justify-center px-6 text-center text-sm ${render.status === "generating" ? "bg-[linear-gradient(135deg,#ebe7df,#d9d2c5)] text-foreground/80" : "bg-muted text-muted-foreground"}`}>{render.status === "generating" ? "Being made. This page updates by itself." : "Could not be made"}</span>
+                          )}
+                        </span>
+                        <span className="mt-4 block font-heading text-[1.5rem] leading-tight">Version {mine.length - i}</span>
+                        <span className="mt-0.5 block text-sm text-muted-foreground">
                           {render.editOfPathname ? "One item changed" : baseText[render.baseKind]}, {formatTimestamp(render.createdAt)}
                         </span>
                       </Link>
@@ -80,7 +82,7 @@ export default async function RendersPage({ params, searchParams }: { params: Pr
               </section>
             );
           })}
-          {renders.some((r) => r.status === "ready") ? <p className="mt-12 max-w-3xl text-sm text-muted-foreground">{RENDER_CAPTION}</p> : null}
+          {renders.some((r) => r.status === "ready") ? <p className="mt-14 max-w-3xl border-t border-foreground/10 pt-6 text-sm leading-relaxed text-muted-foreground">{RENDER_CAPTION}</p> : null}
         </>
       )}
     </>

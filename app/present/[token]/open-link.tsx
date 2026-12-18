@@ -21,19 +21,19 @@ export function OpenLink({ token }: { token: string }) {
   if (problem) {
     return (
       <div role="alert">
-        <h1 className="text-4xl">This Link Cannot Be Opened</h1>
-        <p className="mt-4 text-lg leading-relaxed">{problem}</p>
+        <h1 className="text-[2.75rem] leading-[1.02] sm:text-5xl">This Link Cannot Be Opened</h1>
+        <p className="mt-5 text-lg leading-relaxed text-foreground/80">{problem}</p>
       </div>
     );
   }
   return (
     <>
-      <h1 className="text-4xl sm:text-5xl">Your Presentation Is Ready</h1>
-      <p className="mt-4 text-lg leading-relaxed text-muted-foreground">This is a private link made for you. It opens once, on this device.</p>
+      <h1 className="text-[2.75rem] leading-[1.02] sm:text-6xl">Your Presentation Is Ready</h1>
+      <p className="mt-5 text-lg leading-relaxed text-muted-foreground">This is a private link made for you. It opens once, on this device.</p>
       <Button
         type="button"
         size="lg"
-        className="mt-8"
+        className="mt-10"
         disabled={busy}
         onClick={async () => {
           setBusy(true);

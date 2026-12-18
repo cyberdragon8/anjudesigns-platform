@@ -7,6 +7,7 @@ import { applyOptimise, previewOptimise } from "@/app/(app)/projects/selection-a
 import { FormError, genericFailure } from "@/components/form/field";
 import { HelpTip } from "@/components/help-tip";
 import { Button } from "@/components/ui/button";
+import { Panel } from "@/components/ui/panel";
 import { formatMoney } from "@/lib/pricing/money";
 import { minFitOptions } from "@/lib/validation/selection";
 
@@ -36,12 +37,16 @@ export function OptimisePanel({ projectId }: { projectId: string }) {
   }
 
   return (
-    <div className="max-w-3xl border border-border bg-card p-6">
-      <h2 className="flex items-center gap-2 text-2xl">
-        Best Margin Within Budget <HelpTip tip="schedule.optimise" />
-      </h2>
-      <p className="mt-2 text-muted-foreground">Picks one option for each item to earn the most margin without going over the project or room budgets. Locked choices are left alone.</p>
-      <div className="mt-5 flex flex-wrap items-end gap-4">
+    <Panel
+      as="div"
+      title={
+        <span className="flex items-center gap-2">
+          Best Margin Within Budget <HelpTip tip="schedule.optimise" />
+        </span>
+      }
+      description="Picks one option for each item to earn the most margin without going over the project or room budgets. Locked choices are left alone."
+    >
+      <div className="flex flex-wrap items-end gap-4">
         <div className="grid gap-1.5">
           <div className="flex items-center gap-1.5">
             <label htmlFor={id} className="text-sm font-medium">
@@ -52,7 +57,7 @@ export function OptimisePanel({ projectId }: { projectId: string }) {
           <select
             id={id}
             value={minFit}
-            className="h-10 rounded-xl border border-input bg-background px-3 text-sm"
+            className="h-10 min-w-56 rounded-full border border-input bg-background px-4 text-sm"
             onChange={(e) => {
               setMinFit(e.target.value);
               setPreview(null);
@@ -71,7 +76,7 @@ export function OptimisePanel({ projectId }: { projectId: string }) {
       </div>
 
       {preview ? (
-        <div role="status" className="mt-6 border-t border-border pt-5">
+        <div role="status" className="mt-6 rounded-xl bg-background/70 p-5 ring-1 ring-foreground/[0.06] sm:p-6">
           {preview.changes.length === 0 ? (
             <p className="font-medium">Your current selections are already the best mix for this budget and style fit.</p>
           ) : (
@@ -79,9 +84,9 @@ export function OptimisePanel({ projectId }: { projectId: string }) {
               <p className="font-medium">
                 {preview.changes.length === 1 ? "1 change" : `${preview.changes.length} changes`} would take margin from {formatMoney(preview.marginBeforeCents)} to {formatMoney(preview.marginCents)} before GST.
               </p>
-              <ul className="mt-3 grid gap-1.5 text-sm">
+              <ul className="mt-4 grid gap-2 text-sm">
                 {preview.changes.map((c) => (
-                  <li key={`${c.room}-${c.slot}`}>
+                  <li key={`${c.room}-${c.slot}`} className="border-l-2 border-brand/50 pl-3 leading-relaxed">
                     <span className="font-medium">
                       {c.slot}, {c.room}:
                     </span>{" "}
@@ -94,7 +99,7 @@ export function OptimisePanel({ projectId }: { projectId: string }) {
           {preview.unfilled.length ? <p className="mt-3 text-sm">Left without a selection because nothing suitable fits: {preview.unfilled.join(", ")}.</p> : null}
           {!preview.hasBudget ? <p className="mt-3 text-sm text-muted-foreground">This project has no budget set, so only room budgets limit the result.</p> : null}
           {preview.changes.length ? (
-            <div className="mt-5 flex items-center gap-4">
+            <div className="mt-5 flex flex-wrap items-center gap-4">
               <Button type="button" disabled={busy} onClick={() => run(true)}>
                 {busy ? "Applying" : "Apply These Changes"}
               </Button>
@@ -108,6 +113,6 @@ export function OptimisePanel({ projectId }: { projectId: string }) {
       <div className="mt-3">
         <FormError message={error} />
       </div>
-    </div>
+    </Panel>
   );
 }

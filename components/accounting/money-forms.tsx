@@ -11,6 +11,7 @@ import { Button } from "@/components/ui/button";
 import { invoiceKinds, newBillSchema, newInvoiceSchema, type NewBillInput, type NewInvoiceInput } from "@/lib/validation/accounting";
 
 const link = "text-sm underline underline-offset-4 disabled:text-muted-foreground disabled:no-underline";
+const chip = "inline-flex h-8 items-center rounded-full bg-foreground px-4 text-sm font-medium text-background transition-opacity hover:opacity-90 disabled:bg-muted disabled:text-muted-foreground disabled:hover:opacity-100";
 type ActionResult = { ok: true } | { ok: false; formError?: string; fieldErrors?: unknown };
 
 // Runs one of the row actions, shows what happened and reloads the figures.
@@ -34,7 +35,7 @@ type Row = { id: string; heading: string; status: string; statusLabel: string; t
 
 function RowBody({ row, children, extra }: { row: Row; children: React.ReactNode; extra?: React.ReactNode }) {
   return (
-    <li className="grid gap-3 py-5">
+    <li className="grid gap-3 px-6 py-5 transition-colors hover:bg-background/40 sm:px-8">
       <div className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1">
         <p>
           <span className="font-medium">{row.heading}</span>
@@ -44,11 +45,11 @@ function RowBody({ row, children, extra }: { row: Row; children: React.ReactNode
             {extra}
           </span>
         </p>
-        <p className="font-heading text-2xl">{row.total}</p>
+        <p className="font-heading text-[1.75rem] leading-none">{row.total}</p>
       </div>
       <details className="text-sm">
         <summary className="cursor-pointer text-muted-foreground underline-offset-4 hover:underline">{row.lines.length === 1 ? "1 line" : `${row.lines.length} lines`}</summary>
-        <ul className="mt-2 grid gap-1.5">
+        <ul className="mt-3 grid gap-1.5 rounded-xl bg-background/70 px-4 py-3 ring-1 ring-foreground/[0.06]">
           {row.lines.map((line) => (
             <li key={line.id} className="flex justify-between gap-6">
               <span>
@@ -79,7 +80,7 @@ export function InvoiceRow({ projectId, invoice, canSend }: { projectId: string;
       <div className="flex flex-wrap items-center gap-x-6 gap-y-2">
         {invoice.status === "draft" ? (
           <>
-            <button type="button" className={link} disabled={!canSend || busy !== null} aria-label={`Send ${invoice.heading} to Xero`} onClick={() => run("send", () => sendInvoiceToXero(projectId, invoice.id), "Invoice sent to Xero")}>
+            <button type="button" className={chip} disabled={!canSend || busy !== null} aria-label={`Send ${invoice.heading} to Xero`} onClick={() => run("send", () => sendInvoiceToXero(projectId, invoice.id), "Invoice sent to Xero")}>
               {busy === "send" ? "Sending" : "Send to Xero"}
             </button>
             {confirming ? (
@@ -117,7 +118,7 @@ export function BillRow({ projectId, bill, canSend, canApprove }: { projectId: s
       <div className="flex flex-wrap items-center gap-x-6 gap-y-2">
         {bill.status === "draft" ? (
           <>
-            <button type="button" className={link} disabled={!canSend || busy !== null} aria-label={`Send ${bill.heading} to Xero`} onClick={() => run("send", () => sendBillToXero(projectId, bill.id), "Bill sent to Xero")}>
+            <button type="button" className={chip} disabled={!canSend || busy !== null} aria-label={`Send ${bill.heading} to Xero`} onClick={() => run("send", () => sendBillToXero(projectId, bill.id), "Bill sent to Xero")}>
               {busy === "send" ? "Sending" : "Send to Xero"}
             </button>
             {confirming ? (
@@ -137,7 +138,7 @@ export function BillRow({ projectId, bill, canSend, canApprove }: { projectId: s
           </>
         ) : null}
         {bill.status === "in_xero" && canApprove ? (
-          <button type="button" className={link} disabled={!canSend || busy !== null} aria-label={`Approve ${bill.heading} for payment`} onClick={() => run("approve", () => approveBill(projectId, bill.id), "Bill approved")}>
+          <button type="button" className={chip} disabled={!canSend || busy !== null} aria-label={`Approve ${bill.heading} for payment`} onClick={() => run("approve", () => approveBill(projectId, bill.id), "Bill approved")}>
             {busy === "approve" ? "Approving" : "Approve for Payment"}
           </button>
         ) : null}
@@ -153,7 +154,7 @@ export function RefreshMoney({ projectId }: { projectId: string }) {
   return (
     <button
       type="button"
-      className="underline underline-offset-4 disabled:text-muted-foreground"
+      className="inline-flex h-9 items-center rounded-full border border-input bg-card px-4 font-medium transition-colors hover:border-foreground disabled:text-muted-foreground"
       disabled={busy}
       onClick={async () => {
         setBusy(true);
@@ -284,9 +285,9 @@ export function PayBills({ projectId, bills, bankChosen }: { projectId: string; 
         router.refresh();
       }}
     >
-      <ul className="divide-y divide-border border-y border-border">
+      <ul className="divide-y divide-border/70 overflow-hidden rounded-xl bg-background/50 ring-1 ring-foreground/[0.06]">
         {bills.map((bill) => (
-          <li key={bill.id} className="flex items-center justify-between gap-6 py-3">
+          <li key={bill.id} className="flex flex-wrap items-center justify-between gap-x-6 gap-y-1 px-4 py-3">
             <label htmlFor={`${group}-${bill.id}`} className="flex items-center gap-3">
               <input
                 id={`${group}-${bill.id}`}

@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import { z } from "zod";
 import { LineStatusSelect, RequestActions, RequestEmailForm } from "@/components/orders/order-forms";
 import { PageHeader } from "@/components/shell/page-header";
+import { Panel, PanelList, PanelRow } from "@/components/ui/panel";
 import { formatTimestamp } from "@/lib/format";
 import { lineStatusLabels, orderTotal, requestStatusLabels, type LineStatus } from "@/lib/orders/compose";
 import { loadProjectForOrders } from "@/lib/orders/load";
@@ -29,13 +30,13 @@ export default async function RequestPage({ params }: { params: Promise<{ projec
 
   return (
     <>
-      <Link href={`/projects/${project.id}/orders`} className="text-sm underline underline-offset-4">
+      <Link href={`/projects/${project.id}/orders`} className="text-sm text-muted-foreground underline underline-offset-4 hover:text-foreground">
         Ordering
       </Link>
       <div className="mt-6">
         <PageHeader title={isOrder ? `Order ${request.poNumber ?? ""}` : "Stock Check"} intro={`${supplier.name}. ${requestStatusLabels[request.status]}${request.sentAt ? `, ${formatTimestamp(request.sentAt)}` : ""}.`} route="/projects/[projectId]/orders/[requestId]">
           {isOrder ? (
-            <a href={`/api/orders/${request.id}/pdf`} className="underline underline-offset-4">
+            <a href={`/api/orders/${request.id}/pdf`} className="inline-flex h-9 items-center rounded-full bg-foreground px-4 font-medium text-background transition-opacity hover:opacity-90">
               Download Purchase Order
             </a>
           ) : null}
@@ -44,18 +45,19 @@ export default async function RequestPage({ params }: { params: Promise<{ projec
 
       {draft ? (
         <>
-          <p className="mb-8 max-w-3xl border-l-2 border-brand bg-card p-5">
+          <p className="rise mb-6 rounded-2xl border-l-4 border-brand bg-card px-6 py-5 shadow-[var(--shadow-soft)] ring-1 ring-foreground/[0.06]">
             <span className="font-semibold">Nothing has been sent yet.</span> Read the email, change anything you like, then send it. {isOrder ? "Sending places the order with the supplier." : ""}
           </p>
-          <RequestEmailForm requestId={request.id} projectId={project.id} isOrder={isOrder} initial={{ toEmail: request.toEmail ?? "", subject: request.subject, body: request.body }} />
+          <Panel as="div" className="rise">
+            <RequestEmailForm requestId={request.id} projectId={project.id} isOrder={isOrder} initial={{ toEmail: request.toEmail ?? "", subject: request.subject, body: request.body }} />
+          </Panel>
         </>
       ) : null}
 
-      <section className={draft ? "mt-14" : ""}>
-        <h2 className="mb-4 text-2xl">Items</h2>
-        <ul className="max-w-4xl divide-y divide-border border-y border-border">
+      <Panel className={draft ? "mt-6" : "rise"} title="Items" flush>
+        <PanelList>
           {lines.map((line) => (
-            <li key={line.id} className="grid gap-3 py-4">
+            <PanelRow key={line.id} className="grid justify-stretch gap-3 py-5">
               <div className="flex flex-wrap items-baseline justify-between gap-3">
                 <p>
                   <span className="font-medium">{line.productName}</span>
@@ -76,21 +78,20 @@ export default async function RequestPage({ params }: { params: Promise<{ projec
               ) : (
                 <LineStatusSelect key={`${line.id}-${line.status}-${line.note ?? ""}`} requestId={request.id} lineId={line.id} label={line.productName} status={line.status} note={line.note ?? ""} statuses={statuses} />
               )}
-            </li>
+            </PanelRow>
           ))}
-        </ul>
-        <p className="mt-3 text-sm text-muted-foreground">
+        </PanelList>
+        <p className="rounded-b-2xl border-t border-border/70 bg-background/40 px-6 py-4 text-sm text-muted-foreground sm:px-8">
           About {formatMoney(orderTotal(lines))} at trade, including GST. {isOrder ? "" : "The stock check email does not show your prices."}
         </p>
-      </section>
+      </Panel>
 
       {draft ? null : (
         <>
-          <section className="mt-14">
-            <h2 className="mb-4 text-2xl">Messages</h2>
+          <Panel className="mt-6" title="Messages">
             <ol aria-label="Messages with the supplier" className="grid max-w-3xl gap-4">
               {messages.map((m) => (
-                <li key={m.id} className={`border-l-2 pl-4 ${m.direction === "in" ? "border-brand" : "border-border"}`}>
+                <li key={m.id} className={`rounded-xl border-l-4 px-5 py-4 ${m.direction === "in" ? "border-brand bg-brand/[0.04]" : "border-foreground/15 bg-background/60"}`}>
                   <p className="text-sm">
                     <span className="font-semibold">{m.direction === "in" ? `From ${m.fromAddress}` : `You, to ${m.toAddress}`}</span>
                     <span className="text-muted-foreground">, {stamp.format(m.createdAt)}</span>
@@ -100,10 +101,10 @@ export default async function RequestPage({ params }: { params: Promise<{ projec
                 </li>
               ))}
             </ol>
-          </section>
-          <section className="mt-12">
+          </Panel>
+          <Panel className="mt-6">
             <RequestActions requestId={request.id} projectId={project.id} closed={request.status === "closed"} canOrder={!isOrder && request.status !== "closed" && lines.some((l) => l.status === "available")} />
-          </section>
+          </Panel>
         </>
       )}
     </>
