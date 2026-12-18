@@ -142,15 +142,15 @@ When the page already carries more than one product block, those are used and no
 ```mermaid
 sequenceDiagram
   participant Run as beginRun
-  participant Box as secret-box
+  participant Vault as secret-box
   participant Portal as Supplier portal
-  Run->>Box: Decrypt saved username and password
+  Run->>Vault: Decrypt saved username and password
   Run->>Portal: GET the sign in page
   Portal-->>Run: Page with a login form
   Run->>Run: Find the form with a password box and copy hidden fields
   Run->>Portal: Submit the form with the login
   Portal-->>Run: Session cookies
-  Run->>Box: Encrypt the cookies for the run
+  Run->>Vault: Encrypt the cookies for the run
 ```
 
 - `findLoginForm` picks the first form with a password box, works out the username field, and sends hidden fields back unchanged.

@@ -4,7 +4,7 @@ Every command defined in `package.json`, and the other commands a developer uses
 
 The package manager is pnpm. Node 24 is pinned in `.nvmrc`. `package.json` requires Node 22.13 or later.
 
-## npm Scripts
+## Package Scripts
 
 | Command | Runs | What It Does |
 |---|---|---|

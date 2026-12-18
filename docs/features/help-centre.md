@@ -41,7 +41,7 @@ flowchart TD
 
 | File | Role |
 |---|---|
-| `content/help/*.mdx` | The articles. 44 at the time of writing |
+| `content/help/*.mdx` | The articles. 43 at the time of writing |
 | `content/help/registry.ts` | `helpArticles` (slug, title, summary, category, audience, keywords), `routeHelp` (route to article), `getArticle`, `articlesFor` |
 | `lib/help/tips.ts` | Tooltip text, each with the slug of its article |
 | `components/help-tip.tsx` | The tooltip component |
