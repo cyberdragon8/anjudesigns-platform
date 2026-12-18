@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { mailTo, people, projectTab, settled, signIn } from "./fixtures";
+import { mailTo, openProjectMore, people, projectTab, settled, signIn } from "./fixtures";
 
 const shown = { visible: true } as const;
 const form = (page: Page, name: string) => page.getByRole("form", { name, exact: true }).filter(shown);
@@ -176,6 +176,8 @@ test("deliveries: client share, deposits, receiving, a claim, the calendar and t
   const claim = mailTo(supplierEmail).at(-1)!;
   expect(mailTo(supplierEmail)).toHaveLength(sentBefore + 1);
   expect(claim.subject).toContain("Damaged on Arrival: Delivery Test Table");
+  // Like all project mail, the subject carries the project code so a reply finds its way back.
+  expect(claim.subject).toMatch(/ \[[A-Z]{1,5}-\d{4,}\]$/);
   // A claim never names the client's project or shows a price.
   for (const secret of ["Delivery Check", "$", "1,980", "3,300"]) expect(claim.text, secret).not.toContain(secret);
   // It is kept with the order's own messages.
@@ -207,7 +209,7 @@ test("deliveries: client share, deposits, receiving, a claim, the calendar and t
   await expect(text(page, "1 of 1 item received").first()).toBeVisible();
 
   // The calendar: a trade booking, emailed with a calendar file.
-  await projectTab(page, "Calendar").click();
+  await openProjectMore(page, "Calendar");
   await expect(page.getByRole("heading", { level: 1 }).filter(shown)).toHaveText("Calendar");
   await settled(page);
   const add = form(page, "Add event");
