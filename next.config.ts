@@ -30,6 +30,8 @@ const securityHeaders = [
 ];
 
 const nextConfig: NextConfig = {
+  // The development badge sits bottom right, clear of the account menu at the foot of the side menu.
+  devIndicators: { position: "bottom-right" },
   cacheComponents: true,
   // These run as plain Node packages on the server.
   serverExternalPackages: ["@react-pdf/renderer", "mammoth", "undici"],

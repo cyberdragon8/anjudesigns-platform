@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
-import { Box, Camera, FileText, Footprints, Images, LayoutGrid, Presentation, Receipt, Sofa, Sparkles, Truck } from "lucide-react";
+import { and, eq } from "drizzle-orm";
+import { ArrowUpRight, Box, Camera, FileText, Footprints, Images, LayoutGrid, Presentation, Receipt, Sofa, Sparkles, Truck } from "lucide-react";
 import Link from "next/link";
 import { HelpTip } from "@/components/help-tip";
 import { ProjectFinishes } from "@/components/finishes/project-finishes";
@@ -13,6 +14,8 @@ import { StageSelect } from "@/components/projects/stage-select";
 import { PageHeader } from "@/components/shell/page-header";
 import { EmptyState, Panel, PanelList, PanelRow, Pill, Stat, StatGrid, ToolCard } from "@/components/ui/panel";
 import { can } from "@/lib/auth/permissions";
+import { db } from "@/lib/db";
+import { roomSchemes } from "@/lib/db/schema";
 import { formatDate, formatDimensions, formatFileSize, formatTimestamp } from "@/lib/format";
 import { summariseBudget } from "@/lib/pricing/budget";
 import { formatMoney, formatPercent, moneyInputValue } from "@/lib/pricing/money";
@@ -53,6 +56,16 @@ export default async function ProjectPage({ params }: { params: Promise<{ projec
   const budget = summariseBudget({ budgetCents: project.budgetCents, gstInclusive: project.gstInclusive, targetMarginBps: project.targetMarginBps, roomBudgets: rooms.map((r) => r.budgetCents) });
 
   const base = `/projects/${project.id}`;
+  // Where each room is up to with its schemes: chosen, ready to choose, or still being proposed.
+  const schemeRows = rooms.length ? await db.select({ roomId: roomSchemes.roomId, status: roomSchemes.status, name: roomSchemes.name }).from(roomSchemes).where(and(eq(roomSchemes.studioId, ctx.studio.id), eq(roomSchemes.projectId, project.id))) : [];
+  const schemeState = new Map<string, { chosen: string | null; ready: number; proposing: boolean }>();
+  for (const row of schemeRows) {
+    const st = schemeState.get(row.roomId) ?? { chosen: null, ready: 0, proposing: false };
+    if (row.status === "chosen") st.chosen = row.name;
+    if (row.status === "ready") st.ready++;
+    if (row.status === "proposing") st.proposing = true;
+    schemeState.set(row.roomId, st);
+  }
   const dates = project.startDate || project.targetDate ? `${formatDate(project.startDate)} to ${formatDate(project.targetDate)}` : "No dates set";
   const step = nextStep({ projectId: project.id, hasBudget: budget.hasBudget, inspirationCount: inspiration.length, canSeeCosts: showCosts, ...flow });
   // Selected spend per room, on the same GST basis as the room budgets.
@@ -136,14 +149,24 @@ export default async function ProjectPage({ params }: { params: Promise<{ projec
         actionClassName="max-lg:hidden"
       >
         {rooms.length ? (
-          <ul aria-label="Room schemes" className="flex flex-wrap gap-2.5">
-            {rooms.map((r) => (
-              <li key={r.id}>
-                <Link href={`${base}/rooms/${r.id}/schemes`} className="inline-flex h-10 items-center rounded-full border border-input bg-background px-4 text-sm font-medium transition-colors hover:border-foreground hover:bg-foreground hover:text-background">
-                  {r.name}
-                </Link>
-              </li>
-            ))}
+          <ul aria-label="Room schemes" className="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+            {rooms.map((r) => {
+              const st = schemeState.get(r.id);
+              const status = st?.chosen ? { text: `Chosen: ${st.chosen}`, tone: "sage" as const } : st?.proposing ? { text: "Proposing now", tone: "plum" as const } : st?.ready ? { text: `${st.ready} ready to choose`, tone: "ochre" as const } : { text: "Not started", tone: "neutral" as const };
+              return (
+                <li key={r.id}>
+                  <Link href={`${base}/rooms/${r.id}/schemes`} className="group flex h-full items-center justify-between gap-3 rounded-xl bg-background/60 px-4 py-3 ring-1 ring-foreground/[0.07] transition-all hover:bg-card hover:shadow-[var(--shadow-soft)] hover:ring-foreground/15">
+                    <span className="min-w-0">
+                      <span className="block truncate text-[14.5px] font-medium">{r.name}</span>
+                      <span className="mt-1 block">
+                        <Pill tone={status.tone}>{status.text}</Pill>
+                      </span>
+                    </span>
+                    <ArrowUpRight aria-hidden className="size-4 shrink-0 text-muted-foreground transition-transform group-hover:-translate-y-0.5 group-hover:translate-x-0.5 group-hover:text-foreground" />
+                  </Link>
+                </li>
+              );
+            })}
           </ul>
         ) : null}
       </Panel>

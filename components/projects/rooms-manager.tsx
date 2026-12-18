@@ -1,5 +1,6 @@
 "use client";
 
+import { Pencil, Plus, Trash2 } from "lucide-react";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
@@ -85,41 +86,41 @@ export function RoomsManager({ projectId, rooms }: { projectId: string; rooms: R
       {rooms.length > 0 ? (
         <ul className="-mt-px divide-y divide-border/70">
           {rooms.map((room) => (
-            <li key={room.id} className="py-4">
+            <li key={room.id} className="py-3.5">
               {editing === room.id ? (
                 <RoomForm projectId={projectId} roomId={room.id} initial={room.values} onDone={() => setEditing(null)} />
               ) : (
-                <div className="flex flex-wrap items-start justify-between gap-4">
-                  <div>
-                    <p className="font-medium">
-                      {room.name}
-                      {room.type ? <span className="font-normal text-muted-foreground">, {room.type}</span> : null}
+                <div className="grid gap-x-5 gap-y-2 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center">
+                  <div className="min-w-0">
+                    <p className="flex flex-wrap items-center gap-2">
+                      <span className="font-medium">{room.name}</span>
+                      {room.type ? <span className="rounded-full bg-muted px-2 py-0.5 text-xs text-muted-foreground">{room.type}</span> : null}
                     </p>
-                    <p className="mt-0.5 text-sm text-muted-foreground">{[room.dimensions, room.notes].filter(Boolean).join(". ") || "No dimensions yet"}</p>
+                    <p className="mt-0.5 truncate text-[13px] text-muted-foreground">{[room.dimensions, room.notes].filter(Boolean).join(". ") || "No dimensions yet"}</p>
+                    {room.spend ? <BudgetBar use={room.spend} className="mt-2" barClassName="sm:max-w-sm" /> : null}
                   </div>
-                  <div className="flex items-center gap-5 text-sm">
-                    <span className="font-medium">{room.budget}</span>
+                  <div className="flex items-center gap-1 justify-self-start sm:justify-self-end">
+                    <span className="mr-2 font-heading text-[1.35rem] leading-none tabular-nums">{room.budget}</span>
                     {confirming === room.id ? (
                       <>
                         <button type="button" className="inline-flex h-9 items-center rounded-full bg-destructive px-4 text-sm font-medium text-white transition-opacity hover:opacity-90 pointer-coarse:h-11 dark:text-[#1c1a18]" onClick={() => remove(room.id)}>
                           Confirm Remove
                         </button>
-                        <button type="button" className="underline underline-offset-4" onClick={() => setConfirming(null)}>
+                        <button type="button" className="inline-flex h-9 items-center rounded-full px-3 text-sm ring-1 ring-inset ring-foreground/15 hover:ring-foreground/35 pointer-coarse:h-11" onClick={() => setConfirming(null)}>
                           Keep
                         </button>
                       </>
                     ) : (
                       <>
-                        <button type="button" className="underline underline-offset-4" aria-label={`Edit ${room.name}`} onClick={() => setEditing(room.id)}>
-                          Edit
+                        <button type="button" title="Edit" className="flex size-9 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-muted hover:text-foreground pointer-coarse:size-11" aria-label={`Edit ${room.name}`} onClick={() => setEditing(room.id)}>
+                          <Pencil aria-hidden className="size-4" strokeWidth={1.7} />
                         </button>
-                        <button type="button" className="underline underline-offset-4" aria-label={`Remove ${room.name}`} onClick={() => setConfirming(room.id)}>
-                          Remove
+                        <button type="button" title="Remove" className="flex size-9 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-destructive/10 hover:text-destructive pointer-coarse:size-11" aria-label={`Remove ${room.name}`} onClick={() => setConfirming(room.id)}>
+                          <Trash2 aria-hidden className="size-4" strokeWidth={1.7} />
                         </button>
                       </>
                     )}
                   </div>
-                  {room.spend ? <BudgetBar use={room.spend} className="basis-full" barClassName="sm:max-w-md" /> : null}
                 </div>
               )}
             </li>
@@ -131,6 +132,7 @@ export function RoomsManager({ projectId, rooms }: { projectId: string; rooms: R
       ) : (
         <div>
           <Button type="button" variant="outline" onClick={() => setEditing("new")}>
+            <Plus aria-hidden className="size-4" />
             Add a Room
           </Button>
         </div>

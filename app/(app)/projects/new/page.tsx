@@ -12,9 +12,11 @@ export const instant = false;
 
 export const metadata: Metadata = { title: "New Project" };
 
-export default async function NewProjectPage() {
-  const ctx = await requirePermission("projects.manage");
+export default async function NewProjectPage({ searchParams }: PageProps<"/projects/new">) {
+  const [ctx, query] = await Promise.all([requirePermission("projects.manage"), searchParams]);
   const clients = await listClients(ctx.studio.id);
+  // Starting from a client's page picks that client.
+  const preset = typeof query.client === "string" && clients.some((c) => c.id === query.client) ? query.client : "";
 
   return (
     <>
@@ -28,7 +30,7 @@ export default async function NewProjectPage() {
           projectId={null}
           clients={clients.map((c) => ({ id: c.id, name: c.name }))}
           canEditMargin={can({ platformRole: ctx.user.platformRole, role: ctx.role }, "studio.manage_pricing_policy")}
-          initial={{ name: "", clientId: "", newClientName: "", siteAddress: "", budget: "", gstInclusive: true, targetMargin: "25", sellPolicy: "retail", sellAdjust: "", startDate: "", targetDate: "", brief: "", scope: "", constraints: "" }}
+          initial={{ name: "", clientId: preset, newClientName: "", siteAddress: "", budget: "", gstInclusive: true, targetMargin: "25", sellPolicy: "retail", sellAdjust: "", startDate: "", targetDate: "", brief: "", scope: "", constraints: "" }}
         />
       </section>
     </>
