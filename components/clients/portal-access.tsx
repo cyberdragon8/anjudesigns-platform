@@ -120,7 +120,7 @@ export function PortalAccess({ clientId, people, projects, defaults }: { clientI
         </ul>
       ) : null}
       <div className={cn("px-6 py-5 sm:px-8", people.length && "border-t border-border/70 bg-background/40")}>
-        {showForm ? (
+        {showForm || people.length === 0 ? (
           <FormProvider {...form}>
             <form onSubmit={submit} noValidate aria-label="Give portal access" className="grid gap-3">
               <p className="font-medium">Give Someone Access</p>

@@ -7,11 +7,10 @@ import { useState } from "react";
 import { Autocomplete } from "@/components/ui/autocomplete";
 import { EmptyState, Panel, Pill, stackBody, stackCaption, stackCell, stackHead, stackRow, stackTable } from "@/components/ui/panel";
 import type { LeadCard } from "@/lib/leads/cards";
-import { leadStatuses, leadStatusLabels, type LeadStatus } from "@/lib/leads/pipeline";
+import { leadStatusAccent, leadStatuses, leadStatusLabels, type LeadStatus } from "@/lib/leads/pipeline";
 import { formatMoney } from "@/lib/pricing/money";
 import { matchScore, rankSuggestions } from "@/lib/search/suggest";
 import { accentSoft, accentText } from "@/lib/ui/accents";
-import { leadStatusAccent } from "@/lib/leads/pipeline";
 import { cn } from "@/lib/utils";
 
 // The pipeline: a column for each stage, or a list, with a search box that filters as you type and jumps to a

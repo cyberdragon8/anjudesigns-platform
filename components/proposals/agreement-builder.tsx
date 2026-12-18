@@ -262,10 +262,17 @@ function Preview({ base, onlyChecks }: { base: AgreementContent; onlyChecks?: bo
   const values = useWatch({ control }) as AgreementForm;
   const deferred = useDeferredValue(values);
   const { doc, missing, unknown } = useMemo(() => {
-    const content = contentFromForm({ ...deferred, scope: deferred.scope ?? [], clauses: deferred.clauses ?? [], client: deferred.client ?? base.client }, base);
-    const known = placeholderValues(content, deferred.type);
+    // Rows being added or moved can be missing for a moment, so the preview never trips over them.
+    const safe: AgreementForm = {
+      ...deferred,
+      client: { ...base.client, ...(deferred.client ?? {}) },
+      scope: (deferred.scope ?? []).filter(Boolean).map((s) => ({ heading: s.heading ?? "", body: s.body ?? "" })),
+      clauses: (deferred.clauses ?? []).filter(Boolean).map((c) => ({ key: c.key ?? "", heading: c.heading ?? "", body: c.body ?? "", enabled: c.enabled ?? true })),
+    };
+    const content = contentFromForm(safe, base);
+    const known = placeholderValues(content, safe.type);
     const texts = [content.projectText, content.feeText, content.scopeIntro, content.deliverables, content.budget.text, ...content.scope.map((s) => s.body), ...content.clauses.filter((c) => c.enabled).map((c) => c.body)];
-    return { doc: renderAgreement(content, deferred.type), missing: missingForSending(content), unknown: [...new Set(texts.flatMap((t) => unknownPlaceholders(t, known)))] };
+    return { doc: renderAgreement(content, safe.type), missing: missingForSending(content), unknown: [...new Set(texts.flatMap((t) => unknownPlaceholders(t, known)))] };
   }, [deferred, base]);
   const checks = missing.length || unknown.length ? (
     <div role="status" className="rounded-xl bg-ochre/10 px-4 py-3 text-sm leading-relaxed ring-1 ring-ochre/25">
@@ -339,15 +346,15 @@ export function AgreementBuilder({ agreementId, initial, base, types, suggestedF
 
   return (
     <FormProvider {...form}>
-      <div className="mb-4 flex rounded-full bg-card p-1 shadow-[var(--shadow-soft)] ring-1 ring-foreground/[0.06] xl:hidden" role="tablist" aria-label="Builder view">
+      <div className="mb-4 flex rounded-full bg-card p-1 shadow-[var(--shadow-soft)] ring-1 ring-foreground/[0.06] 2xl:hidden" role="tablist" aria-label="Builder view">
         {(["edit", "preview"] as const).map((t) => (
           <button key={t} type="button" role="tab" aria-selected={tab === t} onClick={() => setTab(t)} className={cn("h-10 flex-1 rounded-full text-sm font-medium pointer-coarse:h-11", tab === t ? "bg-foreground text-background" : "text-foreground/70")}>
             {t === "edit" ? "Edit" : "Preview"}
           </button>
         ))}
       </div>
-      <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,1fr)_minmax(0,1.05fr)]">
-        <form onSubmit={save} noValidate aria-label="Edit proposal" className={cn("grid gap-5", tab === "preview" && "max-xl:hidden")}>
+      <div className="grid items-start gap-6 2xl:grid-cols-[minmax(0,1fr)_minmax(0,1.05fr)]">
+        <form onSubmit={save} noValidate aria-label="Edit proposal" className={cn("grid gap-5", tab === "preview" && "max-2xl:hidden")}>
           <Part
             id="type"
             title="Type and Title"
@@ -472,7 +479,7 @@ export function AgreementBuilder({ agreementId, initial, base, types, suggestedF
           </div>
         </form>
 
-        <div className={cn("grid gap-5 xl:sticky xl:top-6 xl:max-h-[calc(100dvh-3rem)] xl:overflow-y-auto xl:pb-2", tab === "edit" && "max-xl:hidden")}>
+        <div className={cn("grid gap-5 2xl:sticky 2xl:top-6 2xl:max-h-[calc(100dvh-3rem)] 2xl:overflow-y-auto 2xl:pb-2", tab === "edit" && "max-2xl:hidden")}>
           <p className="eyebrow">Live Preview</p>
           <Preview base={base} />
         </div>

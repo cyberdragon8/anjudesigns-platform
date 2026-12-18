@@ -99,7 +99,7 @@ export function AgreementView({ document: doc, signed, className }: { document: 
           <p className="mb-4 mt-1 font-semibold">For: {doc.signatures.client}</p>
           <dl className="grid gap-3">
             <SignatureLine label="By" value={signed?.typedName} />
-            <SignatureLine label="Signature" image={signed?.drawnSignature} value={signed && !signed.drawnSignature ? `Signed electronically as ${signed.typedName}` : undefined} />
+            <SignatureLine label="Signature" image={signed?.drawnSignature} value={signed && !signed.drawnSignature ? "Signed electronically" : undefined} />
             <SignatureLine label="Date" value={signed?.dateText} />
           </dl>
         </div>

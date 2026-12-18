@@ -19,8 +19,11 @@ const ink = "#1a1714";
 const muted = "#5f574e";
 const hairline = "#ddd4c6";
 
+// Line height is set on each block of text, never on the page: on the page it stops the fixed footer printing.
+const lh = 1.4;
+
 const styles = StyleSheet.create({
-  page: { paddingTop: 56, paddingBottom: 72, paddingHorizontal: 60, fontFamily: "Helvetica", fontSize: 10, lineHeight: 1.55, color: ink },
+  page: { paddingTop: 56, paddingBottom: 72, paddingHorizontal: 60, fontFamily: "Helvetica", fontSize: 10, color: ink },
   top: { flexDirection: "row", justifyContent: "space-between", alignItems: "flex-start", marginBottom: 36 },
   logo: { height: 28, maxWidth: 180, objectFit: "contain", objectPosition: "left" },
   wordmark: { fontSize: 20 },
@@ -31,20 +34,20 @@ const styles = StyleSheet.create({
   parties: { flexDirection: "row", gap: 18, marginBottom: 10 },
   party: { flex: 1, borderTopWidth: 1, borderTopColor: hairline, paddingTop: 10 },
   partyLabel: { fontSize: 8, letterSpacing: 2, textTransform: "uppercase", marginBottom: 6 },
-  partyName: { fontFamily: "Helvetica-Bold", marginBottom: 2 },
-  partyLine: { color: muted },
+  partyName: { fontFamily: "Helvetica-Bold", marginBottom: 2, lineHeight: 1.3 },
+  partyLine: { color: muted, lineHeight: 1.3 },
   section: { marginTop: 18 },
   heading: { fontSize: 8.5, letterSpacing: 2, textTransform: "uppercase", fontFamily: "Helvetica-Bold", marginBottom: 6, paddingBottom: 4, borderBottomWidth: 1, borderBottomColor: hairline },
-  lead: { fontSize: 13, marginBottom: 8 },
-  paragraph: { marginBottom: 7 },
+  lead: { fontSize: 13, marginBottom: 8, lineHeight: 1.3 },
+  paragraph: { marginBottom: 7, lineHeight: lh },
   subheading: { fontFamily: "Helvetica-Bold", marginTop: 6, marginBottom: 4 },
   bullet: { flexDirection: "row", marginBottom: 3, paddingLeft: 6 },
-  bulletMark: { width: 12 },
-  bulletText: { flex: 1 },
+  bulletMark: { width: 12, lineHeight: lh },
+  bulletText: { flex: 1, lineHeight: lh },
   termsTitle: { fontSize: 18, marginTop: 4, marginBottom: 4 },
   term: { marginTop: 12 },
   termHeading: { fontSize: 8, letterSpacing: 1.6, textTransform: "uppercase", fontFamily: "Helvetica-Bold", marginBottom: 4 },
-  termText: { fontSize: 9.2, lineHeight: 1.55 },
+  termText: { fontSize: 9.2, lineHeight: 1.35 },
   signatures: { flexDirection: "row", gap: 24, marginTop: 30 },
   signBlock: { flex: 1, borderTopWidth: 1, borderTopColor: hairline, paddingTop: 10 },
   signLabel: { fontSize: 8, letterSpacing: 2, textTransform: "uppercase", color: muted, marginBottom: 4 },
@@ -55,7 +58,7 @@ const styles = StyleSheet.create({
   drawn: { height: 40, objectFit: "contain", objectPosition: "left" },
   certRow: { flexDirection: "row", borderBottomWidth: 1, borderBottomColor: hairline, paddingVertical: 7 },
   certLabel: { width: 150, color: muted },
-  certValue: { flex: 1 },
+  certValue: { flex: 1, lineHeight: lh },
   footer: { position: "absolute", bottom: 32, left: 60, right: 60, flexDirection: "row", justifyContent: "space-between", fontSize: 8, color: muted, borderTopWidth: 1, borderTopColor: hairline, paddingTop: 8 },
 });
 
@@ -171,7 +174,7 @@ function AgreementPdf({ doc, studioName, branding, signed }: Props) {
             <Text style={styles.signLabel}>Signed for the Client</Text>
             <Text style={styles.signFor}>For: {doc.signatures.client}</Text>
             <SignLine label="By" value={signed?.typedName} />
-            <SignLine label="Signature" image={signed?.drawnSignature} value={signed && !signed.drawnSignature ? `Signed electronically as ${signed.typedName}` : undefined} />
+            <SignLine label="Signature" image={signed?.drawnSignature} value={signed && !signed.drawnSignature ? "Signed electronically" : undefined} />
             <SignLine label="Date" value={signed?.dateText} />
           </View>
           <View style={styles.signBlock}>

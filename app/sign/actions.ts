@@ -82,6 +82,9 @@ async function completeAgreement(request: SignatureRequest, signer: { name: stri
   const agreement = await getAgreement(request.studioId, request.targetId);
   if (conversion && agreement) {
     const { projectId, documentId } = conversion;
+    // An agreement for a project that was already under way starts the design work, as a signed proposal does.
+    // A project made just now starts at the Brief.
+    if (!conversion.created) await advanceStage(request.studioId, projectId, "concept", { reason: "proposal_signed" });
     // The PDF copy is made once the signer has their answer, so they are never kept waiting for it.
     after(() => storeSignedPdf(request.studioId, agreement, projectId, documentId, origin));
     if (conversion.portal === "invited" && conversion.portalEmail) {

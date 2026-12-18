@@ -30,7 +30,7 @@ export async function listAgreements(studioId: string, where: { leadIds?: string
     .from(agreements)
     .where(and(eq(agreements.studioId, studioId), or(leadIds.length ? inArray(agreements.leadId, leadIds) : undefined, projectIds.length ? inArray(agreements.projectId, projectIds) : undefined)))
     .orderBy(desc(agreements.version), desc(agreements.createdAt))
-    .limit(500);
+    .limit(2000);
 }
 
 // The signing requests for some agreements, newest first, each with its signature where there is one.
@@ -42,7 +42,7 @@ export async function requestsForAgreements(studioId: string, agreementIds: stri
     .leftJoin(signatures, eq(signatures.requestId, signatureRequests.id))
     .where(and(eq(signatureRequests.studioId, studioId), eq(signatureRequests.kind, "agreement"), inArray(signatureRequests.targetId, agreementIds)))
     .orderBy(desc(signatureRequests.sentAt))
-    .limit(500);
+    .limit(2000);
 }
 
 // The newest request for each agreement, as the facts the board and lead page describe.
