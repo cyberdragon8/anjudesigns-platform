@@ -214,6 +214,16 @@ export async function unreadMailCount(studioId: string, userId: string, isAdmin:
   return row?.n ?? 0;
 }
 
+/** Conversations on one project with mail this person has not read yet, for the project's Email tab. */
+export async function unreadProjectMailCount(studioId: string, userId: string, projectId: string): Promise<number> {
+  const [row] = await db
+    .select({ n: sql<number>`count(*)::int` })
+    .from(mailThreads)
+    .leftJoin(mailReads, and(eq(mailReads.threadId, mailThreads.id), eq(mailReads.userId, userId)))
+    .where(and(eq(mailThreads.studioId, studioId), eq(mailThreads.projectId, projectId), isNotNull(mailThreads.lastInboundAt), or(isNull(mailReads.readAt), gt(mailThreads.lastInboundAt, mailReads.readAt)), notSnoozed()));
+  return row?.n ?? 0;
+}
+
 export async function getThread(studioId: string, threadId: string) {
   const [row] = await db
     .select({ thread: mailThreads, project: projects, clientName: clients.name, clientEmail: clients.email, assignedName: users.name })

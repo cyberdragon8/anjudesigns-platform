@@ -5,7 +5,7 @@ import { getContext } from "@/lib/auth/session";
 import { db } from "@/lib/db";
 import { clients, projectMembers, projects, signatureRequests, signatures, studios, users } from "@/lib/db/schema";
 import { hashToken, looksLikeToken } from "@/lib/presentations/tokens";
-import { locksDocument, requestState, type SignatureKind, type SignableKind } from "./document";
+import { locksDocument, requestState, type SignatureKind } from "./document";
 
 // Every query takes the studio id and filters on it, apart from the lookup by link, which finds the studio
 // from the link itself.
@@ -54,9 +54,8 @@ export async function accessByToken(token: string): Promise<SigningAccess | null
   return withDetails(request, { kind: "link", name: request.recipientName, email: request.recipientEmail });
 }
 
-// Every request for one proposal or presentation, newest first, with its signature where there is one.
+// Every request for one document, newest first, with its signature where there is one.
 export async function requestsFor(studioId: string, kind: SignatureKind, targetId: string) {
-export async function requestsFor(studioId: string, kind: SignableKind, targetId: string) {
   const rows = await db
     .select({ request: signatureRequests, signature: signatures })
     .from(signatureRequests)
@@ -69,7 +68,6 @@ export async function requestsFor(studioId: string, kind: SignableKind, targetId
 
 // The most recent signed request for a document, used for the certificate page of the PDF.
 export async function latestSigned(studioId: string, kind: SignatureKind, targetId: string) {
-export async function latestSigned(studioId: string, kind: SignableKind, targetId: string) {
   const [row] = await db
     .select({ request: signatureRequests, signature: signatures })
     .from(signatureRequests)
@@ -119,7 +117,6 @@ export async function signerChoices(studioId: string, projectId: string): Promis
 
 // True while a document is out for signature or has been signed. Such a proposal cannot be edited.
 export async function signatureLocked(studioId: string, kind: SignatureKind, targetId: string): Promise<boolean> {
-export async function signatureLocked(studioId: string, kind: SignableKind, targetId: string): Promise<boolean> {
   const rows = await db
     .select({ status: signatureRequests.status, expiresAt: signatureRequests.expiresAt })
     .from(signatureRequests)

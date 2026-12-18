@@ -1,6 +1,6 @@
 "use client";
 
-import { BookOpen, Building2, Calculator, ChartColumn, FilePenLine, FolderKanban, Handshake, HelpCircle, House, Inbox, Landmark, LayoutGrid, LogOut, MessageSquare, Palette, Presentation, ShieldCheck, Sofa, SwatchBook, Truck, Users, type LucideIcon, AtSign, Mail, Clock, CalendarDays, HandCoins, PackageCheck, Scissors, Bell } from "lucide-react";
+import { AtSign, Bell, BookOpen, Building2, Calculator, CalendarDays, ChartColumn, Clock, FilePenLine, FolderKanban, HandCoins, Handshake, HelpCircle, House, Inbox, Landmark, LayoutGrid, LogOut, Mail, MessageSquare, PackageCheck, Palette, Presentation, Scissors, ShieldCheck, Sofa, SwatchBook, Truck, Users, type LucideIcon } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { authClient } from "@/lib/auth/client";
@@ -12,28 +12,28 @@ const icons = {
   home: House,
   messages: MessageSquare,
   inbox: Inbox,
-  leads: Handshake,
   mail: Mail,
+  leads: Handshake,
   projects: FolderKanban,
-  time: Clock,
   clients: Users,
+  calendar: CalendarDays,
+  arriving: PackageCheck,
+  time: Clock,
   presentations: Presentation,
   catalogue: Sofa,
   suppliers: Truck,
   finishes: SwatchBook,
+  finance: Landmark,
+  reports: ChartColumn,
+  supplierPayments: HandCoins,
   team: Building2,
   branding: Palette,
   accounting: Calculator,
   proposals: FilePenLine,
-  finance: Landmark,
-  reports: ChartColumn,
-  calendar: CalendarDays,
-  arriving: PackageCheck,
-  supplierPayments: HandCoins,
-  security: ShieldCheck,
   email: AtSign,
-  clipper: Scissors,
+  security: ShieldCheck,
   notifications: Bell,
+  clipper: Scissors,
   help: HelpCircle,
   guide: BookOpen,
 } satisfies Record<string, LucideIcon>;

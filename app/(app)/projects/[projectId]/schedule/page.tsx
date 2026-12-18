@@ -16,11 +16,11 @@ import { formatMoney, formatPercent, moneyInputValue } from "@/lib/pricing/money
 import { loadProject } from "@/lib/projects/load";
 import { againstBudget, marginBps, sellPolicyText } from "@/lib/selection/figures";
 import { arrivalCheck, lateSelections, todayInBrisbane } from "@/lib/selection/lead-time";
-import { fitWarning } from "@/lib/sourcing/fit-notes";
-import { loadFitChecker } from "@/lib/sourcing/queries";
-import { overBudget } from "@/lib/selection/rebalance";
 import { projectSchedule } from "@/lib/projects/workspace";
 import type { ScheduleOption, ScheduleSlot } from "@/lib/selection/queries";
+import { overBudget } from "@/lib/selection/rebalance";
+import { fitWarning } from "@/lib/sourcing/fit-notes";
+import { loadFitChecker } from "@/lib/sourcing/queries";
 import { cn } from "@/lib/utils";
 import { latestDecisions } from "@/lib/variations/queries";
 import { isApprovedSelection } from "@/lib/variations/totals";
@@ -33,8 +33,8 @@ export const metadata: Metadata = { title: "Selections" };
 export default async function SchedulePage({ params }: { params: Promise<{ projectId: string }> }) {
   const { ctx, project } = await loadProject(params);
   // The client's latest decision on each item, so a change to something they approved can prompt a variation.
-  const [schedule, decisions] = await Promise.all([projectSchedule(ctx.studio.id, project.id), latestDecisions(ctx.studio.id, project.id)]);
-  const [schedule, fit] = await Promise.all([projectSchedule(ctx.studio.id, project.id), loadFitChecker(ctx.studio.id, project.id)]);
+  // The openings each room is reached through, so anything that will not get in is flagged.
+  const [schedule, decisions, fit] = await Promise.all([projectSchedule(ctx.studio.id, project.id), latestDecisions(ctx.studio.id, project.id), loadFitChecker(ctx.studio.id, project.id)]);
   const canSeeCosts = can({ platformRole: ctx.user.platformRole, role: ctx.role }, "projects.view_costs");
   const budget = summariseBudget({ budgetCents: project.budgetCents, gstInclusive: project.gstInclusive, targetMarginBps: project.targetMarginBps, roomBudgets: schedule.rooms.map((r) => r.budgetCents) });
   const basis = project.gstInclusive ? "including GST" : "before GST";

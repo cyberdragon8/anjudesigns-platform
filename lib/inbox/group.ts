@@ -1,8 +1,7 @@
 // The pure parts of the inbox: item shape, labels, sorting, what counts as new, and grouping by day.
 // Nothing here touches the database, so it is shared by the server, the bell and the tests.
 
-export type InboxKind = "message" | "mail" | "comment" | "decision" | "signature" | "supplier" | "render" | "scheme" | "plan" | "document" | "invoice" | "bill";
-export type InboxKind = "message" | "comment" | "decision" | "signature" | "supplier" | "render" | "scheme" | "plan" | "document" | "invoice" | "bill" | "price_alert" | "sample";
+export type InboxKind = "message" | "mail" | "comment" | "decision" | "signature" | "supplier" | "price_alert" | "sample" | "render" | "scheme" | "plan" | "document" | "invoice" | "bill";
 
 export type InboxItem = {
   /** Stable across loads, such as "comment:<id>", so React keys and tests can rely on it. */

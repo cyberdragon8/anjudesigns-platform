@@ -80,7 +80,7 @@ export function escapeHtml(value: string) {
 }
 
 // Images in mail must load from a public address. The production domain always serves them.
-const assetOrigin = process.env.VERCEL_PROJECT_PRODUCTION_URL ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}` : "https://anjudesigns-platform.vercel.app";
+const assetOrigin = process.env.VERCEL_PROJECT_PRODUCTION_URL ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}` : "https://app.studioanju.com.au";
 
 const ink = "#141311";
 const paper = "#f4f2ee";

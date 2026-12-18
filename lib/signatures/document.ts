@@ -6,13 +6,23 @@ import type { SignedDocument } from "@/lib/db/schema/signatures";
 
 export type { SignedDocument };
 
-// What can be sent for signature. The target is the proposal, presentation or variation with that id.
-export type SignableKind = "proposal" | "presentation" | "variation";
-export const signableKinds = ["proposal", "presentation", "variation"] as const;
+// Everything that can be sent for signature. The target is the proposal, presentation, agreement or variation
+// with that id. An agreement for a lead has no project until it is signed. Every other kind belongs to one.
+export const signatureKinds = ["proposal", "presentation", "agreement", "variation"] as const;
+export type SignatureKind = (typeof signatureKinds)[number];
+export const isSignatureKind = (kind: string): kind is SignatureKind => (signatureKinds as readonly string[]).includes(kind);
+
+// The kinds sent from inside a project. Agreements are sent from Proposals instead.
+export const projectSignatureKinds = ["proposal", "presentation", "variation"] as const;
 
 // Where the studio works on the thing that was sent for signature.
-export const signableHref = (kind: string, projectId: string, targetId: string) =>
-  kind === "proposal" ? `/projects/${projectId}/proposal` : kind === "variation" ? `/projects/${projectId}/variations/${targetId}` : `/projects/${projectId}/presentations/${targetId}`;
+export function signableHref(kind: string, projectId: string | null, targetId: string): string {
+  if (kind === "agreement") return `/proposals/${targetId}`;
+  if (!projectId) return "/projects";
+  if (kind === "proposal") return `/projects/${projectId}/proposal`;
+  if (kind === "variation") return `/projects/${projectId}/variations/${targetId}`;
+  return `/projects/${projectId}/presentations/${targetId}`;
+}
 
 // The words beside the checkbox. Stored with every signature exactly as shown.
 export const AGREEMENT_TEXT =
@@ -22,7 +32,6 @@ export const AGREEMENT_TEXT =
 export const ACCEPT_TERMS_TEXT =
   "I have read and accept the terms of this agreement. I agree that typing my name and pressing Sign and Accept is my electronic signature, with the same effect as signing by hand.";
 
-export type SignatureKind = "proposal" | "presentation" | "agreement";
 export const agreedTextFor = (kind: string) => (kind === "agreement" ? ACCEPT_TERMS_TEXT : AGREEMENT_TEXT);
 
 // A drawn signature is kept as a small PNG. Anything bigger than this is refused.

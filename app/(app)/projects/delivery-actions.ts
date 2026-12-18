@@ -7,15 +7,15 @@ import { can } from "@/lib/auth/permissions";
 import { requirePermission, type StudioContext } from "@/lib/auth/session";
 import { db } from "@/lib/db";
 import { audit } from "@/lib/db/audit";
-import { bills, calendarEvents, calendarFeedTokens, claims, deliverySettings, emailMessages, lineDeliveries, lineEtaChanges, lineReceipts, memberships, orderDeposits, orderPaymentOverrides, receiptPhotos, supplierRequestLines, supplierRequests, suppliers } from "@/lib/db/schema";
+import { bills, calendarEvents, calendarFeedTokens, claims, deliverySettings, lineDeliveries, lineEtaChanges, lineReceipts, memberships, orderDeposits, orderPaymentOverrides, receiptPhotos, supplierRequestLines, supplierRequests, suppliers } from "@/lib/db/schema";
 import { clientDeliveryEmail, eventAttachment, tradeBookingEmail } from "@/lib/deliveries/email";
 import { getClaim, getEvent } from "@/lib/deliveries/queries";
 import { claimDraft, claimHolds, isReceivable, lineProgress, nextLineStatus } from "@/lib/deliveries/receiving";
-import { escapeHtml, sendEmail } from "@/lib/email";
+import { sendEmail } from "@/lib/email";
 import { formatDate } from "@/lib/format";
 import { sniffImage } from "@/lib/inspiration/image-type";
 import { removeStoredFile } from "@/lib/inspiration/store";
-import { replyAddress } from "@/lib/orders/compose";
+import { sendSupplierRequestEmail } from "@/lib/mail/supplier";
 import { getRequest } from "@/lib/orders/queries";
 import { orderClientShare } from "@/lib/orders/supplier-payments";
 import { getProject } from "@/lib/projects/queries";
@@ -162,7 +162,7 @@ export async function sendEventEmail(eventId: string, input: unknown) {
   const base = { studioName: ctx.studio.name, senderName: ctx.user.name, event, message };
   const email = audience === "trade" ? tradeBookingEmail({ ...base, senderEmail: ctx.user.email, tradeName: event.tradeName }) : clientDeliveryEmail({ ...base, clientName: project.client?.name ?? null });
   try {
-    await sendEmail({ to: toEmail, subject: email.subject, text: email.text, html: email.html, replyTo: ctx.user.email, fromName: ctx.studio.name, attachments: [eventAttachment(event, ctx.studio.name, audience === "trade" ? `Booked by ${ctx.studio.name}.` : `Arranged by ${ctx.studio.name}.`)] });
+    await sendEmail({ to: toEmail, subject: email.subject, text: email.text, html: email.html, replyTo: ctx.user.email, fromName: ctx.studio.name, project: { studioId: ctx.studio.id, projectId: event.projectId }, attachments: [eventAttachment(event, ctx.studio.name, audience === "trade" ? `Booked by ${ctx.studio.name}.` : `Arranged by ${ctx.studio.name}.`)] });
   } catch (error) {
     console.error("Calendar email failed", error);
     return fail("The email could not be sent. Nothing has changed. Try again, or contact support if it keeps happening.");
@@ -294,25 +294,24 @@ export async function sendClaimEmail(claimId: string, input: unknown) {
   if (!claimHolds(claim.status)) return fail("This claim is finished. Change its status to send another email.");
   const email = { toEmail: parsed.data.toEmail.toLowerCase(), subject: parsed.data.subject, body: parsed.data.body };
 
-  const attachments: { filename: string; content: Buffer }[] = [];
+  const attachments: { filename: string; content: Buffer; contentType: string; blobPath: string }[] = [];
   let size = 0;
   for (const [i, photo] of photos.slice(0, MAX_ATTACHED_PHOTOS).entries()) {
     const bytes = await readPrivateFile(photo.blobPathname).catch(() => null);
     if (!bytes || size + bytes.byteLength > MAX_ATTACHED_BYTES) continue;
     size += bytes.byteLength;
-    attachments.push({ filename: `photo-${i + 1}.${photo.contentType.split("/")[1]?.replace("jpeg", "jpg") ?? "jpg"}`, content: bytes });
+    attachments.push({ filename: `photo-${i + 1}.${photo.contentType.split("/")[1]?.replace("jpeg", "jpg") ?? "jpg"}`, content: bytes, contentType: photo.contentType, blobPath: photo.blobPathname });
   }
-  // Replies come back to the order's own thread when reply tracking is set up, otherwise to the designer.
-  const replyTo = replyAddress(request.replyToken, process.env.INBOUND_EMAIL_DOMAIN, ctx.user.email);
+  // Sent like every email about a supplier request: from the studio's sending identity, with the project code in
+  // the subject, and with replies coming back to the order. It is kept with the order's messages, so the claim
+  // and the supplier's reply read as one conversation, and on the order's mail thread on the project.
   try {
-    await sendEmail({ to: email.toEmail, subject: email.subject, text: email.body, html: `<div style="font-family:Helvetica,Arial,sans-serif;font-size:15px;line-height:1.6;color:#1a1714;white-space:pre-line">${escapeHtml(email.body)}</div>`, replyTo, fromName: ctx.studio.name, attachments });
+    await sendSupplierRequestEmail({ studio: ctx.studio, user: ctx.user, request: { id: request.id, projectId: request.projectId, replyToken: request.replyToken }, to: email.toEmail, subject: email.subject, body: email.body, attachments });
   } catch (error) {
-    console.error("Claim email failed", error);
+    console.error("Claim email failed", (error as Error).message);
     return fail("The email could not be sent. Nothing has changed. Try again, or contact support if it keeps happening.");
   }
   await db.update(claims).set({ emailTo: email.toEmail, emailSubject: email.subject, emailBody: email.body, emailedAt: new Date(), status: claim.status === "open" ? "supplier_contacted" : claim.status, updatedAt: new Date() }).where(and(eq(claims.studioId, ctx.studio.id), eq(claims.id, claimId)));
-  // Kept with the order's messages, so the claim and the supplier's reply read as one conversation.
-  await db.insert(emailMessages).values({ studioId: ctx.studio.id, requestId: request.id, direction: "out", fromAddress: ctx.user.email, toAddress: email.toEmail, subject: email.subject, bodyText: email.body });
   await db.update(supplierRequests).set({ updatedAt: new Date() }).where(and(eq(supplierRequests.studioId, ctx.studio.id), eq(supplierRequests.id, request.id)));
   await log(ctx, "claim.emailed", "claim", claimId, { to: email.toEmail, photos: attachments.length });
   return { ok: true as const, attached: attachments.length };

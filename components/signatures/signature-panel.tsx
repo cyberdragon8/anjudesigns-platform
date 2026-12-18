@@ -1,6 +1,6 @@
 import { Panel } from "@/components/ui/panel";
 import { formatTimestamp } from "@/lib/format";
-import { requestState, requestStateLabels, requestStateTones, type SignableKind } from "@/lib/signatures/document";
+import { projectSignatureKinds, requestState, requestStateLabels, requestStateTones } from "@/lib/signatures/document";
 import { requestsFor, signerChoices } from "@/lib/signatures/queries";
 import { RequestList, SendForSignature, type RequestRow } from "./studio-controls";
 
@@ -14,7 +14,7 @@ export async function SignaturePanel({
 }: {
   studioId: string;
   projectId: string;
-  kind: SignableKind;
+  kind: (typeof projectSignatureKinds)[number];
   targetId: string;
   // Why it cannot be sent yet, such as an unpublished presentation.
   blocked?: string | null;

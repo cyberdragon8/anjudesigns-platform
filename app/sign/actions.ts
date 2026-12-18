@@ -18,7 +18,7 @@ import { storeSignedPdf } from "@/lib/proposals/pdf";
 import { getAgreement } from "@/lib/proposals/queries";
 import { allowRequest } from "@/lib/security/rate-limit";
 import { buildDocument } from "@/lib/signatures/build";
-import { agreedTextFor, documentHash, firstIp, requestState, type SignatureKind, AGREEMENT_TEXT, type SignableKind } from "@/lib/signatures/document";
+import { agreedTextFor, documentHash, firstIp, isSignatureKind, requestState } from "@/lib/signatures/document";
 import { notifyStudioOfResponse } from "@/lib/signatures/notify";
 import { accessBySession, accessByToken, recordRequestView, type SignatureRequest, type SigningAccess } from "@/lib/signatures/queries";
 import { declineSchema, signSchema } from "@/lib/validation/signatures";
@@ -115,11 +115,11 @@ export async function signDocument(ref: unknown, input: unknown) {
   if (state === "signed") return fail("This document has already been signed.");
   if (state === "expired") return fail("This link has expired. Ask your designer to send you a new one.");
   if (state !== "sent") return unavailable;
-  const kind = request.kind as SignatureKind;
+  if (!isSignatureKind(request.kind)) return unavailable;
+  const kind = request.kind;
 
   // What is signed must still be exactly what was sent. If the studio has changed it, it has to be sent again.
   const built = await buildDocument(request.studioId, request.projectId, kind, request.targetId);
-  const built = await buildDocument(request.studioId, request.projectId, request.kind as SignableKind, request.targetId);
   if (!built || documentHash(built.document) !== request.documentHash) return fail("This document has changed since it was sent to you. Ask your designer to send the latest version.");
 
   // Only one signature can claim the request: the update succeeds only while it is still waiting and in date.
@@ -158,15 +158,13 @@ export async function signDocument(ref: unknown, input: unknown) {
     await completeAgreement(request, { name: viewer.name, email: viewer.email });
     return { ok: true as const };
   }
-  // A signed proposal starts the design work. Signed final selections mean the project is approved.
-  if (request.projectId) {
+  // A signed variation is approved, and the schedule is changed to match it. A signed proposal starts the design
+  // work. Signed final selections mean the project is approved.
+  if (kind === "variation") await variationApproved(request.studioId, request.targetId, `Signed online by ${viewer.name}.`);
+  else if (request.projectId) {
     if (kind === "proposal") await advanceStage(request.studioId, request.projectId, "concept", { reason: "proposal_signed" });
     else await advanceStage(request.studioId, request.projectId, "approved", { reason: "selections_signed" });
   }
-  // A signed variation is approved, and the schedule is changed to match it.
-  if (request.kind === "proposal") await advanceStage(request.studioId, request.projectId, "concept", { reason: "proposal_signed" });
-  else if (request.kind === "variation") await variationApproved(request.studioId, request.targetId, `Signed online by ${viewer.name}.`);
-  else await advanceStage(request.studioId, request.projectId, "approved", { reason: "selections_signed" });
   await notifyStudioOfResponse({ request, signerName: viewer.name, outcome: "signed", origin: await appOrigin() });
   return { ok: true as const };
 }

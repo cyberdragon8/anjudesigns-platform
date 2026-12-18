@@ -1,6 +1,6 @@
 "use server";
 
-import { randomBytes, randomUUID } from "node:crypto";
+import { randomBytes } from "node:crypto";
 import { and, eq } from "drizzle-orm";
 import { z } from "zod";
 import { draftSupplierEmail } from "@/lib/ai/draft-supplier-email";
@@ -10,14 +10,11 @@ import { getSupplier } from "@/lib/catalogue/queries";
 import { db } from "@/lib/db";
 import { audit } from "@/lib/db/audit";
 import { emailMessages, supplierRequestLines, supplierRequests } from "@/lib/db/schema";
-import { escapeHtml, sendEmail } from "@/lib/email";
 import { formatTimestamp } from "@/lib/format";
-import { nextPoNumber, replyAddress, standardDraft, stripQuotedReply, type DraftLine } from "@/lib/orders/compose";
+import { recordPastedSupplierReply, sendSupplierRequestEmail } from "@/lib/mail/supplier";
+import { nextPoNumber, standardDraft, stripQuotedReply, type DraftLine } from "@/lib/orders/compose";
 import { renderPurchaseOrder } from "@/lib/orders/po-pdf";
 import { getRequest, selectedBySupplier } from "@/lib/orders/queries";
-import { tagSubject } from "@/lib/mail/codes";
-import { ensureProjectCode, getMailSettings, senderIdentity } from "@/lib/mail/settings";
-import { recordPastedSupplierReply, recordSupplierRequestEmail } from "@/lib/mail/supplier";
 import { orderPaymentProblem } from "@/lib/orders/supplier-payments";
 import { getProject } from "@/lib/projects/queries";
 import { advanceStage } from "@/lib/projects/stage";
@@ -113,48 +110,26 @@ export async function sendRequest(requestId: string, input: unknown) {
   const unpaid = await orderPaymentProblem(ctx.studio.id, request, lines);
   if (unpaid) return fail(unpaid);
   const email = { ...parsed.data, toEmail: parsed.data.toEmail.toLowerCase() };
-  // Sent like all project mail: from the studio's sending identity, with the project code in the subject so a
-  // reply finds its way back even without the reply address. Replies come to the request's own address.
-  const [settings, code] = await Promise.all([getMailSettings(ctx.studio.id), ensureProjectCode(ctx.studio.id, request.projectId)]);
-  const inboundDomain = settings.replyDomain ?? process.env.INBOUND_EMAIL_DOMAIN;
-  const replyTo = replyAddress(request.replyToken, inboundDomain, ctx.user.email);
-  const identity = senderIdentity(settings, ctx.studio.name, ctx.user.name);
-  const subject = tagSubject(email.subject, code);
-  const messageId = `${randomUUID()}@${inboundDomain ?? "studioanju.com.au"}`;
 
   const attachments = [];
   if (request.kind === "order" && request.poNumber) {
     const project = await getProject(ctx.studio.id, request.projectId);
-    attachments.push({ filename: `${request.poNumber}.pdf`, content: await renderPurchaseOrder({ poNumber: request.poNumber, dateText: formatTimestamp(new Date()), studioName: ctx.studio.name, supplierName: supplier.name, accountNumber: supplier.accountNumber, projectName: project?.project.name ?? "", deliverTo: project?.project.siteAddress ?? null, lines }) });
+    attachments.push({ filename: `${request.poNumber}.pdf`, contentType: "application/pdf", content: await renderPurchaseOrder({ poNumber: request.poNumber, dateText: formatTimestamp(new Date()), studioName: ctx.studio.name, supplierName: supplier.name, accountNumber: supplier.accountNumber, projectName: project?.project.name ?? "", deliverTo: project?.project.siteAddress ?? null, lines }) });
   }
-  let providerId: string | null = null;
+  // Sent like all project mail, and kept on the project's mail thread as well as with the request.
+  let repliesTracked = false;
   try {
-    ({ id: providerId } = await sendEmail({ to: email.toEmail, subject, text: email.body, html: `<div style="font-family:Helvetica,Arial,sans-serif;font-size:15px;line-height:1.6;color:#1a1714;white-space:pre-line">${escapeHtml(email.body)}</div>`, replyTo, from: identity.from, fromName: identity.fromName, headers: { "Message-ID": `<${messageId}>` }, attachments }));
+    ({ repliesTracked } = await sendSupplierRequestEmail({ studio: ctx.studio, user: ctx.user, request, to: email.toEmail, subject: email.subject, body: email.body, attachments }));
   } catch (error) {
     console.error("Supplier request email failed", (error as Error).message);
     return fail("The email could not be sent. Nothing has changed. Try again, or contact support if it keeps happening.");
   }
 
   await db.update(supplierRequests).set({ ...email, status: "sent", sentAt: new Date(), updatedAt: new Date() }).where(eq(supplierRequests.id, requestId));
-  await db.insert(emailMessages).values({ studioId: ctx.studio.id, requestId, direction: "out", fromAddress: ctx.user.email, toAddress: email.toEmail, subject: email.subject, bodyText: email.body });
-  await recordSupplierRequestEmail({
-    studioId: ctx.studio.id,
-    projectId: request.projectId,
-    requestId,
-    token: request.replyToken,
-    userId: ctx.user.id,
-    from: { email: ctx.user.email, name: identity.fromName },
-    to: email.toEmail,
-    subject,
-    body: email.body,
-    providerId,
-    messageId,
-    attachments: attachments.map((a) => ({ filename: a.filename, contentType: "application/pdf", sizeBytes: a.content.byteLength })),
-  });
   if (request.kind === "order") await db.update(supplierRequestLines).set({ status: "ordered" }).where(and(eq(supplierRequestLines.studioId, ctx.studio.id), eq(supplierRequestLines.requestId, requestId)));
   await log(ctx, "order.request_sent", requestId, { kind: request.kind, to: email.toEmail });
   if (request.kind === "order") await advanceStage(ctx.studio.id, request.projectId, "ordering", { userId: ctx.user.id, reason: "order_sent" });
-  return { ok: true as const, repliesTracked: Boolean(inboundDomain) };
+  return { ok: true as const, repliesTracked };
 }
 
 export async function setLineStatus(requestId: string, lineId: string, input: unknown) {

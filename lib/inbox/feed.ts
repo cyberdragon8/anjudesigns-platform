@@ -459,7 +459,6 @@ export async function inboxFeed(ctx: StudioContext, options: { limit?: number; n
       detail: r.status === "declined" && r.reason ? `${r.title}: "${oneLine(r.reason, 110)}"` : r.title,
       projectName: r.projectName ?? r.leadName ?? "",
       at: (r.at ?? now).toISOString(),
-      href: r.kind === "agreement" ? `/proposals/${r.targetId}` : r.kind === "proposal" ? `/projects/${r.projectId}/proposal` : `/projects/${r.projectId}/presentations/${r.targetId}`,
       href: signableHref(r.kind, r.projectId, r.targetId),
       problem: r.status === "declined",
     })),

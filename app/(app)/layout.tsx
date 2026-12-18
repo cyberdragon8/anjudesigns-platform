@@ -12,8 +12,8 @@ import { Sidebar } from "@/components/shell/sidebar";
 import { can, roleLabels } from "@/lib/auth/permissions";
 import { requireContext, type StudioContext } from "@/lib/auth/session";
 import { hasInbox, inboxFeed } from "@/lib/inbox/feed";
-import { canSeeReports } from "@/lib/reports/catalogue";
 import { unreadMailCount } from "@/lib/mail/queries";
+import { canSeeReports } from "@/lib/reports/catalogue";
 
 // The session is read at request time, so the signed-in shell streams in behind a Suspense boundary.
 export default function AppLayout({ children }: { children: ReactNode }) {
@@ -54,12 +54,13 @@ async function Shell({ children }: { children: ReactNode }) {
     ...(unread !== null ? [{ href: "/inbox", label: "Inbox", icon: "inbox", group: "Work" } as const] : []),
     ...(can(actor, "projects.manage")
       ? [
-          { href: "/leads", label: "Leads", icon: "leads", group: "Work", href: "/mail", label: "Mail", icon: "mail", count: mail } as const,
+          { href: "/mail", label: "Mail", icon: "mail", group: "Work", count: mail } as const,
+          { href: "/leads", label: "Leads", icon: "leads", group: "Work" } as const,
           { href: "/projects", label: "Projects", icon: "projects", group: "Work" } as const,
           { href: "/clients", label: "Clients", icon: "clients", group: "Work" } as const,
-          { href: "/time", label: "My Time", icon: "time", group: "Work" } as const,
           { href: "/calendar", label: "Calendar", icon: "calendar", group: "Work" } as const,
           { href: "/arriving", label: "Arriving", icon: "arriving", group: "Work" } as const,
+          { href: "/time", label: "My Time", icon: "time", group: "Work" } as const,
         ]
       : []),
     ...(can(actor, "suppliers.manage")
@@ -71,20 +72,15 @@ async function Shell({ children }: { children: ReactNode }) {
       : []),
     ...(can(actor, "projects.view_costs") ? [{ href: "/finance", label: "Finance", icon: "finance", group: "Studio" } as const] : []),
     ...(canSeeReports(actor) ? [{ href: "/reports", label: "Reports", icon: "reports", group: "Studio" } as const] : []),
-    ...(can(actor, "projects.view_costs")
-      ? [
-          { href: "/finance", label: "Finance", icon: "finance", group: "Studio" } as const,
-          { href: "/supplier-payments", label: "Supplier Payments", icon: "supplierPayments", group: "Studio" } as const,
-        ]
-      : []),
+    ...(can(actor, "projects.view_costs") ? [{ href: "/supplier-payments", label: "Supplier Payments", icon: "supplierPayments", group: "Studio" } as const] : []),
     ...(can(actor, "studio.manage_team") ? [{ href: "/settings/team", label: "Team", icon: "team", group: "Studio" } as const] : []),
     ...(can(actor, "studio.manage_branding") ? [{ href: "/settings/branding", label: "Branding", icon: "branding", group: "Studio" } as const] : []),
     ...(can(actor, "studio.manage_accounting") ? [{ href: "/settings/accounting", label: "Accounting", icon: "accounting", group: "Studio" } as const] : []),
     ...(can(actor, "studio.manage_pricing_policy") ? [{ href: "/settings/proposals", label: "Proposal Settings", icon: "proposals", group: "Studio" } as const] : []),
     ...(can(actor, "projects.manage") ? [{ href: "/settings/email", label: "Email", icon: "email", group: "Studio" } as const] : []),
-    ...(can(actor, "suppliers.manage") ? [{ href: "/settings/clipper", label: "Web Clipper", icon: "clipper", group: "Account" } as const] : []),
     { href: "/settings/security", label: "Security", icon: "security", group: "Account" },
     ...(can(actor, "projects.manage") ? [{ href: "/settings/notifications", label: "Notifications", icon: "notifications", group: "Account" } as const] : []),
+    ...(can(actor, "suppliers.manage") ? [{ href: "/settings/clipper", label: "Web Clipper", icon: "clipper", group: "Account" } as const] : []),
     { href: "/help", label: "Help", icon: "help", group: "Account" },
   ];
   // Clients get a short menu of their own: their home, their messages, help and security.

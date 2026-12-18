@@ -35,19 +35,17 @@ export type SignedDocument =
       terms: string[];
     };
 
-// A document the studio has sent a client to sign: a proposal, the final selections in a presentation, or an
-// interior design agreement. An agreement for a lead has no project until it is signed and the project is made.
+// A document the studio has sent a client to sign: a proposal, the final selections in a presentation, an
+// interior design agreement, or a variation. An agreement for a lead has no project until it is signed and the
+// project is made. Every other kind always has one.
 export const signatureRequests = pgTable(
   "signature_requests",
   {
     id: uuid("id").primaryKey().defaultRandom(),
     studioId: studioId(),
     projectId: uuid("project_id").references(() => projects.id, { onDelete: "cascade" }),
-    // proposal, presentation or agreement. targetId is the proposal, presentation or agreement id.
-    projectId: uuid("project_id")
-      .notNull()
-      .references(() => projects.id, { onDelete: "cascade" }),
-    // proposal, presentation or variation. targetId is the proposal, presentation or variation id.
+    // proposal, presentation, agreement or variation. targetId is the id of that proposal, presentation,
+    // agreement or variation.
     kind: text("kind").notNull(),
     targetId: uuid("target_id").notNull(),
     title: text("title").notNull(),
