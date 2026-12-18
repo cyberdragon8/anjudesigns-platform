@@ -31,11 +31,11 @@ describe("signed-in areas", () => {
   });
 
   it("leaves the public pages alone", () => {
-    for (const path of ["/", "/sign-in", "/sign/some-token", "/present/some-token", "/privacy", "/terms"]) expect(visit(path).headers.get("location"), path).toBeNull();
+    for (const path of ["/", "/sign-in", "/sign/some-token", "/present/some-token", "/unsubscribe/some-token", "/privacy", "/terms"]) expect(visit(path).headers.get("location"), path).toBeNull();
   });
 
   it("serves the product from the app host", () => {
-    for (const path of [...areas, "/sign/some-token", "/present/some-token", "/sign-in"]) {
+    for (const path of [...areas, "/sign/some-token", "/present/some-token", "/unsubscribe/some-token", "/sign-in"]) {
       const response = proxy(new NextRequest(`https://studioanju.com.au${path}`, { headers: { host: "studioanju.com.au" } }));
       expect(response.headers.get("location"), path).toBe(`https://app.studioanju.com.au${path}`);
     }

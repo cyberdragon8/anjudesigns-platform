@@ -271,9 +271,10 @@ test("budget rebalancer: over budget, see a swap side by side, show another, acc
   await expect(panel.getByText(/No cheaper product that keeps the look was found with these settings/)).toBeVisible({ timeout: 30_000 });
 });
 
-test("clients cannot open meeting notes, tasks or notifications", async ({ page }) => {
+// Notifications is open to clients: it is where they choose which optional emails they get.
+test("clients cannot open meeting notes or tasks", async ({ page }) => {
   await signIn(page, people.client.email);
-  for (const path of ["/projects/00000000-0000-4000-8000-000000000000/meetings", "/projects/00000000-0000-4000-8000-000000000000/tasks", "/settings/notifications"]) {
+  for (const path of ["/projects/00000000-0000-4000-8000-000000000000/meetings", "/projects/00000000-0000-4000-8000-000000000000/tasks"]) {
     await page.goto(path);
     await expect(page).toHaveURL(/\/dashboard$/);
   }
