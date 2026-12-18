@@ -100,7 +100,7 @@ export async function saveProject(projectId: string | null, input: unknown) {
     await log(ctx, "project.updated", "project", projectId);
     return { ok: true as const, id: projectId };
   }
-  const [row] = await db.insert(projects).values({ studioId: ctx.studio.id, createdBy: ctx.user.id, ...values }).returning({ id: projects.id });
+  const [row] = await db.insert(projects).values({ studioId: ctx.studio.id, createdBy: ctx.user.id, assignedTo: ctx.user.id, ...values }).returning({ id: projects.id });
   await log(ctx, "project.created", "project", row.id);
   return { ok: true as const, id: row.id };
 }
@@ -150,7 +150,7 @@ export async function deleteRoom(projectId: string, roomId: string) {
 
 async function ensureProject(ctx: StudioContext, projectId: string | null) {
   if (projectId) return id.safeParse(projectId).success && (await getProject(ctx.studio.id, projectId)) ? projectId : null;
-  const [row] = await db.insert(projects).values({ studioId: ctx.studio.id, createdBy: ctx.user.id, name: "Untitled Project" }).returning({ id: projects.id });
+  const [row] = await db.insert(projects).values({ studioId: ctx.studio.id, createdBy: ctx.user.id, assignedTo: ctx.user.id, name: "Untitled Project" }).returning({ id: projects.id });
   await log(ctx, "project.created", "project", row.id, { via: "import" });
   return row.id;
 }

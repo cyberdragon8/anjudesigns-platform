@@ -80,6 +80,8 @@ export function Sidebar({
           ) : (
             <>
               <Logo tone="light" className="h-[30px]" />
+              {/* Whose workspace this is: the studio using the platform. */}
+              <span className="mt-1 block truncate pl-0.5 text-[10px] font-medium uppercase tracking-[0.2em] text-sidebar-foreground/55">{studioName}</span>
             </>
           )}
         </Link>
