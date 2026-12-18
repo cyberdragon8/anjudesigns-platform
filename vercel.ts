@@ -15,5 +15,7 @@ export const config: VercelConfig = {
     { path: "/api/cron/xero-sync", schedule: "0 19 * * *" },
     // 10am Brisbane time on the first of each month: last month's summary email to studio admins.
     { path: "/api/cron/monthly-summary", schedule: "0 0 1 * *" },
+    // Every ten minutes: send scheduled project mail, bring due follow ups back, and the 7am daily mail digest.
+    { path: "/api/cron/mail", schedule: "*/10 * * * *" },
   ],
 };

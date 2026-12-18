@@ -7,7 +7,7 @@ import { useEffect, useRef } from "react";
 import { Logo } from "@/components/brand/logo";
 import { cn } from "@/lib/utils";
 import { ThemeToggle } from "./theme-toggle";
-import { isActive, navIcons, SignOutButton, type NavItem } from "./nav";
+import { isActive, NavCount, navIcons, SignOutButton, type NavItem } from "./nav";
 
 // The menu on phones and upright tablets. A button in the top bar opens a full screen panel with every
 // section, who is signed in and Sign Out. It is a native dialog, so focus stays inside it while it is open
@@ -59,6 +59,7 @@ export function MobileMenu({ items, userName, roleLabel, studioName }: { items: 
                           >
                             <Icon aria-hidden className={cn("size-5", active ? "text-brand-soft" : "text-sidebar-foreground/50")} strokeWidth={1.6} />
                             {item.label}
+                            <NavCount count={item.count} className="mr-1 text-xs" />
                           </Link>
                         </li>
                       );
