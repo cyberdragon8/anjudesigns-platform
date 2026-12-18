@@ -14,3 +14,5 @@ export const teamInviteSchema = z.object({
 });
 export type TeamInviteInput = z.infer<typeof teamInviteSchema>;
 export const teamRoleSchema = role;
+
+export const memberNameSchema = z.string().trim().min(2, "Enter their name").max(120, "Keep the name under 120 characters");

@@ -62,10 +62,13 @@ test("team: add a designer, change role, safeguards, and removal signs them out"
   await page.getByLabel(`Role for ${newbie.name}`).filter(shown).selectOption("designer");
   await expect(text(page, "Role changed")).toBeVisible();
 
-  // Removing them ends their session at once.
-  await button(page, `Remove ${newbie.name}`).click();
+  // Removing them, from their own page, ends their session at once.
+  await members.getByRole("link", { name: newbie.name, exact: true }).click();
+  await page.waitForURL(/\/settings\/team\/[^/]+$/);
+  await button(page, "Remove From Studio").click();
   await button(page, "Confirm Remove").click();
   await expect(text(page, "Removed from the team and signed out")).toBeVisible();
+  await page.waitForURL(/\/settings\/team$/);
   await expect(members).not.toContainText(newbie.name);
   await theirs.goto("/projects");
   await expect(theirs).toHaveURL(/\/sign-in$/);

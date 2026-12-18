@@ -61,10 +61,10 @@ export const helpArticles: HelpArticle[] = [
   {
     slug: "team",
     title: "Managing Your Team",
-    summary: "Add designers and studio admins, change roles and remove access.",
+    summary: "Add designers and studio admins, change roles, see who signed in from where, sign devices out and remove access.",
     category: "Your Studio",
     audience: "studio",
-    keywords: ["team", "invite", "designer", "admin", "role", "remove", "staff", "access"],
+    keywords: ["team", "invite", "designer", "admin", "role", "remove", "staff", "access", "sign in", "last login", "device", "browser", "location", "session", "sign out", "passkey", "resend"],
   },
   {
     slug: "client-pricing",
@@ -298,6 +298,7 @@ export const routeHelp: Record<string, string> = {
   "/inbox": "inbox",
   "/settings/branding": "studio-branding",
   "/settings/team": "team",
+  "/settings/team/[userId]": "team",
   "/settings/security": "passkeys",
   "/settings/accounting": "connecting-xero",
   "/projects/[projectId]/money": "invoices-and-bills",

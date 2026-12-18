@@ -14,9 +14,12 @@ export type StudioContext = {
   role: StudioRole;
 };
 
+// The Better Auth session for this request. One lookup per request.
+const getAuthSession = cache(async () => auth.api.getSession({ headers: await headers() }));
+
 // The signed-in user with their studio and role, or null. One lookup per request.
 export const getContext = cache(async (): Promise<StudioContext | null> => {
-  const session = await auth.api.getSession({ headers: await headers() });
+  const session = await getAuthSession();
   if (!session) return null;
 
   const rows = await db
@@ -52,3 +55,8 @@ export async function requirePermission(action: Action): Promise<StudioContext> 
   if (!can({ platformRole: ctx.user.platformRole, role: ctx.role }, action)) redirect("/dashboard");
   return ctx;
 }
+
+// The id of the session this request is signed in with, so lists of devices can mark "This Device".
+export const getCurrentSessionId = cache(async (): Promise<string | null> => {
+  return (await getAuthSession())?.session.id ?? null;
+});

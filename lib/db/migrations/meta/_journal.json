@@ -141,6 +141,13 @@
       "when": 1797589415543,
       "tag": "0019_wakeful_kulan_gath",
       "breakpoints": true
+    },
+    {
+      "idx": 20,
+      "version": "7",
+      "when": 1797591166575,
+      "tag": "0020_opposite_exiles",
+      "breakpoints": true
     }
   ]
 }
