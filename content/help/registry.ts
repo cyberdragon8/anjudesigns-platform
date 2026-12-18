@@ -51,6 +51,22 @@ export const helpArticles: HelpArticle[] = [
     keywords: ["search", "find", "command", "palette", "shortcut", "keyboard", "cmd k", "ctrl k", "quick", "actions", "jump", "ask ai", "ai", "assistant", "question", "chat", "answer"],
   },
   {
+    slug: "keyboard-shortcuts",
+    title: "Keyboard Shortcuts",
+    summary: "Keys that make Search, presentations, moodboards and floor plans quicker on a computer.",
+    category: "Basics",
+    audience: "everyone",
+    keywords: ["keyboard", "shortcut", "shortcuts", "keys", "hotkey", "cmd k", "ctrl k", "undo", "redo", "arrow", "esc", "escape", "enter"],
+  },
+  {
+    slug: "whats-new",
+    title: "What's New",
+    summary: "The latest improvements to Studio Anju, newest first, in plain words.",
+    category: "Basics",
+    audience: "studio",
+    keywords: ["new", "whats new", "what's new", "changes", "updates", "release", "improvements", "latest", "changelog"],
+  },
+  {
     slug: "roles-and-permissions",
     title: "Roles and Permissions",
     summary: "What studio admins, designers and clients can each see and do.",
