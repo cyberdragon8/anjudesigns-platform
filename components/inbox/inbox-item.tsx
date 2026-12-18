@@ -1,4 +1,4 @@
-import { AtSign, Camera, FileText, HandCoins, Mail, MessageSquare, PenLine, Receipt, Ruler, Sparkles, ThumbsUp, Truck, type LucideIcon, SwatchBook, Tag } from "lucide-react";
+import { AtSign, Camera, FileText, HandCoins, Mail, MessageSquare, PenLine, Receipt, Ruler, Sparkles, SwatchBook, Tag, ThumbsUp, Truck, type LucideIcon } from "lucide-react";
 import Link from "next/link";
 import { Pill } from "@/components/ui/panel";
 import type { InboxItem, InboxKind } from "@/lib/inbox/group";

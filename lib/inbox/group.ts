@@ -33,6 +33,9 @@ export const inboxFilters = [
 
 export type InboxFilterKey = (typeof inboxFilters)[number]["key"];
 
+/** Fails to compile when a kind is added without a filter chip to find it under. */
+export const everyKindHasAFilter: [InboxKind] extends [(typeof inboxFilters)[number]["kinds"][number]] ? true : never = true;
+
 export function isFilterKey(value: unknown): value is InboxFilterKey {
   return typeof value === "string" && inboxFilters.some((f) => f.key === value);
 }

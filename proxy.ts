@@ -1,8 +1,31 @@
 import { NextResponse, type NextRequest } from "next/server";
 
 const rootDomain = process.env.NEXT_PUBLIC_ROOT_DOMAIN ?? "studioanju.com.au";
-const appPaths = ["/present", "/sign", "/dashboard", "/inbox", "/leads", "/proposals", "/projects", "/clients", "/catalogue", "/suppliers", "/finishes", "/finance", "/reports", "/portal", "/messages", "/settings", "/help", "/sign-in", "/mail", "/time", "/calendar", "/arriving", "/supplier-payments"];
-const protectedPaths = ["/dashboard", "/inbox", "/leads", "/proposals", "/projects", "/clients", "/catalogue", "/suppliers", "/finishes", "/finance", "/reports", "/portal", "/messages", "/settings", "/help", "/mail", "/time", "/calendar", "/arriving", "/supplier-payments"];
+// Every signed-in area of the product. A new top-level folder under app/(app) belongs here.
+const protectedPaths = [
+  "/dashboard",
+  "/inbox",
+  "/mail",
+  "/leads",
+  "/proposals",
+  "/projects",
+  "/clients",
+  "/calendar",
+  "/arriving",
+  "/time",
+  "/catalogue",
+  "/suppliers",
+  "/finishes",
+  "/finance",
+  "/reports",
+  "/supplier-payments",
+  "/portal",
+  "/messages",
+  "/settings",
+  "/help",
+];
+// Everything the app host serves: the signed-in areas, plus the pages people reach without signing in.
+const appPaths = ["/present", "/sign", "/sign-in", ...protectedPaths];
 const sessionCookies = ["better-auth.session_token", "__Secure-better-auth.session_token"];
 
 const under = (paths: string[], pathname: string) => paths.some((p) => pathname === p || pathname.startsWith(`${p}/`));
