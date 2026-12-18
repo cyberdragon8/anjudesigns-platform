@@ -7,6 +7,7 @@ import { runExtraction } from "@/lib/documents/extraction";
 import { listPendingItems } from "@/lib/inspiration/analysis";
 import { runPlanExtraction } from "@/lib/plans/queries";
 import { generateRender } from "@/lib/renders/generate";
+import { draftVisit, listUntranscribed, transcribeItem } from "@/lib/site-visits/process";
 
 // Background jobs as durable workflows. Each one survives a restart and is tracked, unlike work that
 // is simply left running after a page responds. Each step does one piece of work and records its own outcome.
@@ -101,4 +102,25 @@ export async function repickSchemeWorkflow(studioId: string, schemeId: string, n
   "use workflow";
   await buildSchemeStep(studioId, schemeId, needs, steer);
   await renderSchemeStep(studioId, schemeId);
+}
+
+async function untranscribedStep(studioId: string, visitId: string) {
+  "use step";
+  return listUntranscribed(studioId, visitId);
+}
+async function transcribeStep(studioId: string, itemId: string) {
+  "use step";
+  await transcribeItem(studioId, itemId);
+}
+async function draftVisitStep(studioId: string, visitId: string) {
+  "use step";
+  await draftVisit(studioId, visitId);
+}
+// After a site visit: transcribe each voice note, a few at a time, then draft the brief and rooms for review.
+export async function siteVisitWorkflow(studioId: string, visitId: string) {
+  "use workflow";
+  const ids = await untranscribedStep(studioId, visitId);
+  for (let i = 0; i < ids.length; i += 4) await Promise.all(ids.slice(i, i + 4).map((id) => transcribeStep(studioId, id)));
+  await draftVisitStep(studioId, visitId);
+  return { transcribed: ids.length };
 }

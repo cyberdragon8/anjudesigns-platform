@@ -106,6 +106,20 @@ export function describeActivity(entry: ActivityEntry, ctx: ActivityContext): Ac
       text = `${who} accepted the draft from a document${added ? `, adding ${plural(added, "room", "rooms")}` : ""}`;
       break;
     }
+    case "site_visit.started":
+      text = `${who} started a site visit`;
+      if (str(meta.visitId)) to(`${base}/visit/${str(meta.visitId)}`, "View Visit");
+      break;
+    case "site_visit.finished":
+      text = `${who} finished a site visit`;
+      if (str(meta.visitId)) to(`${base}/visit/${str(meta.visitId)}`, "View Visit");
+      break;
+    case "site_visit.applied": {
+      const added = num(meta.roomsAdded);
+      text = `${who} applied a site visit to the project${added ? `, adding ${plural(added, "room", "rooms")}` : ""}`;
+      if (str(meta.visitId)) to(`${base}/visit/${str(meta.visitId)}`, "View Visit");
+      break;
+    }
     case "proposal.generated":
       text = `${who} wrote a proposal`;
       to(`${base}/proposal`, "View Proposal");
