@@ -4,7 +4,9 @@ import { Menu, X } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef } from "react";
+import { Logo } from "@/components/brand/logo";
 import { cn } from "@/lib/utils";
+import { ThemeToggle } from "./theme-toggle";
 import { isActive, navIcons, SignOutButton, type NavItem } from "./nav";
 
 // The menu on phones and upright tablets. A button in the top bar opens a full screen panel with every
@@ -29,9 +31,7 @@ export function MobileMenu({ items, userName, roleLabel, studioName }: { items: 
       <dialog ref={dialog} aria-label="Menu" className="m-0 h-dvh max-h-none w-screen max-w-none bg-sidebar p-0 text-sidebar-foreground backdrop:bg-foreground/30 open:flex open:flex-col">
         <div className="flex items-center justify-between border-b border-sidebar-border px-5 py-3">
           <div>
-            <p className="font-heading text-[26px] leading-none">
-              Studio <em className="text-brand-soft">Anju</em>
-            </p>
+            <Logo tone="light" className="h-6" />
             <p className="mt-1 text-sm text-sidebar-foreground/55">{studioName}</p>
           </div>
           <button type="button" className="-mr-2 inline-flex h-11 items-center gap-2 px-2 text-[15px] font-medium" onClick={close}>
@@ -60,7 +60,10 @@ export function MobileMenu({ items, userName, roleLabel, studioName }: { items: 
             })}
           </ul>
         </nav>
-        <div className="flex items-center justify-between gap-4 border-t border-sidebar-border px-5 py-4 pb-[max(1rem,env(safe-area-inset-bottom))] text-sm">
+        <div className="border-t border-sidebar-border px-5 pt-4">
+          <ThemeToggle />
+        </div>
+        <div className="flex items-center justify-between gap-4 px-5 py-4 pb-[max(1rem,env(safe-area-inset-bottom))] text-sm">
           <p>
             <span className="font-medium">{userName}</span>
             <span className="block text-sidebar-foreground/55">{roleLabel}</span>

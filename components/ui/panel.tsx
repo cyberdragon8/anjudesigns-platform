@@ -102,7 +102,7 @@ export function Stat({ label, value, sub, tone, help }: { label: ReactNode; valu
       <dt className="flex items-center gap-1.5 text-sm text-muted-foreground">
         {label} {help}
       </dt>
-      <dd className={cn("mt-1.5 font-heading text-[2rem] leading-none", tone === "warn" && "text-destructive", tone === "good" && "text-[var(--success,#2f6b4f)]")}>{value}</dd>
+      <dd className={cn("mt-1.5 font-heading text-[2rem] leading-none", tone === "warn" && "text-destructive", tone === "good" && "text-[var(--success)]")}>{value}</dd>
       {sub ? <p className="mt-2 text-xs text-muted-foreground">{sub}</p> : null}
     </div>
   );
@@ -120,7 +120,7 @@ export function Pill({ children, tone = "neutral" }: { children: ReactNode; tone
     brand: "bg-brand/10 text-brand",
     ink: "bg-foreground text-background",
     warn: "bg-destructive/10 text-destructive",
-    good: "bg-[#2f6b4f]/10 text-[#2a5e46]",
+    good: "bg-[var(--success)]/12 text-[var(--success)]",
   };
   return <span className={cn("inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-medium whitespace-nowrap", tones[tone])}>{children}</span>;
 }

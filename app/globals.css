@@ -90,8 +90,51 @@
   --sidebar-accent-foreground: #ffffff;
   --sidebar-border: #2b2926;
   --sidebar-ring: #f4f2ee;
+  --success: #2f6b4f;
   --shadow-soft: 0 1px 2px rgb(20 19 17 / 0.04), 0 12px 32px -16px rgb(20 19 17 / 0.12);
   --shadow-lift: 0 2px 4px rgb(20 19 17 / 0.05), 0 24px 48px -20px rgb(20 19 17 / 0.22);
+}
+
+/* Dark: warm charcoal surfaces, soft ivory ink and a lighter terracotta that still reads on dark. */
+.dark {
+  --paper: #121110;
+  --brand: #df8361;
+  --brand-soft: #e9a98d;
+  --background: #121110;
+  --foreground: #efebe4;
+  --card: #1c1a18;
+  --card-foreground: #efebe4;
+  --popover: #221f1d;
+  --popover-foreground: #efebe4;
+  --primary: #efebe4;
+  --primary-foreground: #141311;
+  --secondary: #282522;
+  --secondary-foreground: #efebe4;
+  --muted: #262320;
+  --muted-foreground: #aaa398;
+  --accent: #2b2825;
+  --accent-foreground: #efebe4;
+  --destructive: #ec7b69;
+  --border: #2e2b28;
+  --input: #3b3834;
+  --ring: #efebe4;
+  --chart-1: #efebe4;
+  --chart-2: #df8361;
+  --chart-3: #8a8378;
+  --chart-4: #5b564f;
+  --chart-5: #2e2b28;
+  --sidebar: #0b0a09;
+  --sidebar-foreground: #efebe4;
+  --sidebar-primary: #efebe4;
+  --sidebar-primary-foreground: #141311;
+  --sidebar-accent: #1d1b19;
+  --sidebar-accent-foreground: #ffffff;
+  --sidebar-border: #221f1d;
+  --sidebar-ring: #efebe4;
+  --success: #8fd1ae;
+  --shadow-soft: 0 1px 2px rgb(0 0 0 / 0.3), 0 12px 32px -16px rgb(0 0 0 / 0.6);
+  --shadow-lift: 0 2px 4px rgb(0 0 0 / 0.35), 0 24px 48px -20px rgb(0 0 0 / 0.7);
+  color-scheme: dark;
 }
 
 @layer base {
