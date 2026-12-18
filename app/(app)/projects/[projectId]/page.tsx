@@ -6,6 +6,7 @@ import { BudgetBar, budgetUse } from "@/components/projects/budget-bar";
 import { NextStepCard } from "@/components/projects/next-step-card";
 import { StageSelect } from "@/components/projects/stage-select";
 import { ClampedText } from "@/components/projects/workspace/clamped-text";
+import { HashRedirect } from "@/components/projects/workspace/hash-redirect";
 import { EmptyState, Panel, PanelList, PanelRow, Pill, Stat, StatGrid } from "@/components/ui/panel";
 import { can } from "@/lib/auth/permissions";
 import { formatDate, formatTimestamp } from "@/lib/format";
@@ -76,6 +77,7 @@ export default async function ProjectOverviewPage({ params }: { params: Promise<
 
   return (
     <>
+      <HashRedirect routes={{ "#messages": `${base}/messages`, "#rooms": `${base}/rooms`, "#finishes": `${base}/finishes` }} />
       <Panel className="rise" bodyClassName="pt-6">
         <StageSelect key={project.stage} projectId={project.id} stage={project.stage} dates={dates} />
       </Panel>
@@ -178,7 +180,7 @@ export default async function ProjectOverviewPage({ params }: { params: Promise<
 
         <div className="grid min-w-0 gap-6">
           <Panel
-            id="messages"
+            id="recent-messages"
             title="Messages"
             description={thread.total ? `Your conversation with the client.${thread.total > recentMessages.length ? ` The latest ${recentMessages.length} of ${thread.total}.` : ""}` : undefined}
             action={
