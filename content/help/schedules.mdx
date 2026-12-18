@@ -1,0 +1,55 @@
+A schedule is a tidy PDF of everything selected for a project or one room: a picture of each piece, what it is, its size, materials and finish, quantity, price, lead time and where it is up to. Download it from the **Selections** page.
+
+<Flow label="Making a schedule" steps={[
+  { title: "Select Products", text: "Choose one option for each item.", icon: "circle-check", href: "/help/selections" },
+  { title: "Download Schedule", text: "For the project, or one room.", icon: "download" },
+  { title: "Choose a Copy", text: "Client, Studio or Trade.", icon: "file-text" },
+]} />
+
+## Three Copies
+
+<ScreenMap label="Schedule copies" items={[
+  { name: "Client Copy", text: "Client prices and room totals with GST. No trade cost or margin, and no supplier names unless you ask for them.", icon: "users" },
+  { name: "Studio Copy", text: "Everything, including trade cost and margin before GST. Keep it in the studio.", icon: "lock" },
+  { name: "Trade Copy", text: "Sizes, materials and finishes for builders and trades. No prices at all.", icon: "ruler" },
+]} />
+
+<Callout type="warning" title="Clients Never See Cost or Margin">
+The Client Copy is built without trade cost or margin, so they cannot appear on it. Only people who can see trade cost can download the Studio Copy.
+</Callout>
+
+## Downloading
+
+<Steps>
+<Step title="Open Selections">
+Open the project, then **Open Selections**.
+</Step>
+<Step title="Choose Download Schedule">
+**Download Schedule** at the top covers the whole project. Each room with a selection has its own **Schedule** button.
+</Step>
+<Step title="Pick a Copy">
+Choose **Client Copy**, **Studio Copy** or **Trade Copy**. Tick **Show supplier names on the Client Copy** first if the client should see who supplies each piece.
+</Step>
+</Steps>
+
+<UiMock title="Download Schedule" caption="The Download Schedule menu on the Selections page, with the three copies and the supplier names option.">
+  <MockRow>
+    <MockButton highlight>Client Copy</MockButton>
+    <MockButton>Studio Copy</MockButton>
+    <MockButton>Trade Copy</MockButton>
+  </MockRow>
+</UiMock>
+
+## What Is on It
+
+Items are grouped by room, each room with its total, then the project total before GST, the GST and the total including GST. Your logo and colours from [Studio Branding](/help/studio-branding) appear at the top, dates are written the Australian way, and every page is numbered with a footer saying who prepared it and for whom.
+
+Each item shows a status: **Selected** once chosen, **Approved** once the client approves it in a presentation, and **Ordered** once a purchase order holding it has been sent. An approval stops counting if the product is swapped afterwards.
+
+<Callout type="note" title="Lead Times">
+The lead time is the supplier's usual delivery time. Set it on each [supplier](/help/suppliers).
+</Callout>
+
+## In a Presentation
+
+When a [presentation](/help/presentations) shows a room's furniture, the client can choose **Download Schedule (PDF)** under that room's total. They get the Client Copy for the rooms in that presentation only, without supplier names.

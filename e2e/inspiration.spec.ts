@@ -113,7 +113,8 @@ test("inspiration: upload, AI concepts, style profile, moodboard and privacy", a
   await page.goto(`${projectUrl}/moodboard`);
   await expect(page.getByRole("heading", { level: 1 }).filter(shown)).toHaveText("Inspiration Flow");
   await expect(page.getByText("A relaxed coastal scheme built on warm neutrals").filter(shown)).toBeVisible();
-  await expect(page.getByText("Love the relaxed slipcover.").filter(shown)).toBeVisible();
+  // The first board is laid out from the moodboard images. The tray offers the same images to add again.
+  await expect(page.locator('[data-item-id][data-kind="inspiration"]').filter(shown)).toHaveCount(3);
   await expect(page.locator("main li img").filter(shown)).toHaveCount(3);
 
   // The stored image is private: the studio can load it, another studio and a signed-out visitor cannot.

@@ -13,3 +13,4 @@ export * from "./schemes";
 export * from "./security";
 export * from "./site-visits";
 export * from "./messages";
+export * from "./moodboards";

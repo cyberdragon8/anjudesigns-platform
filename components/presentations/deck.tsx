@@ -5,9 +5,11 @@ import { useEffect, useId, useRef, useState } from "react";
 import { toast } from "sonner";
 import { addComment, approveEverything, decide, recordOpen } from "@/app/present/actions";
 import { endLiveSession, setLiveScreen } from "@/app/present/live/actions";
+import { BoardView } from "@/components/moodboard/board-view";
 import { Button } from "@/components/ui/button";
 import { Pill, Stat } from "@/components/ui/panel";
 import { Textarea } from "@/components/ui/textarea";
+import { BOARD_WIDTH, boardHeight } from "@/lib/moodboards/layout";
 import type { ClientItem, Decision, Section } from "@/lib/presentations/content";
 import { decisionToast, displayCode, type LiveState } from "@/lib/presentations/live";
 import { decisionTargets, sizeText, tally, type Change, type Target } from "@/lib/presentations/summary";
@@ -288,7 +290,12 @@ function Slide({ section, props, onDone, onZoom, onOpenItem }: { section: Sectio
               <span className="font-semibold">Materials:</span> {section.materials.join(", ")}
             </p>
           ) : null}
-          {section.imageIds.length ? (
+          {section.board ? (
+            // Scaled to fit: as wide as the screen allows, and never taller than most of it.
+            <div className="mt-10" style={{ maxWidth: `calc(82vh * ${BOARD_WIDTH / boardHeight(section.board.doc.aspect)})` }}>
+              <BoardView doc={section.board.doc} images={section.board.images} label={`${section.title}, arranged moodboard`} />
+            </div>
+          ) : section.imageIds.length ? (
             <ul className="mt-10 columns-2 gap-3 sm:gap-4 lg:columns-3">
               {section.imageIds.map((id, i) => (
                 <li key={id} className="mb-3 break-inside-avoid sm:mb-4">
@@ -339,6 +346,9 @@ function Slide({ section, props, onDone, onZoom, onOpenItem }: { section: Sectio
             <p className="mt-8 rounded-2xl bg-foreground px-6 py-5 text-lg text-background sm:px-8 sm:text-xl">
               <span className="font-semibold">{section.roomName ?? "Room"} total:</span> {formatMoney(section.totalCents)} <span className="text-sm text-background/75">including GST</span>
             </p>
+            <a href={`/api/present/${presentationId}/schedule-pdf`} download className={cn(link, "mt-5")}>
+              Download Schedule (PDF)
+            </a>
           </>
         ) : (
           <p className="mt-8 text-muted-foreground">Nothing has been selected for this room yet.</p>
