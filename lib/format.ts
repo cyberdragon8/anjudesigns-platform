@@ -10,6 +10,13 @@ export function formatTimestamp(value: Date) {
   return stampFormat.format(value);
 }
 
+const dateTimeFormat = new Intl.DateTimeFormat("en-AU", { day: "numeric", month: "short", year: "numeric", hour: "numeric", minute: "2-digit", timeZone: "Australia/Brisbane" });
+
+// For example "18 Dec 2026, 9:41 am", in Brisbane time like every other date in the studio.
+export function formatDateTime(value: Date) {
+  return dateTimeFormat.format(value);
+}
+
 export function formatDimensions(l: number | null, w: number | null, h: number | null) {
   const m = (mm: number) => `${Number((mm / 1000).toFixed(2))} m`;
   const plan = l && w ? `${m(l)} by ${m(w)}` : l ? m(l) : w ? m(w) : null;
