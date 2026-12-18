@@ -5,6 +5,7 @@ import { BudgetBar, budgetUse } from "@/components/projects/budget-bar";
 import { DownloadSchedule } from "@/components/selection/download-schedule";
 import { OptimisePanel } from "@/components/selection/optimise-panel";
 import { RoomItems, type SlotRow } from "@/components/selection/room-items";
+import { SaveTemplate } from "@/components/sourcing/save-template";
 import { SectionHeader } from "@/components/shell/page-header";
 import { Panel, Pill, Stat, StatGrid, stackBody, stackCaption, stackCell, stackHead, stackRow, stackTable } from "@/components/ui/panel";
 import { can } from "@/lib/auth/permissions";
@@ -14,6 +15,8 @@ import { formatMoney, formatPercent, moneyInputValue } from "@/lib/pricing/money
 import { loadProject } from "@/lib/projects/load";
 import { againstBudget, marginBps, sellPolicyText } from "@/lib/selection/figures";
 import { arrivalCheck, lateSelections, todayInBrisbane } from "@/lib/selection/lead-time";
+import { fitWarning } from "@/lib/sourcing/fit-notes";
+import { loadFitChecker } from "@/lib/sourcing/queries";
 import { projectSchedule } from "@/lib/projects/workspace";
 import type { ScheduleOption, ScheduleSlot } from "@/lib/selection/queries";
 import { cn } from "@/lib/utils";
@@ -29,6 +32,7 @@ export default async function SchedulePage({ params }: { params: Promise<{ proje
   const { ctx, project } = await loadProject(params);
   // The client's latest decision on each item, so a change to something they approved can prompt a variation.
   const [schedule, decisions] = await Promise.all([projectSchedule(ctx.studio.id, project.id), latestDecisions(ctx.studio.id, project.id)]);
+  const [schedule, fit] = await Promise.all([projectSchedule(ctx.studio.id, project.id), loadFitChecker(ctx.studio.id, project.id)]);
   const canSeeCosts = can({ platformRole: ctx.user.platformRole, role: ctx.role }, "projects.view_costs");
   const budget = summariseBudget({ budgetCents: project.budgetCents, gstInclusive: project.gstInclusive, targetMarginBps: project.targetMarginBps, roomBudgets: schedule.rooms.map((r) => r.budgetCents) });
   const basis = project.gstInclusive ? "including GST" : "before GST";
@@ -45,7 +49,7 @@ export default async function SchedulePage({ params }: { params: Promise<{ proje
     return arrival?.late ? `Estimated arrival ${formatDate(arrival.arrives)}, after the ${formatDate(project.targetDate)} target date` : null;
   };
 
-  const slotRow = (slot: ScheduleSlot): SlotRow => {
+  const slotRow = (slot: ScheduleSlot, roomId: string): SlotRow => {
     const chosen = slot.options.find((o) => o.selected);
     const money = (cents: number | null) => (cents == null ? null : formatMoney(cents));
     return {
@@ -58,6 +62,8 @@ export default async function SchedulePage({ params }: { params: Promise<{ proje
       approved: isApprovedSelection(decisions.get(slot.id), chosen?.variantId ?? null),
       summary: chosen ? `${chosen.productName}, ${chosen.supplierName}${chosen.locked ? ", locked" : ""}` : slot.options.length ? "Nothing selected yet" : "No options yet",
       late: chosen ? lateText(chosen) : null,
+      // Will it get through the door? Studio side only.
+      fit: chosen ? fitWarning(fit, roomId, chosen) : null,
       total: chosen?.figures.sellCents != null ? formatMoney(chosen.figures.sellCents * slot.quantity) : null,
       margin: chosen?.figures.marginExGstCents != null ? formatMoney(chosen.figures.marginExGstCents * slot.quantity) : null,
       options: [...slot.options]
@@ -77,6 +83,7 @@ export default async function SchedulePage({ params }: { params: Promise<{ proje
           locked: o.locked,
           warning: o.discontinued ? "The supplier no longer lists this product." : !o.available ? "The supplier shows this as out of stock." : o.figures.sellCents == null ? "This product has no price yet." : null,
           late: lateText(o),
+          fit: fitWarning(fit, roomId, o),
         })),
     };
   };
@@ -180,10 +187,11 @@ export default async function SchedulePage({ params }: { params: Promise<{ proje
                         {canSeeCosts && room.totals.items ? <p className="text-sm text-muted-foreground sm:text-right">Margin {formatMoney(room.totals.marginExGstCents)}</p> : null}
                         {late ? <Pill tone="warn">{late === 1 ? "1 Item Arrives After Target Date" : `${late} Items Arrive After Target Date`}</Pill> : null}
                         {room.slots.some((slot) => slot.options.some((o) => o.selected)) ? <DownloadSchedule projectId={project.id} room={{ id: room.id, name: room.name }} canSeeCosts={canSeeCosts} size="sm" /> : null}
+                        {room.slots.length ? <SaveTemplate source={{ kind: "room", projectId: project.id, roomId: room.id }} suggestedName={room.name} label={`Save ${room.name} as a Template`} /> : null}
                       </div>
                     }
                   >
-                    <RoomItems projectId={project.id} roomId={room.id} roomName={room.name} slots={room.slots.map(slotRow)} canSeeCosts={canSeeCosts} />
+                    <RoomItems projectId={project.id} roomId={room.id} roomName={room.name} slots={room.slots.map((slot) => slotRow(slot, room.id))} canSeeCosts={canSeeCosts} />
                   </Panel>
                 </section>
               );

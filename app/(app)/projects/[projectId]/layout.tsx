@@ -10,6 +10,7 @@ import { formatMoney } from "@/lib/pricing/money";
 import { listDesigners } from "@/lib/projects/designers";
 import { loadProject } from "@/lib/projects/load";
 import { loadWorkspaceSummary } from "@/lib/projects/workspace";
+import { countOpenAlerts } from "@/lib/sourcing/alerts-server";
 import { accentSolid, stageAccent } from "@/lib/ui/accents";
 import { cn } from "@/lib/utils";
 import { stageLabel } from "@/lib/validation/projects";
@@ -26,7 +27,7 @@ const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one :
 export default async function ProjectLayout({ children, params }: LayoutProps<"/projects/[projectId]">) {
   const { ctx, project, client } = await loadProject(params);
   const showCosts = can({ platformRole: ctx.user.platformRole, role: ctx.role }, "projects.view_costs");
-  const [summary, designers] = await Promise.all([loadWorkspaceSummary(ctx.studio.id, project.id, project.gstInclusive), listDesigners(ctx.studio.id)]);
+  const [summary, designers] = await Promise.all([loadWorkspaceSummary(ctx.studio.id, project.id, project.gstInclusive), listDesigners(ctx.studio.id), openAlerts] = await Promise.all([loadWorkspaceSummary(ctx.studio.id, project.id, project.gstInclusive), countOpenAlerts(ctx.studio.id, project.id).catch(() => 0)]);
   const base = `/projects/${project.id}`;
 
   // Trade cost and margin are only for people allowed to see costs. Clients never reach project pages at all.
@@ -60,6 +61,9 @@ export default async function ProjectLayout({ children, params }: LayoutProps<"/
   const more: ProjectTab[] = [
     { key: "visits", label: "Site Visits", href: `${base}/visits`, match: ["visits", "visit"] },
     { key: "finishes", label: "Finishes", href: `${base}/finishes`, match: ["finishes"] },
+    { key: "fit", label: "Fit Check", href: `${base}/fit`, match: ["fit"] },
+    { key: "alerts", label: "Price Alerts", href: `${base}/alerts`, match: ["alerts"], count: openAlerts, countText: plural(openAlerts, "open alert", "open alerts"), tone: "brand" },
+    { key: "samples", label: "Samples", href: `${base}/samples`, match: ["samples"] },
     { key: "documents", label: "Documents", href: `${base}/documents`, match: ["documents"], count: summary.documents, countText: plural(summary.documents, "document", "documents") },
   ];
 

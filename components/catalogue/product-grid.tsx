@@ -3,6 +3,7 @@
 import { Eye } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
+import { FavouriteButton } from "@/components/sourcing/favourite-button";
 import { Pill } from "@/components/ui/panel";
 import { QuickViewPanel } from "./quick-view";
 
@@ -19,6 +20,8 @@ export type CatalogueCard = {
   /** Studio only. */
   cost: string | null;
   margin: string | null;
+  /** Starred by the studio. */
+  favourite: boolean;
 };
 
 /** The catalogue's product cards. Each opens its product page, and a Quick View button opens a slide-over with Add to Room. */
@@ -28,8 +31,8 @@ export function ProductGrid({ cards, canAddToRoom }: { cards: CatalogueCard[]; c
     <>
       <ul className="grid grid-cols-2 gap-x-4 gap-y-8 sm:gap-x-6 md:grid-cols-3 lg:grid-cols-4">
         {cards.map((p) => (
-          <li key={p.id} className="group/card relative flex">
-            <Link href={`/catalogue/${p.id}`} className="group flex w-full flex-col rounded-2xl outline-none focus-visible:ring-3 focus-visible:ring-ring/50">
+          <li key={p.id} className="group/card relative flex flex-col">
+            <Link href={`/catalogue/${p.id}`} className="group flex w-full flex-1 flex-col rounded-2xl outline-none focus-visible:ring-3 focus-visible:ring-ring/50">
               <span className="block overflow-hidden rounded-2xl bg-white shadow-[var(--shadow-soft)] ring-1 ring-foreground/[0.06] transition duration-500 group-hover:-translate-y-1 group-hover:shadow-[0_18px_40px_-20px_rgb(20_19_17/0.35)]">
                 {p.image ? (
                   // eslint-disable-next-line @next/next/no-img-element -- supplier's own product image
@@ -69,6 +72,12 @@ export function ProductGrid({ cards, canAddToRoom }: { cards: CatalogueCard[]; c
               <Eye aria-hidden className="size-3.5" />
               Quick View
             </button>
+            <span className="absolute left-2.5 top-2.5">
+              <FavouriteButton productId={p.id} name={p.name} on={p.favourite} />
+            </span>
+            <Link href={`/catalogue/similar?product=${p.id}`} aria-label={`Find similar to ${p.name}`} className="mt-2 inline-flex min-h-11 items-center self-start text-[13px] underline underline-offset-4 pointer-fine:min-h-0">
+              Find Similar
+            </Link>
           </li>
         ))}
       </ul>

@@ -1,4 +1,4 @@
-import { AtSign, Camera, FileText, HandCoins, Mail, MessageSquare, PenLine, Receipt, Ruler, Sparkles, ThumbsUp, Truck, type LucideIcon } from "lucide-react";
+import { AtSign, Camera, FileText, HandCoins, Mail, MessageSquare, PenLine, Receipt, Ruler, Sparkles, ThumbsUp, Truck, type LucideIcon, SwatchBook, Tag } from "lucide-react";
 import Link from "next/link";
 import { Pill } from "@/components/ui/panel";
 import type { InboxItem, InboxKind } from "@/lib/inbox/group";
@@ -18,6 +18,8 @@ export const inboxIcons: Record<InboxKind, LucideIcon> = {
   document: FileText,
   invoice: Receipt,
   bill: HandCoins,
+  price_alert: Tag,
+  sample: SwatchBook,
 };
 
 /** Each kind keeps one colour, so the feed can be scanned by colour as well as by icon. */
@@ -34,6 +36,8 @@ export const inboxAccents: Record<InboxKind, Accent> = {
   document: "slate",
   invoice: "olive",
   bill: "clay",
+  price_alert: "ochre",
+  sample: "sage",
 };
 
 /** What kind of thing an item is, read out before its title. */
@@ -50,6 +54,8 @@ export const inboxKindLabels: Record<InboxKind, string> = {
   document: "Document",
   invoice: "Invoice",
   bill: "Bill",
+  price_alert: "Price or Stock Alert",
+  sample: "Sample",
 };
 
 /**

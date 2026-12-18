@@ -1,0 +1,47 @@
+Suppliers change prices and drop products. When that happens to something you have selected on a project, Studio Anju raises an alert so it is dealt with before the client is surprised.
+
+<Flow label="From import to decision" steps={[
+  { title: "A Supplier Import Runs", text: "From their website or a price list.", icon: "refresh-cw" },
+  { title: "Selected Products Are Checked", text: "On every project that is not complete.", icon: "search" },
+  { title: "An Alert Is Raised", text: "On the project and in your inbox.", icon: "bell" },
+  { title: "You Decide", text: "Accept, swap or dismiss.", icon: "circle-check" },
+]} />
+
+## What Raises an Alert
+
+- **Price Changed**: The retail or trade price moved.
+- **Out of Stock**: The supplier shows it as unavailable.
+- **Discontinued**: The supplier no longer lists it.
+
+Only products that are **selected** on a project are checked. Options that are not selected, completed projects, and items already on a sent purchase order are left alone.
+
+## Reading an Alert
+
+A price alert shows the old and new retail price, what the change does to the client price for that line, and whether the room and the project stay within budget. People who can see trade cost also see what it does to the studio's margin.
+
+<UiMock caption="A price alert on a project.">
+  <MockCard title="Linen Sofa Large" lines={["Retail was $5,500 and is now $5,900.", "The client price for this item goes up $400.", "Living Room is now over its $8,000 budget, by $180."]} />
+  <MockRow>
+    <MockButton>Accept New Price</MockButton>
+    <MockButton variant="text">Swap for a Substitute</MockButton>
+    <MockButton variant="text">Dismiss</MockButton>
+  </MockRow>
+</UiMock>
+
+## What You Can Do
+
+- **Accept New Price** keeps the product. Prices on a project are always live, so the new price is already in the totals. Accepting records that someone has seen it.
+- **Swap for a Substitute** shows up to three products that are in stock, within 15% of the original price and a similar size. Choose **Swap for This** and it becomes the selected product for the item. The old product stays as an option.
+- **Dismiss** closes the alert and changes nothing.
+
+For an out of stock or discontinued product the substitutes are shown straight away. If none are close enough, **Search Wider With Find Similar** opens [Find Similar](/help/find-similar) for that item.
+
+## Where to Find Alerts
+
+- In a project, open **More** at the end of the tabs, then **Price Alerts**. The number beside it is how many are open.
+- **Price and Stock Alerts**, opened from the top of the catalogue, lists every project's alerts together.
+- Open alerts also appear in your [inbox](/help/inbox) under **Prices and Samples**.
+
+<Callout type="note">
+Clients never see alerts, trade cost or margin.
+</Callout>

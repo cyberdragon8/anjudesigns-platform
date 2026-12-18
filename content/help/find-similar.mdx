@@ -1,0 +1,53 @@
+Find Similar shows the products from your own suppliers that look most like a product you already have, or like a photo. Use it when a client loves a piece that is over budget, out of stock, or from a shop you do not buy from.
+
+<Flow label="Two ways to start" steps={[
+  { title: "From a Product", text: "Choose Find Similar on any product.", icon: "sofa" },
+  { title: "From a Photo", text: "Upload, take or paste a picture.", icon: "camera" },
+  { title: "Narrow It Down", text: "Category, supplier, price, size and stock.", icon: "search" },
+  { title: "Add as an Option", text: "Straight onto the item, from a project.", icon: "circle-check" },
+]} />
+
+## Finding Products Like Another Product
+
+Choose **Find Similar** on a product's page, under any card in the catalogue, or beside an option on a project's **Selections** tab. The closest matches are listed first.
+
+Each match has a short line saying why it matches, such as "Matches on colour (oak) and material (linen)". That line is read from what was recorded about each product when it was imported, so the list appears straight away.
+
+## Finding Products Like a Photo
+
+<Steps>
+<Step title="Open the Catalogue">
+Choose **Find Similar From a Photo** at the top of the catalogue.
+</Step>
+<Step title="Give It a Picture">
+Choose a photo, take one on a phone, or copy a picture and paste it anywhere on the page.
+</Step>
+<Step title="Read the Matches">
+You see what the photo shows in a sentence, then the closest products. Change the filters and choose **Apply Filters** to search again.
+</Step>
+</Steps>
+
+<Callout type="note" title="Your Photo Is Not Kept">
+A photo is looked at once and then discarded. Changing a filter does not look at it again. Opened from a project, you can choose **Add as Inspiration** to keep it in that project's Inspiration.
+</Callout>
+
+## Filters
+
+Narrow the matches by **Category**, **Supplier**, **Price**, **Width**, **Depth** and **Height**, and tick **In Stock Only** to leave out anything the supplier shows as out of stock. Size filters only show products that have sizes on file.
+
+## Adding a Match to a Project
+
+Open Find Similar from an option on the **Selections** tab and each match has **Add as an Option**. One press adds it to that item, ready to select. Nothing is selected for you.
+
+<UiMock caption="A match opened from the Sofa item on a project.">
+  <MockCard title="Linen Sofa Compact" image lines={["Selection Supplier, Sofa", "$3,300", "Matches on colour (oat) and material (linen)."]} />
+  <MockRow>
+    <MockButton>Add as an Option</MockButton>
+  </MockRow>
+</UiMock>
+
+<Callout type="tip">
+A product has to be described from its photo before it can be matched on its look. That happens during every import. A product not yet described is matched on its wording instead.
+</Callout>
+
+Find Similar also supplies the substitutes on [Price and Stock Alerts](/help/price-alerts) and the suggestions when a [room template](/help/favourites-and-templates) names a product that can no longer be bought.

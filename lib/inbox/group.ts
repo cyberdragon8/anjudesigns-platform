@@ -2,6 +2,7 @@
 // Nothing here touches the database, so it is shared by the server, the bell and the tests.
 
 export type InboxKind = "message" | "mail" | "comment" | "decision" | "signature" | "supplier" | "render" | "scheme" | "plan" | "document" | "invoice" | "bill";
+export type InboxKind = "message" | "comment" | "decision" | "signature" | "supplier" | "render" | "scheme" | "plan" | "document" | "invoice" | "bill" | "price_alert" | "sample";
 
 export type InboxItem = {
   /** Stable across loads, such as "comment:<id>", so React keys and tests can rely on it. */
@@ -24,6 +25,7 @@ export const inboxFilters = [
   { key: "comment", label: "Comments", kinds: ["comment"] },
   { key: "decision", label: "Decisions and Signatures", kinds: ["decision", "signature"] },
   { key: "supplier", label: "Suppliers", kinds: ["supplier"] },
+  { key: "sourcing", label: "Prices and Samples", kinds: ["price_alert", "sample"] },
   { key: "render", label: "Renders", kinds: ["render"] },
   { key: "scheme", label: "Schemes", kinds: ["scheme"] },
   { key: "plan", label: "Plans and Documents", kinds: ["plan", "document"] },
