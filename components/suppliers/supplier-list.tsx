@@ -113,7 +113,7 @@ function InlineEdit({ label, display, value, suffix, onSave, muted }: { label: s
 }
 
 /** The slim row of figures above the list. Counts follow the list, so a change made here shows straight away. */
-function Figures({ rows, week }: { rows: SupplierRowData[]; week: { added: number; priceChanges: number } }) {
+function Figures({ rows, week, onShowAttention }: { rows: SupplierRowData[]; week: { added: number; priceChanges: number }; onShowAttention: () => void }) {
   const inUse = rows.filter((s) => s.active).length;
   const products = rows.reduce((sum, s) => sum + s.products, 0);
   const attention = rows.filter((s) => problemsOf(s).length).length;
@@ -140,9 +140,10 @@ function Figures({ rows, week }: { rows: SupplierRowData[]; week: { added: numbe
           <span className={small}>{week.priceChanges === 1 ? "price change" : "price changes"}</span>
         </dd>
       </div>
-      <div className="bg-card px-4 py-2.5">
-        <dt className="text-xs text-muted-foreground">Need Attention</dt>
+      <div className={cn("relative bg-card px-4 py-2.5", attention && "transition-colors hover:bg-muted/40")}>
+        <dt className="text-xs text-muted-foreground">Needs Attention</dt>
         <dd className={cn("mt-0.5 text-[17px] font-medium leading-6", attention ? "text-destructive" : "text-muted-foreground")}>{attention ? n(attention) : "None"}</dd>
+        {attention ? <button type="button" onClick={onShowAttention} aria-label={attention === 1 ? "Show the supplier that needs attention" : `Show the ${attention} suppliers that need attention`} className="absolute inset-0 focus-visible:outline-offset-[-2px]" /> : null}
       </div>
     </dl>
   );
@@ -427,7 +428,7 @@ export function SupplierList({ rows, week }: { rows: SupplierRowData[]; week: { 
 
   return (
     <section aria-label="Supplier list" className="rise @container">
-      <Figures rows={merged} week={week} />
+      <Figures rows={merged} week={week} onShowAttention={() => setFilter("attention")} />
 
       <div className="mb-3 flex flex-wrap items-center gap-x-3 gap-y-2.5">
         <Autocomplete

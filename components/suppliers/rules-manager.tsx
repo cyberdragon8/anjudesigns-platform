@@ -281,10 +281,10 @@ export function RulesManager({ supplierId, rules, defaultBps }: { supplierId: st
         <p className="text-xs font-medium text-muted-foreground">Which Discount Applies</p>
         <ol aria-label="Which discount applies" className="mt-2 grid gap-2 @xl:grid-cols-4">
           {[
-            ["A trade price entered on the product", "Always wins."],
-            ["A brand rule", "When the product's brand matches."],
-            ["A category rule", "When its category matches."],
-            ["The supplier default", `${defaultDiscount} off retail.`],
+            ["A Trade Price on the Product", "From a price list, a trade portal or typed in. Always wins."],
+            ["A Brand Rule", "When the product's brand matches."],
+            ["A Category Rule", "When its category matches."],
+            ["The Supplier Default", `${defaultDiscount} off retail for everything else.`],
           ].map(([title, text], i) => (
             <li key={title} className="flex gap-2.5 rounded-lg bg-background/70 px-3 py-2.5 ring-1 ring-foreground/[0.06]">
               <span aria-hidden className="flex size-5 shrink-0 items-center justify-center rounded-md bg-muted text-[11px] font-semibold text-foreground/70">
