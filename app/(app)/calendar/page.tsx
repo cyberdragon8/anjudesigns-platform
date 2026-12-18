@@ -22,12 +22,12 @@ export default async function CalendarPage({ searchParams }: PageProps<"/calenda
   const [ctx, params] = await Promise.all([requirePermission("projects.manage"), searchParams]);
   const today = todayInBrisbane();
   const query = readCalendarQuery(params, today);
-  const [data, people, token, origin] = await Promise.all([calendarData(ctx.studio.id, today), studioPeople(ctx.studio.id), getFeedToken(ctx.studio.id, ctx.user.id), appOrigin()]);
+  const [data, people, token, origin] = await Promise.all([calendarData(ctx.studio.id, today, undefined, { tasks: true }), studioPeople(ctx.studio.id), getFeedToken(ctx.studio.id, ctx.user.id), appOrigin()]);
   const late = data.lines.filter((l) => l.late && (!query.project || l.projectId === query.project));
 
   return (
     <>
-      <PageHeader title="Calendar" intro="Deliveries, install days, trade bookings and the dates suppliers have given, across every project." route="/calendar">
+      <PageHeader title="Calendar" intro="Deliveries, install days, trade bookings, the dates suppliers have given and tasks that are due, across every project." route="/calendar">
         <Link href="/arriving" className="inline-flex h-11 items-center rounded-full bg-foreground px-5 font-medium text-background transition-opacity hover:opacity-90 pointer-fine:h-10">
           What Is Arriving
         </Link>

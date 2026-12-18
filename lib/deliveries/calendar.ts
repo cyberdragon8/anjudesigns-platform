@@ -1,4 +1,4 @@
-import type { Accent } from "@/lib/ui/accents";
+import type { CalendarAccent } from "@/lib/ui/accents";
 
 // What goes on the delivery and install calendar, and how it is laid out. Pure functions, shared by the
 // studio calendar, the project calendar, the client portal and the calendar feed.
@@ -16,12 +16,12 @@ export type Destination = (typeof destinations)[number];
 export const destinationLabels: Record<Destination, string> = { site: "Site", studio: "Studio", warehouse: "Warehouse", receiver: "Receiver" };
 export const destinationLabel = (value: string) => destinationLabels[value as Destination] ?? "Site";
 
-// Events, plus the dates suppliers have given for goods on order.
-export const entryTypes = [...eventKinds, "eta"] as const;
+// Events, the dates suppliers have given for goods on order, and tasks with a due date.
+export const entryTypes = [...eventKinds, "eta", "task"] as const;
 export type EntryType = (typeof entryTypes)[number];
-export const entryTypeLabels: Record<EntryType, string> = { ...eventKindLabels, eta: "Expected Arrival" };
+export const entryTypeLabels: Record<EntryType, string> = { ...eventKindLabels, eta: "Expected Arrival", task: "Task" };
 /** Each type keeps one colour everywhere on the calendar. */
-export const entryAccent: Record<EntryType, Accent> = { delivery: "clay", install: "sage", trade: "plum", access: "slate", other: "olive", eta: "ochre" };
+export const entryAccent: Record<EntryType, CalendarAccent> = { delivery: "clay", install: "sage", trade: "plum", access: "slate", other: "olive", eta: "ochre", task: "teal" };
 
 export const isTime = (value: string) => /^([01]\d|2[0-3]):[0-5]\d$/.test(value);
 export const isIsoDay = (value: string) => /^\d{4}-\d{2}-\d{2}$/.test(value) && !Number.isNaN(Date.parse(`${value}T00:00:00Z`)) && new Date(`${value}T00:00:00Z`).toISOString().startsWith(value);
@@ -92,7 +92,12 @@ export type CalendarEntry = {
   /** Set for events, which can be opened and edited. Supplier dates are edited on the order. */
   eventId: string | null;
   requestId: string | null;
+  /** Set for tasks. A task is read only on the calendar and opens on its project's Tasks tab. */
+  taskId?: string | null;
 };
+
+/** An open task with a due date, as the calendar needs it. */
+export type TaskDueRow = { id: string; projectId: string; title: string; dueDate: string; owner: string | null };
 
 const itemsText = (names: string[]) => (names.length === 1 ? names[0] : `${names.length} items`);
 
@@ -100,7 +105,7 @@ const itemsText = (names: string[]) => (names.length === 1 ? names[0] : `${names
  * One list of everything dated: the events, a delivery for each booked slot, and an expected arrival for goods that
  * only have the supplier's date. Lines on the same order and day are shown as one entry. Sorted by day, then time.
  */
-export function buildEntries(input: { events: EventRow[]; lines: LineRow[]; projectNames: Map<string, string>; today: string }): CalendarEntry[] {
+export function buildEntries(input: { events: EventRow[]; lines: LineRow[]; tasks?: TaskDueRow[]; projectNames: Map<string, string>; today: string }): CalendarEntry[] {
   const name = (projectId: string) => input.projectNames.get(projectId) ?? "Project";
   const entries: CalendarEntry[] = input.events.map((e) => {
     const kind = (eventKinds as readonly string[]).includes(e.kind) ? (e.kind as EventKind) : "other";
@@ -173,6 +178,26 @@ export function buildEntries(input: { events: EventRow[]; lines: LineRow[]; proj
             requestId: first.requestId,
           },
     );
+  }
+  // Tasks last all day on the day they are due. One that is past due and still open shows as late.
+  for (const task of input.tasks ?? []) {
+    entries.push({
+      key: `task:${task.id}`,
+      type: "task",
+      date: task.dueDate,
+      startTime: null,
+      endTime: null,
+      title: task.title,
+      detail: task.owner ? `Due, with ${task.owner}` : "Due, with nobody assigned",
+      location: null,
+      projectId: task.projectId,
+      projectName: name(task.projectId),
+      status: null,
+      late: task.dueDate < input.today,
+      eventId: null,
+      requestId: null,
+      taskId: task.id,
+    });
   }
   return entries.sort((a, b) => a.date.localeCompare(b.date) || (a.startTime ?? "").localeCompare(b.startTime ?? "") || a.title.localeCompare(b.title));
 }

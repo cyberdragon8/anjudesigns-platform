@@ -33,6 +33,7 @@ import { lineStatusLabels } from "@/lib/orders/compose";
 import { formatMoney } from "@/lib/pricing/money";
 import { signableHref } from "@/lib/signatures/document";
 import { sourcingInboxItems } from "@/lib/sourcing/inbox";
+import { taskInboxItems } from "@/lib/tasks/inbox";
 import { countUnread, oneLine, overdueFrom, schemeBatchItems, sortNewestFirst, todayIn, type InboxItem } from "./group";
 
 // The "Needs You" feed: things across the studio's projects that are waiting on someone in the studio.
@@ -484,6 +485,8 @@ export async function inboxFeed(ctx: StudioContext, options: { limit?: number; n
 
   // Price and stock alerts and overdue samples, from lib/sourcing.
   items.push(...(await sourcingInboxItems(studioId, per, now)));
+  // Tasks given to this person, their overdue tasks and comments that name them, from lib/tasks.
+  items.push(...(await taskInboxItems(studioId, ctx.user.id, per, now)));
 
   const sorted = sortNewestFirst(items);
   return { items: sorted.slice(0, limit), unreadCount: countUnread(sorted, seenAt), seenAt: seenAt?.toISOString() ?? null };

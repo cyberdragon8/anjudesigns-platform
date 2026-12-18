@@ -24,7 +24,7 @@ export default async function ProjectCalendarPage({ params, searchParams }: Page
   const today = todayInBrisbane();
   const query = readCalendarQuery(search, today);
   const base = `/projects/${project.id}/calendar`;
-  const [data, people, balance] = await Promise.all([calendarData(ctx.studio.id, today, project.id), studioPeople(ctx.studio.id), projectBalance(ctx.studio.id, project.id)]);
+  const [data, people, balance] = await Promise.all([calendarData(ctx.studio.id, today, project.id, { tasks: true }), studioPeople(ctx.studio.id), projectBalance(ctx.studio.id, project.id)]);
   const showCosts = can({ platformRole: ctx.user.platformRole, role: ctx.role }, "projects.view_costs");
   const editing = typeof search.event === "string" ? (data.events.find((e) => e.id === search.event) ?? null) : null;
   const upcoming = upcomingSiteDeliveries(data.entries, data.lines, today);
@@ -51,7 +51,7 @@ export default async function ProjectCalendarPage({ params, searchParams }: Page
 
   return (
     <>
-      <SectionHeader title="Calendar" intro="Deliveries, install days, trade bookings and site access for this project, with the dates suppliers have given for what is on order." route="/projects/[projectId]/calendar">
+      <SectionHeader title="Calendar" intro="Deliveries, install days, trade bookings and site access for this project, with the dates suppliers have given for what is on order and the tasks that are due." route="/projects/[projectId]/calendar">
         <Link href={`/projects/${project.id}/receiving`} className="inline-flex h-10 items-center rounded-full bg-foreground px-4 font-medium text-background transition-opacity hover:opacity-90 pointer-coarse:h-11">
           Receive Goods
         </Link>

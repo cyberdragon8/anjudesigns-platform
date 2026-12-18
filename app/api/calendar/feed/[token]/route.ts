@@ -15,7 +15,7 @@ export async function GET(_request: Request, { params }: { params: Promise<{ tok
   const owner = /^[0-9a-f]{48}$/.test(token) ? await feedOwner(token) : null;
   if (!owner || !can({ role: owner.role }, "projects.manage")) return new Response("Not found", { status: 404 });
   const today = todayInBrisbane();
-  const [data, [studio]] = await Promise.all([calendarData(owner.studioId, today), db.select({ name: studios.name }).from(studios).where(eq(studios.id, owner.studioId)).limit(1)]);
+  const [data, [studio]] = await Promise.all([calendarData(owner.studioId, today, undefined, { tasks: true }), db.select({ name: studios.name }).from(studios).where(eq(studios.id, owner.studioId)).limit(1)]);
   // Three months back is enough history for a calendar app. Everything ahead is included.
   const from = addDays(today, -92);
   const body = icsCalendar(

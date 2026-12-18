@@ -2,7 +2,7 @@ import { ChevronLeft, ChevronRight } from "lucide-react";
 import Link from "next/link";
 import { EmptyState, Pill } from "@/components/ui/panel";
 import { byDay, dayLabel, entryAccent, entryTypeLabels, entryTypes, eventStatusLabels, filterEntries, monthGrid, monthLabel, monthRange, shiftMonthKey, windowText, type CalendarEntry } from "@/lib/deliveries/calendar";
-import { accentSoft, accentSolid } from "@/lib/ui/accents";
+import { calendarSoft, calendarSolid } from "@/lib/ui/accents";
 import { cn } from "@/lib/utils";
 
 // The month grid and the agenda list, shared by the studio calendar and each project's Calendar tab. Rendered on
@@ -10,8 +10,8 @@ import { cn } from "@/lib/utils";
 
 export type CalendarQuery = { month: string; view: "month" | "agenda"; project: string | null; type: string | null };
 
-/** Where an entry leads: an event opens on its project's calendar, goods on order open the project's Receiving list. */
-export const entryHref = (entry: CalendarEntry) => (entry.eventId ? `/projects/${entry.projectId}/calendar?event=${entry.eventId}#event` : `/projects/${entry.projectId}/receiving`);
+/** Where an entry leads: an event opens on its project's calendar, a task opens on its own page, goods on order open the project's Receiving list. */
+export const entryHref = (entry: CalendarEntry) => (entry.taskId ? `/projects/${entry.projectId}/tasks/${entry.taskId}` : entry.eventId ? `/projects/${entry.projectId}/calendar?event=${entry.eventId}#event` : `/projects/${entry.projectId}/receiving`);
 
 function href(basePath: string, query: CalendarQuery, change: Partial<CalendarQuery>) {
   const next = { ...query, ...change };
@@ -151,7 +151,7 @@ function MonthGrid({ month, entries, today, agendaHref }: { month: string; entri
                           <Link
                             href={entryHref(e)}
                             title={`${entryTypeLabels[e.type]}: ${e.title}, ${e.projectName}`}
-                            className={cn("block truncate rounded-md px-1.5 py-1 text-xs font-medium leading-tight transition-opacity hover:opacity-80 pointer-coarse:py-3.5", e.late ? "bg-destructive/10 text-destructive" : accentSoft[entryAccent[e.type]], e.status === "cancelled" && "line-through opacity-60")}
+                            className={cn("block truncate rounded-md px-1.5 py-1 text-xs font-medium leading-tight transition-opacity hover:opacity-80 pointer-coarse:py-3.5", e.late ? "bg-destructive/10 text-destructive" : calendarSoft[entryAccent[e.type]], e.status === "cancelled" && "line-through opacity-60")}
                           >
                             {e.late ? "Late: " : e.startTime ? `${windowText(e.startTime, null).replace("From ", "")} ` : ""}
                             {e.title}
@@ -181,7 +181,7 @@ function MonthGrid({ month, entries, today, agendaHref }: { month: string; entri
 export function EntryRow({ entry, showProject }: { entry: CalendarEntry; showProject: boolean }) {
   return (
     <li className="flex gap-4 px-5 py-4 sm:px-6">
-      <span aria-hidden className={cn("mt-0.5 w-1 shrink-0 self-stretch rounded-full", accentSolid[entryAccent[entry.type]])} />
+      <span aria-hidden className={cn("mt-0.5 w-1 shrink-0 self-stretch rounded-full", calendarSolid[entryAccent[entry.type]])} />
       <div className="min-w-0 flex-1">
         <div className="flex flex-wrap items-center gap-x-2 gap-y-1.5">
           <Pill tone={entryAccent[entry.type]}>{entryTypeLabels[entry.type]}</Pill>
