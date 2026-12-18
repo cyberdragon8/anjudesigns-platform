@@ -63,7 +63,7 @@ function InlineEdit({ label, display, value, suffix, onSave, muted }: { label: s
           requestAnimationFrame(() => input.current?.select());
         }}
         className={cn(
-          "group/edit -mx-2 inline-flex min-h-9 items-center gap-2 rounded-lg px-2 text-left transition-colors hover:bg-muted pointer-coarse:min-h-11",
+          "group/edit -mx-2 inline-flex min-h-9 items-center gap-2 whitespace-nowrap rounded-lg px-2 text-left transition-colors hover:bg-muted pointer-coarse:min-h-11",
           muted && "text-muted-foreground",
         )}
       >
@@ -211,9 +211,9 @@ export function SupplierList({ rows }: { rows: SupplierRowData[] }) {
         </EmptyState>
       ) : (
         <div className="mt-5 overflow-hidden rounded-2xl bg-card shadow-[var(--shadow-soft)] ring-1 ring-foreground/[0.06]">
-          <div aria-hidden className="hidden grid-cols-[minmax(0,2.2fr)_minmax(0,1fr)_minmax(0,1fr)_minmax(0,0.8fr)_minmax(0,1.5fr)_minmax(0,1fr)_auto] gap-4 border-b border-border/70 bg-muted/40 px-6 py-3 text-[0.68rem] font-semibold uppercase tracking-[0.14em] text-muted-foreground xl:grid">
+          <div aria-hidden className="hidden grid-cols-[minmax(0,2.1fr)_minmax(0,1.15fr)_minmax(0,0.9fr)_minmax(0,0.75fr)_minmax(0,1.5fr)_minmax(0,1fr)_auto] gap-4 border-b border-border/70 bg-muted/40 px-6 py-3 text-[0.68rem] font-semibold uppercase tracking-[0.14em] text-muted-foreground xl:grid">
             <span>Supplier</span>
-            <span>Trade Discount</span>
+            <span className="whitespace-nowrap">Trade Discount</span>
             <span>Lead Time</span>
             <span>Products</span>
             <span>Last Import</span>
@@ -225,7 +225,7 @@ export function SupplierList({ rows }: { rows: SupplierRowData[] }) {
               <li
                 key={s.id}
                 className={cn(
-                  "grid gap-x-4 gap-y-3 px-5 py-4 transition-colors hover:bg-muted/30 sm:px-6 xl:grid-cols-[minmax(0,2.2fr)_minmax(0,1fr)_minmax(0,1fr)_minmax(0,0.8fr)_minmax(0,1.5fr)_minmax(0,1fr)_auto] xl:items-center",
+                  "grid gap-x-4 gap-y-3 px-5 py-4 transition-colors hover:bg-muted/30 sm:px-6 xl:grid-cols-[minmax(0,2.1fr)_minmax(0,1.15fr)_minmax(0,0.9fr)_minmax(0,0.75fr)_minmax(0,1.5fr)_minmax(0,1fr)_auto] xl:items-center",
                   !s.active && "opacity-75",
                 )}
               >
@@ -260,7 +260,7 @@ export function SupplierList({ rows }: { rows: SupplierRowData[] }) {
                   <span className="text-xs text-muted-foreground xl:hidden">Trade Discount</span>
                   <InlineEdit
                     label={`Trade discount for ${s.name}`}
-                    display={`${s.discount}% off retail`}
+                    display={`${s.discount}% off`}
                     value={s.discount}
                     suffix="% off"
                     muted={s.discount === "0"}

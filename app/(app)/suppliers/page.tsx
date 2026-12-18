@@ -102,7 +102,7 @@ export default async function SuppliersPage() {
           <StatGrid className="rise mb-10 lg:grid-cols-4">
             <Stat label="In Use" value={`${inUse}`} sub={`of ${data.length} suppliers`} />
             <Stat label="Products" value={totalProducts.toLocaleString("en-AU")} sub="across every supplier" />
-            <Stat label="This Week" value={`${weekChanges.toLocaleString("en-AU")}`} sub={`price changes, ${weekNew.toLocaleString("en-AU")} new products`} />
+            <Stat label="Price Changes This Week" value={weekChanges.toLocaleString("en-AU")} sub={`${weekNew.toLocaleString("en-AU")} new products found`} />
             <Stat label="To Check" value={`${failed + noEmail}`} tone={failed + noEmail ? "warn" : undefined} sub={[failed ? `${failed} failed ${failed === 1 ? "import" : "imports"}` : null, noEmail ? `${noEmail} without an order email` : null].filter(Boolean).join(", ") || "Nothing needs attention"} />
           </StatGrid>
           <SupplierList rows={data} />
