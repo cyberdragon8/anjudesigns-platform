@@ -1,8 +1,8 @@
 import { NextResponse, type NextRequest } from "next/server";
 
 const rootDomain = process.env.NEXT_PUBLIC_ROOT_DOMAIN ?? "studioanju.com.au";
-const appPaths = ["/present", "/sign", "/dashboard", "/inbox", "/leads", "/proposals", "/projects", "/clients", "/catalogue", "/suppliers", "/finishes", "/finance", "/reports", "/portal", "/messages", "/settings", "/help", "/sign-in", "/mail"];
-const protectedPaths = ["/dashboard", "/inbox", "/leads", "/proposals", "/projects", "/clients", "/catalogue", "/suppliers", "/finishes", "/finance", "/reports", "/portal", "/messages", "/settings", "/help", "/mail"];
+const appPaths = ["/present", "/sign", "/dashboard", "/inbox", "/leads", "/proposals", "/projects", "/clients", "/catalogue", "/suppliers", "/finishes", "/finance", "/reports", "/portal", "/messages", "/settings", "/help", "/sign-in", "/mail", "/time"];
+const protectedPaths = ["/dashboard", "/inbox", "/leads", "/proposals", "/projects", "/clients", "/catalogue", "/suppliers", "/finishes", "/finance", "/reports", "/portal", "/messages", "/settings", "/help", "/mail", "/time"];
 const sessionCookies = ["better-auth.session_token", "__Secure-better-auth.session_token"];
 
 const under = (paths: string[], pathname: string) => paths.some((p) => pathname === p || pathname.startsWith(`${p}/`));

@@ -29,7 +29,7 @@ export const instant = false;
 
 export const metadata: Metadata = { title: "Invoices and Bills" };
 
-const kindLabels: Record<string, string> = { deposit: "Deposit", progress: "Progress Payment", final: "Final Invoice" };
+const kindLabels: Record<string, string> = { deposit: "Deposit", progress: "Progress Payment", final: "Final Invoice", time: "Extra Design Hours", variation: "Variation" };
 
 export default async function MoneyPage({ params }: { params: Promise<{ projectId: string }> }) {
   const { ctx, project } = await loadProjectForOrders(params);
@@ -50,7 +50,10 @@ export default async function MoneyPage({ params }: { params: Promise<{ projectI
   ]);
   const admin = can({ platformRole: ctx.user.platformRole, role: ctx.role }, "studio.manage_accounting");
   const ready = connection?.status === "connected" && Boolean(connection.salesAccountCode && connection.salesTaxType && connection.purchasesAccountCode && connection.purchasesTaxType);
-  const totals = reconcile({ invoices: money.invoices, bills: money.bills, plannedSellCents: schedule.sellCents, plannedCostCents: schedule.costCents });
+  // Extra design hours and other amounts that are not selected items are sold on top of the selections, so what
+  // has been invoiced for them is added to the plan. That keeps Still to Invoice about the selections alone.
+  const offScheduleCents = money.invoices.filter((i) => i.status !== "draft" && i.status !== "voided").reduce((sum, i) => sum + i.lines.filter((l) => l.offSchedule).reduce((n, l) => n + l.quantity * l.unitCents, 0), 0);
+  const totals = reconcile({ invoices: money.invoices, bills: money.bills, plannedSellCents: schedule.sellCents + offScheduleCents, plannedCostCents: schedule.costCents });
   const today = todayInBrisbane();
   const approved = money.bills.filter((b) => b.status === "approved");
 
@@ -243,6 +246,17 @@ export default async function MoneyPage({ params }: { params: Promise<{ projectI
             <h3 className="mb-1 text-2xl">New Invoice</h3>
             <p className="mb-5 max-w-2xl text-sm text-muted-foreground">
               Worked out from the products selected on this project at the client&apos;s prices, {formatMoney(schedule.sellCents)} in total. It is saved as a draft for you to check before it goes to Xero.
+            </p>
+            <p className="mb-5 max-w-2xl text-sm text-muted-foreground">
+              Extra design hours are invoiced from{" "}
+              <Link href={`/projects/${project.id}/time`} className="underline underline-offset-4">
+                Time
+              </Link>
+              , and changes the client approved from{" "}
+              <Link href={`/projects/${project.id}/variations`} className="underline underline-offset-4">
+                Variations
+              </Link>
+              .
             </p>
             <NewInvoice projectId={project.id} defaultDue={addDays(today, finance.paymentTermsDays)} defaultPercent={percentText(finance.depositPercentBps)} />
           </div>

@@ -12,6 +12,7 @@ import { Button } from "@/components/ui/button";
 import { ConfirmInline } from "@/components/ui/confirm-inline";
 import { Input } from "@/components/ui/input";
 import { PanelList, PanelRow, Pill } from "@/components/ui/panel";
+import { VariationPrompt } from "@/components/variations/variation-forms";
 import { formatMoney } from "@/lib/pricing/money";
 import { cn } from "@/lib/utils";
 import { slotSchema, type SlotInput } from "@/lib/validation/selection";
@@ -33,7 +34,21 @@ export type OptionRow = {
   // Set when, ordered today, it would arrive after the project's target date. Says when it would arrive.
   late: string | null;
 };
-export type SlotRow = { id: string; name: string; quantity: number; searchTerms: string; notes: string; clientPrice: string; summary: string; late: string | null; total: string | null; margin: string | null; options: OptionRow[] };
+export type SlotRow = {
+  id: string;
+  name: string;
+  quantity: number;
+  searchTerms: string;
+  notes: string;
+  clientPrice: string;
+  summary: string;
+  late: string | null;
+  total: string | null;
+  margin: string | null;
+  options: OptionRow[];
+  // The client approved what is selected. Swapping or removing it asks whether to raise a variation first.
+  approved?: boolean;
+};
 
 const link = "text-sm underline underline-offset-4 disabled:text-muted-foreground disabled:no-underline";
 const chip = "inline-flex h-8 pointer-coarse:h-11 items-center rounded-full border border-input bg-card px-3.5 text-sm font-medium transition-colors hover:border-foreground disabled:text-muted-foreground disabled:hover:border-input aria-expanded:border-foreground aria-expanded:bg-foreground aria-expanded:text-background";
@@ -158,7 +173,11 @@ function SlotCard({ projectId, roomId, slot, canSeeCosts }: { projectId: string;
   const [confirming, setConfirming] = useState(false);
   const [finding, setFinding] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
+  // A change to an approved item that is waiting on the designer's answer: raise a variation, or go ahead.
+  const [held, setHeld] = useState<{ toOptionId: string | null; proceedLabel: string; run: () => void } | null>(null);
   const panel = useId();
+  // Runs a change straight away, unless the client approved what is selected. Then it asks first.
+  const guard = (toOptionId: string | null, proceedLabel: string, run: () => void) => (slot.approved ? setHeld({ toOptionId, proceedLabel, run }) : run());
 
   const act = async (work: () => Promise<{ ok: boolean; formError?: string } | null>, done?: string) => {
     const result = await work().catch(() => null);
@@ -229,6 +248,20 @@ function SlotCard({ projectId, roomId, slot, canSeeCosts }: { projectId: string;
               {notice}
             </p>
           ) : null}
+          {held ? (
+            <VariationPrompt
+              projectId={projectId}
+              slotId={slot.id}
+              itemName={slot.name}
+              toOptionId={held.toOptionId}
+              proceedLabel={held.proceedLabel}
+              onCancel={() => setHeld(null)}
+              onProceed={() => {
+                held.run();
+                setHeld(null);
+              }}
+            />
+          ) : null}
           {slot.options.length ? (
             <ul aria-label={`Options for ${slot.name}`} className="grid gap-3">
               {slot.options.map((o) => (
@@ -269,12 +302,12 @@ function SlotCard({ projectId, roomId, slot, canSeeCosts }: { projectId: string;
                           <button type="button" className={link} onClick={() => act(() => chooseOption(projectId, slot.id, o.id, !o.locked), o.locked ? "Unlocked" : "Locked")}>
                             {o.locked ? "Unlock" : "Lock This Choice"}
                           </button>
-                          <button type="button" className={link} onClick={() => act(() => chooseOption(projectId, slot.id, null, false), "Selection cleared")}>
+                          <button type="button" className={link} onClick={() => guard(null, "Clear Without a Variation", () => act(() => chooseOption(projectId, slot.id, null, false), "Selection cleared"))}>
                             Clear Selection
                           </button>
                         </>
                       ) : (
-                        <button type="button" className="inline-flex h-8 pointer-coarse:h-11 items-center rounded-full bg-foreground px-4 text-sm font-medium text-background transition-opacity hover:opacity-90" aria-label={`Select ${o.title}`} onClick={() => act(() => chooseOption(projectId, slot.id, o.id, false), "Selected")}>
+                        <button type="button" className="inline-flex h-8 pointer-coarse:h-11 items-center rounded-full bg-foreground px-4 text-sm font-medium text-background transition-opacity hover:opacity-90" aria-label={`Select ${o.title}`} onClick={() => guard(o.id, "Change Without a Variation", () => act(() => chooseOption(projectId, slot.id, o.id, false), "Selected"))}>
                           Select
                         </button>
                       )}
@@ -283,7 +316,7 @@ function SlotCard({ projectId, roomId, slot, canSeeCosts }: { projectId: string;
                         ariaLabel={`Remove option ${o.title}`}
                         confirmLabel="Confirm Remove"
                         message={o.selected ? `${o.title} is the selected choice. Removing it leaves ${slot.name} with nothing selected, and clients will no longer see it.` : `${o.title} comes off the options for ${slot.name}.`}
-                        onConfirm={() => act(() => removeOption(projectId, slot.id, o.id))}
+                        onConfirm={() => (o.selected ? guard(null, "Remove Without a Variation", () => act(() => removeOption(projectId, slot.id, o.id))) : act(() => removeOption(projectId, slot.id, o.id)))}
                       />
                     </div>
                   </div>
@@ -300,7 +333,14 @@ function SlotCard({ projectId, roomId, slot, canSeeCosts }: { projectId: string;
             </button>
             {confirming ? (
               <>
-                <button type="button" className={cn(link, "font-medium text-destructive")} onClick={() => act(() => deleteSlot(projectId, slot.id), "Item removed")}>
+                <button
+                  type="button"
+                  className={cn(link, "font-medium text-destructive")}
+                  onClick={() => {
+                    setConfirming(false);
+                    guard(null, "Remove Without a Variation", () => act(() => deleteSlot(projectId, slot.id), "Item removed"));
+                  }}
+                >
                   Confirm Remove
                 </button>
                 <button type="button" className={link} onClick={() => setConfirming(false)}>

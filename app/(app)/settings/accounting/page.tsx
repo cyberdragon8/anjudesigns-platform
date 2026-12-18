@@ -4,12 +4,15 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import { AccountingForms, CardAccountForm, CopyValue, FinanceSettingsForm, MappingForm } from "@/components/accounting/settings-forms";
 import { PageHeader } from "@/components/shell/page-header";
+import { StudioTimeSettingsForm } from "@/components/time/time-forms";
 import { Panel, Pill } from "@/components/ui/panel";
 import { cardPaymentsEnabled, stripeTestMode, webhookConfigured } from "@/lib/payments/stripe";
 import { requirePermission } from "@/lib/auth/session";
 import { getFinanceSettings } from "@/lib/finance/queries";
 import { monthOptions, percentText } from "@/lib/finance/settings";
 import { formatTimestamp } from "@/lib/format";
+import { moneyInputValue } from "@/lib/pricing/money";
+import { getStudioTimeSettings } from "@/lib/time/queries";
 import { getConnection } from "@/lib/xero/client";
 import { xeroConfigured } from "@/lib/xero/config";
 import { loadXeroChoices, recentSyncLog, xeroProblem, type XeroChoices } from "@/lib/xero/sync";
@@ -44,7 +47,7 @@ type ChecklistItem = { name: string; status: string; tone: Tone; detail: string;
 
 export default async function AccountingPage({ searchParams }: { searchParams: Promise<{ xero?: string }> }) {
   const ctx = await requirePermission("studio.manage_accounting");
-  const [{ xero: outcome }, connection, log, finance, origin] = await Promise.all([searchParams, getConnection(ctx.studio.id), recentSyncLog(ctx.studio.id), getFinanceSettings(ctx.studio.id), currentOrigin()]);
+  const [{ xero: outcome }, connection, log, finance, origin, timeSettings] = await Promise.all([searchParams, getConnection(ctx.studio.id), recentSyncLog(ctx.studio.id), getFinanceSettings(ctx.studio.id), currentOrigin(), getStudioTimeSettings(ctx.studio.id)]);
   const notice = outcome ? notices[outcome] : undefined;
   const live = connection?.status === "connected";
   const xeroReady = xeroConfigured();
@@ -223,6 +226,12 @@ export default async function AccountingPage({ searchParams }: { searchParams: P
                 financialYearStartMonth: String(finance.financialYearStartMonth),
               }}
             />
+          </Panel>
+        </section>
+
+        <section className="rise scroll-mt-6" aria-label="Hourly rate settings" id="hourly-rate">
+          <Panel as="div" title="Hourly Rate and Revisions" description="The defaults for new projects: what an hour of work outside the design fee costs, and how many revision rounds the fee includes. Each project can change them on its Time tab." action={timeSettings.saved ? null : <Pill>Using Defaults</Pill>}>
+            <StudioTimeSettingsForm initial={{ hourlyRate: moneyInputValue(timeSettings.hourlyRateCents), revisionRounds: String(timeSettings.revisionRoundsIncluded) }} />
           </Panel>
         </section>
 

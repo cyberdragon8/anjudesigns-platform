@@ -18,10 +18,11 @@ import { storeSignedPdf } from "@/lib/proposals/pdf";
 import { getAgreement } from "@/lib/proposals/queries";
 import { allowRequest } from "@/lib/security/rate-limit";
 import { buildDocument } from "@/lib/signatures/build";
-import { agreedTextFor, documentHash, firstIp, requestState, type SignatureKind } from "@/lib/signatures/document";
+import { agreedTextFor, documentHash, firstIp, requestState, type SignatureKind, AGREEMENT_TEXT, type SignableKind } from "@/lib/signatures/document";
 import { notifyStudioOfResponse } from "@/lib/signatures/notify";
 import { accessBySession, accessByToken, recordRequestView, type SignatureRequest, type SigningAccess } from "@/lib/signatures/queries";
 import { declineSchema, signSchema } from "@/lib/validation/signatures";
+import { variationApproved, variationDeclined } from "@/lib/variations/workflow";
 
 const fail = (formError: string) => ({ ok: false as const, formError });
 const unavailable = fail("This document is no longer available to sign. Ask your designer to send it again.");
@@ -118,6 +119,7 @@ export async function signDocument(ref: unknown, input: unknown) {
 
   // What is signed must still be exactly what was sent. If the studio has changed it, it has to be sent again.
   const built = await buildDocument(request.studioId, request.projectId, kind, request.targetId);
+  const built = await buildDocument(request.studioId, request.projectId, request.kind as SignableKind, request.targetId);
   if (!built || documentHash(built.document) !== request.documentHash) return fail("This document has changed since it was sent to you. Ask your designer to send the latest version.");
 
   // Only one signature can claim the request: the update succeeds only while it is still waiting and in date.
@@ -161,6 +163,10 @@ export async function signDocument(ref: unknown, input: unknown) {
     if (kind === "proposal") await advanceStage(request.studioId, request.projectId, "concept", { reason: "proposal_signed" });
     else await advanceStage(request.studioId, request.projectId, "approved", { reason: "selections_signed" });
   }
+  // A signed variation is approved, and the schedule is changed to match it.
+  if (request.kind === "proposal") await advanceStage(request.studioId, request.projectId, "concept", { reason: "proposal_signed" });
+  else if (request.kind === "variation") await variationApproved(request.studioId, request.targetId, `Signed online by ${viewer.name}.`);
+  else await advanceStage(request.studioId, request.projectId, "approved", { reason: "selections_signed" });
   await notifyStudioOfResponse({ request, signerName: viewer.name, outcome: "signed", origin: await appOrigin() });
   return { ok: true as const };
 }
@@ -179,6 +185,7 @@ export async function declineDocument(ref: unknown, input: unknown) {
     .where(and(eq(signatureRequests.id, request.id), eq(signatureRequests.status, "sent")))
     .returning({ id: signatureRequests.id });
   if (!done.length) return unavailable;
+  if (request.kind === "variation") await variationDeclined(request.studioId, request.targetId, parsed.data.reason ? `Declined by ${viewer.name}: ${parsed.data.reason}`.slice(0, 400) : `Declined by ${viewer.name}.`);
   await audit({ studioId: request.studioId, userId: viewer.kind === "client" ? viewer.userId : null, action: "signature.declined", targetType: request.kind, targetId: request.targetId, meta: { requestId: request.id, signer: viewer.name } });
   if (request.kind === "agreement") {
     await moveLead(request, "proposal_declined");

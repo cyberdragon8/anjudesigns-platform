@@ -1,0 +1,95 @@
+A variation is a change to what the client has already approved: an item swapped, removed or added, or design work beyond the agreed scope. The client sees the change and its price and approves it before anything is done, so you are paid for the change and there is a record of it.
+
+<Flow label="How a variation works" steps={[
+  { title: "Raise a Variation", text: "Say what is changing and why.", icon: "square-pen" },
+  { title: "Send to the Client", text: "By email and in their portal.", icon: "send" },
+  { title: "Client Signs", text: "Typed name, on any device.", icon: "pen-line" },
+  { title: "Schedule Updates", text: "The selections change to match.", icon: "arrow-left-right" },
+  { title: "Bill the Difference", text: "On the next invoice or its own.", icon: "receipt" },
+]} />
+
+## Raising a Variation
+
+Open a project, choose the **Variations** tab, then **Raise a Variation**. Give it a short title and the reason for the change. The client reads both.
+
+Then add the lines. There are four kinds.
+
+<KeyFacts items={[
+  { label: "Item Removed", value: "A credit at its client price" },
+  { label: "Item Added", value: "A charge at its client price" },
+  { label: "Extra Design Hours", value: "At the project's hourly rate" },
+  { label: "Other Amount", value: "Any charge, or a credit with a minus" },
+]} />
+
+Use **Add From the Schedule** to pull an item straight from the project's selections, so its client price comes across as it is now. **Take Off** lists what is selected. **Put On** lists the other products you have added as options.
+
+<Callout type="tip" title="Adding a Product That Is Not an Option Yet">
+Go to **Selections** first and add the product as an option on the item, without selecting it. It then shows under Put On. For a brand new item, add the item and its option on Selections, then raise the variation.
+</Callout>
+
+As you add lines, the form shows the total before GST, the GST and the total including GST. Item prices already include GST. Design hours and other amounts have GST added.
+
+## When You Change an Approved Item
+
+On **Selections**, if you go to select a different product for an item the client approved, or clear or remove it, you are asked: **This item was approved. Raise a Variation?**
+
+Choose **Raise a Variation** and the variation opens with the lines filled in: a credit for the approved product and a charge for the new one. The schedule does not change yet. Choose **Change Without a Variation** only when no approval is needed.
+
+<Callout type="warning" title="Items Already Ordered">
+If an item is on a purchase order that has been sent, the variation says so. Under the agreement, ordered items cannot be substituted or returned.
+</Callout>
+
+## What It Does to the Budget and Margin
+
+Under the totals, **Effect on the Budget** shows what the selected items come to after the change and how much of the budget is left. Design hours are charged on top of the furniture budget, so they do not count against it.
+
+People who can see trade cost also see **Effect on Margin**, before GST.
+
+<Compare
+  left={{ title: "What the Client Sees", points: ["The title and reason", "Each line at the client's price", "Totals before GST, GST and including GST", "The terms they agree to"] }}
+  right={{ title: "What the Client Never Sees", points: ["Trade cost", "Margin", "Supplier names and discounts", "Your notes on how it was approved"] }}
+/>
+
+## Sending It for Approval
+
+A variation starts as a **Draft**, which you can change. When it is right, use **Send for Signature** on the variation. Choose who signs and how long they have.
+
+The client gets an email with a private link, and sees it under **Documents to Sign** in their portal. They read the variation, type their name and press **Sign**.
+
+<KeyFacts items={[
+  { label: "Draft", value: "Can be changed or deleted" },
+  { label: "Sent", value: "Locked, waiting for the client" },
+  { label: "Approved", value: "Schedule changed to match" },
+  { label: "Declined", value: "Nothing changes" },
+  { label: "Cancelled", value: "Stopped by the studio" },
+]} />
+
+To change a variation that has been sent, cancel the signature request. It goes back to a draft. A declined or cancelled variation can be reopened as a draft and sent again.
+
+If the client approved another way, such as by phone, use **Record an Approval** and note how. It is treated the same as a signature.
+
+## What Happens on Approval
+
+<Steps>
+<Step title="The Schedule Changes">
+A product put on becomes the selected choice for its item, at the price and quantity the client approved, and is locked. An item taken off with nothing in its place is left with nothing selected, so you can pick again or remove it on Selections.
+</Step>
+<Step title="The Budget Figures Follow">
+The project's Selected and Margin figures, the budget bars and the presentations all read from the schedule, so they show the change straight away.
+</Step>
+<Step title="You Bill the Difference">
+On the approved variation, choose **Add to Next Invoice** or **Create Draft Invoice**. If the variation saves the client money, the second button reads **Create Draft Credit**.
+</Step>
+</Steps>
+
+**Add to Next Invoice** adds the variation's design hours and other amounts as lines on the next invoice you create on Money. Its item changes are already part of the selections that invoices are worked out from, so they are not added twice.
+
+<Callout type="note" title="Credits and Xero">
+A draft credit is kept as a record on Money, but Xero does not take a credit as an invoice. Raise the credit note in Xero, or use Add to Next Invoice.
+</Callout>
+
+## The Running Total
+
+The Variations tab lists every variation with its status, newest first. **Approved Variations** at the top is the running total of everything the client has approved, and **Approved, Not Yet Billed** counts the ones still to go on an invoice.
+
+**Download PDF** on a variation gives a branded copy. A signed variation's PDF has the signature certificate as its last page.

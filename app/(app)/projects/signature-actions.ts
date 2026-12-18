@@ -10,14 +10,15 @@ import { appOrigin } from "@/lib/presentations/notify";
 import { newToken } from "@/lib/presentations/tokens";
 import { getProject } from "@/lib/projects/queries";
 import { buildDocument } from "@/lib/signatures/build";
-import { documentHash, requestState, signingExpiry } from "@/lib/signatures/document";
+import { documentHash, requestState, signableKinds, signingExpiry, type SignableKind } from "@/lib/signatures/document";
 import { emailSigningRequest } from "@/lib/signatures/notify";
 import { signerChoices } from "@/lib/signatures/queries";
 import { sendForSignatureSchema } from "@/lib/validation/signatures";
+import { markVariationSent, variationRequestCancelled, variationSendProblem } from "@/lib/variations/workflow";
 
 const fail = (formError: string) => ({ ok: false as const, formError });
 const uuid = z.uuid();
-const kindSchema = z.enum(["proposal", "presentation"]);
+const kindSchema = z.enum(signableKinds);
 
 // Sends a proposal, or a presentation's final selections, to one person on the project to sign. What is sent is
 // copied and fingerprinted now, so the client signs exactly this, whatever changes later.
@@ -36,6 +37,10 @@ export async function sendForSignature(projectId: string, kind: unknown, targetI
   if (parsedKind.data === "presentation") {
     const [p] = await db.select({ status: presentations.status }).from(presentations).where(and(eq(presentations.studioId, studioId), eq(presentations.id, targetId))).limit(1);
     if (p?.status !== "published") return fail("Publish the presentation before sending its selections for signature.");
+  }
+  if (parsedKind.data === "variation") {
+    const problem = await variationSendProblem(studioId, projectId, targetId);
+    if (problem) return fail(problem);
   }
   const built = await buildDocument(studioId, projectId, parsedKind.data, targetId);
   if (!built) return fail("That document no longer exists.");
@@ -69,6 +74,8 @@ export async function sendForSignature(projectId: string, kind: unknown, targetI
       expiresAt,
     })
     .returning();
+  // A variation that is out with the client is locked until they answer or the request is cancelled.
+  if (parsedKind.data === "variation") await markVariationSent(studioId, targetId);
   await audit({ studioId, userId: ctx.user.id, action: "signature.sent", targetType: parsedKind.data, targetId, meta: { requestId: request.id } });
   const emailed = await emailSigningRequest({ to: recipient.email, name: recipient.name, studioName: ctx.studio.name, title: request.title, link: `${await appOrigin()}/sign/${token.token}`, expiresAt, project: { studioId, projectId } });
   return { ok: true as const, emailed };
@@ -93,6 +100,7 @@ export async function cancelSignature(requestId: string) {
     .where(and(eq(signatureRequests.id, request.id), eq(signatureRequests.status, "sent")))
     .returning({ id: signatureRequests.id });
   if (!done.length) return fail("It was signed or declined a moment ago. Refresh to see.");
+  if (request.kind === "variation") await variationRequestCancelled(ctx.studio.id, request.targetId);
   await audit({ studioId: ctx.studio.id, userId: ctx.user.id, action: "signature.cancelled", targetType: request.kind, targetId: request.targetId, meta: { requestId: request.id } });
   return { ok: true as const };
 }
@@ -104,7 +112,7 @@ export async function resendSignature(requestId: string) {
   if (!found) return fail("That request no longer exists.");
   const { ctx, request } = found;
   if (request.status !== "sent") return fail("Only a request still waiting for a signature can be resent.");
-  const built = await buildDocument(ctx.studio.id, request.projectId, request.kind as "proposal" | "presentation", request.targetId);
+  const built = await buildDocument(ctx.studio.id, request.projectId, request.kind as SignableKind, request.targetId);
   if (!built || documentHash(built.document) !== request.documentHash) return fail("The document has changed since it was sent. Cancel this request and send it again.");
 
   const token = newToken();

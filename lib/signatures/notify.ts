@@ -4,6 +4,7 @@ import { db } from "@/lib/db";
 import { users } from "@/lib/db/schema";
 import { button, escapeHtml, layout, note, para, quote, sendEmail } from "@/lib/email";
 import { formatTimestamp } from "@/lib/format";
+import { signableHref } from "./document";
 import type { SignatureRequest } from "./queries";
 
 // Emails for e-signatures. A failed email never undoes the action that sent it.
@@ -45,6 +46,7 @@ export async function notifyStudioOfResponse(input: { request: SignatureRequest;
           ? `/projects/${input.request.projectId}/proposal`
           : `/projects/${input.request.projectId}/presentations/${input.request.targetId}`;
     const link = `${input.origin}${where}`;
+    const link = `${input.origin}${signableHref(input.request.kind, input.request.projectId, input.request.targetId)}`;
     const what = input.outcome === "signed" ? "Signed" : "Declined";
     await sendEmail({
       to: sender.email,

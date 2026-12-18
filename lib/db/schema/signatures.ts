@@ -22,6 +22,18 @@ export type SignedDocument =
       totalCents: number;
     }
   | AgreementDocument;
+  // A change to what was approved. Amounts are what the client pays, negative for a credit. Never trade cost.
+  | {
+      kind: "variation";
+      title: string;
+      reason: string;
+      lines: { label: string; description: string; detail: string | null; amountCents: number }[];
+      subtotalExGstCents: number;
+      gstCents: number;
+      totalCents: number;
+      gstRegistered: boolean;
+      terms: string[];
+    };
 
 // A document the studio has sent a client to sign: a proposal, the final selections in a presentation, or an
 // interior design agreement. An agreement for a lead has no project until it is signed and the project is made.
@@ -32,6 +44,10 @@ export const signatureRequests = pgTable(
     studioId: studioId(),
     projectId: uuid("project_id").references(() => projects.id, { onDelete: "cascade" }),
     // proposal, presentation or agreement. targetId is the proposal, presentation or agreement id.
+    projectId: uuid("project_id")
+      .notNull()
+      .references(() => projects.id, { onDelete: "cascade" }),
+    // proposal, presentation or variation. targetId is the proposal, presentation or variation id.
     kind: text("kind").notNull(),
     targetId: uuid("target_id").notNull(),
     title: text("title").notNull(),

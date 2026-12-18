@@ -31,6 +31,7 @@ import {
 } from "@/lib/db/schema";
 import { lineStatusLabels } from "@/lib/orders/compose";
 import { formatMoney } from "@/lib/pricing/money";
+import { signableHref } from "@/lib/signatures/document";
 import { countUnread, oneLine, overdueFrom, schemeBatchItems, sortNewestFirst, todayIn, type InboxItem } from "./group";
 
 // The "Needs You" feed: things across the studio's projects that are waiting on someone in the studio.
@@ -458,6 +459,7 @@ export async function inboxFeed(ctx: StudioContext, options: { limit?: number; n
       projectName: r.projectName ?? r.leadName ?? "",
       at: (r.at ?? now).toISOString(),
       href: r.kind === "agreement" ? `/proposals/${r.targetId}` : r.kind === "proposal" ? `/projects/${r.projectId}/proposal` : `/projects/${r.projectId}/presentations/${r.targetId}`,
+      href: signableHref(r.kind, r.projectId, r.targetId),
       problem: r.status === "declined",
     })),
     ...mailRows.map((m) => ({

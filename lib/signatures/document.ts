@@ -6,6 +6,14 @@ import type { SignedDocument } from "@/lib/db/schema/signatures";
 
 export type { SignedDocument };
 
+// What can be sent for signature. The target is the proposal, presentation or variation with that id.
+export type SignableKind = "proposal" | "presentation" | "variation";
+export const signableKinds = ["proposal", "presentation", "variation"] as const;
+
+// Where the studio works on the thing that was sent for signature.
+export const signableHref = (kind: string, projectId: string, targetId: string) =>
+  kind === "proposal" ? `/projects/${projectId}/proposal` : kind === "variation" ? `/projects/${projectId}/variations/${targetId}` : `/projects/${projectId}/presentations/${targetId}`;
+
 // The words beside the checkbox. Stored with every signature exactly as shown.
 export const AGREEMENT_TEXT =
   "I have read this document and agree to its terms. I agree that typing my name and pressing Sign is my electronic signature, with the same effect as signing by hand.";
@@ -45,6 +53,7 @@ function normalise(doc: SignedDocument): SignedDocument {
   const text = (s: string) => s.replace(/\r\n?/g, "\n");
   if (doc.kind === "agreement") return deepText(doc);
   if (doc.kind === "proposal") return { kind: "proposal", title: text(doc.title), sections: doc.sections.map((s) => ({ heading: text(s.heading), body: text(s.body) })) };
+  if (doc.kind === "variation") return { ...doc, title: text(doc.title), reason: text(doc.reason), lines: doc.lines.map((l) => ({ ...l, description: text(l.description) })) };
   return { ...doc, title: text(doc.title), intro: doc.intro == null ? null : text(doc.intro) };
 }
 

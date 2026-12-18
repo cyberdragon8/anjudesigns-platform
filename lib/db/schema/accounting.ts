@@ -91,7 +91,7 @@ export const invoices = pgTable(
     clientId: uuid("client_id")
       .notNull()
       .references(() => clients.id, { onDelete: "cascade" }),
-    kind: text("kind").notNull(), // deposit, progress or final
+    kind: text("kind").notNull(), // deposit, progress, final, time (extra design hours) or variation
     // draft: only here. in_xero: sent to Xero and waiting on payment. part_paid, paid, voided: as Xero reports.
     status: text("status").notNull().default("draft"),
     title: text("title").notNull(),
@@ -126,6 +126,9 @@ export const invoiceLines = pgTable(
     quantity: integer("quantity").notNull().default(1),
     // For one, including GST. Negative on the line that takes off amounts already invoiced.
     unitCents: integer("unit_cents").notNull(),
+    // True for a line that is not one of the project's selected items, such as extra design hours. These are
+    // left out when working out how much of the selections has been invoiced.
+    offSchedule: boolean("off_schedule").notNull().default(false),
     sortOrder: integer("sort_order").notNull().default(0),
   },
   (t) => [index("invoice_lines_idx").on(t.invoiceId)],
