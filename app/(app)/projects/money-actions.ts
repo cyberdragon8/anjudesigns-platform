@@ -11,7 +11,9 @@ import { getRequest } from "@/lib/orders/queries";
 import { parseMoney } from "@/lib/pricing/money";
 import { getProject } from "@/lib/projects/queries";
 import { allowRequest } from "@/lib/security/rate-limit";
+import { scheduleInvoicedCents } from "@/lib/time/burn";
 import { newBillSchema, newInvoiceSchema } from "@/lib/validation/accounting";
+import { addWaitingVariations } from "@/lib/variations/workflow";
 import { draftBill, draftInvoice, todayInBrisbane, type InvoiceRequest } from "@/lib/xero/drafts";
 import { invoiceableItems } from "@/lib/xero/queries";
 import { payBills, pushBill, pushInvoice, refreshOpen, xeroProblem } from "@/lib/xero/sync";
@@ -46,10 +48,13 @@ export async function createInvoice(projectId: string, input: unknown) {
 
   const [{ items }, earlier] = await Promise.all([
     invoiceableItems(s.ctx.studio.id, projectId),
-    db.select({ total: invoices.totalCents }).from(invoices).where(and(eq(invoices.studioId, s.ctx.studio.id), eq(invoices.projectId, projectId), ne(invoices.status, "voided"))),
+    db.select({ id: invoices.id, total: invoices.totalCents }).from(invoices).where(and(eq(invoices.studioId, s.ctx.studio.id), eq(invoices.projectId, projectId), ne(invoices.status, "voided"))),
   ]);
+  // Lines that are not selected items, such as extra design hours, do not use up what is left to invoice.
+  const offSchedule = earlier.length ? await db.select({ invoiceId: invoiceLines.invoiceId, quantity: invoiceLines.quantity, unitCents: invoiceLines.unitCents }).from(invoiceLines).where(and(eq(invoiceLines.studioId, s.ctx.studio.id), inArray(invoiceLines.invoiceId, earlier.map((e) => e.id)), eq(invoiceLines.offSchedule, true))) : [];
+  const alreadyInvoicedCents = scheduleInvoicedCents(earlier.map((e) => ({ totalCents: e.total, offScheduleCents: offSchedule.filter((l) => l.invoiceId === e.id).reduce((sum, l) => sum + l.quantity * l.unitCents, 0) })));
   const request: InvoiceRequest = v.kind === "final" ? { kind: "final" } : v.basis === "percent" ? { kind: v.kind, basis: "percent", percentBps: Math.round(Number(v.percent) * 100) } : { kind: v.kind, basis: "amount", amountCents: parseMoney(v.amount) ?? 0 };
-  const draft = draftInvoice({ request, projectName: s.project.name, items, alreadyInvoicedCents: earlier.reduce((sum, e) => sum + e.total, 0) });
+  const draft = draftInvoice({ request, projectName: s.project.name, items, alreadyInvoicedCents });
   if (!draft.ok) return fail(draft.problem);
 
   const [invoice] = await db
@@ -57,6 +62,8 @@ export async function createInvoice(projectId: string, input: unknown) {
     .values({ studioId: s.ctx.studio.id, projectId, clientId, kind: v.kind, title: draft.title, issueDate: today, dueDate: v.dueDate, totalCents: draft.totalCents, createdBy: s.ctx.user.id })
     .returning({ id: invoices.id });
   await db.insert(invoiceLines).values(draft.lines.map((line, i) => ({ studioId: s.ctx.studio.id, invoiceId: invoice.id, slotId: line.slotId, description: line.description, quantity: line.quantity, unitCents: line.unitCents, sortOrder: i })));
+  // Approved variations marked for the next invoice bring their design hours and other amounts onto this one.
+  await addWaitingVariations(s.ctx.studio.id, projectId, invoice.id);
   await log(s.ctx, "invoice.created", "invoice", invoice.id);
   return { ok: true as const, invoiceId: invoice.id };
 }
@@ -67,6 +74,8 @@ export async function sendInvoiceToXero(projectId: string, invoiceId: string) {
   const [invoice] = await db.select().from(invoices).where(and(eq(invoices.studioId, s.ctx.studio.id), eq(invoices.projectId, projectId), eq(invoices.id, invoiceId))).limit(1);
   if (!invoice) return missing;
   if (invoice.status !== "draft") return fail("That invoice has already been sent to Xero.");
+  // Xero takes money owed back to a client as a credit note, not as an invoice with a negative total.
+  if (invoice.totalCents <= 0) return fail("This is a credit, and Xero does not take a credit as an invoice. Raise the credit note in Xero, or delete this draft and add the variation to the next invoice.");
   if (!(await withinLimit(s.ctx))) return busy;
   try {
     await pushInvoice(s.ctx.studio.id, invoiceId);

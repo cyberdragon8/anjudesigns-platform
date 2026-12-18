@@ -410,6 +410,10 @@ test("presentations: confirm before removing, approvals tied to what was shown, 
   await button(page, "Unlock").click();
   await expect(text(page, "Unlocked")).toBeVisible();
   await button(page, "Select Walnut Side Table").click();
+  // The client approved the oak table, so the designer is asked about a variation before it changes.
+  await expect(text(page, "This item was approved. Raise a Variation?")).toBeVisible();
+  await expect(page.getByRole("link", { name: "Raise a Variation" }).filter(shown)).toHaveAttribute("href", /\/variations\/new\?slot=[0-9a-f-]{36}&to=[0-9a-f-]{36}$/);
+  await button(page, "Change Without a Variation").click();
   await expect(button(page, "Select Oak Side Table")).toBeVisible();
   await page.goto(builderUrl);
   await expect(text(page, "Changed Since Approval")).toBeVisible();

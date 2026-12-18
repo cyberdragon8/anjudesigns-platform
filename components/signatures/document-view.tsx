@@ -55,6 +55,7 @@ export function DocumentView({ document }: { document: SignedDocument }) {
       </article>
     );
   }
+  if (document.kind === "variation") return <VariationView document={document} />;
   return (
     <article aria-label="Document to sign" className="text-[16px]">
       <h2 className="mb-3 text-[2rem] leading-tight sm:text-[2.4rem]">{document.title}</h2>
@@ -83,6 +84,54 @@ export function DocumentView({ document }: { document: SignedDocument }) {
         </section>
       ))}
       <p className="mt-6 border-t border-border/70 pt-4 text-right font-heading text-[1.6rem] leading-none">Total {formatMoney(document.totalCents)}</p>
+    </article>
+  );
+}
+
+// A change to what was approved: each line at the client's price, a credit shown as a credit, then the totals.
+function VariationView({ document }: { document: Extract<SignedDocument, { kind: "variation" }> }) {
+  const amount = (cents: number) => (cents < 0 ? `${formatMoney(-cents)} credit` : formatMoney(cents));
+  return (
+    <article aria-label="Document to sign" className="text-[16px]">
+      <h2 className="mb-3 text-[2rem] leading-tight sm:text-[2.4rem]">{document.title}</h2>
+      <h3 className="mb-2 mt-6 text-[1.4rem] leading-tight">Why This Change</h3>
+      <Body text={document.reason} />
+      <h3 className="mb-2 mt-6 text-[1.4rem] leading-tight">What Changes</h3>
+      <ul className="divide-y divide-border/70 rounded-xl bg-background/60 ring-1 ring-foreground/[0.06]">
+        {document.lines.map((line, i) => (
+          <li key={i} className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1 px-4 py-3">
+            <span className="min-w-0">
+              <span className="block text-sm text-muted-foreground">{line.label}</span>
+              <span className="font-medium">{line.description}</span>
+              {line.detail ? <span className="block text-sm text-muted-foreground">{line.detail}</span> : null}
+            </span>
+            <span className="font-medium">{amount(line.amountCents)}</span>
+          </li>
+        ))}
+      </ul>
+      <dl className="mt-5 grid gap-1.5 border-t border-border/70 pt-4 sm:ml-auto sm:max-w-sm">
+        {document.gstRegistered ? (
+          <>
+            <div className="flex justify-between gap-6 text-muted-foreground">
+              <dt>Before GST</dt>
+              <dd>{amount(document.subtotalExGstCents)}</dd>
+            </div>
+            <div className="flex justify-between gap-6 text-muted-foreground">
+              <dt>GST</dt>
+              <dd>{amount(document.gstCents)}</dd>
+            </div>
+          </>
+        ) : null}
+        <div className="flex items-baseline justify-between gap-6">
+          <dt className="font-medium">{document.totalCents < 0 ? "Credit to You" : document.gstRegistered ? "Total Including GST" : "Total"}</dt>
+          <dd className="font-heading text-[1.6rem] leading-none">{formatMoney(Math.abs(document.totalCents))}</dd>
+        </div>
+      </dl>
+      <ul className="mt-6 list-disc space-y-1 pl-5 text-sm leading-relaxed text-muted-foreground">
+        {document.terms.map((term, i) => (
+          <li key={i}>{term}</li>
+        ))}
+      </ul>
     </article>
   );
 }

@@ -4,10 +4,12 @@ import { db } from "@/lib/db";
 import { presentations } from "@/lib/db/schema";
 import { loadSections } from "@/lib/presentations/content";
 import { getProposal } from "@/lib/projects/queries";
-import type { SignedDocument } from "./document";
+import { buildVariationDocument } from "@/lib/variations/queries";
+import type { SignableKind, SignedDocument } from "./document";
 
 // Builds the document a client signs from what is saved now. Only what a client is already shown goes in:
-// the proposal text, or the selected items at the client's price. Trade cost and margin never do.
+// the proposal text, the selected items at the client's price, or a variation's lines at the client's price.
+// Trade cost and margin never do.
 
 export type BuiltDocument = { title: string; document: SignedDocument };
 
@@ -46,6 +48,7 @@ export async function buildPresentationDocument(studioId: string, projectId: str
   };
 }
 
-export function buildDocument(studioId: string, projectId: string, kind: "proposal" | "presentation", targetId: string) {
+export function buildDocument(studioId: string, projectId: string, kind: SignableKind, targetId: string): Promise<BuiltDocument | null> {
+  if (kind === "variation") return buildVariationDocument(studioId, projectId, targetId);
   return kind === "proposal" ? buildProposalDocument(studioId, projectId, targetId) : buildPresentationDocument(studioId, projectId, targetId);
 }

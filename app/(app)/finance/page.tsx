@@ -23,7 +23,7 @@ export const metadata: Metadata = { title: "Finance" };
 type Search = { period?: string; from?: string; to?: string; sort?: string; dir?: string };
 
 const sorts: PnlSort[] = ["margin", "profit", "invoiced", "name"];
-const kindLabels: Record<string, string> = { deposit: "Deposit", progress: "Progress Payment", final: "Final Invoice" };
+const kindLabels: Record<string, string> = { deposit: "Deposit", progress: "Progress Payment", final: "Final Invoice", time: "Extra Design Hours", variation: "Variation" };
 const num = "text-right whitespace-nowrap";
 
 export default async function FinancePage({ searchParams }: { searchParams: Promise<Search> }) {

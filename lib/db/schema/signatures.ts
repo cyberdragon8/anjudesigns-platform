@@ -19,6 +19,18 @@ export type SignedDocument =
       intro: string | null;
       rooms: { title: string; items: { name: string; product: string; quantity: number; priceCents: number | null; totalCents: number | null }[]; totalCents: number }[];
       totalCents: number;
+    }
+  // A change to what was approved. Amounts are what the client pays, negative for a credit. Never trade cost.
+  | {
+      kind: "variation";
+      title: string;
+      reason: string;
+      lines: { label: string; description: string; detail: string | null; amountCents: number }[];
+      subtotalExGstCents: number;
+      gstCents: number;
+      totalCents: number;
+      gstRegistered: boolean;
+      terms: string[];
     };
 
 // A document the studio has sent a client to sign: a proposal, or the final selections in a presentation.
@@ -30,7 +42,7 @@ export const signatureRequests = pgTable(
     projectId: uuid("project_id")
       .notNull()
       .references(() => projects.id, { onDelete: "cascade" }),
-    // proposal or presentation. targetId is the proposal or presentation id.
+    // proposal, presentation or variation. targetId is the proposal, presentation or variation id.
     kind: text("kind").notNull(),
     targetId: uuid("target_id").notNull(),
     title: text("title").notNull(),

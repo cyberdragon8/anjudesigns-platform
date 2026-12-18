@@ -44,6 +44,7 @@ async function Shell({ children }: { children: ReactNode }) {
       ? [
           { href: "/projects", label: "Projects", icon: "projects", group: "Work" } as const,
           { href: "/clients", label: "Clients", icon: "clients", group: "Work" } as const,
+          { href: "/time", label: "My Time", icon: "time", group: "Work" } as const,
         ]
       : []),
     ...(can(actor, "suppliers.manage")

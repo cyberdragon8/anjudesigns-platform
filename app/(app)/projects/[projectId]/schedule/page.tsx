@@ -17,6 +17,8 @@ import { arrivalCheck, lateSelections, todayInBrisbane } from "@/lib/selection/l
 import { projectSchedule } from "@/lib/projects/workspace";
 import type { ScheduleOption, ScheduleSlot } from "@/lib/selection/queries";
 import { cn } from "@/lib/utils";
+import { latestDecisions } from "@/lib/variations/queries";
+import { isApprovedSelection } from "@/lib/variations/totals";
 
 // Every screen here needs the signed-in session, so it renders on the server per request.
 export const instant = false;
@@ -25,7 +27,8 @@ export const metadata: Metadata = { title: "Selections" };
 
 export default async function SchedulePage({ params }: { params: Promise<{ projectId: string }> }) {
   const { ctx, project } = await loadProject(params);
-  const schedule = await projectSchedule(ctx.studio.id, project.id);
+  // The client's latest decision on each item, so a change to something they approved can prompt a variation.
+  const [schedule, decisions] = await Promise.all([projectSchedule(ctx.studio.id, project.id), latestDecisions(ctx.studio.id, project.id)]);
   const canSeeCosts = can({ platformRole: ctx.user.platformRole, role: ctx.role }, "projects.view_costs");
   const budget = summariseBudget({ budgetCents: project.budgetCents, gstInclusive: project.gstInclusive, targetMarginBps: project.targetMarginBps, roomBudgets: schedule.rooms.map((r) => r.budgetCents) });
   const basis = project.gstInclusive ? "including GST" : "before GST";
@@ -52,6 +55,7 @@ export default async function SchedulePage({ params }: { params: Promise<{ proje
       searchTerms: slot.searchTerms ?? "",
       notes: slot.notes ?? "",
       clientPrice: moneyInputValue(slot.sellOverrideCents),
+      approved: isApprovedSelection(decisions.get(slot.id), chosen?.variantId ?? null),
       summary: chosen ? `${chosen.productName}, ${chosen.supplierName}${chosen.locked ? ", locked" : ""}` : slot.options.length ? "Nothing selected yet" : "No options yet",
       late: chosen ? lateText(chosen) : null,
       total: chosen?.figures.sellCents != null ? formatMoney(chosen.figures.sellCents * slot.quantity) : null,

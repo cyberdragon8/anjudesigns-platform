@@ -50,6 +50,8 @@ export default async function ProjectLayout({ children, params }: LayoutProps<"/
           { key: "money", label: "Money", href: `${base}/money`, match: ["money"] },
         ]
       : []),
+    { key: "variations", label: "Variations", href: `${base}/variations`, match: ["variations"] },
+    { key: "time", label: "Time", href: `${base}/time`, match: ["time"] },
     { key: "messages", label: "Messages", href: `${base}/messages`, match: ["messages"], count: summary.unreadMessages, countText: unreadText(summary.unreadMessages), tone: "brand" },
     { key: "activity", label: "Activity", href: `${base}/activity`, match: ["activity"] },
   ];
