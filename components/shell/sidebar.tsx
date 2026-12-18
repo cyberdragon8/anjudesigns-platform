@@ -69,7 +69,7 @@ export function Sidebar({
     <aside
       data-collapsed={collapsed || undefined}
       className={cn(
-        "sticky top-0 hidden h-dvh shrink-0 flex-col overflow-y-auto overflow-x-hidden bg-sidebar py-5 text-sidebar-foreground transition-[width] duration-300 ease-out lg:flex",
+        "sticky top-0 hidden h-dvh shrink-0 flex-col overflow-hidden bg-sidebar py-5 text-sidebar-foreground [@media(max-height:820px)]:py-3 transition-[width] duration-300 ease-out lg:flex",
         collapsed ? "w-[76px] px-3" : "w-[236px] px-3.5",
       )}
     >
@@ -104,7 +104,8 @@ export function Sidebar({
         </div>
       ) : null}
 
-      <nav aria-label="Main" className={cn(canSearch ? "mt-6" : "mt-8", "flex flex-1 flex-col", collapsed ? "gap-3" : "gap-4")}>
+      {/* Only the links scroll. The logo, bell and search stay at the top and the account at the foot, however short the screen. */}
+      <nav aria-label="Main" className={cn(canSearch ? "mt-6" : "mt-8", "-mx-1 flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-contain px-1 [@media(max-height:820px)]:mt-4", collapsed ? "gap-3" : "gap-4 [@media(max-height:820px)]:gap-2")}>
         {groups.map((group, gi) => {
           const open = collapsed || !closed.includes(group);
           const listId = `nav-${group.toLowerCase()}`;
@@ -139,7 +140,7 @@ export function Sidebar({
                             title={collapsed ? item.label : undefined}
                             className={cn(
                               "group flex items-center rounded-xl text-[14px] transition-colors",
-                              collapsed ? "mx-auto size-11 justify-center" : "gap-3 px-2.5 py-2 pointer-coarse:min-h-11",
+                              collapsed ? "mx-auto size-11 justify-center" : "gap-3 px-2.5 py-2 pointer-coarse:min-h-11 [@media(max-height:820px)]:py-1.5",
                               active ? "bg-sidebar-accent font-medium text-sidebar-accent-foreground" : "text-sidebar-foreground/70 hover:bg-sidebar-accent/60 hover:text-sidebar-foreground",
                             )}
                           >
@@ -156,7 +157,7 @@ export function Sidebar({
         })}
       </nav>
 
-      <div className={cn("mt-6 border-t border-sidebar-border pt-3", collapsed && "flex justify-center")}>
+      <div className={cn("mt-4 shrink-0 border-t border-sidebar-border pt-3", collapsed && "flex justify-center")}>
         <AccountMenu userName={userName} email={email} initials={initials} roleLabel={roleLabel} studioName={studioName} collapsed={collapsed} />
       </div>
     </aside>
