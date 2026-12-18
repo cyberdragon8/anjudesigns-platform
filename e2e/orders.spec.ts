@@ -93,7 +93,8 @@ test("ordering: stock check, supplier reply by webhook, purchase order and track
   await expect(text(page, /Sent, waiting for a reply/)).toBeVisible();
 
   const sent = mailTo(supplierEmail).at(-1)!;
-  expect(sent.subject).toBe("Stock Check: Order Check");
+  // Like all project mail, the subject carries the project code so a reply finds its way back.
+  expect(sent.subject).toMatch(/^Stock Check: Order Check \[[A-Z]{1,5}-\d{4,}\]$/);
   expect(sent.text).toContain("Order Test Chair (code OTC-1), quantity 2");
   expect(sent.text).toContain("T-1042");
   // A stock check never shows what we pay, and no supplier email mentions retail or margin.
@@ -126,7 +127,8 @@ test("ordering: stock check, supplier reply by webhook, purchase order and track
   await expect(messages).toContainText("From Jordan Lee <jordan@e2e-supplier.studioanju.test>");
   await expect(messages).toContainText("Both chairs are in stock, about 3 weeks.");
   await expect(messages).not.toContainText("wrote:");
-  await expect.poll(() => mailTo(people.pm.email).filter((m) => m.subject === "Supplier Reply: Stock Check: Order Check").length, { timeout: 15_000 }).toBe(1);
+  // The reply is filed in Mail and the inbox, never copied to the designer's own inbox.
+  expect(mailTo(people.pm.email).filter((m) => m.subject.startsWith("Supplier Reply")).length).toBe(0);
 
   // Record the answer, then prepare the order.
   await expect(button(page, "Prepare an Order for In Stock Items")).toHaveCount(0);
