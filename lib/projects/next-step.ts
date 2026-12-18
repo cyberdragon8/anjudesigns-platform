@@ -37,7 +37,7 @@ export function nextStep(input: NextStepInput): NextStep | null {
     return { key: "budget", title: "Add the Budget", text: "Set what the client has to spend so selections can be checked against it.", action: "Set the Budget", href: `${base}/edit` };
   }
   if (input.rooms.length === 0) {
-    return { key: "rooms", title: "Add Rooms", text: "List each room or space you are designing. Everything else is done room by room.", action: "Go to Rooms", href: `${base}#rooms` };
+    return { key: "rooms", title: "Add Rooms", text: "List each room or space you are designing. Everything else is done room by room.", action: "Go to Rooms", href: `${base}/rooms` };
   }
   if (input.inspirationCount === 0) {
     return { key: "inspiration", title: "Add Inspiration", text: "Collect images, links or a Pinterest board so schemes and selections can follow the style.", action: "Collect Inspiration", href: `${base}/inspiration` };

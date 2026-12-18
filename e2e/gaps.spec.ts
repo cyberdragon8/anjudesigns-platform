@@ -118,6 +118,8 @@ test("client pricing: markup, discount and an exact price on one item", async ({
   await create.getByRole("button", { name: "Create Project" }).click();
   await page.waitForURL(/\/projects\/[0-9a-f-]{36}$/);
   const projectUrl = page.url();
+  // Rooms are added on the project's Rooms tab.
+  await page.goto(`${projectUrl}/rooms`);
   await button(page, "Add a Room").click();
   await form(page, "Add room").getByLabel("Room Name").fill("Dining");
   await form(page, "Add room").getByRole("button", { name: "Add Room" }).click();
@@ -211,6 +213,8 @@ test("renders: one item can be changed in a finished render, and furniture can b
   await create.getByRole("button", { name: "Create Project" }).click();
   await page.waitForURL(/\/projects\/[0-9a-f-]{36}$/);
   const projectUrl = page.url();
+  // Rooms are added on the project's Rooms tab.
+  await page.goto(`${projectUrl}/rooms`);
   await button(page, "Add a Room").click();
   await form(page, "Add room").getByLabel("Room Name").fill("Lounge");
   await form(page, "Add room").getByRole("button", { name: "Add Room" }).click();

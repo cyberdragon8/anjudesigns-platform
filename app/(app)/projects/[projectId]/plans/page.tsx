@@ -1,8 +1,7 @@
 import type { Metadata } from "next";
-import { Breadcrumbs } from "@/components/shell/breadcrumbs";
 import Link from "next/link";
 import { NewPlan } from "@/components/plans/plan-forms";
-import { PageHeader } from "@/components/shell/page-header";
+import { SectionHeader } from "@/components/shell/page-header";
 import { Panel, PanelList, PanelRow } from "@/components/ui/panel";
 import { formatTimestamp } from "@/lib/format";
 import { listPlans } from "@/lib/plans/queries";
@@ -20,10 +19,7 @@ export default async function PlansPage({ params }: { params: Promise<{ projectI
   const plans = await listPlans(ctx.studio.id, project.id);
   return (
     <>
-      <Breadcrumbs items={[{ label: "Projects", href: "/projects" }, { label: project.name, href: `/projects/${project.id}` }, { label: "Floor Plans" }]} />
-      <div>
-        <PageHeader title="Floor Plans" intro="Upload a plan to have it redrawn, check it, then see it in 3D." route="/projects/[projectId]/plans" />
-      </div>
+      <SectionHeader title="Floor Plans" intro="Upload a plan to have it redrawn, check it, then see it in 3D." route="/projects/[projectId]/plans" />
       {plans.length ? (
         <div className="rise mb-6 overflow-hidden rounded-2xl bg-card shadow-[var(--shadow-soft)] ring-1 ring-foreground/[0.06]">
           <PanelList>

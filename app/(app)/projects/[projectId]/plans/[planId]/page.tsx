@@ -1,9 +1,8 @@
 import type { Metadata } from "next";
-import { Breadcrumbs } from "@/components/shell/breadcrumbs";
 import Link from "next/link";
 import { PlanEditor } from "@/components/plans/plan-editor";
 import { DeletePlan, PlanRetry, PlanVersions, PlanWatcher } from "@/components/plans/plan-forms";
-import { PageHeader } from "@/components/shell/page-header";
+import { SectionHeader } from "@/components/shell/page-header";
 import { Panel } from "@/components/ui/panel";
 import { formatTimestamp } from "@/lib/format";
 import { loadPlan } from "@/lib/plans/load";
@@ -24,21 +23,18 @@ export default async function PlanPage({ params }: { params: Promise<{ projectId
 
   return (
     <>
-      <Breadcrumbs items={[{ label: "Projects", href: "/projects" }, { label: project.name, href: `/projects/${project.id}` }, { label: "Floor Plans", href: base }, { label: plan.name }]} />
-      <div>
-        <PageHeader title={plan.name} intro={plan.status === "ready" ? "Checked and saved." : plan.status === "draft" ? "Check this plan against the original, fix anything that is wrong, then save." : undefined} route="/projects/[projectId]/plans/[planId]">
-          {plan.sourcePathname ? (
-            <a href={`/api/plans/${plan.id}/source`} target="_blank" rel="noreferrer" className="inline-flex h-10 items-center rounded-full border border-input bg-card px-4 font-medium transition-colors hover:border-foreground">
-              Open the Original
-            </a>
-          ) : null}
-          {plan.status !== "extracting" && plan.geometry.walls.length ? (
-            <Link href={`${base}/${plan.id}/view`} className="inline-flex h-10 items-center rounded-full bg-foreground px-5 font-medium text-background transition-opacity hover:opacity-90">
-              View in 3D
-            </Link>
-          ) : null}
-        </PageHeader>
-      </div>
+      <SectionHeader back={{ href: base, label: "Back to Floor Plans" }} title={plan.name} intro={plan.status === "ready" ? "Checked and saved." : plan.status === "draft" ? "Check this plan against the original, fix anything that is wrong, then save." : undefined} route="/projects/[projectId]/plans/[planId]">
+        {plan.sourcePathname ? (
+          <a href={`/api/plans/${plan.id}/source`} target="_blank" rel="noreferrer" className="inline-flex h-10 items-center rounded-full border border-input bg-card px-4 font-medium transition-colors hover:border-foreground">
+            Open the Original
+          </a>
+        ) : null}
+        {plan.status !== "extracting" && plan.geometry.walls.length ? (
+          <Link href={`${base}/${plan.id}/view`} className="inline-flex h-10 items-center rounded-full bg-foreground px-5 font-medium text-background transition-opacity hover:opacity-90">
+            View in 3D
+          </Link>
+        ) : null}
+      </SectionHeader>
 
       {plan.status === "extracting" ? (
         <div role="status" className="rise max-w-xl rounded-3xl bg-card p-8 shadow-[var(--shadow-soft)] ring-1 ring-foreground/[0.06] sm:p-10">

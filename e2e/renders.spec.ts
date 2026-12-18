@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { people, signIn } from "./fixtures";
+import { people, projectTab, signIn } from "./fixtures";
 
 const shown = { visible: true } as const;
 const text = (page: Page, value: string | RegExp) => page.getByText(value).filter(shown);
@@ -17,9 +17,9 @@ test("renders: from a description, new versions, from the 3D plan, and privacy",
   const projectUrl = page.url();
 
   // With no rooms there is nothing to render.
-  await page.getByRole("link", { name: "Open Renders" }).filter(shown).click();
+  await projectTab(page, "Renders").click();
   await expect(text(page, "This project has no rooms yet.")).toBeVisible();
-  await page.goto(projectUrl);
+  await page.goto(`${projectUrl}/rooms`);
   for (const name of ["Living Room", "Study"]) {
     await button(page, "Add a Room").click();
     await page.getByRole("form", { name: "Add room" }).filter(shown).getByLabel("Room Name").fill(name);

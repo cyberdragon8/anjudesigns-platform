@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { expect, test, type Page } from "@playwright/test";
-import { otherStudioProjectName, people, signIn } from "./fixtures";
+import { otherStudioProjectName, people, projectTab, signIn } from "./fixtures";
 
 const state = () => JSON.parse(readFileSync("/tmp/studioanju-e2e-state.json", "utf8")) as { otherProjectId: string; otherClientId: string };
 const errors = (page: Page) => page.locator("p[role=alert]:visible");
@@ -59,6 +59,10 @@ test.describe("projects", () => {
 
   test("rooms can be added, edited and removed, and over allocation is flagged", async ({ page }) => {
     await createProject(page, "Room Budget Check");
+    // Rooms have their own tab, with the room budgets against the project budget.
+    await projectTab(page, "Rooms").click();
+    await page.waitForURL(/\/rooms$/);
+    await expect(page.getByRole("heading", { level: 1 }).filter({ visible: true })).toHaveText("Rooms");
 
     await page.getByRole("button", { name: "Add a Room" }).filter({ visible: true }).click();
     const add = page.getByRole("form", { name: "Add room" }).filter({ visible: true });
@@ -117,6 +121,9 @@ test.describe("projects", () => {
     await page.getByRole("button", { name: "Save Project" }).filter({ visible: true }).click();
     await page.waitForURL(/\/projects\/[0-9a-f-]{36}$/);
     await expect(next.getByRole("heading", { level: 2 })).toHaveText("Add Rooms");
+    await next.getByRole("link", { name: "Go to Rooms" }).click();
+    await page.waitForURL(/\/rooms$/);
+    await expect(projectTab(page, "Rooms")).toHaveAttribute("aria-current", "page");
 
     await page.getByRole("button", { name: "Add a Room" }).filter({ visible: true }).click();
     const add = page.getByRole("form", { name: "Add room" }).filter({ visible: true });
@@ -124,13 +131,17 @@ test.describe("projects", () => {
     await add.getByLabel("Room Budget (AUD)").filter({ visible: true }).fill("20000");
     await add.getByRole("button", { name: "Add Room" }).filter({ visible: true }).click();
     await expect(page.getByRole("button", { name: "Edit Living Room" }).filter({ visible: true })).toBeVisible();
+    // The room's budget bar, with nothing selected yet, and the room counted on its tab.
+    await expect(page.getByText("$0 selected of $20,000").filter({ visible: true })).toBeVisible();
+    await expect(projectTab(page, "Rooms")).toHaveAccessibleName(/1 room/);
+
+    await projectTab(page, "Overview").click();
+    await page.waitForURL(/\/projects\/[0-9a-f-]{36}$/);
     await expect(next.getByRole("heading", { level: 2 })).toHaveText("Add Inspiration");
     await expect(next.getByRole("link", { name: "Collect Inspiration" })).toHaveAttribute("href", /\/inspiration$/);
-    // The room's budget bar, with nothing selected yet.
-    await expect(page.getByText("$0 selected of $20,000").filter({ visible: true })).toBeVisible();
 
     // Activity, newest first, in plain words, grouped under today.
-    const activity = page.locator("#activity");
+    const activity = page.locator("#activity").filter({ visible: true });
     await expect(activity.getByRole("region", { name: "Today" })).toBeVisible();
     await expect(activity.getByRole("listitem")).toHaveText([/Parker added a room/, /Parker updated the project details/, /Parker created the project/]);
     await expect(activity.getByRole("link", { name: "Show All" })).toHaveCount(0);
@@ -178,10 +189,11 @@ test.describe("projects", () => {
     await expect(page.getByText("Priya Raman, 12 Example Street, Hawthorne QLD 4171").filter({ visible: true })).toBeVisible();
     await expect(figure(page, "Client Budget Including GST")).toHaveText("$88,000");
     await expect(figure(page, "Allocated to Rooms")).toHaveText("$62,000");
+    await expect(page.getByText("Applied to project").filter({ visible: true })).toBeVisible();
+    await projectTab(page, "Rooms").click();
     await expect(page.getByRole("button", { name: "Edit Living Room" }).filter({ visible: true })).toBeVisible();
     await expect(page.getByRole("button", { name: "Edit Main Bedroom" }).filter({ visible: true })).toBeVisible();
     await expect(page.getByRole("button", { name: "Edit Dining Room" }).filter({ visible: true })).toHaveCount(0);
-    await expect(page.getByText("Applied to project").filter({ visible: true })).toBeVisible();
 
     await page.goto("/clients");
     await expect(page.getByRole("link", { name: /Priya Raman/ }).filter({ visible: true })).toContainText("priya@example.com");
@@ -189,7 +201,9 @@ test.describe("projects", () => {
 
   test("uploaded file is checked, stored privately and read into a draft", async ({ page }) => {
     await createProject(page, "Upload Check", "50000");
-    await page.getByText("Import a Proposal or Specification").filter({ visible: true }).click();
+    // Documents are imported on their own tab, reached from the overview.
+    await page.getByRole("link", { name: "Import a Proposal or Specification" }).filter({ visible: true }).click();
+    await page.waitForURL(/\/documents$/);
     const panel = page.getByRole("form", { name: "Import a document" }).filter({ visible: true });
 
     await panel.getByRole("button", { name: "Read This Document" }).filter({ visible: true }).click();
@@ -204,12 +218,14 @@ test.describe("projects", () => {
     await page.getByRole("button", { name: "Apply to Project" }).filter({ visible: true }).click();
     await page.waitForURL(/\/projects\/[0-9a-f-]{36}$/);
     await expect(page.getByRole("link", { name: "client brief.txt" }).filter({ visible: true })).toBeVisible();
+    await projectTab(page, "Rooms").click();
     await expect(page.getByRole("button", { name: "Edit Dining Room" }).filter({ visible: true })).toBeVisible();
   });
 
   test("proposal can be written, edited, saved and downloaded as a PDF", async ({ page }) => {
     await createProject(page, "Proposal Check");
-    await page.getByRole("link", { name: "Write a Proposal" }).filter({ visible: true }).click();
+    await projectTab(page, "Proposal").click();
+    await page.waitForURL(/\/proposal$/);
     const start = page.getByRole("form", { name: "Write a proposal" }).filter({ visible: true });
     await start.getByLabel("Design Fee Including GST (AUD)").filter({ visible: true }).fill("abc");
     await start.getByRole("button", { name: "Write Proposal" }).filter({ visible: true }).click();

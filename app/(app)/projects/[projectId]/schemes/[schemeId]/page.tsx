@@ -1,11 +1,10 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { notFound } from "next/navigation";
 import { z } from "zod";
 import { liveState, SchemePicture } from "@/components/schemes/scheme-card";
 import { ChooseScheme, LockPiece, RenderAgain, RepickScheme, SchemeProgressProvider, SwapPiece } from "@/components/schemes/scheme-forms";
 import { Pill } from "@/components/ui/panel";
-import { PageHeader } from "@/components/shell/page-header";
+import { SectionHeader } from "@/components/shell/page-header";
 import { productTypeName } from "@/lib/catalogue/product-types";
 import { formatMoney } from "@/lib/pricing/money";
 import { loadProject } from "@/lib/projects/load";
@@ -45,14 +44,9 @@ export default async function SchemePage({ params }: { params: Promise<{ project
 
   return (
     <SchemeProgressProvider projectId={project.id} schemes={[{ id: scheme.id, ...liveState(scheme) }]}>
-      <Link href={`/projects/${project.id}/rooms/${scheme.roomId}/schemes`} className="text-sm underline underline-offset-4">
-        {room?.name ?? "Room"} Schemes
-      </Link>
-      <div className="mt-6">
-        <PageHeader title={busy ? "Re-picking" : scheme.name} intro={scheme.description ?? undefined} route="/projects/[projectId]/schemes/[schemeId]">
-          {scheme.status === "chosen" ? <Pill tone="ink">Chosen</Pill> : null}
-        </PageHeader>
-      </div>
+      <SectionHeader back={{ href: `/projects/${project.id}/rooms/${scheme.roomId}/schemes`, label: `Back to ${room?.name ?? "Room"} Schemes` }} title={busy ? "Re-picking" : scheme.name} intro={scheme.description ?? undefined} route="/projects/[projectId]/schemes/[schemeId]">
+        {scheme.status === "chosen" ? <Pill tone="ink">Chosen</Pill> : null}
+      </SectionHeader>
 
       {scheme.status === "failed" ? (
         <p role="alert" className="mb-8 max-w-2xl border border-border bg-card p-5 font-medium text-destructive">

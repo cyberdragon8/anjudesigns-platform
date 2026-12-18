@@ -1,10 +1,9 @@
 import type { Metadata } from "next";
-import { Breadcrumbs } from "@/components/shell/breadcrumbs";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { z } from "zod";
 import { ExtractionWatcher } from "@/components/projects/draft-review";
-import { PageHeader } from "@/components/shell/page-header";
+import { SectionHeader } from "@/components/shell/page-header";
 import { VisitCapture } from "@/components/site-visits/capture";
 import { PhotoToInspiration, VisitItemBody, type TimelineItem } from "@/components/site-visits/timeline";
 import { VisitReview, VisitStateButton } from "@/components/site-visits/visit-review";
@@ -53,10 +52,7 @@ export default async function SiteVisitPage({ params }: { params: Promise<{ proj
 
   return (
     <>
-      <Breadcrumbs items={[{ label: "Projects", href: "/projects" }, { label: project.name, href: `/projects/${project.id}` }, { label: "Site Visits", href: `${base}/visits` }, { label: visit.title }]} />
-      <div>
-        <PageHeader eyebrow={project.name} title={visit.title} intro={visit.status === "capturing" ? "Capture photos, voice notes, notes and measurements. Tag each to a room." : undefined} route="/projects/[projectId]/visit/[visitId]" />
-      </div>
+      <SectionHeader back={{ href: `${base}/visits`, label: "Back to Site Visits" }} title={visit.title} intro={visit.status === "capturing" ? "Capture photos, voice notes, notes and measurements. Tag each to a room." : undefined} route="/projects/[projectId]/visit/[visitId]" />
 
       {visit.status === "capturing" ? (
         <VisitCapture projectId={project.id} visitId={visit.id} uploadPrefix={projectPrefix(ctx.studio.id, project.id)} rooms={rooms.map((r) => ({ id: r.id, name: r.name }))} items={items} />

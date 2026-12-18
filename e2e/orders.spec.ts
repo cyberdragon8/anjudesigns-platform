@@ -1,7 +1,7 @@
 import { createHmac } from "node:crypto";
 import { expect, test, type Page } from "@playwright/test";
 import { webhookSecret } from "../playwright.config";
-import { mailTo, people, signIn } from "./fixtures";
+import { mailTo, people, projectTab, signIn } from "./fixtures";
 
 const shown = { visible: true } as const;
 const form = (page: Page, name: string) => page.getByRole("form", { name }).filter(shown);
@@ -43,10 +43,10 @@ test("ordering: stock check, supplier reply by webhook, purchase order and track
   const projectUrl = page.url();
 
   // Nothing selected yet.
-  await page.getByRole("link", { name: "Open Ordering" }).filter(shown).click();
+  await projectTab(page, "Ordering").click();
   await expect(text(page, "Nothing is selected yet.")).toBeVisible();
 
-  await page.goto(projectUrl);
+  await page.goto(`${projectUrl}/rooms`);
   await button(page, "Add a Room").click();
   await form(page, "Add room").getByLabel("Room Name").fill("Study");
   await form(page, "Add room").getByRole("button", { name: "Add Room" }).click();

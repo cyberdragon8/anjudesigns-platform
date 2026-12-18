@@ -5,8 +5,9 @@ import { cn } from "@/lib/utils";
 export type Crumb = { label: string; href?: string };
 
 /**
- * Where this page sits, as a trail of links: Projects, then the project, then this page. The last step is the
- * page itself and is not a link.
+ * Where this page sits, as a trail of links: Projects, then the project, then this page. The last step is usually
+ * the page itself and is not a link. Give the last step an href when the page is further in, such as a project's
+ * tab, so the trail still leads back up.
  */
 export function Breadcrumbs({ items, className }: { items: Crumb[]; className?: string }) {
   return (
@@ -16,7 +17,7 @@ export function Breadcrumbs({ items, className }: { items: Crumb[]; className?: 
           const last = i === items.length - 1;
           return (
             <li key={`${item.label}-${i}`} className="flex min-w-0 items-center gap-1.5">
-              {item.href && !last ? (
+              {item.href ? (
                 <Link href={item.href} className="max-w-[16rem] truncate rounded-md px-1 py-0.5 transition-colors hover:bg-muted hover:text-foreground pointer-coarse:py-3">
                   {item.label}
                 </Link>
