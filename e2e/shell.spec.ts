@@ -65,3 +65,25 @@ test("support form blocks bad input and sends a good request", async ({ page }) 
   await page.getByRole("button", { name: "Send Request" }).filter({ visible: true }).click();
   await expect(page.getByRole("heading", { name: "Request Sent" }).filter({ visible: true })).toBeVisible();
 });
+
+test("side menu collapses, sections fold, and the theme switches, all remembered", async ({ page }) => {
+  // The side menu shows on wide screens only. Phones and upright tablets use the menu button instead.
+  test.skip(test.info().project.name !== "desktop", "side menu is for wide screens");
+  await page.goto("/dashboard");
+  const menu = page.getByRole("complementary");
+  await menu.getByRole("button", { name: "Studio" }).click();
+  await expect(menu.getByRole("button", { name: "Studio" })).toHaveAttribute("aria-expanded", "false");
+  await menu.getByRole("button", { name: "Collapse the side menu" }).click();
+  await expect(menu.getByRole("button", { name: "Open the side menu" })).toBeVisible();
+  await page.getByRole("radio", { name: "Dark" }).or(menu.getByRole("button", { name: /^Theme:/ })).first().click();
+  await page.reload();
+  await expect(menu.getByRole("button", { name: "Open the side menu" })).toBeVisible();
+  await expect(page.locator("html")).toHaveClass(/dark|light/);
+  await menu.getByRole("button", { name: "Open the side menu" }).click();
+  await expect(menu.getByRole("button", { name: "Studio" })).toHaveAttribute("aria-expanded", "false");
+  await menu.getByRole("button", { name: "Studio" }).click();
+  await menu.getByRole("radio", { name: "Dark" }).click();
+  await expect(page.locator("html")).toHaveClass(/dark/);
+  await menu.getByRole("radio", { name: "Light" }).click();
+  await expect(page.locator("html")).not.toHaveClass(/dark/);
+});

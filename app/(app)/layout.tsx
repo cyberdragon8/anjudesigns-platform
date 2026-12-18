@@ -1,8 +1,11 @@
+import { cookies } from "next/headers";
 import Link from "next/link";
 import { Logo } from "@/components/brand/logo";
 import { Suspense, type ReactNode } from "react";
 import { MobileMenu } from "@/components/shell/mobile-menu";
-import { NavLinks, SignOutButton, type NavItem } from "@/components/shell/nav";
+import { type NavItem } from "@/components/shell/nav";
+import { GROUPS_COOKIE, RAIL_COOKIE } from "@/components/shell/nav-cookies";
+import { Sidebar } from "@/components/shell/sidebar";
 import { can, roleLabels } from "@/lib/auth/permissions";
 import { requireContext } from "@/lib/auth/session";
 
@@ -16,7 +19,7 @@ export default function AppLayout({ children }: { children: ReactNode }) {
 }
 
 async function Shell({ children }: { children: ReactNode }) {
-  const ctx = await requireContext();
+  const [ctx, jar] = await Promise.all([requireContext(), cookies()]);
   const actor = { platformRole: ctx.user.platformRole, role: ctx.role };
   const items: NavItem[] = [
     { href: "/dashboard", label: "Dashboard", icon: "dashboard", group: "Work" },
@@ -48,27 +51,14 @@ async function Shell({ children }: { children: ReactNode }) {
 
   return (
     <div className="flex min-h-dvh flex-col lg:flex-row">
-      <aside className="sticky top-0 hidden h-dvh w-[272px] shrink-0 flex-col overflow-y-auto bg-sidebar px-4 py-7 text-sidebar-foreground lg:flex">
-        <Link href="/dashboard" className="px-3">
-          <Logo tone="light" className="h-[30px]" />
-          <span className="mt-2 block text-[0.68rem] font-semibold uppercase tracking-[0.2em] text-sidebar-foreground/45">Design Platform</span>
-        </Link>
-        <div className="mt-11 flex-1">
-          <NavLinks items={items} />
-        </div>
-        <div className="mt-8 flex items-center gap-3 rounded-2xl bg-sidebar-accent px-3 py-3">
-          <span aria-hidden className="flex size-9 shrink-0 items-center justify-center rounded-full bg-sidebar-foreground font-medium text-sidebar text-sm">
-            {initials}
-          </span>
-          <div className="min-w-0 flex-1 text-sm">
-            <p className="truncate font-medium">{ctx.user.name}</p>
-            <p className="truncate text-sidebar-foreground/55">
-              {roleLabels[ctx.role]}, {ctx.studio.name}
-            </p>
-          </div>
-          <SignOutButton className="shrink-0 text-xs text-sidebar-foreground/70 hover:text-sidebar-foreground" />
-        </div>
-      </aside>
+      <Sidebar
+        items={items}
+        userName={ctx.user.name}
+        initials={initials}
+        roleLine={`${roleLabels[ctx.role]}, ${ctx.studio.name}`}
+        initialCollapsed={jar.get(RAIL_COOKIE)?.value === "collapsed"}
+        initialClosed={(jar.get(GROUPS_COOKIE)?.value ?? "").split(",").filter(Boolean)}
+      />
 
       {/* Phones and upright tablets get a top bar with a menu. Wider screens get the side menu. */}
       <header className="sticky top-0 z-30 flex items-center justify-between bg-sidebar px-5 py-2 text-sidebar-foreground lg:hidden">
