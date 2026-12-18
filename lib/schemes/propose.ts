@@ -10,6 +10,8 @@ import { formatMoney } from "@/lib/pricing/money";
 import { getProject, getRoom } from "@/lib/projects/queries";
 import { againstBudget } from "@/lib/selection/figures";
 import { candidatesByVariant, findSchemeCandidates, loadPricingRules, type Pricing, type SchemeCandidate } from "./candidates";
+import { choosingText, RENDERING } from "./compare";
+import { progressWriter } from "./progress";
 import { chooseWithinBudget, cleanPicks, type BudgetPiece } from "./rules";
 
 // Proposes room schemes: what the room needs, three directions drawn from the inspiration, then for each
@@ -17,6 +19,7 @@ import { chooseWithinBudget, cleanPicks, type BudgetPiece } from "./rules";
 // to the studio.
 
 export const SCHEMES_PER_BATCH = 3;
+
 const CANDIDATES_PER_PIECE = 12;
 
 export type PieceNeed = RoomNeed & { lockedVariantId: string | null; reason?: string | null };
@@ -72,21 +75,31 @@ export async function planBatch(studioId: string, batchId: string): Promise<{ sc
   const schemes = await db.select().from(roomSchemes).where(and(eq(roomSchemes.studioId, studioId), eq(roomSchemes.batchId, batchId))).orderBy(asc(roomSchemes.position));
   if (!schemes.length) return { schemeIds: [], needs: [] };
   const { projectId, roomId, direction: steer } = schemes[0];
+  const progress = progressWriter(studioId, schemes.map((s) => s.id));
   try {
+    progress.say("Planning the room");
     const loaded = await load(studioId, projectId, roomId);
-    const [needs, directions] = await Promise.all([planRoomNeeds(loaded.context), draftDirections(loaded.context, schemes.length, steer)]);
+    const drafting = draftDirections(loaded.context, schemes.length, steer);
+    drafting.catch(() => undefined); // Awaited below. This only stops an early failure being reported as unhandled.
+    const needs = await planRoomNeeds(loaded.context);
+    progress.say(`Drafting ${countWord(schemes.length)} directions`);
+    const directions = await drafting;
     if (!needs.length || !directions.length) throw new Error("No pieces or directions were drafted");
+    await progress.done();
     for (const [i, scheme] of schemes.entries()) {
       const d = directions[i % directions.length];
-      await db.update(roomSchemes).set({ name: d.name, description: d.description, palette: d.palette, materials: d.materials, lookFor: d.lookFor }).where(eq(roomSchemes.id, scheme.id));
+      await db.update(roomSchemes).set({ name: d.name, description: d.description, palette: d.palette, materials: d.materials, lookFor: d.lookFor, progress: "Searching the catalogue" }).where(eq(roomSchemes.id, scheme.id));
     }
     return { schemeIds: schemes.map((s) => s.id), needs: needs.map((n) => ({ ...n, lockedVariantId: null })) };
   } catch (error) {
     console.error("Planning schemes failed", batchId, error);
-    await db.update(roomSchemes).set({ status: "failed", error: "The schemes could not be proposed just now. Try again in a moment." }).where(and(eq(roomSchemes.studioId, studioId), eq(roomSchemes.batchId, batchId)));
+    await progress.done();
+    await db.update(roomSchemes).set({ status: "failed", progress: null, error: "The schemes could not be proposed just now. Try again in a moment." }).where(and(eq(roomSchemes.studioId, studioId), eq(roomSchemes.batchId, batchId)));
     return { schemeIds: [], needs: [] };
   }
 }
+
+const countWord = (n: number) => ["no", "one", "two", "three", "four", "five", "six"][n] ?? String(n);
 
 const sizeText = (c: SchemeCandidate) => [c.widthMm && `W ${c.widthMm}`, c.depthMm && `D ${c.depthMm}`, c.heightMm && `H ${c.heightMm}`].filter(Boolean).join(" ") || null;
 
@@ -95,7 +108,9 @@ const sizeText = (c: SchemeCandidate) => [c.widthMm && `W ${c.widthMm}`, c.depth
 export async function buildScheme(studioId: string, schemeId: string, needs: PieceNeed[], steer: string | null = null) {
   const [scheme] = await db.select().from(roomSchemes).where(and(eq(roomSchemes.studioId, studioId), eq(roomSchemes.id, schemeId))).limit(1);
   if (!scheme) return;
+  const progress = progressWriter(studioId, [schemeId]);
   try {
+    progress.say("Reading the direction");
     const loaded = await load(studioId, scheme.projectId, scheme.roomId);
     const direction: Direction = {
       name: scheme.name,
@@ -108,9 +123,19 @@ export async function buildScheme(studioId: string, schemeId: string, needs: Pie
 
     const open = needs.map((n, i) => ({ n, i })).filter(({ n }) => !n.lockedVariantId);
     const lockedIds = needs.flatMap((n) => (n.lockedVariantId ? [n.lockedVariantId] : []));
-    const candidates = await Promise.all(open.map(({ n }) => findSchemeCandidates(studioId, { productType: n.productType, vector, maxSizeMm: loaded.maxSizeMm, limit: CANDIDATES_PER_PIECE, pricing: loaded.pricing })));
+    // Candidates for every open piece are found together. Progress counts them off as each comes back.
+    let found = 0;
+    const candidates = await Promise.all(
+      open.map(({ n }) =>
+        findSchemeCandidates(studioId, { productType: n.productType, vector, maxSizeMm: loaded.maxSizeMm, limit: CANDIDATES_PER_PIECE, pricing: loaded.pricing }).then((list) => {
+          progress.say(choosingText(n.name, ++found, open.length));
+          return list;
+        }),
+      ),
+    );
     const withCandidates = open.map((o, k) => ({ ...o, candidates: candidates[k] })).filter((o) => o.candidates.length);
 
+    progress.say("Fitting the pieces together");
     const raw = withCandidates.length
       ? await pickPieces(
           loaded.context,
@@ -124,6 +149,7 @@ export async function buildScheme(studioId: string, schemeId: string, needs: Pie
       : [];
     const picks = cleanPicks(raw, withCandidates.map((o) => o.candidates.map((c) => c.variantId)));
 
+    progress.say("Checking the budget");
     // Every candidate's figures by variant, for the budget and for saving options.
     const byVariant = new Map<string, SchemeCandidate>();
     for (const list of candidates) for (const c of list) byVariant.set(c.variantId, c);
@@ -149,6 +175,7 @@ export async function buildScheme(studioId: string, schemeId: string, needs: Pie
     let chosen = chooseWithinBudget(budgetPieces, budget);
 
     // One look at the whole room, which may swap a piece for one of its own alternatives if it stays in budget.
+    progress.say("Looking at the room as a whole");
     const reviewable = needs.map((n, i) => ({ n, i, pick: pickFor.get(i) })).filter((r) => !r.n.lockedVariantId && r.pick && chosen[String(r.i)]);
     const swaps = await reviewScheme(
       direction,
@@ -162,6 +189,7 @@ export async function buildScheme(studioId: string, schemeId: string, needs: Pie
       if (budget == null || spendOf(budgetPieces, trial) <= budget) chosen = trial;
     }
 
+    progress.say("Saving the scheme");
     await db.delete(schemePieces).where(and(eq(schemePieces.studioId, studioId), eq(schemePieces.schemeId, schemeId)));
     for (const [i, n] of needs.entries()) {
       const pick = pickFor.get(i) ?? null;
@@ -179,10 +207,17 @@ export async function buildScheme(studioId: string, schemeId: string, needs: Pie
           .onConflictDoNothing();
       }
     }
-    await db.update(roomSchemes).set({ status: "ready", error: null, direction: steer ?? scheme.direction }).where(eq(roomSchemes.id, schemeId));
+    // A render follows straight after in the same job when there is anything to show, so the page keeps watching.
+    const anything = Object.values(chosen).some(Boolean);
+    await progress.done();
+    await db
+      .update(roomSchemes)
+      .set({ status: "ready", error: null, direction: steer ?? scheme.direction, progress: anything ? RENDERING : null })
+      .where(eq(roomSchemes.id, schemeId));
   } catch (error) {
     console.error("Building a scheme failed", schemeId, error);
-    await db.update(roomSchemes).set({ status: "failed", error: "This scheme could not be made just now. Try again in a moment." }).where(eq(roomSchemes.id, schemeId));
+    await progress.done();
+    await db.update(roomSchemes).set({ status: "failed", progress: null, error: "This scheme could not be made just now. Try again in a moment." }).where(eq(roomSchemes.id, schemeId));
   }
 }
 

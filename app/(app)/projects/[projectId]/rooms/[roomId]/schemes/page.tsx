@@ -2,30 +2,53 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { z } from "zod";
-import { SchemeCard } from "@/components/schemes/scheme-card";
-import { ProposeSchemes, SchemeWatcher } from "@/components/schemes/scheme-forms";
+import { liveState, SchemeCard } from "@/components/schemes/scheme-card";
+import { SchemeCompare } from "@/components/schemes/scheme-compare";
+import { ProposeSchemes, SchemeProgressProvider } from "@/components/schemes/scheme-forms";
 import { PageHeader } from "@/components/shell/page-header";
+import { EmptyState, Panel } from "@/components/ui/panel";
+import { formatTimestamp } from "@/lib/format";
 import { loadProject } from "@/lib/projects/load";
 import { getRoom } from "@/lib/projects/queries";
-import { listRoomSchemes } from "@/lib/schemes/queries";
+import { stillWorking } from "@/lib/schemes/compare";
+import { listRoomSchemes, type SchemeView } from "@/lib/schemes/queries";
+import { cn } from "@/lib/utils";
 
 // Every screen here needs the signed-in session, so it renders on the server per request.
 export const instant = false;
 
 export const metadata: Metadata = { title: "Room Schemes" };
 
-export default async function RoomSchemesPage({ params }: { params: Promise<{ projectId: string; roomId: string }> }) {
+function CardGrid({ schemes, budgetCents, gstInclusive, label }: { schemes: SchemeView[]; budgetCents: number | null; gstInclusive: boolean; label: string }) {
+  return (
+    <section aria-label={label} className="grid gap-6 md:grid-cols-2 xl:grid-cols-3">
+      {schemes.map((scheme) => (
+        <SchemeCard key={scheme.id} scheme={scheme} budgetCents={budgetCents} gstInclusive={gstInclusive} />
+      ))}
+    </section>
+  );
+}
+
+export default async function RoomSchemesPage({ params, searchParams }: { params: Promise<{ projectId: string; roomId: string }>; searchParams: Promise<{ view?: string }> }) {
   const { ctx, project } = await loadProject(params);
   const { roomId } = await params;
   const room = z.uuid().safeParse(roomId).success ? await getRoom(ctx.studio.id, project.id, roomId) : null;
   if (!room) notFound();
-  const { latest, chosen } = await listRoomSchemes(ctx.studio.id, project.id, room.id);
-  const working = latest.some((s) => s.status === "proposing" || s.render?.status === "generating");
+  const compare = (await searchParams).view === "compare";
+  const { latest, chosen, earlier } = await listRoomSchemes(ctx.studio.id, project.id, room.id);
+
+  // The page keeps an eye on the latest batch, and on any other scheme still being worked on.
+  const everything = [...latest, ...(chosen ? [chosen] : []), ...earlier.flatMap((b) => b.schemes)];
+  const watched = [...new Map(everything.filter((s) => s.batchId === latest[0]?.batchId || stillWorking(liveState(s))).map((s) => [s.id, { id: s.id, ...liveState(s) }])).values()];
+  const base = `/projects/${project.id}/rooms/${room.id}/schemes`;
+  const views = [
+    { key: "cards", name: "Schemes", href: base, active: !compare },
+    { key: "compare", name: "Compare", href: `${base}?view=compare`, active: compare },
+  ];
 
   return (
-    <>
-      {working ? <SchemeWatcher /> : null}
-      <Link href={`/projects/${project.id}`} className="text-sm underline underline-offset-4">
+    <SchemeProgressProvider projectId={project.id} schemes={watched}>
+      <Link href={`/projects/${project.id}`} className="text-sm text-muted-foreground underline underline-offset-4 hover:text-foreground">
         {project.name}
       </Link>
       <div className="mt-6">
@@ -37,12 +60,12 @@ export default async function RoomSchemesPage({ params }: { params: Promise<{ pr
       </div>
 
       {chosen ? (
-        <p className="mb-8">
+        <p className="rise -mt-4 mb-8 max-w-3xl rounded-2xl bg-brand/10 px-5 py-4 text-[15px] leading-relaxed">
           The chosen scheme is{" "}
-          <Link href={`/projects/${project.id}/schemes/${chosen.id}`} className="underline underline-offset-4">
+          <Link href={`/projects/${project.id}/schemes/${chosen.id}`} className="font-medium underline underline-offset-4">
             {chosen.name}
           </Link>
-          . Its products are on the{" "}
+          , from an earlier proposal. Its products are on the{" "}
           <Link href={`/projects/${project.id}/schedule`} className="underline underline-offset-4">
             Selections page
           </Link>
@@ -51,28 +74,67 @@ export default async function RoomSchemesPage({ params }: { params: Promise<{ pr
       ) : null}
 
       {latest.length ? (
-        <section aria-label="Proposed schemes" className="grid gap-6 lg:grid-cols-3">
-          {latest.map((scheme) => (
-            <SchemeCard key={scheme.id} scheme={scheme} budgetCents={room.budgetCents} gstInclusive={project.gstInclusive} />
-          ))}
-        </section>
+        <>
+          <nav aria-label="Show schemes as" className="rise -mt-4 mb-8 w-fit max-w-full overflow-x-auto rounded-full bg-card p-1 shadow-[var(--shadow-soft)] ring-1 ring-foreground/[0.06]">
+            <div className="flex w-max gap-1">
+              {views.map((v) => (
+                <Link
+                  key={v.key}
+                  href={v.href}
+                  aria-current={v.active ? "page" : undefined}
+                  className={cn("inline-flex h-11 items-center whitespace-nowrap rounded-full px-5 text-sm transition-colors pointer-fine:h-10", v.active ? "bg-foreground font-medium text-background" : "text-muted-foreground hover:bg-muted hover:text-foreground")}
+                >
+                  {v.name}
+                </Link>
+              ))}
+            </div>
+          </nav>
+          {compare ? (
+            <SchemeCompare schemes={latest} budgetCents={room.budgetCents} gstInclusive={project.gstInclusive} />
+          ) : (
+            <CardGrid label="Proposed schemes" schemes={latest} budgetCents={room.budgetCents} gstInclusive={project.gstInclusive} />
+          )}
+        </>
       ) : (
-        <div className="max-w-2xl border border-border bg-card p-6">
-          <h2 className="text-2xl">No Schemes Yet</h2>
-          <p className="mt-2 text-muted-foreground">
-            The AI reads the project&apos;s inspiration, brief and budget, then furnishes this room three different ways from your suppliers&apos; catalogues. Add{" "}
-            <Link href={`/projects/${project.id}/inspiration`} className="text-foreground underline underline-offset-4">
-              inspiration
-            </Link>{" "}
-            first for the best results{room.lengthMm && room.widthMm ? "" : ", and the room's size so pieces are checked to fit"}.
-          </p>
-        </div>
+        <EmptyState title="No Schemes Yet" className="max-w-3xl">
+          The AI reads the project&apos;s inspiration, brief and budget, then furnishes this room three different ways from your suppliers&apos; catalogues. Add{" "}
+          <Link href={`/projects/${project.id}/inspiration`} className="text-foreground underline underline-offset-4">
+            inspiration
+          </Link>{" "}
+          first for the best results{room.lengthMm && room.widthMm ? "" : ", and the room's size so pieces are checked to fit"}.
+        </EmptyState>
       )}
 
-      <section className="mt-14 border-t border-border pt-10">
-        <h2 className="mb-6 text-2xl">{latest.length ? "Propose Again" : "Propose Schemes"}</h2>
+      <Panel className="mt-10" title={latest.length ? "Propose Again" : "Propose Schemes"} description={latest.length ? "Three fresh schemes. The ones above move to Earlier Proposals, and nothing is lost." : undefined}>
         <ProposeSchemes projectId={project.id} roomId={room.id} again={latest.length > 0} />
-      </section>
-    </>
+      </Panel>
+
+      {earlier.length ? (
+        <Panel className="mt-6" flush title="Earlier Proposals" description="Every earlier batch for this room, newest first. Open one to see its schemes. You can still choose any of them.">
+          <ul aria-label="Earlier proposals" className="divide-y divide-border/70">
+            {earlier.map((batch) => (
+              <li key={batch.batchId}>
+                <details className="group">
+                  <summary className="flex cursor-pointer list-none flex-wrap items-baseline justify-between gap-x-6 gap-y-1 px-6 py-4 hover:bg-muted/40 sm:px-8 [&::-webkit-details-marker]:hidden">
+                    <span className="min-w-0">
+                      <span className="block font-medium">{batch.schemes.map((s) => s.name).join(", ")}</span>
+                      <span className="block text-sm text-muted-foreground">{batch.direction ? `Steered by: ${batch.direction}` : "No steer given"}</span>
+                    </span>
+                    <span className="text-sm text-muted-foreground">
+                      {formatTimestamp(batch.createdAt)}
+                      <span className="ml-3 font-medium text-foreground underline underline-offset-4 group-open:hidden">Show</span>
+                      <span className="ml-3 hidden font-medium text-foreground underline underline-offset-4 group-open:inline">Hide</span>
+                    </span>
+                  </summary>
+                  <div className="px-6 pb-8 pt-2 sm:px-8">
+                    <CardGrid label={`Proposed ${formatTimestamp(batch.createdAt)}`} schemes={batch.schemes} budgetCents={room.budgetCents} gstInclusive={project.gstInclusive} />
+                  </div>
+                </details>
+              </li>
+            ))}
+          </ul>
+        </Panel>
+      ) : null}
+    </SchemeProgressProvider>
   );
 }

@@ -8,8 +8,9 @@ export const renderStatus = pgEnum("render_status", ["generating", "ready", "fai
 // photo: a photo of the room as it is now. view: a view captured from the 3D plan. none: from the description alone.
 export const renderBase = pgEnum("render_base", ["photo", "view", "none"]);
 
-// supplierName is missing on renders made before 18 Dec 2026.
-export type RenderReference = { label: string; productName: string; supplierName?: string; used: boolean };
+// supplierName is missing on renders made before 18 Dec 2026, variantId on those made before 19 Dec 2026.
+// variantId says exactly which product was shown, so a scheme's render can be checked against its pieces.
+export type RenderReference = { label: string; productName: string; supplierName?: string; variantId?: string; used: boolean };
 
 export const renders = pgTable(
   "renders",

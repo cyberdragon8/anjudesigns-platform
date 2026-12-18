@@ -1,25 +1,94 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useEffect, useId, useState } from "react";
+import { createContext, useContext, useEffect, useId, useState, type ReactNode } from "react";
 import { toast } from "sonner";
-import { chooseRoomScheme, proposeRoomSchemes, renderSchemeAgain, repickScheme, setPieceLock, swapPiece } from "@/app/(app)/projects/scheme-actions";
+import { chooseRoomScheme, proposeRoomSchemes, renderSchemeAgain, repickScheme, schemeProgress, setPieceLock, swapPiece } from "@/app/(app)/projects/scheme-actions";
 import { FormError } from "@/components/form/field";
 import { HelpTip } from "@/components/help-tip";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { pollDelay, RENDERING, STARTING, stateSignature, stillWorking, type SchemeState } from "@/lib/schemes/compare";
+import { cn } from "@/lib/utils";
 
 const failure = "That did not work. Check your connection and try again.";
 
-// Refreshes the page every few seconds while schemes or their renders are being made.
-export function SchemeWatcher() {
+// ----- Live progress -----
+
+const LiveSchemes = createContext<Record<string, SchemeState>>({});
+// Polling gives up after this long. A job that has not finished by then has stopped, and the page says so on reload.
+const GIVE_UP_MS = 20 * 60 * 1000;
+
+/**
+ * While any of the given schemes is being proposed, re-picked or rendered, asks the server where each is up to:
+ * every 2 seconds for the first minute, then every 6, and stops once they have all settled. The progress lines
+ * update in place. The page itself is only refreshed when a scheme's status changes, for example when it is ready.
+ */
+export function SchemeProgressProvider({ projectId, schemes, children }: { projectId: string; schemes: SchemeState[]; children: ReactNode }) {
   const router = useRouter();
+  const serverSig = stateSignature(schemes);
+  const ids = schemes.map((s) => s.id).join(",");
+  const watch = schemes.some(stillWorking);
+  const [polled, setPolled] = useState<{ sig: string; states: SchemeState[] } | null>(null);
+
   useEffect(() => {
-    const timer = setInterval(() => router.refresh(), 5000);
-    return () => clearInterval(timer);
-  }, [router]);
-  return null;
+    if (!watch || !ids) return;
+    let stopped = false;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    let refreshedFor: string | null = null;
+    const started = Date.now();
+    const next = () => {
+      const elapsed = Date.now() - started;
+      if (!stopped && elapsed < GIVE_UP_MS) timer = setTimeout(tick, pollDelay(elapsed));
+    };
+    const tick = async () => {
+      if (stopped) return;
+      if (document.hidden) return next();
+      const result = await schemeProgress(projectId, ids.split(",")).catch(() => null);
+      if (stopped) return;
+      if (result?.ok) {
+        setPolled({ sig: serverSig, states: result.schemes });
+        const sig = stateSignature(result.schemes);
+        if (sig !== serverSig && sig !== refreshedFor) {
+          refreshedFor = sig;
+          router.refresh();
+        }
+        // Settled, and the page already shows it.
+        if (!result.schemes.some(stillWorking) && sig === serverSig) return;
+      }
+      next();
+    };
+    next();
+    return () => {
+      stopped = true;
+      clearTimeout(timer);
+    };
+  }, [projectId, ids, serverSig, watch, router]);
+
+  // What the server rendered, updated by the latest poll made since.
+  const live: Record<string, SchemeState> = {};
+  for (const s of schemes) live[s.id] = s;
+  if (polled?.sig === serverSig) for (const s of polled.states) live[s.id] = s;
+  return <LiveSchemes.Provider value={live}>{children}</LiveSchemes.Provider>;
+}
+
+/** The progress line for one scheme and a thin moving bar, shown while it is being worked on. */
+export function SchemeProgress({ schemeId, initial, className }: { schemeId: string; initial: Omit<SchemeState, "id">; className?: string }) {
+  const state = useContext(LiveSchemes)[schemeId] ?? { id: schemeId, ...initial };
+  if (!stillWorking(state)) return null;
+  const text = state.progress ?? (state.rendering ? RENDERING : STARTING);
+  return (
+    <div className={cn("w-full max-w-xs rounded-xl bg-card/95 p-4 text-left shadow-[var(--shadow-soft)] ring-1 ring-foreground/[0.06] backdrop-blur", className)}>
+      <p className="eyebrow">{state.status === "proposing" ? "Working on It" : "Rendering"}</p>
+      <p role="status" aria-live="polite" className="mt-1.5 text-[15px] leading-snug text-foreground">
+        {text}
+      </p>
+      <div aria-hidden className="mt-3 h-1 overflow-hidden rounded-full bg-muted">
+        <div className="progress-slide h-full w-2/5 rounded-full bg-brand" />
+      </div>
+    </div>
+  );
 }
 
 type Result = { ok: true } | { ok: false; formError?: string; fieldErrors?: Record<string, string[] | undefined> } | null;
@@ -135,8 +204,8 @@ export function ChooseScheme({ projectId, schemeId, chosen }: { projectId: strin
   return <ActionButton label={chosen ? "Update the Schedule" : "Choose This Scheme"} busyLabel="Saving" done="Scheme copied to the room's selections" run={() => chooseRoomScheme(projectId, schemeId)} />;
 }
 
-export function RenderAgain({ projectId, schemeId }: { projectId: string; schemeId: string }) {
-  return <ActionButton label="Render Again" busyLabel="Starting" variant="outline" done="Render started" run={() => renderSchemeAgain(projectId, schemeId)} />;
+export function RenderAgain({ projectId, schemeId, variant = "outline" }: { projectId: string; schemeId: string; variant?: "default" | "outline" }) {
+  return <ActionButton label="Render Again" busyLabel="Starting" variant={variant} done="Render started" run={() => renderSchemeAgain(projectId, schemeId)} />;
 }
 
 export function LockPiece({ projectId, schemeId, pieceId, locked, name }: { projectId: string; schemeId: string; pieceId: string; locked: boolean; name: string }) {

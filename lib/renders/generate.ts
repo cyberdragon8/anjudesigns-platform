@@ -97,7 +97,7 @@ export async function generateRender(studioId: string, renderId: string) {
       const saved = await storeImage(studioId, render.projectId, edited);
       await db
         .update(renders)
-        .set({ status: "ready", prompt: editPrompt, model: models.render, references: [{ label: item.slot, productName: item.productName, supplierName: chosen[index].option.supplierName, used: Boolean(fetched[index]) }], resultPathname: saved.blobPathname, resultContentType: saved.contentType, error: null })
+        .set({ status: "ready", prompt: editPrompt, model: models.render, references: [{ label: item.slot, productName: item.productName, supplierName: chosen[index].option.supplierName, variantId: chosen[index].option.variantId, used: Boolean(fetched[index]) }], resultPathname: saved.blobPathname, resultContentType: saved.contentType, error: null })
         .where(where);
       return;
     }
@@ -111,7 +111,7 @@ export async function generateRender(studioId: string, renderId: string) {
     }
     for (const image of fetched) if (image) images.push(image);
 
-    const references: RenderReference[] = chosen.map(({ slot, option }, i) => ({ label: slot.name, productName: option.productName, supplierName: option.supplierName, used: Boolean(fetched[i]) }));
+    const references: RenderReference[] = chosen.map(({ slot, option }, i) => ({ label: slot.name, productName: option.productName, supplierName: option.supplierName, variantId: option.variantId, used: Boolean(fetched[i]) }));
     const picture = await renderRoom(parts, images);
     const stored = await storeImage(studioId, render.projectId, picture);
     await db.update(renders).set({ status: "ready", prompt, model: models.render, references, resultPathname: stored.blobPathname, resultContentType: stored.contentType, error: null }).where(where);
@@ -125,7 +125,7 @@ export const NOTHING_TO_SHOW = "This room has no products chosen yet, so there i
 
 type RenderSource = {
   slot: { id: string; name: string; quantity: number };
-  option: { productId: string; productName: string; supplierName: string; imageBlobPathname: string | null; imageUrl: string | null; widthMm: number | null; depthMm: number | null; heightMm: number | null };
+  option: { productId: string; variantId?: string; productName: string; supplierName: string; imageBlobPathname: string | null; imageUrl: string | null; widthMm: number | null; depthMm: number | null; heightMm: number | null };
 };
 
 // The room's selected products that can still be bought: in stock on the supplier's site and not discontinued.
@@ -148,6 +148,6 @@ async function schemeItems(studioId: string, schemeId: string): Promise<RenderSo
     .orderBy(asc(schemePieces.sortOrder));
   return rows.map(({ piece, product, supplierName }) => ({
     slot: { id: piece.id, name: piece.name, quantity: piece.quantity },
-    option: { productId: product.id, productName: product.name, supplierName, imageBlobPathname: product.imageBlobPathname, imageUrl: product.imageUrl, widthMm: product.widthMm, depthMm: product.depthMm, heightMm: product.heightMm },
+    option: { productId: product.id, variantId: piece.variantId ?? undefined, productName: product.name, supplierName, imageBlobPathname: product.imageBlobPathname, imageUrl: product.imageUrl, widthMm: product.widthMm, depthMm: product.depthMm, heightMm: product.heightMm },
   }));
 }

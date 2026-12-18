@@ -18,9 +18,17 @@ On the project page, under **Room Schemes**, choose the room.
 Under **Anything to Steer the Schemes**, add a few words such as "light and coastal" or "keep the client's oak dining table". This is optional.
 </Step>
 <Step title="Choose Propose Schemes">
-Within a few minutes you get three schemes side by side. You can leave the page and come back.
+Within a few minutes you get three schemes side by side. Each card says where it is up to while you wait, such as "Drafting three directions" or "Choosing the sofa (3 of 9)". You can leave the page and come back.
 </Step>
 </Steps>
+
+<UiMock title="Living Room Schemes" caption="While schemes are being made, each card shows the step it is on with a thin moving bar. The card fills in by itself when the scheme is ready.">
+  <MockCards>
+    <MockCard title="Coastal Calm" image lines={["Checking the budget"]} />
+    <MockCard title="Warm Timber" image lines={["Choosing the sofa (3 of 9)"]} />
+    <MockCard title="Soft Modern" image lines={["Rendering the room"]} />
+  </MockCards>
+</UiMock>
 
 <Callout type="tip" title="For the Best Schemes">
 Add [inspiration](/help/inspiration) first, the room's size so pieces are checked to fit, and a room budget.
@@ -42,6 +50,28 @@ Each scheme comes with a name, a short description of how it draws on the inspir
   </MockCards>
 </UiMock>
 
+## Comparing Side by Side
+
+Choose **Compare** above the schemes to see them as columns, with every piece lined up in rows: the sofa of each scheme next to the others, then the rug, the lighting and so on. Each piece shows its picture, name and client price.
+
+Underneath are the totals: the client total, how much more each scheme is than the cheapest, the room budget, and the trade cost and studio margin. The chosen scheme is shaded. On a phone or a narrow iPad, slide the table sideways. The piece names stay in place.
+
+<UiMock title="Compare" caption="The Compare view. Schemes are columns, pieces are rows, and the totals sit at the bottom.">
+  <MockRow>
+    <MockButton>Schemes</MockButton>
+    <MockButton variant="primary" highlight>Compare</MockButton>
+  </MockRow>
+  <MockTiles>
+    <MockTile label="Coastal Calm" value="$18,400" />
+    <MockTile label="Warm Timber" value="+$3,500" highlight />
+    <MockTile label="Soft Modern" value="+$1,300" />
+  </MockTiles>
+</UiMock>
+
+<Callout type="note" title="Only for the Studio">
+Trade cost and margin show only to your studio. Clients never see them.
+</Callout>
+
 ## Only Real Products
 
 Every piece is a product from your own catalogue that was in stock on the supplier's website when it was chosen. The AI picks only from the products it is shown, and anything else it suggests is thrown away.
@@ -59,11 +89,15 @@ The render shows only the listed products. It is indicative: the AI copies each 
 Choose **Open and Fine Tune** on a scheme to see every piece, its supplier, size, price and why it was chosen.
 
 <ScreenMap label="Fine tuning tools" items={[
-  { name: "Use This", text: "Each piece has up to three other products the AI shortlisted. Swap to one with a click.", icon: "shuffle" },
+  { name: "Use This", text: "Each piece has up to three other products the AI shortlisted, each showing how much more or less it costs, such as +$120 or -$80, and how the margin changes. Swap to one with a click.", icon: "shuffle" },
   { name: "Lock", text: "Keeps a piece exactly as it is.", icon: "lock" },
   { name: "Re-pick Unlocked Pieces", text: "The AI chooses again for every piece not locked. Say what should change, such as \"warmer timbers\".", icon: "refresh-cw" },
   { name: "Render Again", text: "A fresh render after you have swapped pieces.", icon: "camera" },
 ]} />
+
+### When the Render Is Out of Date
+
+After you swap a piece, the render still shows the old one. The render is then marked **Render Out of Date**, with a **Render Again** button over it. Re-picking makes a new render by itself.
 
 <Callout type="note" title="Prices Come From Your Trade Terms">
 Prices and margins are worked out from your trade terms, never by the AI. If the best picks go over the room budget, the scheme is brought within budget automatically, earning the most margin from the shortlisted products.
@@ -72,6 +106,10 @@ Prices and margins are worked out from your trade terms, never by the AI. If the
 ## Choosing a Scheme
 
 **Choose This Scheme** copies its products into the room on the [Selections](/help/selections) page. From there, presentations, approvals, orders and invoices work as usual. The room's other schemes are set aside but kept.
+
+## Earlier Proposals
+
+Proposing again never loses anything. The newest three schemes sit at the top, and every earlier batch is listed under **Earlier Proposals** with its date, what you asked for and the scheme names. Choose **Show** to open a batch and see its cards. You can still open, fine tune or choose any of them.
 
 <Callout type="warning" title="Changed It After Choosing?">
 If you swap pieces in a scheme you have already chosen, choose **Update the Schedule** to copy the changes across to Selections.

@@ -62,6 +62,11 @@ Choosing a scheme copies its pieces into the existing `room_slots` and `slot_opt
 
 - **Room schemes page:** the three scheme cards side by side, each with render, name, description, piece photos, total and margin, and **Choose This Scheme**. Propose again, with optional direction in words.
 - **Scheme page:** the render; the pieces as a list with photo, name, supplier, size, client price, margin and the AI's reason; alternatives to swap in; lock; re-pick; re-render.
+- **Live progress:** while proposing, re-picking or rendering, `room_schemes.progress` holds the current step ("Planning the room", "Choosing the sofa (3 of 9)", "Rendering the room") and is cleared when done. The pages poll a small server action (`schemeProgress`) every 2 seconds, every 6 after a minute, and refresh only when a scheme's status changes.
+- **Compare view** (`?view=compare`): schemes as columns, pieces as rows matched by name then product type, with client total, difference from the cheapest, budget, trade cost and margin. Sticky first column when it scrolls sideways.
+- **Alternatives** show the price and margin change against the current piece.
+- **Render Out of Date:** renders record the variant of every product they show (`RenderReference.variantId`). When the scheme's pieces no longer match, the render is flagged with a Render Again button. Older renders are compared by product name.
+- **Earlier Proposals:** previous batches for the room, newest first, each expandable to its cards. Any of them can still be chosen.
 - Works on iPad and phone like the rest of the app.
 - Clients never see suppliers, trade costs or margin. They see schemes only through presentations, as now.
 
