@@ -7,6 +7,7 @@ import { FormProvider, useForm, useWatch } from "react-hook-form";
 import { toast } from "sonner";
 import { addSection, createPresentation, createShareLink, deletePresentation, inviteClient, moveSection, removeClient, removeSection, replyAsStudio, revokeShareLink, setPublished, updatePresentation } from "@/app/(app)/projects/presentation-actions";
 import { applyServerErrors, FormError, genericFailure, SelectField, TextAreaField, TextField } from "@/components/form/field";
+import { startLiveSession } from "@/app/present/live/actions";
 import { Button } from "@/components/ui/button";
 import { ConfirmInline } from "@/components/ui/confirm-inline";
 import { inviteSchema, presentationSchema, sectionKinds, sectionSchema, shareLinkSchema, type InviteInput, type PresentationInput, type SectionInput, type ShareLinkInput } from "@/lib/validation/presentations";
@@ -189,6 +190,34 @@ export function SectionsList({ presentationId, sections }: { presentationId: str
   );
 }
 
+// Starts a live session and opens the deck in presenter mode, full screen where the browser allows it.
+// Full screen is asked for straight away, while the click still counts as the person's own action.
+export function PresentLive({ presentationId }: { presentationId: string }) {
+  const router = useRouter();
+  const [busy, setBusy] = useState(false);
+  return (
+    <Button
+      type="button"
+      size="lg"
+      disabled={busy}
+      onClick={async () => {
+        setBusy(true);
+        const screen = document.documentElement.requestFullscreen?.().catch(() => undefined);
+        const result = await startLiveSession(presentationId).catch(() => null);
+        if (!result?.ok) {
+          setBusy(false);
+          await screen;
+          if (document.fullscreenElement) void document.exitFullscreen().catch(() => undefined);
+          return void toast.error(result && "formError" in result ? result.formError : genericFailure);
+        }
+        router.push(`/present/live/${result.sessionId}`);
+      }}
+    >
+      {busy ? "Starting" : "Present Live"}
+    </Button>
+  );
+}
+
 export function PublishControls({ projectId, presentationId, published, hasSections }: { projectId: string; presentationId: string; published: boolean; hasSections: boolean }) {
   const router = useRouter();
   const [busy, setBusy] = useState(false);
@@ -215,6 +244,7 @@ export function PublishControls({ projectId, presentationId, published, hasSecti
         >
           {busy ? "Working" : published ? "Withdraw From Clients" : "Publish to Clients"}
         </Button>
+        {published ? <PresentLive presentationId={presentationId} /> : null}
         <a href={`/present/view/${presentationId}`} target="_blank" rel="noreferrer" className={link}>
           Preview as the Client Sees It
         </a>

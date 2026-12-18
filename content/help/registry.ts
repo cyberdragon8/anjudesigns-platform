@@ -232,7 +232,7 @@ export const helpArticles: HelpArticle[] = [
     summary: "Build a presentation, invite the client, publish it and collect comments and approvals.",
     category: "Presenting",
     audience: "studio",
-    keywords: ["presentation", "present", "client", "invite", "publish", "approve", "comment", "ipad", "full screen", "reminder", "text", "sms", "contents", "zoom", "before and after", "summary", "approve everything", "changed since approval"],
+    keywords: ["presentation", "present", "client", "invite", "publish", "approve", "comment", "ipad", "full screen", "reminder", "text", "sms", "contents", "zoom", "before and after", "summary", "approve everything", "changed since approval", "present live", "live", "tv", "follow", "join code", "qr code"],
   },
   {
     slug: "one-time-links",
@@ -248,7 +248,7 @@ export const helpArticles: HelpArticle[] = [
     summary: "How to look through your designer's presentation, comment, and approve or ask for changes.",
     category: "Your Designs",
     audience: "client",
-    keywords: ["presentation", "approve", "comment", "changes", "ipad", "home screen", "link", "contents", "zoom", "before and after", "summary", "approve everything"],
+    keywords: ["presentation", "approve", "comment", "changes", "ipad", "home screen", "link", "contents", "zoom", "before and after", "summary", "approve everything", "live", "follow", "join code", "qr code", "phone"],
   },
   {
     slug: "ordering",
@@ -333,6 +333,8 @@ export const routeHelp: Record<string, string> = {
   "/portal": "viewing-a-presentation",
   "/present/[token]": "one-time-links",
   "/present/view/[presentationId]": "viewing-a-presentation",
+  "/present/live": "viewing-a-presentation",
+  "/present/live/[sessionId]": "viewing-a-presentation",
   "/projects/[projectId]/orders": "ordering",
   "/projects/[projectId]/orders/[requestId]": "ordering",
   "/projects/[projectId]/renders": "renders",
