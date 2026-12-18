@@ -127,7 +127,7 @@ test("presentations: build, invite, publish, client comments and approves, one t
   const clientPage = await clientContext.newPage();
   await clientSignIn(clientPage);
   await expect(clientPage.getByRole("link", { name: "Projects", exact: true }).filter(shown)).toHaveCount(0);
-  await clientPage.getByRole("link", { name: "Presentations", exact: true }).filter(shown).click();
+  await clientPage.getByRole("link", { name: "Home", exact: true }).filter(shown).click();
   await clientPage.getByRole("link", { name: /Concept Presentation/ }).filter(shown).click();
   await clientPage.waitForURL(/\/present\/view\//);
   await expect(clientPage.getByRole("heading", { level: 1 }).filter(shown)).toHaveText("Concept Presentation");

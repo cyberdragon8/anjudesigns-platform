@@ -5,6 +5,7 @@ import { HelpTip } from "@/components/help-tip";
 import { ActivityTimeline } from "@/components/projects/activity-timeline";
 import { budgetUse } from "@/components/projects/budget-bar";
 import { ImportPanel } from "@/components/projects/import-panel";
+import { ProjectMessagesPanel } from "@/components/messages/project-messages-panel";
 import { NextStepCard } from "@/components/projects/next-step-card";
 import { RoomsManager } from "@/components/projects/rooms-manager";
 import { StageSelect } from "@/components/projects/stage-select";
@@ -206,6 +207,8 @@ export default async function ProjectPage({ params }: { params: Promise<{ projec
           </div>
         </details>
       </Panel>
+
+      <ProjectMessagesPanel studioId={ctx.studio.id} projectId={project.id} className="mt-6" />
 
       <Panel
         id="activity"

@@ -15,6 +15,7 @@ import {
   presentationDecisions,
   presentationSections,
   presentations,
+  projectMessages,
   projects,
   renders,
   rooms,
@@ -71,9 +72,31 @@ export async function inboxFeed(ctx: StudioContext, options: { limit?: number; n
   const per = Math.max(limit, 50);
 
   const reply = alias(presentationComments, "reply");
+  const answer = alias(projectMessages, "answer");
 
-  const [seenAt, comments, decisions, replies, lines, renderRows, schemeRows, planRows, documentRows, invoiceRows, billRows] = await Promise.all([
+  const [seenAt, messages, comments, decisions, replies, lines, renderRows, schemeRows, planRows, documentRows, invoiceRows, billRows] = await Promise.all([
     seenAtFor(ctx),
+
+    // Client messages the studio has not answered yet in the project's thread.
+    db
+      .select({ id: projectMessages.id, author: projectMessages.authorName, body: projectMessages.body, at: projectMessages.createdAt, projectId: projects.id, projectName: projects.name })
+      .from(projectMessages)
+      .innerJoin(projects, and(eq(projectMessages.projectId, projects.id), eq(projects.studioId, studioId)))
+      .where(
+        and(
+          eq(projectMessages.studioId, studioId),
+          eq(projectMessages.fromStudio, false),
+          gte(projectMessages.createdAt, recent),
+          notExists(
+            db
+              .select({ one: sql`1` })
+              .from(answer)
+              .where(and(eq(answer.studioId, studioId), eq(answer.projectId, projectMessages.projectId), eq(answer.fromStudio, true), gt(answer.createdAt, projectMessages.createdAt))),
+          ),
+        ),
+      )
+      .orderBy(desc(projectMessages.createdAt))
+      .limit(per),
 
     // Client comments the studio has not replied to yet on the same section.
     db
@@ -268,6 +291,15 @@ export async function inboxFeed(ctx: StudioContext, options: { limit?: number; n
   ]);
 
   const items: InboxItem[] = [
+    ...messages.map((m) => ({
+      id: `message:${m.id}`,
+      kind: "message" as const,
+      title: `Message From ${m.author}`,
+      detail: `"${oneLine(m.body, 120)}"`,
+      projectName: m.projectName,
+      at: m.at.toISOString(),
+      href: `/projects/${m.projectId}#messages`,
+    })),
     ...comments.map((c) => ({
       id: `comment:${c.id}`,
       kind: "comment" as const,

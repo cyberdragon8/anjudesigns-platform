@@ -3,6 +3,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { HelpTip } from "@/components/help-tip";
 import { InboxItemLink } from "@/components/inbox/inbox-item";
+import { ClientHome } from "@/components/portal/client-home";
 import { PageHeader } from "@/components/shell/page-header";
 import { Panel } from "@/components/ui/panel";
 import { can, roleLabels } from "@/lib/auth/permissions";
@@ -32,18 +33,8 @@ export default async function DashboardPage() {
   const now = new Date();
   const today = new Intl.DateTimeFormat("en-AU", { weekday: "long", day: "numeric", month: "long", timeZone: zone }).format(now);
 
-  if (ctx.role === "client") {
-    return (
-      <>
-        <PageHeader eyebrow={today} title={`${greeting(now)}, ${firstName}`} intro={`Your designs from ${ctx.studio.name}.`} route="/dashboard" />
-        <Link href="/portal" className="card-link block max-w-xl rounded-2xl border border-border bg-card p-8 shadow-[var(--shadow-soft)]">
-          <p className="eyebrow">Your Presentations</p>
-          <p className="mt-3 font-heading text-3xl">See what your designer has shared</p>
-          <p className="mt-2 text-muted-foreground">Look through each room, comment and approve.</p>
-        </Link>
-      </>
-    );
-  }
+  // Clients land here after signing in, so they see their home straight away.
+  if (ctx.role === "client") return <ClientHome ctx={ctx} basePath="/portal" />;
 
   const isStudio = can(actor, "projects.manage");
   const [overview, steps, feed] = await Promise.all([
