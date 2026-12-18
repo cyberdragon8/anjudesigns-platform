@@ -116,7 +116,9 @@ export async function OpenTasksPanel({ studioId, projectId }: { studioId: string
           {open.slice(0, 5).map((t) => (
             <li key={t.id} className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 rounded-xl bg-background/70 px-4 py-3 ring-1 ring-foreground/[0.06]">
               <span className="min-w-0">
-                <span className="block font-medium break-words">{t.title}</span>
+                <Link href={`${base}/tasks/${t.id}`} className="block font-medium break-words underline-offset-4 hover:underline">
+                  {t.title}
+                </Link>
                 <span className="block text-sm text-muted-foreground">{[t.owner ?? "No owner", t.dueDate ? `due ${formatDate(t.dueDate)}` : "no due date"].join(", ")}</span>
               </span>
               {t.dueDate && t.dueDate < today ? <Pill tone="warn">Overdue</Pill> : null}

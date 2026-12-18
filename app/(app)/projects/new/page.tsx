@@ -12,6 +12,7 @@ import { requirePermission } from "@/lib/auth/session";
 import { formatTimestamp } from "@/lib/format";
 import { signedLeadsWaiting } from "@/lib/leads/queries";
 import { listClients } from "@/lib/projects/queries";
+import { listTemplates } from "@/lib/tasks/templates-server";
 import { proposalTypeLabels } from "@/lib/proposals/types";
 import { accentSoft, type Accent } from "@/lib/ui/accents";
 import { cn } from "@/lib/utils";
@@ -72,7 +73,8 @@ function PathCard({ href, icon: Icon, title, text, meta, accent, active }: { hre
 
 export default async function NewProjectPage({ searchParams }: PageProps<"/projects/new">) {
   const [ctx, query] = await Promise.all([requirePermission("projects.manage"), searchParams]);
-  const [clients, waiting] = await Promise.all([listClients(ctx.studio.id), signedLeadsWaiting(ctx.studio.id)]);
+  // Templates are an extra on this page: a problem reading them never stops a project being created.
+  const [clients, waiting, templates] = await Promise.all([listClients(ctx.studio.id), signedLeadsWaiting(ctx.studio.id), listTemplates(ctx.studio.id).catch(() => [])]);
   // Starting from a client's page picks that client.
   const preset = typeof query.client === "string" && clients.some((c) => c.id === query.client) ? query.client : "";
   // With no choice made, the document and the form are both shown, so either can be used straight away.
@@ -136,6 +138,7 @@ export default async function NewProjectPage({ searchParams }: PageProps<"/proje
                 projectId={null}
                 clients={clients.map((c) => ({ id: c.id, name: c.name }))}
                 canEditMargin={can({ platformRole: ctx.user.platformRole, role: ctx.role }, "studio.manage_pricing_policy")}
+                templates={templates.filter((t) => t.content.phases.some((p) => p.tasks.length)).map((t) => ({ id: t.id, name: t.name }))}
                 initial={{ name: "", clientId: preset, newClientName: "", siteAddress: "", budget: "", gstInclusive: true, targetMargin: "25", sellPolicy: "retail", sellAdjust: "", startDate: "", targetDate: "", brief: "", scope: "", constraints: "" }}
               />
             </section>

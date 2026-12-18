@@ -6,6 +6,7 @@ import { useState } from "react";
 import { FormProvider, useForm, useWatch } from "react-hook-form";
 import { toast } from "sonner";
 import { saveProject } from "@/app/(app)/projects/actions";
+import { applyTemplate } from "@/app/(app)/projects/task-actions";
 import { applyServerErrors, CheckboxField, FormError, genericFailure, SelectField, TextAreaField, TextField } from "@/components/form/field";
 import { Button } from "@/components/ui/button";
 import { projectSchema, type ProjectInput } from "@/lib/validation/projects";
@@ -15,14 +16,18 @@ export function ProjectForm({
   initial,
   clients,
   canEditMargin,
+  templates,
 }: {
   projectId: string | null;
   initial: ProjectInput;
   clients: { id: string; name: string }[];
   canEditMargin: boolean;
+  /** The studio's project templates, offered when creating a project. */
+  templates?: { id: string; name: string }[];
 }) {
   const router = useRouter();
   const [formError, setFormError] = useState<string | null>(null);
+  const [templateId, setTemplateId] = useState("");
   const form = useForm<ProjectInput>({ resolver: zodResolver(projectSchema), mode: "onTouched", defaultValues: initial });
   const clientId = useWatch({ control: form.control, name: "clientId" });
   const sellPolicy = useWatch({ control: form.control, name: "sellPolicy" });
@@ -36,7 +41,10 @@ export function ProjectForm({
         else setFormError(result.formError);
         return;
       }
-      toast.success(projectId ? "Project saved" : "Project created");
+      // The project exists by now, so a template that cannot be added never loses it. Tasks can be added later from the Tasks tab.
+      const planned = !projectId && templateId ? await applyTemplate(result.id, templateId).catch(() => null) : null;
+      if (!projectId && templateId && !planned?.ok) toast.error("The project was created, but the template could not be added. Add it from the Tasks tab.");
+      toast.success(projectId ? "Project saved" : planned?.ok ? `Project created with ${planned.added} tasks` : "Project created");
       router.push(`/projects/${result.id}`);
       router.refresh();
     } catch {
@@ -64,6 +72,24 @@ export function ProjectForm({
             <TextField<ProjectInput> name="startDate" label="Start Date" type="date" />
             <TextField<ProjectInput> name="targetDate" label="Target Completion Date" type="date" />
           </div>
+          {!projectId && templates?.length ? (
+            <div className="grid gap-1">
+              <label htmlFor="project-template" className="flex min-h-6 items-center text-sm font-medium">
+                Project Template
+              </label>
+              <select id="project-template" value={templateId} className="h-11 w-full rounded-xl border border-input bg-card px-3.5 text-sm" aria-describedby="project-template-hint" onChange={(e) => setTemplateId(e.target.value)}>
+                <option value="">No Template</option>
+                {templates.map((t) => (
+                  <option key={t.id} value={t.id}>
+                    {t.name}
+                  </option>
+                ))}
+              </select>
+              <p id="project-template-hint" className="min-h-[1.125rem] text-[13px] text-muted-foreground">
+                Optional. Adds the template&rsquo;s phases and tasks, with due dates counted from the start date
+              </p>
+            </div>
+          ) : null}
         </fieldset>
 
         <fieldset className="grid min-w-0 gap-6 rounded-2xl bg-card p-6 shadow-[var(--shadow-soft)] ring-1 ring-foreground/[0.06] sm:p-8">
