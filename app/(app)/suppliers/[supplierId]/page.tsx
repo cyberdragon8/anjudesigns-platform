@@ -13,7 +13,8 @@ import { Panel, Pill } from "@/components/ui/panel";
 import { RulesManager } from "@/components/suppliers/rules-manager";
 import { SupplierForm } from "@/components/suppliers/supplier-form";
 import { requirePermission } from "@/lib/auth/session";
-import { countSupplierProducts, getCredentialSummary, getScrapeConfig, getSupplier, listRules, listRuns } from "@/lib/catalogue/queries";
+import { countSupplierProducts, getCredentialSummary, getScrapeConfig, listRules, listRuns } from "@/lib/catalogue/queries";
+import { findSupplier, recordTitle } from "@/lib/metadata/records";
 import { formatTimestamp } from "@/lib/format";
 import { formatPercent } from "@/lib/pricing/money";
 import { proxyConfigured } from "@/lib/scraping/supplier-fetch";
@@ -23,7 +24,9 @@ import { tierLabels } from "@/lib/validation/catalogue";
 // Every screen here needs the signed-in session, so it renders on the server per request.
 export const instant = false;
 
-export const metadata: Metadata = { title: "Supplier" };
+export async function generateMetadata({ params }: { params: Promise<{ supplierId: string }> }): Promise<Metadata> {
+  return recordTitle("suppliers.manage", (await params).supplierId, findSupplier, (supplier) => supplier.name, "Supplier");
+}
 
 const scheduleLabels = { off: "Manual only", daily: "Daily", weekly: "Weekly", monthly: "Monthly" } as const;
 const checksText = { off: "only when you ask", daily: "checks every day", weekly: "checks every week", monthly: "checks every month" } as const;
@@ -36,7 +39,7 @@ const n = (v: number) => v.toLocaleString("en-AU");
 export default async function SupplierPage({ params }: { params: Promise<{ supplierId: string }> }) {
   const ctx = await requirePermission("suppliers.manage");
   const { supplierId } = await params;
-  const supplier = z.uuid().safeParse(supplierId).success ? await getSupplier(ctx.studio.id, supplierId) : null;
+  const supplier = z.uuid().safeParse(supplierId).success ? await findSupplier(ctx.studio.id, supplierId) : null;
   if (!supplier) notFound();
   const [rules, config, credentials, runs, productCount] = await Promise.all([
     listRules(ctx.studio.id, supplier.id),

@@ -13,12 +13,12 @@ import { Panel, Pill } from "@/components/ui/panel";
 import { requirePermission } from "@/lib/auth/session";
 import { formatTimestamp } from "@/lib/format";
 import { proposalState, proposalStateDetail, proposalStateLabels, proposalStateTones } from "@/lib/leads/pipeline";
-import { getLead } from "@/lib/leads/queries";
+import { nameForTitle } from "@/lib/metadata";
+import { findAgreement, findLead, findProject, recordForTitle } from "@/lib/metadata/records";
 import { formatMoney } from "@/lib/pricing/money";
-import { getProject } from "@/lib/projects/queries";
 import { suggestFee } from "@/lib/proposals/fees";
 import { formFromContent } from "@/lib/proposals/form";
-import { getAgreement, getProposalSettings, requestsForAgreements } from "@/lib/proposals/queries";
+import { getProposalSettings, requestsForAgreements } from "@/lib/proposals/queries";
 import { renderAgreement } from "@/lib/proposals/render";
 import { expiryChoices } from "@/lib/proposals/settings";
 import { proposalTypeLabels } from "@/lib/proposals/types";
@@ -26,7 +26,17 @@ import { proposalTypeLabels } from "@/lib/proposals/types";
 // Every screen here needs the signed-in session, so it renders on the server per request.
 export const instant = false;
 
-export const metadata: Metadata = { title: "Proposal" };
+// Named for the lead it was written for, or the project when there is no lead, the same order the breadcrumbs use.
+export async function generateMetadata({ params }: { params: Promise<{ agreementId: string }> }): Promise<Metadata> {
+  const agreement = await recordForTitle("projects.manage", (await params).agreementId, findAgreement);
+  if (!agreement) return { title: "Proposal" };
+  const [lead, project] = await Promise.all([
+    agreement.leadId ? recordForTitle("projects.manage", agreement.leadId, findLead) : null,
+    agreement.projectId ? recordForTitle("projects.manage", agreement.projectId, findProject) : null,
+  ]);
+  const name = nameForTitle(lead?.clientName ?? project?.project.name, "");
+  return { title: name ? `Proposal for ${name}` : "Proposal" };
+}
 
 const shortDate = new Intl.DateTimeFormat("en-AU", { day: "numeric", month: "long", year: "numeric", timeZone: "Australia/Brisbane" });
 const outline = "inline-flex h-10 items-center gap-2 rounded-full bg-card px-5 text-sm font-medium ring-1 ring-foreground/12 transition-colors hover:ring-foreground/30 pointer-coarse:h-11";
@@ -34,11 +44,11 @@ const outline = "inline-flex h-10 items-center gap-2 rounded-full bg-card px-5 t
 export default async function ProposalPage({ params }: { params: Promise<{ agreementId: string }> }) {
   const ctx = await requirePermission("projects.manage");
   const { agreementId } = await params;
-  const agreement = z.uuid().safeParse(agreementId).success ? await getAgreement(ctx.studio.id, agreementId) : null;
+  const agreement = z.uuid().safeParse(agreementId).success ? await findAgreement(ctx.studio.id, agreementId) : null;
   if (!agreement) notFound();
   const [lead, project, settings, requestRows] = await Promise.all([
-    agreement.leadId ? getLead(ctx.studio.id, agreement.leadId) : null,
-    agreement.projectId ? getProject(ctx.studio.id, agreement.projectId) : null,
+    agreement.leadId ? findLead(ctx.studio.id, agreement.leadId) : null,
+    agreement.projectId ? findProject(ctx.studio.id, agreement.projectId) : null,
     getProposalSettings(ctx.studio.id),
     requestsForAgreements(ctx.studio.id, [agreement.id]),
   ]);

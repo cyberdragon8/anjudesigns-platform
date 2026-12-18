@@ -6,11 +6,13 @@ import { SigningView, type AfterSigning } from "@/components/signatures/signing-
 import { db } from "@/lib/db";
 import { projectMembers, projects, users } from "@/lib/db/schema";
 import { formatTimestamp } from "@/lib/format";
+import { privateLinkPage } from "@/lib/metadata";
 import { requestState } from "@/lib/signatures/document";
 import { accessByToken, type SigningAccess } from "@/lib/signatures/queries";
 
 export const instant = false;
-export const metadata: Metadata = { title: "Sign a Document", robots: { index: false, follow: false }, referrer: "no-referrer" };
+// The same title and shared link for every document, so nothing about the document or its signer shows in a preview.
+export const metadata: Metadata = privateLinkPage("A Document to Sign");
 
 type PageProps = { params: Promise<{ token: string }> };
 

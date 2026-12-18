@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { NO_INDEX } from "@/lib/metadata";
 
-export const metadata: Metadata = { title: "Page Not Found" };
+export const metadata: Metadata = { title: "Page Not Found", robots: NO_INDEX };
 
 export default function NotFound() {
   return (

@@ -3,9 +3,11 @@ import { Logo } from "@/components/brand/logo";
 import { ShieldCheck } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
+import { publicPage } from "@/lib/metadata";
 import { SignInForm } from "./sign-in-form";
 
-export const metadata: Metadata = { title: "Sign In" };
+// Anyone may open this page, but there is nothing here for a search engine to list.
+export const metadata: Metadata = publicPage({ title: "Sign In", description: "Sign in to Studio Anju with a code sent to your email, or with a passkey.", path: "/sign-in", index: false });
 
 export default function SignInPage() {
   return (

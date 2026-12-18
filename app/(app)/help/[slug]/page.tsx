@@ -5,13 +5,14 @@ import { notFound } from "next/navigation";
 import { getArticle } from "@/content/help/registry";
 import { Panel } from "@/components/ui/panel";
 import { requireContext } from "@/lib/auth/session";
+import { helpTitle } from "@/lib/metadata";
 
 // Every screen here needs the signed-in session, so it renders on the server per request.
 export const instant = false;
 
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
   const article = getArticle((await params).slug);
-  return { title: article ? article.title : "Help" };
+  return { title: article ? helpTitle(article.title) : "Help Centre" };
 }
 
 export default async function HelpArticlePage({ params }: { params: Promise<{ slug: string }> }) {

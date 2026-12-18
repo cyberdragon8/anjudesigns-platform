@@ -1,8 +1,13 @@
+import type { Metadata } from "next";
 import Image from "next/image";
 import { Logo } from "@/components/brand/logo";
 import Link from "next/link";
+import { NO_INDEX, SITE_TITLE } from "@/lib/metadata";
 
 const appUrl = process.env.NEXT_PUBLIC_APP_URL ?? "";
+
+// The public site lives at its own address, so this page stays out of search engines.
+export const metadata: Metadata = { title: { absolute: SITE_TITLE }, robots: NO_INDEX };
 
 // A holding page until the marketing site is built.
 export default function HomePage() {

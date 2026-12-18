@@ -19,6 +19,8 @@ import { summariseBudget } from "@/lib/pricing/budget";
 import { formatMoney, formatPercent } from "@/lib/pricing/money";
 import { loadProjectActivity } from "@/lib/projects/activity";
 import { documentStatusText, documentStatusTone } from "@/lib/projects/document-status";
+import { nameForTitle, SITE_NAME } from "@/lib/metadata";
+import { projectNameForTitle } from "@/lib/metadata/records";
 import { loadProjectFlow } from "@/lib/projects/flow";
 import { loadProject } from "@/lib/projects/load";
 import { nextStep } from "@/lib/projects/next-step";
@@ -29,7 +31,11 @@ import { documentKinds } from "@/lib/validation/projects";
 // Every screen here needs the signed-in session, so it renders on the server per request.
 export const instant = false;
 
-export const metadata: Metadata = { title: "Project" };
+// The overview is titled with the project's name alone, to match its heading.
+export async function generateMetadata({ params }: { params: Promise<{ projectId: string }> }): Promise<Metadata> {
+  const name = await projectNameForTitle(params);
+  return { title: name ? { absolute: `${nameForTitle(name, "Project")} | ${SITE_NAME}` } : "Project" };
+}
 
 // How many recent messages, activity entries and documents the overview shows before pointing to their tab.
 const RECENT = 5;

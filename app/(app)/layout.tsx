@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import { cookies } from "next/headers";
 import Link from "next/link";
 import { Logo } from "@/components/brand/logo";
@@ -13,7 +14,11 @@ import { can, roleLabels } from "@/lib/auth/permissions";
 import { requireContext, type StudioContext } from "@/lib/auth/session";
 import { hasInbox, inboxFeed } from "@/lib/inbox/feed";
 import { unreadMailCount } from "@/lib/mail/queries";
+import { NO_INDEX } from "@/lib/metadata";
 import { canSeeReports } from "@/lib/reports/catalogue";
+
+// Everything behind sign in is kept out of search engines. Shared links show only the platform, never a record.
+export const metadata: Metadata = { robots: NO_INDEX };
 
 // The session is read at request time, so the signed-in shell streams in behind a Suspense boundary.
 export default function AppLayout({ children }: { children: ReactNode }) {

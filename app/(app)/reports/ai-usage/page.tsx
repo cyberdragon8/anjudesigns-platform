@@ -10,7 +10,7 @@ import { openReport, type ReportSearch } from "@/lib/reports/context";
 // Every screen here needs the signed-in session, so it renders on the server per request.
 export const instant = false;
 
-export const metadata: Metadata = { title: "AI Usage Report" };
+export const metadata: Metadata = { title: "Assistant Usage Report" };
 
 export default async function AiUsagePage({ searchParams }: { searchParams: Promise<ReportSearch> }) {
   const params = await searchParams;

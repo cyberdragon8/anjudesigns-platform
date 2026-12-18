@@ -13,7 +13,7 @@ import { getCurrentSessionId, requirePermission } from "@/lib/auth/session";
 import { db } from "@/lib/db";
 import { memberships } from "@/lib/db/schema";
 import { formatTimestamp } from "@/lib/format";
-import { loadMemberDetail } from "@/lib/team/queries";
+import { findMember, recordTitle } from "@/lib/metadata/records";
 import { latest, memberStatus, relativeTime } from "@/lib/team/rules";
 import { sessionRow, signInRow, upperFirst } from "@/lib/team/view";
 import { Avatar, StatusPill } from "../team-forms";
@@ -22,13 +22,17 @@ import { MemberPasskeys, MemberRole, NameEditor, RemoveFromStudio, ResendInviteB
 // Every screen here needs the signed-in session, so it renders on the server per request.
 export const instant = false;
 
-export const metadata: Metadata = { title: "Team Member" };
+const validUserId = (id: string) => /^[A-Za-z0-9_-]{1,100}$/.test(id);
+
+export async function generateMetadata({ params }: { params: Promise<{ userId: string }> }): Promise<Metadata> {
+  return recordTitle("studio.manage_team", (await params).userId, findMember, (detail) => detail.member.name, "Team Member", validUserId);
+}
 
 export default async function MemberPage({ params }: { params: Promise<{ userId: string }> }) {
   const ctx = await requirePermission("studio.manage_team");
   const { userId } = await params;
-  if (!/^[A-Za-z0-9_-]{1,100}$/.test(userId)) notFound();
-  const [detail, currentSessionId] = await Promise.all([loadMemberDetail(ctx.studio.id, userId), getCurrentSessionId()]);
+  if (!validUserId(userId)) notFound();
+  const [detail, currentSessionId] = await Promise.all([findMember(ctx.studio.id, userId), getCurrentSessionId()]);
   if (!detail) notFound();
   const { member } = detail;
   const now = new Date();

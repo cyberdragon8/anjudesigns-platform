@@ -1,9 +1,11 @@
 import type { Metadata } from "next";
 import { Logo } from "@/components/brand/logo";
 import { Suspense } from "react";
+import { privateLinkPage } from "@/lib/metadata";
 import { OpenLink } from "./open-link";
 
-export const metadata: Metadata = { title: "Your Presentation", robots: { index: false, follow: false }, referrer: "no-referrer" };
+// The same title and shared link for every presentation, so nothing about the project shows in a preview.
+export const metadata: Metadata = privateLinkPage("Your Presentation");
 
 async function Opener({ params }: { params: Promise<{ token: string }> }) {
   const { token } = await params;
