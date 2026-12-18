@@ -264,9 +264,9 @@ export default async function DashboardPage() {
             </Link>
           </div>
           {overview.projects.length ? (
-            <ul className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+            <ul className="grid grid-cols-[minmax(0,1fr)] gap-4 md:grid-cols-2 xl:grid-cols-3">
               {overview.projects.map((p) => (
-                <li key={p.id}>
+                <li key={p.id} className="min-w-0">
                   <Link href={`/projects/${p.id}`} className={cn("card-link group flex h-full items-stretch gap-4 overflow-hidden p-3", card)}>
                     <span className="relative size-[5.5rem] shrink-0 overflow-hidden rounded-xl bg-muted">
                       {p.cover ? (
