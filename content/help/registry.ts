@@ -45,10 +45,10 @@ export const helpArticles: HelpArticle[] = [
   {
     slug: "search",
     title: "Search and Quick Actions",
-    summary: "Find projects, rooms, clients, suppliers, products and help from one box with Cmd K or Ctrl K.",
+    summary: "Find projects, rooms, clients, suppliers, products and help from one box with Cmd K or Ctrl K, or Ask AI a question about your studio.",
     category: "Basics",
     audience: "studio",
-    keywords: ["search", "find", "command", "palette", "shortcut", "keyboard", "cmd k", "ctrl k", "quick", "actions", "jump"],
+    keywords: ["search", "find", "command", "palette", "shortcut", "keyboard", "cmd k", "ctrl k", "quick", "actions", "jump", "ask ai", "ai", "assistant", "question", "chat", "answer"],
   },
   {
     slug: "roles-and-permissions",

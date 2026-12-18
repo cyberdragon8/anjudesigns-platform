@@ -76,6 +76,22 @@ export type ApprovalDecision = { sectionId: string; slotId: string | null; decis
 // otherwise a decision on its whole section applies. When an item is in more than one presentation, its most
 // recent answer counts. Items are counted once each.
 export function tallyApprovals(items: ApprovalItem[], decisions: ApprovalDecision[]): ApprovalTally {
+  const tally: ApprovalTally = { items: 0, approved: 0, declined: 0, waiting: 0 };
+  for (const answer of answersBySlot(items, decisions).values()) {
+    tally.items += 1;
+    if (!answer) tally.waiting += 1;
+    else if (answer.decision === "approved") tally.approved += 1;
+    else tally.declined += 1;
+  }
+  return tally;
+}
+
+// The items the client has not answered yet, by slot id, worked out the same way as the tally.
+export function waitingSlotIds(items: ApprovalItem[], decisions: ApprovalDecision[]): string[] {
+  return [...answersBySlot(items, decisions)].flatMap(([slotId, answer]) => (answer ? [] : [slotId]));
+}
+
+function answersBySlot(items: ApprovalItem[], decisions: ApprovalDecision[]): Map<string, ApprovalDecision | null> {
   const latest = new Map<string, ApprovalDecision>();
   for (const d of decisions) {
     const key = `${d.sectionId}:${d.slotId ?? ""}`;
@@ -88,11 +104,5 @@ export function tallyApprovals(items: ApprovalItem[], decisions: ApprovalDecisio
     const current = bySlot.get(item.slotId);
     if (current === undefined || (answer && (!current || answer.createdAt >= current.createdAt))) bySlot.set(item.slotId, answer);
   }
-  const tally: ApprovalTally = { items: bySlot.size, approved: 0, declined: 0, waiting: 0 };
-  for (const answer of bySlot.values()) {
-    if (!answer) tally.waiting += 1;
-    else if (answer.decision === "approved") tally.approved += 1;
-    else tally.declined += 1;
-  }
-  return tally;
+  return bySlot;
 }

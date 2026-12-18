@@ -1,0 +1,45 @@
+// Ask AI in the command palette: telling a question from a search, and the starter questions for each page.
+// Pure, so it can be tested and used in the browser.
+
+const QUESTION_WORDS = ["how", "what", "which", "where", "when", "why", "can", "show", "find", "list", "compare"];
+
+/** True when the typed text reads like a question for Ask AI rather than a name to search for. */
+export function looksLikeQuestion(text: string): boolean {
+  const t = text.replace(/\s+/g, " ").trim();
+  if (t.length < 4) return false;
+  if (t.endsWith("?")) return true;
+  const words = t.toLowerCase().split(" ");
+  // "what's" and "how's" count as their first word.
+  const first = words[0].replace(/'s$/, "").replace(/[^a-z]/g, "");
+  return words.length >= 2 && QUESTION_WORDS.includes(first);
+}
+
+export type AskPage = { kind: "project"; projectName: string } | { kind: "catalogue" } | { kind: "suppliers" } | { kind: "other" };
+
+/** Which kind of page the palette was opened on, from its path. A project page needs its name, looked up separately. */
+export function pageKind(pathname: string): "project" | "catalogue" | "suppliers" | "other" {
+  if (/^\/projects\/[0-9a-f-]{36}(\/|$)/.test(pathname)) return "project";
+  if (pathname === "/catalogue" || pathname.startsWith("/catalogue/")) return "catalogue";
+  if (pathname === "/suppliers" || pathname.startsWith("/suppliers/")) return "suppliers";
+  return "other";
+}
+
+/** A few questions to start from, suited to the page the palette was opened on. */
+export function starterQuestions(page: AskPage): string[] {
+  if (page.kind === "project") {
+    const name = page.projectName.trim() || "this project";
+    return [
+      `What is still waiting on the client for ${name}?`,
+      `How is ${name} tracking against its budget?`,
+      `Which items for ${name} will arrive late?`,
+      `What should I do next on ${name}?`,
+    ];
+  }
+  if (page.kind === "catalogue") {
+    return ["Find oak dining chairs under $600", "Show boucle armchairs under $2,000", "Which suppliers have the shortest lead times?", "How do I import a price list?"];
+  }
+  if (page.kind === "suppliers") {
+    return ["Which suppliers have the shortest lead times?", "Which supplier has the most products?", "How do trade discounts work?", "Find oak dining chairs under $600"];
+  }
+  return ["Which projects are in the Selection stage?", "Which projects are due to finish first?", "Find oak dining chairs under $600", "How do I propose schemes for a room?"];
+}
