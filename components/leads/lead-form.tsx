@@ -16,7 +16,7 @@ import { cn } from "@/lib/utils";
 
 export const emptyLead: LeadInput = { clientName: "", contactName: "", email: "", phone: "", siteAddress: "", source: "other", proposalType: "", rooms: "", budget: "", notes: "" };
 
-const typeOptions = [{ value: "", label: "Not Sure Yet" }, ...proposalTypes.map((t) => ({ value: t, label: proposalTypeLabels[t] }))];
+const typeOptions = proposalTypes.map((t) => ({ value: t, label: proposalTypeLabels[t] }));
 
 function Fields({ compact }: { compact?: boolean }) {
   return (
@@ -29,7 +29,7 @@ function Fields({ compact }: { compact?: boolean }) {
         <TextField<LeadInput> name="siteAddress" label="Site Address" maxLength={300} autoComplete="off" hint="The home or site the work is for" />
       </div>
       <SelectField<LeadInput> name="source" label="How They Found You" placeholder="Choose" options={leadSources} />
-      <SelectField<LeadInput> name="proposalType" label="Proposal Type" placeholder="Choose" options={typeOptions} allowEmpty />
+      <SelectField<LeadInput> name="proposalType" label="Proposal Type" placeholder="Not Sure Yet" options={typeOptions} allowEmpty />
       <div className={compact ? "" : "sm:col-span-2"}>
         <TextField<LeadInput> name="rooms" label="Rooms" maxLength={1500} autoComplete="off" hint="Separate rooms with commas, like Living Room, Dining Room, Main Bedroom" />
       </div>
