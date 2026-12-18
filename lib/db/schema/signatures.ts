@@ -21,7 +21,7 @@ export type SignedDocument =
       rooms: { title: string; items: { name: string; product: string; quantity: number; priceCents: number | null; totalCents: number | null }[]; totalCents: number }[];
       totalCents: number;
     }
-  | AgreementDocument;
+  | AgreementDocument
   // A change to what was approved. Amounts are what the client pays, negative for a credit. Never trade cost.
   | {
       kind: "variation";
