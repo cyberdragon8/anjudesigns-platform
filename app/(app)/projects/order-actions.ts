@@ -16,6 +16,7 @@ import { nextPoNumber, replyAddress, standardDraft, stripQuotedReply, type Draft
 import { renderPurchaseOrder } from "@/lib/orders/po-pdf";
 import { getRequest, selectedBySupplier } from "@/lib/orders/queries";
 import { getProject } from "@/lib/projects/queries";
+import { advanceStage } from "@/lib/projects/stage";
 import { lineStatusSchema, pastedReplySchema, requestEmailSchema, startRequestSchema } from "@/lib/validation/orders";
 
 const invalid = (error: z.ZodError) => ({ ok: false as const, fieldErrors: z.flattenError(error).fieldErrors as Record<string, string[] | undefined> });
@@ -123,6 +124,7 @@ export async function sendRequest(requestId: string, input: unknown) {
   await db.insert(emailMessages).values({ studioId: ctx.studio.id, requestId, direction: "out", fromAddress: ctx.user.email, toAddress: email.toEmail, subject: email.subject, bodyText: email.body });
   if (request.kind === "order") await db.update(supplierRequestLines).set({ status: "ordered" }).where(and(eq(supplierRequestLines.studioId, ctx.studio.id), eq(supplierRequestLines.requestId, requestId)));
   await log(ctx, "order.request_sent", requestId, { kind: request.kind, to: email.toEmail });
+  if (request.kind === "order") await advanceStage(ctx.studio.id, request.projectId, "ordering", { userId: ctx.user.id, reason: "order_sent" });
   return { ok: true as const, repliesTracked: Boolean(process.env.INBOUND_EMAIL_DOMAIN) };
 }
 

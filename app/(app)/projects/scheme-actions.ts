@@ -9,6 +9,7 @@ import { audit } from "@/lib/db/audit";
 import { renders, roomSchemes, schemePieceOptions, schemePieces } from "@/lib/db/schema";
 import { jobs } from "@/lib/jobs/start";
 import { getProject, getRoom } from "@/lib/projects/queries";
+import { advanceStage } from "@/lib/projects/stage";
 import { chooseScheme as copyToSchedule } from "@/lib/schemes/choose";
 import { STARTING } from "@/lib/schemes/compare";
 import { schemeStates } from "@/lib/schemes/progress";
@@ -104,7 +105,8 @@ export async function chooseRoomScheme(projectId: string, schemeId: string) {
   if (!settled(s.scheme.status)) return fail("Wait for this scheme to finish first.");
   const result = await copyToSchedule(s.ctx.studio.id, schemeId);
   if (!result) return fail("This scheme cannot be chosen right now.");
-  await log(s.ctx, "schemes.chosen", projectId, { scheme: s.scheme.name, pieces: result.copied });
+  await log(s.ctx, "schemes.chosen", projectId, { scheme: s.scheme.name, pieces: result.copied, roomId: s.scheme.roomId });
+  await advanceStage(s.ctx.studio.id, projectId, "selection", { userId: s.ctx.user.id, reason: "scheme_chosen" });
   return { ok: true as const, copied: result.copied };
 }
 
