@@ -1,3 +1,4 @@
+import { cacheLife } from "next/cache";
 import Link from "next/link";
 import { Logo } from "@/components/brand/logo";
 import { cn } from "@/lib/utils";
@@ -8,8 +9,15 @@ type Column = { title: string; links: { href: string; label: string; external?: 
  * The footer under every signed in page, and under the public legal pages. Visitors who are not signed in see
  * a sign in link in place of the help links.
  */
-export function AppFooter({ audience = "app", className }: { audience?: "app" | "public"; className?: string }) {
-  const year = new Date().getFullYear();
+// The year for the copyright line. Cached so pages built ahead of time can include it.
+async function currentYear() {
+  "use cache";
+  cacheLife("days");
+  return new Date().getFullYear();
+}
+
+export async function AppFooter({ audience = "app", className }: { audience?: "app" | "public"; className?: string }) {
+  const year = await currentYear();
   // Link names here are kept different from the side menu's, so each name on a page stays unique.
   const columns: Column[] = [
     audience === "public"
