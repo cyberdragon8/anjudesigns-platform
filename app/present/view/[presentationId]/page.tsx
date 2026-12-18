@@ -7,6 +7,7 @@ import { db } from "@/lib/db";
 import { projects, studioBranding, studios } from "@/lib/db/schema";
 import { getViewer } from "@/lib/presentations/access";
 import { loadSections } from "@/lib/presentations/content";
+import { screenFromParam } from "@/lib/presentations/summary";
 
 export const instant = false;
 export const metadata: Metadata = { title: "Presentation", robots: { index: false, follow: false }, referrer: "no-referrer", appleWebApp: { capable: true, title: "Studio Anju", statusBarStyle: "default" } };
@@ -16,11 +17,11 @@ function Unavailable() {
     <main className="grid min-h-dvh lg:grid-cols-[1.1fr_1fr]">
       <div aria-hidden className="relative hidden overflow-hidden bg-foreground lg:block">
         <div className="absolute inset-0 bg-[radial-gradient(120%_90%_at_15%_100%,rgb(176_72_43/0.55),transparent_60%),radial-gradient(90%_70%_at_100%_0%,rgb(227_161_132/0.25),transparent_55%)]" />
-        <Logo tone="light" className="absolute bottom-12 left-12 h-14" />
+        <Logo tone="light" className="absolute bottom-12 left-12 h-10" />
       </div>
       <div className="flex items-center justify-center px-6 py-16 sm:px-12">
         <div className="rise w-full max-w-lg">
-          <Logo className="mb-12 h-12 lg:hidden" />
+          <Logo className="mb-12 h-8 lg:hidden" />
           <h1 className="text-[2.75rem] leading-[1.02] sm:text-5xl">This Presentation Is Not Available</h1>
           <p className="mt-5 text-lg leading-relaxed text-foreground/80">It may have been withdrawn, or your access may have ended. If you were sent a link, open it on the device you first used. Otherwise sign in, or ask your designer for a new link.</p>
           <a href="/sign-in" className="mt-10 inline-flex h-12 items-center rounded-full bg-foreground px-7 text-[15px] font-medium text-background transition-opacity hover:opacity-90">
@@ -32,8 +33,10 @@ function Unavailable() {
   );
 }
 
-async function View({ params }: { params: Promise<{ presentationId: string }> }) {
-  const { presentationId } = await params;
+type PageProps = { params: Promise<{ presentationId: string }>; searchParams: Promise<{ s?: string | string[] }> };
+
+async function View({ params, searchParams }: PageProps) {
+  const [{ presentationId }, { s }] = await Promise.all([params, searchParams]);
   const access = await getViewer(presentationId);
   if (!access) return <Unavailable />;
   const { presentation, viewer } = access;
@@ -55,14 +58,16 @@ async function View({ params }: { params: Promise<{ presentationId: string }> })
       canDecide={viewer.kind !== "studio"}
       preview={viewer.kind === "studio"}
       sections={sections}
+      // The opening screen, the sections, then the summary. The s parameter keeps the place across a refresh.
+      initialScreen={screenFromParam(s, sections.length + 2)}
     />
   );
 }
 
-export default function PresentationViewPage({ params }: { params: Promise<{ presentationId: string }> }) {
+export default function PresentationViewPage({ params, searchParams }: PageProps) {
   return (
     <Suspense fallback={<div className="flex min-h-dvh animate-pulse items-center justify-center font-heading text-3xl text-muted-foreground">Studio Anju</div>}>
-      <View params={params} />
+      <View params={params} searchParams={searchParams} />
     </Suspense>
   );
 }

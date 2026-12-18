@@ -1,8 +1,13 @@
 import type { Metadata } from "next";
-import { Box, Camera, FileText, Images, LayoutGrid, Presentation, Receipt, Sofa, Sparkles, Truck } from "lucide-react";
+import { Box, Camera, FileText, Footprints, Images, LayoutGrid, Presentation, Receipt, Sofa, Sparkles, Truck } from "lucide-react";
 import Link from "next/link";
 import { HelpTip } from "@/components/help-tip";
+import { ProjectFinishes } from "@/components/finishes/project-finishes";
+import { ActivityTimeline } from "@/components/projects/activity-timeline";
+import { budgetUse } from "@/components/projects/budget-bar";
 import { ImportPanel } from "@/components/projects/import-panel";
+import { ProjectMessagesPanel } from "@/components/messages/project-messages-panel";
+import { NextStepCard } from "@/components/projects/next-step-card";
 import { RoomsManager } from "@/components/projects/rooms-manager";
 import { StageSelect } from "@/components/projects/stage-select";
 import { PageHeader } from "@/components/shell/page-header";
@@ -11,10 +16,15 @@ import { can } from "@/lib/auth/permissions";
 import { formatDate, formatDimensions, formatFileSize, formatTimestamp } from "@/lib/format";
 import { summariseBudget } from "@/lib/pricing/budget";
 import { formatMoney, formatPercent, moneyInputValue } from "@/lib/pricing/money";
+import { againstBudget } from "@/lib/selection/figures";
+import { loadProjectActivity } from "@/lib/projects/activity";
+import { loadProjectFlow } from "@/lib/projects/flow";
 import { loadProject } from "@/lib/projects/load";
+import { nextStep } from "@/lib/projects/next-step";
 import { listInspiration } from "@/lib/inspiration/queries";
+import { listFinishes, listProjectFinishes } from "@/lib/finishes/queries";
 import { getLatestProposal, listDocuments, listRooms } from "@/lib/projects/queries";
-import { documentKinds, mmToMetres, stageLabel, stages } from "@/lib/validation/projects";
+import { documentKinds, mmToMetres, stageLabel } from "@/lib/validation/projects";
 
 // Every screen here needs the signed-in session, so it renders on the server per request.
 export const instant = false;
@@ -30,18 +40,23 @@ function Lines({ text }: { text: string | null }) {
 
 export default async function ProjectPage({ params }: { params: Promise<{ projectId: string }> }) {
   const { ctx, project, client } = await loadProject(params);
-  const [rooms, documents, proposal, inspiration] = await Promise.all([
+  const showCosts = can({ platformRole: ctx.user.platformRole, role: ctx.role }, "projects.view_costs");
+  const [rooms, documents, proposal, inspiration, flow, activity] = await Promise.all([
     listRooms(ctx.studio.id, project.id),
     listDocuments(ctx.studio.id, project.id),
     getLatestProposal(ctx.studio.id, project.id),
     listInspiration(ctx.studio.id, project.id),
+    loadProjectFlow(ctx.studio.id, project.id),
+    loadProjectActivity(ctx.studio.id, project.id, { limit: 15, canSeeCosts: showCosts }),
   ]);
-  const showCosts = can({ platformRole: ctx.user.platformRole, role: ctx.role }, "projects.view_costs");
+  const [projectFinishes, finishLibrary] = await Promise.all([listProjectFinishes(ctx.studio.id, project.id), listFinishes(ctx.studio.id)]);
   const budget = summariseBudget({ budgetCents: project.budgetCents, gstInclusive: project.gstInclusive, targetMarginBps: project.targetMarginBps, roomBudgets: rooms.map((r) => r.budgetCents) });
 
   const base = `/projects/${project.id}`;
-  const stageIndex = stages.findIndex((st) => st.value === project.stage);
   const dates = project.startDate || project.targetDate ? `${formatDate(project.startDate)} to ${formatDate(project.targetDate)}` : "No dates set";
+  const step = nextStep({ projectId: project.id, hasBudget: budget.hasBudget, inspirationCount: inspiration.length, canSeeCosts: showCosts, ...flow });
+  // Selected spend per room, on the same GST basis as the room budgets.
+  const spendByRoom = new Map(flow.schedule.rooms.map((r) => [r.id, againstBudget(r.totals.sellCents, project.gstInclusive)]));
 
   return (
     <>
@@ -62,22 +77,10 @@ export default async function ProjectPage({ params }: { params: Promise<{ projec
       </div>
 
       <Panel className="rise -mt-4" bodyClassName="pt-6">
-        <div className="flex flex-wrap items-center justify-between gap-4">
-          <StageSelect projectId={project.id} stage={project.stage} />
-          <p className="text-sm text-muted-foreground">{dates}</p>
-        </div>
-        <ol aria-label="Project progress" className="mt-6 grid grid-cols-7 gap-1.5">
-          {stages.map((st, i) => (
-            <li key={st.value} className="min-w-0">
-              <span aria-hidden className={`block h-1.5 rounded-full ${i <= stageIndex ? "bg-foreground" : "bg-muted"}`} />
-              <span className={`mt-2 hidden truncate text-xs sm:block ${i === stageIndex ? "font-semibold text-foreground" : "text-muted-foreground"}`}>
-                {st.label}
-                {i === stageIndex ? <span className="sr-only"> (current)</span> : null}
-              </span>
-            </li>
-          ))}
-        </ol>
+        <StageSelect key={project.stage} projectId={project.id} stage={project.stage} dates={dates} />
       </Panel>
+
+      {step ? <NextStepCard step={step} /> : null}
 
       <section className="rise mt-12" style={{ animationDelay: "60ms" }}>
         <h2 className="mb-5 text-[2rem]">Budget</h2>
@@ -112,6 +115,7 @@ export default async function ProjectPage({ params }: { params: Promise<{ projec
         <h2 className="mb-5 text-[2rem]">Workspace</h2>
         <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
           <ToolCard href={`${base}/inspiration`} icon={Images} title="Inspiration" description={inspiration.length === 0 ? "No inspiration yet. Collect images, links and Pinterest boards." : `${inspiration.length} ${inspiration.length === 1 ? "image" : "images"} collected, read for style, palette and materials.`} meta={inspiration.length ? "Open Inspiration" : "Add Inspiration"} />
+          <ToolCard href={`${base}/visits`} icon={Footprints} title="Site Visit" description="At the client's home, capture photos, voice notes and measurements. AI drafts the brief and rooms." meta="Start a Site Visit" />
           {rooms.length ? <ToolCard href={`${base}/schedule`} icon={Sofa} title="Selections" description="Furniture and finishes for each room, with budget and margin as you go." meta="Open Selections" /> : null}
           <ToolCard href={`${base}/plans`} icon={Box} title="Floor Plans" description="Upload a plan to have it redrawn, then walk the space in 3D." meta="Open Floor Plans" />
           <ToolCard href={`${base}/renders`} icon={Camera} title="Renders" description="Photoreal pictures of each room showing only its chosen products." meta="Open Renders" />
@@ -145,7 +149,7 @@ export default async function ProjectPage({ params }: { params: Promise<{ projec
       </Panel>
 
       <div className="mt-6 grid gap-6 xl:grid-cols-[1.35fr_1fr]">
-        <Panel title="Rooms" description={rooms.length ? `${rooms.length} ${rooms.length === 1 ? "room" : "rooms"} in this project.` : undefined} flush={rooms.length > 0}>
+        <Panel id="rooms" title="Rooms" description={rooms.length ? `${rooms.length} ${rooms.length === 1 ? "room" : "rooms"} in this project.` : undefined} flush={rooms.length > 0}>
           <div className={rooms.length ? "px-6 pb-6 sm:px-8" : ""}>
             <RoomsManager
               projectId={project.id}
@@ -157,6 +161,7 @@ export default async function ProjectPage({ params }: { params: Promise<{ projec
                 budget: r.budgetCents == null ? "No budget" : formatMoney(r.budgetCents),
                 notes: r.notes,
                 values: { name: r.name, type: r.type ?? "", length: mmToMetres(r.lengthMm), width: mmToMetres(r.widthMm), height: mmToMetres(r.heightMm), budget: moneyInputValue(r.budgetCents), notes: r.notes ?? "" },
+                spend: r.budgetCents != null || spendByRoom.get(r.id) ? budgetUse(spendByRoom.get(r.id) ?? 0, r.budgetCents) : null,
               }))}
             />
           </div>
@@ -179,6 +184,20 @@ export default async function ProjectPage({ params }: { params: Promise<{ projec
           </div>
         </Panel>
       </div>
+
+      <Panel
+        id="finishes"
+        className="mt-6"
+        title="Finishes"
+        description={projectFinishes.length ? `${projectFinishes.length} ${projectFinishes.length === 1 ? "finish" : "finishes"} chosen, ${projectFinishes.filter((f) => f.status === "approved").length} approved.` : "Paints, tiles, floors and fabrics for each room, from your finish library."}
+        action={
+          <Link href="/finishes" className="inline-flex min-h-11 items-center font-medium underline underline-offset-4 pointer-fine:min-h-0">
+            Open Library
+          </Link>
+        }
+      >
+        <ProjectFinishes projectId={project.id} rooms={rooms.map((r) => ({ id: r.id, name: r.name }))} items={projectFinishes} library={finishLibrary.map((f) => ({ id: f.id, kind: f.kind, name: f.name, brand: f.brand, code: f.code }))} />
+      </Panel>
 
       <Panel className="mt-6" title="Documents" description="Proposals, specifications and plans read into this project." flush={documents.length > 0}>
         {documents.length > 0 ? (
@@ -205,6 +224,24 @@ export default async function ProjectPage({ params }: { params: Promise<{ projec
             <ImportPanel projectId={project.id} />
           </div>
         </details>
+      </Panel>
+
+      <ProjectMessagesPanel studioId={ctx.studio.id} projectId={project.id} className="mt-6" />
+
+      <Panel
+        id="activity"
+        className="mt-6"
+        title="Activity"
+        description="What has happened on this project, newest first."
+        action={
+          activity.more ? (
+            <Link href={`${base}/activity`} className="inline-flex min-h-11 items-center font-medium underline underline-offset-4 pointer-fine:min-h-0">
+              Show All
+            </Link>
+          ) : undefined
+        }
+      >
+        <ActivityTimeline items={activity.items} />
       </Panel>
     </>
   );

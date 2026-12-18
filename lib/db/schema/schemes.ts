@@ -42,6 +42,8 @@ export const roomSchemes = pgTable(
     direction: text("direction"),
     status: schemeStatus("status").notNull().default("proposing"),
     error: text("error"),
+    // Where the work is up to while proposing, such as "Choosing the sofa", shown live on the page.
+    progress: text("progress"),
     createdBy: text("created_by").references(() => users.id, { onDelete: "set null" }),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   },

@@ -62,10 +62,13 @@ test("team: add a designer, change role, safeguards, and removal signs them out"
   await page.getByLabel(`Role for ${newbie.name}`).filter(shown).selectOption("designer");
   await expect(text(page, "Role changed")).toBeVisible();
 
-  // Removing them ends their session at once.
-  await button(page, `Remove ${newbie.name}`).click();
+  // Removing them, from their own page, ends their session at once.
+  await members.getByRole("link", { name: newbie.name, exact: true }).click();
+  await page.waitForURL(/\/settings\/team\/[^/]+$/);
+  await button(page, "Remove From Studio").click();
   await button(page, "Confirm Remove").click();
   await expect(text(page, "Removed from the team and signed out")).toBeVisible();
+  await page.waitForURL(/\/settings\/team$/);
   await expect(members).not.toContainText(newbie.name);
   await theirs.goto("/projects");
   await expect(theirs).toHaveURL(/\/sign-in$/);
@@ -252,18 +255,19 @@ test("renders: one item can be changed in a finished render, and furniture can b
   const before = await page.request.get(`/api/renders/${page.url().split("/").pop()}/image?which=base`);
   expect(before.status()).toBe(200);
 
-  // The selected sofa appears on a plan once its room is linked, and can be turned and placed.
+  // The selected sofa can be placed on a plan at its true size, turned, and is kept after a reload.
   await page.goto(`${projectUrl}/plans`);
   await page.getByLabel("Plan Name", { exact: true }).filter(shown).fill("Layout");
   await button(page, "Or Draw the Plan Yourself").click();
   await page.waitForURL(/\/plans\/[0-9a-f-]{36}$/);
-  await expect(button(page, "Furniture Sofa, 2.4 m by 0.95 m")).toBeVisible();
+  await button(page, "Place Furniture").click();
+  await button(page, "Place Sofa on the plan").click();
+  await expect(button(page, "Piece Sofa, 2.4 m by 0.95 m")).toBeVisible();
   await expect(text(page, /1 piece of furniture/)).toBeVisible();
-  await button(page, "Furniture Sofa, 2.4 m by 0.95 m").focus();
-  await page.keyboard.press("Enter");
-  await expect(button(page, "Put Back Automatically")).toBeDisabled();
   await button(page, "Turn a Quarter").click();
-  await expect(button(page, "Put Back Automatically")).toBeEnabled();
+  await expect(text(page, "Rotation, 90 degrees")).toBeVisible();
+  await expect(text(page, "Layout saved.")).toBeVisible({ timeout: 15_000 });
+  await button(page, "Edit Plan").click();
   await button(page, "Draw a Wall").click();
   const drawing = page.getByRole("group", { name: "Floor plan drawing" }).filter(shown);
   const box = (await drawing.boundingBox())!;
@@ -272,9 +276,10 @@ test("renders: one item can be changed in a finished render, and furniture can b
   await button(page, "Save Plan").click();
   await expect(text(page, "Plan saved")).toBeVisible();
   await page.reload();
-  await button(page, "Furniture Sofa, 2.4 m by 0.95 m").focus();
+  await button(page, "Place Furniture").click();
+  await button(page, "Piece Sofa, 2.4 m by 0.95 m").focus();
   await page.keyboard.press("Enter");
-  await expect(button(page, "Put Back Automatically")).toBeEnabled();
+  await expect(text(page, "Rotation, 90 degrees")).toBeVisible();
   await page.getByRole("link", { name: "View in 3D" }).filter(shown).click();
-  await expect(text(page, "Each one is where you placed it on the plan.")).toBeVisible({ timeout: 30_000 });
+  await expect(text(page, "1 placed piece is shown as a block at its true size, where you put it on the plan.")).toBeVisible({ timeout: 30_000 });
 });

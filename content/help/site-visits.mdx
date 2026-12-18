@@ -1,0 +1,73 @@
+At the client's home, use Site Visit on your phone or iPad to capture what you see and hear. When you finish, AI turns the visit into additions to the brief and a list of rooms with their sizes, ready for you to check.
+
+<Flow label="A site visit" steps={[
+  { title: "Start a Visit", text: "From the project page.", icon: "smartphone" },
+  { title: "Capture", text: "Photos, voice notes, notes and measurements.", icon: "camera" },
+  { title: "Finish Visit", text: "AI reads it, usually in a minute or two.", icon: "scan-eye" },
+  { title: "Check and Apply", text: "Accept each part, edit, then apply.", icon: "circle-check" },
+]} />
+
+## Starting a Visit
+
+<Steps>
+<Step title="Open the Project">
+On the project page, choose **Site Visit** in the Workspace cards, then **Start a Site Visit**. Past visits are listed on the same page.
+</Step>
+<Step title="Choose a Room">
+Tap a room at the top before you capture. Choose **New Room** for a space that is not in the project yet, type its name and choose **Use Room**. Everything you capture is tagged to the room you have chosen.
+</Step>
+<Step title="Capture">
+Use the four large buttons. You can change an item's room later from the list under **Captured So Far**.
+</Step>
+<Step title="Finish the Visit">
+When you have everything, choose **Finish Visit**. You can leave the page while the visit is read.
+</Step>
+</Steps>
+
+<UiMock title="Site Visit" caption="The capture screen: room chips along the top, then the four capture buttons.">
+  <MockRow>
+    <MockButton>No Room</MockButton>
+    <MockButton>Living Room</MockButton>
+    <MockButton highlight>Sunroom</MockButton>
+    <MockButton>New Room</MockButton>
+  </MockRow>
+  <MockRow>
+    <MockButton>Photo</MockButton>
+    <MockButton>Voice Note</MockButton>
+    <MockButton>Note</MockButton>
+    <MockButton>Measurement</MockButton>
+  </MockRow>
+</UiMock>
+
+## What You Can Capture
+
+<ScreenMap label="Capture buttons" items={[
+  { name: "Photo", text: "Opens the camera. Photos are resized on your device before upload so they send quickly.", icon: "camera" },
+  { name: "Voice Note", text: "Record and stop, up to 10 minutes. It is transcribed when you finish the visit.", icon: "message-square" },
+  { name: "Note", text: "Type anything worth remembering.", icon: "pen-line" },
+  { name: "Measurement", text: "Say what you measured and enter metres, like 4.2. Name room sizes Length, Width or Ceiling Height so they fill in the room.", icon: "ruler" },
+]} />
+
+<Callout type="tip" title="Patchy Reception Is Fine">
+If the connection drops, items wait on your device and upload when it returns. A chip such as **3 waiting to upload** shows how many are left. Keep the page open until it clears, and **Finish Visit** waits until every upload is done.
+</Callout>
+
+## Checking the Draft
+
+The draft has a section for each part of the project: a short visit summary, new points for the design brief, scope of work, constraints and things to keep, and each room with its measured size and notes. Untick any section you do not want, edit the rest, then choose **Apply to Project**.
+
+<Callout type="note" title="Nothing Is Replaced">
+Applying adds to the brief, scope and constraints rather than replacing them, and skips lines that are already there. A room with the same name as one already in the project is updated with the new sizes and notes. Other rooms are created.
+</Callout>
+
+<Callout type="warning" title="Nothing Is Saved Until You Apply">
+The draft is written by AI and can be wrong. Check sizes and names before you apply. Choose **Add More to This Visit** if you forgot something, then finish again.
+</Callout>
+
+## Photos to Inspiration
+
+Choose **Add to Inspiration** under any visit photo to copy it to the project's Inspiration as a photo of the room as it is today. It is then read for style, materials and light like any other room photo. See [Inspiration](/help/inspiration).
+
+## Privacy
+
+Photos and voice notes from a visit are stored privately with the project and are only seen by your studio. To draft the visit they are sent to AI services that transcribe the recordings and describe the photos. Let the client know before you record them.

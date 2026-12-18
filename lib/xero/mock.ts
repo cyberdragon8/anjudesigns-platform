@@ -50,6 +50,7 @@ export async function mockXeroFetch(url: string, init: RequestInit): Promise<Res
         { AccountID: "acc-310", Code: "310", Name: "Cost of Goods Sold", Type: "DIRECTCOSTS", Status: "ACTIVE" },
         { AccountID: "acc-429", Code: "429", Name: "General Expenses", Type: "EXPENSE", Status: "ACTIVE" },
         { AccountID: "acc-090", Code: "090", Name: "Business Bank Account", Type: "BANK", Status: "ACTIVE" },
+        { AccountID: "acc-615", Code: "615", Name: "Card Payments Clearing", Type: "CURRLIAB", Status: "ACTIVE", EnablePaymentsToAccount: true },
       ],
     });
   if (path === "/TaxRates")
@@ -123,6 +124,22 @@ export async function mockXeroFetch(url: string, init: RequestInit): Promise<Res
     }
     if (!repeat) for (const line of lines) mockPay(line.Invoice.InvoiceID, line.Amount);
     return json({ BatchPayments: [{ BatchPaymentID: id("batch"), ...sent }] });
+  }
+  if (path === "/Payments" && method !== "GET") {
+    const sent = (body.Payments as { Invoice?: { InvoiceID?: string }; Account?: { AccountID?: string }; Amount?: number }[] | undefined)?.[0] ?? {};
+    if (!sent.Account?.AccountID) return invalid("An account must be specified");
+    const doc = state.documents.find((d) => d.InvoiceID === sent.Invoice?.InvoiceID);
+    if (!doc || doc.Status !== "AUTHORISED") return invalid("Payments can only be made against approved invoices");
+    const amount = Number(sent.Amount ?? 0);
+    if (!(amount > 0) || Math.round((doc.AmountPaid + amount) * 100) > Math.round(doc.Total * 100)) return invalid("Payment amount exceeds the amount outstanding on this document");
+    if (repeat) {
+      const earlier = doc.Payments.find((p) => p.__key === key);
+      return json({ Payments: [{ PaymentID: earlier?.PaymentID ?? "pay-repeat", Amount: amount }] });
+    }
+    mockPay(doc.InvoiceID, amount);
+    const made = doc.Payments.at(-1)!;
+    made.__key = key;
+    return json({ Payments: [{ PaymentID: made.PaymentID, Amount: amount, Status: "AUTHORISED" }] });
   }
   return json({ Message: `The pretend Xero does not handle ${method} ${path}` }, 404);
 }

@@ -7,7 +7,9 @@ import { FormProvider, useForm, useWatch } from "react-hook-form";
 import { toast } from "sonner";
 import { addSection, createPresentation, createShareLink, deletePresentation, inviteClient, moveSection, removeClient, removeSection, replyAsStudio, revokeShareLink, setPublished, updatePresentation } from "@/app/(app)/projects/presentation-actions";
 import { applyServerErrors, FormError, genericFailure, SelectField, TextAreaField, TextField } from "@/components/form/field";
+import { startLiveSession } from "@/app/present/live/actions";
 import { Button } from "@/components/ui/button";
+import { ConfirmInline } from "@/components/ui/confirm-inline";
 import { inviteSchema, presentationSchema, sectionKinds, sectionSchema, shareLinkSchema, type InviteInput, type PresentationInput, type SectionInput, type ShareLinkInput } from "@/lib/validation/presentations";
 
 const link = "text-sm underline underline-offset-4 disabled:text-muted-foreground disabled:no-underline";
@@ -87,7 +89,16 @@ export function AddSection({ presentationId, rooms, renders }: { presentationId:
   );
 }
 
-export type SectionRow = { id: string; title: string; kind: string; detail: string; comments: { id: string; author: string; fromStudio: boolean; body: string; when: string }[] };
+export type SectionRow = { id: string; title: string; kind: string; detail: string; comments: { id: string; author: string; fromStudio: boolean; body: string; when: string }[]; commentCount: number; decisionCount: number };
+
+const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
+
+// What removing a section takes with it. Comments and decisions are deleted with the section.
+export function lossText(comments: number, decisions: number) {
+  if (!comments && !decisions) return "No comments or decisions will be lost.";
+  const parts = [comments ? plural(comments, "comment", "comments") : null, decisions ? plural(decisions, "client decision", "client decisions") : null].filter(Boolean);
+  return `This also deletes ${parts.join(" and ")} on this section. They cannot be brought back.`;
+}
 
 export function SectionsList({ presentationId, sections }: { presentationId: string; sections: SectionRow[] }) {
   const router = useRouter();
@@ -121,9 +132,7 @@ export function SectionsList({ presentationId, sections }: { presentationId: str
               <button type="button" className={link} disabled={i === sections.length - 1} aria-label={`Move ${section.title} down`} onClick={() => act(() => moveSection(presentationId, section.id, "down"))}>
                 Move Down
               </button>
-              <button type="button" className={link} aria-label={`Remove ${section.title}`} onClick={() => act(() => removeSection(presentationId, section.id), "Section removed")}>
-                Remove
-              </button>
+              <ConfirmInline label="Remove" ariaLabel={`Remove ${section.title}`} confirmLabel="Confirm Remove" message={lossText(section.commentCount, section.decisionCount)} onConfirm={() => act(() => removeSection(presentationId, section.id), "Section removed")} />
             </div>
           </div>
           {section.comments.length ? (
@@ -181,6 +190,34 @@ export function SectionsList({ presentationId, sections }: { presentationId: str
   );
 }
 
+// Starts a live session and opens the deck in presenter mode, full screen where the browser allows it.
+// Full screen is asked for straight away, while the click still counts as the person's own action.
+export function PresentLive({ presentationId }: { presentationId: string }) {
+  const router = useRouter();
+  const [busy, setBusy] = useState(false);
+  return (
+    <Button
+      type="button"
+      size="lg"
+      disabled={busy}
+      onClick={async () => {
+        setBusy(true);
+        const screen = document.documentElement.requestFullscreen?.().catch(() => undefined);
+        const result = await startLiveSession(presentationId).catch(() => null);
+        if (!result?.ok) {
+          setBusy(false);
+          await screen;
+          if (document.fullscreenElement) void document.exitFullscreen().catch(() => undefined);
+          return void toast.error(result && "formError" in result ? result.formError : genericFailure);
+        }
+        router.push(`/present/live/${result.sessionId}`);
+      }}
+    >
+      {busy ? "Starting" : "Present Live"}
+    </Button>
+  );
+}
+
 export function PublishControls({ projectId, presentationId, published, hasSections }: { projectId: string; presentationId: string; published: boolean; hasSections: boolean }) {
   const router = useRouter();
   const [busy, setBusy] = useState(false);
@@ -207,6 +244,7 @@ export function PublishControls({ projectId, presentationId, published, hasSecti
         >
           {busy ? "Working" : published ? "Withdraw From Clients" : "Publish to Clients"}
         </Button>
+        {published ? <PresentLive presentationId={presentationId} /> : null}
         <a href={`/present/view/${presentationId}`} target="_blank" rel="noreferrer" className={link}>
           Preview as the Client Sees It
         </a>
@@ -265,19 +303,18 @@ export function Clients({ projectId, members }: { projectId: string; members: Me
                 <span className="font-medium">{m.name}</span>
                 <span className="text-sm text-muted-foreground">, {[m.email, m.phone].filter(Boolean).join(", ")}</span>
               </span>
-              <button
-                type="button"
-                className={link}
-                aria-label={`Remove ${m.name}`}
-                onClick={async () => {
+              <ConfirmInline
+                label="Remove Access"
+                ariaLabel={`Remove ${m.name}`}
+                confirmLabel="Confirm Remove Access"
+                message={`${m.name} will no longer be able to open this project's presentations. Their comments and decisions are kept.`}
+                onConfirm={async () => {
                   const result = await removeClient(projectId, m.id).catch(() => null);
                   if (!result?.ok) return void toast.error(genericFailure);
                   toast.success("Access removed");
                   router.refresh();
                 }}
-              >
-                Remove Access
-              </button>
+              />
             </li>
           ))}
         </ul>
@@ -349,19 +386,19 @@ export function ShareLinks({ presentationId, links, published }: { presentationI
                 <span className="text-sm text-muted-foreground">, {l.status}</span>
               </span>
               {l.canCancel ? (
-                <button
-                  type="button"
-                  className={link}
-                  aria-label={`Cancel link for ${l.recipient}`}
-                  onClick={async () => {
+                <ConfirmInline
+                  label="Cancel Link"
+                  ariaLabel={`Cancel link for ${l.recipient}`}
+                  confirmLabel="Confirm Cancel Link"
+                  keepLabel="Keep Link"
+                  message={`Anyone viewing through this link loses access straight away. ${l.recipient}'s comments and decisions are kept.`}
+                  onConfirm={async () => {
                     const result = await revokeShareLink(presentationId, l.id).catch(() => null);
                     if (!result?.ok) return void toast.error(genericFailure);
                     toast.success("Link cancelled");
                     router.refresh();
                   }}
-                >
-                  Cancel Link
-                </button>
+                />
               ) : null}
             </li>
           ))}

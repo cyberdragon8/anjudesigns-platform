@@ -1,13 +1,18 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { z } from "zod";
+import { CatalogueBrowser, PendingResults, ResultsBar } from "@/components/catalogue/browser";
 import { CatalogueFilters } from "@/components/catalogue/filters";
+import { ProductGrid } from "@/components/catalogue/product-grid";
 import { PageHeader } from "@/components/shell/page-header";
+import { can } from "@/lib/auth/permissions";
 import { requirePermission } from "@/lib/auth/session";
 import { productTypeName, PRODUCT_TYPES } from "@/lib/catalogue/product-types";
 import { allRules, listProductTypes, listProducts, listSuppliers } from "@/lib/catalogue/queries";
+import { smartSearch, type SmartSearchResult } from "@/lib/catalogue/search";
+import { isSortKey } from "@/lib/catalogue/search-query";
 import { productImageSrc } from "@/lib/catalogue/upsert";
-import { formatMoney, formatPercent } from "@/lib/pricing/money";
+import { formatMoney, formatPercent, parseMoney } from "@/lib/pricing/money";
 import { marginAtRetail, tradeCost } from "@/lib/pricing/trade";
 
 // Every screen here needs the signed-in session, so it renders on the server per request.
@@ -15,18 +20,46 @@ export const instant = false;
 
 export const metadata: Metadata = { title: "Catalogue" };
 
-type Search = { q?: string; supplier?: string; type?: string; status?: string; page?: string };
+type Search = { q?: string; supplier?: string; type?: string; status?: string; colour?: string; material?: string; min?: string; max?: string; sort?: string; page?: string };
 
 export default async function CataloguePage({ searchParams }: { searchParams: Promise<Search> }) {
   const ctx = await requirePermission("suppliers.manage");
   const search = await searchParams;
   const supplierId = z.uuid().safeParse(search.supplier).success ? search.supplier : undefined;
+  const q = search.q?.trim().slice(0, 100) ?? "";
+  const filter = {
+    supplierId,
+    productType: search.type?.slice(0, 40),
+    status: search.status === "discontinued" ? ("discontinued" as const) : ("current" as const),
+    colour: search.colour?.slice(0, 40),
+    material: search.material?.slice(0, 40),
+    minCents: parseMoney(search.min?.slice(0, 12)),
+    maxCents: parseMoney(search.max?.slice(0, 12)),
+    sort: isSortKey(search.sort) ? search.sort : ("best" as const),
+    page: Number(search.page) || 1,
+  };
   const [suppliers, categories, rules, result] = await Promise.all([
     listSuppliers(ctx.studio.id),
     listProductTypes(ctx.studio.id),
     allRules(ctx.studio.id),
-    listProducts(ctx.studio.id, { q: search.q?.slice(0, 100), supplierId, productType: search.type?.slice(0, 40), status: search.status === "discontinued" ? "discontinued" : "current", page: Number(search.page) || 1 }),
+    // A search reads price limits and product types from the words, then ranks by look and by text.
+    q ? smartSearch(ctx.studio.id, { ...filter, q }) : listProducts(ctx.studio.id, filter),
   ]);
+  const actor = { platformRole: ctx.user.platformRole, role: ctx.role };
+  const showCosts = can(actor, "projects.view_costs");
+  const parsed = q ? (result as SmartSearchResult).parsed : null;
+  // Shows what was read from the words, so a designer can see why the list looks the way it does.
+  const priceRead =
+    parsed?.minCents != null && parsed.maxCents != null
+      ? `${formatMoney(parsed.minCents)} to ${formatMoney(parsed.maxCents)}`
+      : parsed?.maxCents != null
+        ? `up to ${formatMoney(parsed.maxCents)}`
+        : parsed?.minCents != null
+          ? `from ${formatMoney(parsed.minCents)}`
+          : null;
+  const understood = parsed ? [...(filter.productType ? [] : parsed.types.slice(0, 3).map((t) => productTypeName(t))), priceRead].filter(Boolean) : [];
+  // Types the catalogue holds, offered as quick searches when nothing matches.
+  const suggestions = PRODUCT_TYPES.filter((t) => categories.includes(t.key) && t.placeable).slice(0, 6);
   const pageLink = (page: number) => {
     const params = new URLSearchParams(Object.entries(search).filter(([, v]) => v) as [string, string][]);
     params.set("page", String(page));
@@ -53,44 +86,53 @@ export default async function CataloguePage({ searchParams }: { searchParams: Pr
           </Link>
         </div>
       ) : (
-        <>
+        <CatalogueBrowser>
           <CatalogueFilters suppliers={suppliers.map((s) => ({ id: s.supplier.id, name: s.supplier.name }))} types={PRODUCT_TYPES.filter((t) => categories.includes(t.key)).map((t) => ({ key: t.key, name: t.name }))} />
-          <p role="status" className="mb-4 mt-8 text-sm text-muted-foreground">
-            {result.total === 1 ? "1 product" : `${result.total.toLocaleString("en-AU")} products`}
-            {result.pages > 1 ? `, page ${result.page} of ${result.pages}` : ""}
-          </p>
-          {result.rows.length === 0 ? (
-            <p>No products match. Change the filters, or bring products in from a supplier&apos;s page.</p>
-          ) : (
-            <ul className="grid grid-cols-2 gap-x-5 gap-y-8 md:grid-cols-3 lg:grid-cols-4">
-              {result.rows.map((p) => {
-                const cost = tradeCost({ retailCents: p.minRetailCents, tradeCents: p.minTradeCents, brand: p.brand, category: p.category, supplierDiscountBps: p.supplierDiscountBps, rules: rules.filter((r) => r.supplierId === p.supplierId) });
-                const margin = marginAtRetail(p.minRetailCents, cost.costCents);
-                return (
-                  <li key={p.id}>
-                    <Link href={`/catalogue/${p.id}`} className="group block">
-                      {productImageSrc(p) ? (
-                        // eslint-disable-next-line @next/next/no-img-element -- supplier's own product image
-                        <img src={productImageSrc(p)!} alt="" referrerPolicy="no-referrer" loading="lazy" className="aspect-square w-full rounded-2xl bg-white object-contain p-3 shadow-[var(--shadow-soft)] transition-transform duration-500 group-hover:-translate-y-0.5" />
-                      ) : (
-                        <span className="flex aspect-square w-full items-center justify-center rounded-2xl bg-muted text-sm text-muted-foreground">No image</span>
-                      )}
-                      <span className="mt-2 block font-medium leading-snug group-hover:underline group-hover:underline-offset-4">{p.name}</span>
-                      <span className="block truncate text-sm text-muted-foreground">{[p.supplierName, p.productType ? productTypeName(p.productType) : p.category].filter(Boolean).join(", ")}</span>
-                      <span className="mt-1 block text-sm">
-                        {p.minRetailCents == null ? "No price yet" : `${p.variantCount > 1 && p.maxRetailCents !== p.minRetailCents ? "From " : ""}${formatMoney(p.minRetailCents)} retail`}
-                      </span>
-                      {cost.costCents != null && margin ? (
-                        <span className="block text-sm text-muted-foreground">
-                          Costs you {formatMoney(cost.costCents)}, margin {formatPercent(margin.marginBps)}
-                        </span>
-                      ) : null}
-                    </Link>
-                  </li>
-                );
-              })}
-            </ul>
-          )}
+          <ResultsBar
+            count={`${result.total === 1 ? "1 product" : `${result.total.toLocaleString("en-AU")} products`}${result.pages > 1 ? `, page ${result.page} of ${result.pages}` : ""}`}
+            searchedFor={q || null}
+            understood={understood.length ? understood.join(", ") : null}
+          />
+          <PendingResults>
+            {result.rows.length === 0 ? (
+              <div className="rounded-2xl border border-dashed border-border px-6 py-12 text-center sm:px-10">
+                <h2 className="text-2xl">No Products Match</h2>
+                <p className="mx-auto mt-2 max-w-lg text-muted-foreground">
+                  {q ? "Try fewer words, a wider price range, or remove a filter." : "Change the filters, or bring products in from a supplier's page."}
+                </p>
+                {suggestions.length ? (
+                  <div className="mt-6 flex flex-wrap justify-center gap-2">
+                    <span className="sr-only">Try searching for</span>
+                    {suggestions.map((t) => (
+                      <Link key={t.key} href={`/catalogue?q=${encodeURIComponent(t.name.toLowerCase())}`} className="inline-flex h-10 items-center rounded-full bg-muted px-4 text-sm transition-colors hover:bg-foreground hover:text-background pointer-coarse:h-11">
+                        {t.name}
+                      </Link>
+                    ))}
+                  </div>
+                ) : null}
+                <Link href="/catalogue" className="mt-6 inline-flex min-h-11 items-center font-medium underline underline-offset-4">
+                  Clear All Filters
+                </Link>
+              </div>
+            ) : (
+              <ProductGrid
+                canAddToRoom={can(actor, "projects.manage")}
+                cards={result.rows.map((p) => {
+                  const cost = tradeCost({ retailCents: p.minRetailCents, tradeCents: p.minTradeCents, brand: p.brand, category: p.category, supplierDiscountBps: p.supplierDiscountBps, rules: rules.filter((r) => r.supplierId === p.supplierId) });
+                  const margin = marginAtRetail(p.minRetailCents, cost.costCents);
+                  return {
+                    id: p.id,
+                    name: p.name,
+                    image: productImageSrc(p) ?? null,
+                    detail: [p.supplierName, p.productType ? productTypeName(p.productType) : p.category].filter(Boolean).join(", "),
+                    price: p.minRetailCents == null ? null : `${p.variantCount > 1 && p.maxRetailCents !== p.minRetailCents ? "From " : ""}${formatMoney(p.minRetailCents)}`,
+                    cost: showCosts && cost.costCents != null ? `Costs you ${formatMoney(cost.costCents)}` : null,
+                    margin: showCosts && margin ? `Margin ${formatPercent(margin.marginBps)}` : null,
+                  };
+                })}
+              />
+            )}
+          </PendingResults>
           {result.pages > 1 ? (
             <nav aria-label="Pages" className="mt-10 flex items-center justify-between border-t border-border pt-6 text-sm">
               {result.page > 1 ? (
@@ -107,7 +149,7 @@ export default async function CataloguePage({ searchParams }: { searchParams: Pr
               ) : null}
             </nav>
           ) : null}
-        </>
+        </CatalogueBrowser>
       )}
     </>
   );

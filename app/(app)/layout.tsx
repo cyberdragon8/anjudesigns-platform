@@ -2,12 +2,16 @@ import { cookies } from "next/headers";
 import Link from "next/link";
 import { Logo } from "@/components/brand/logo";
 import { Suspense, type ReactNode } from "react";
+import { CommandPalette, TopBarSearchButton } from "@/components/shell/command-palette";
 import { MobileMenu } from "@/components/shell/mobile-menu";
+import { AppFooter } from "@/components/shell/app-footer";
 import { type NavItem } from "@/components/shell/nav";
 import { GROUPS_COOKIE, RAIL_COOKIE } from "@/components/shell/nav-cookies";
+import { InboxBell } from "@/components/shell/inbox-bell";
 import { Sidebar } from "@/components/shell/sidebar";
 import { can, roleLabels } from "@/lib/auth/permissions";
-import { requireContext } from "@/lib/auth/session";
+import { requireContext, type StudioContext } from "@/lib/auth/session";
+import { hasInbox, inboxFeed } from "@/lib/inbox/feed";
 
 // The session is read at request time, so the signed-in shell streams in behind a Suspense boundary.
 export default function AppLayout({ children }: { children: ReactNode }) {
@@ -18,22 +22,35 @@ export default function AppLayout({ children }: { children: ReactNode }) {
   );
 }
 
+// How many inbox items are new, for the bell. A problem reading it never stops the page from showing.
+async function inboxCount(ctx: StudioContext): Promise<number | null> {
+  if (!hasInbox(ctx)) return null;
+  try {
+    return (await inboxFeed(ctx, { limit: 1 })).unreadCount;
+  } catch (error) {
+    console.error("Inbox count failed", error);
+    return 0;
+  }
+}
+
 async function Shell({ children }: { children: ReactNode }) {
   const [ctx, jar] = await Promise.all([requireContext(), cookies()]);
   const actor = { platformRole: ctx.user.platformRole, role: ctx.role };
-  const items: NavItem[] = [
+  const unread = await inboxCount(ctx);
+  const studioItems: NavItem[] = [
     { href: "/dashboard", label: "Dashboard", icon: "dashboard", group: "Work" },
+    ...(unread !== null ? [{ href: "/inbox", label: "Inbox", icon: "inbox", group: "Work" } as const] : []),
     ...(can(actor, "projects.manage")
       ? [
           { href: "/projects", label: "Projects", icon: "projects", group: "Work" } as const,
           { href: "/clients", label: "Clients", icon: "clients", group: "Work" } as const,
         ]
       : []),
-    ...(ctx.role === "client" ? [{ href: "/portal", label: "Presentations", icon: "presentations", group: "Work" } as const] : []),
     ...(can(actor, "suppliers.manage")
       ? [
           { href: "/catalogue", label: "Catalogue", icon: "catalogue", group: "Sourcing" } as const,
           { href: "/suppliers", label: "Suppliers", icon: "suppliers", group: "Sourcing" } as const,
+          { href: "/finishes", label: "Finishes", icon: "finishes", group: "Sourcing" } as const,
         ]
       : []),
     ...(can(actor, "studio.manage_team") ? [{ href: "/settings/team", label: "Team", icon: "team", group: "Studio" } as const] : []),
@@ -42,6 +59,16 @@ async function Shell({ children }: { children: ReactNode }) {
     { href: "/settings/security", label: "Security", icon: "security", group: "Account" },
     { href: "/help", label: "Help", icon: "help", group: "Account" },
   ];
+  // Clients get a short menu of their own: their home, their messages, help and security.
+  const clientItems: NavItem[] = [
+    { href: "/portal", label: "Home", icon: "home", group: "Your Project" },
+    { href: "/messages", label: "Messages", icon: "messages", group: "Your Project" },
+    { href: "/help", label: "Help", icon: "help", group: "Account" },
+    { href: "/settings/security", label: "Security", icon: "security", group: "Account" },
+  ];
+  const items = ctx.role === "client" ? clientItems : studioItems;
+  // The command palette is for the studio. Clients never see it.
+  const canSearch = can(actor, "projects.manage");
   const initials = ctx.user.name
     .split(/\s+/)
     .map((w) => w[0])
@@ -59,19 +86,27 @@ async function Shell({ children }: { children: ReactNode }) {
         studioName={ctx.studio.name}
         initialCollapsed={jar.get(RAIL_COOKIE)?.value === "collapsed"}
         initialClosed={(jar.get(GROUPS_COOKIE)?.value ?? "").split(",").filter(Boolean)}
+        inboxCount={unread}
+        canSearch={canSearch}
       />
 
       {/* Phones and upright tablets get a top bar with a menu. Wider screens get the side menu. */}
       <header className="sticky top-0 z-30 flex items-center justify-between bg-sidebar px-5 py-2 text-sidebar-foreground lg:hidden">
         <Link href="/dashboard" className="py-2">
-          <Logo tone="light" className="h-9" />
+          <Logo tone="light" className="h-7" />
         </Link>
-        <MobileMenu items={items} userName={ctx.user.name} roleLabel={roleLabels[ctx.role]} studioName={ctx.studio.name} />
+        <div className="flex items-center gap-1">
+          {unread !== null ? <InboxBell count={unread} placement="topbar" /> : null}
+          {canSearch ? <TopBarSearchButton /> : null}
+          <MobileMenu items={items} userName={ctx.user.name} roleLabel={roleLabels[ctx.role]} studioName={ctx.studio.name} />
+        </div>
       </header>
 
-      <main className="min-w-0 flex-1 px-5 pb-16 pt-8 sm:px-10 sm:pt-12 xl:px-14">
-        <div className="mx-auto max-w-6xl">{children}</div>
+      <main className="flex min-w-0 flex-1 flex-col px-5 pt-8 sm:px-10 sm:pt-12 xl:px-14">
+        <div className="mx-auto w-full max-w-6xl flex-1">{children}</div>
+        <AppFooter className="mx-auto mt-24 w-full max-w-6xl" />
       </main>
+      {canSearch ? <CommandPalette /> : null}
     </div>
   );
 }

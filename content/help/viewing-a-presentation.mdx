@@ -9,7 +9,7 @@ Your designer shares their work with you as a presentation: a set of screens you
 ## Opening It
 
 <Compare
-  left={{ title: "Invited by Email", points: ["Choose View Presentation in the email", "Sign in with that email address", "Enter the 6 digit code we send you", "Your presentations are listed under Presentations"] }}
+  left={{ title: "Invited by Email", points: ["Choose View Presentation in the email", "Sign in with that email address", "Enter the 6 digit code we send you", "Your presentations are listed on your Home page"] }}
   right={{ title: "Sent a Private Link", points: ["Open the link", "Press Open Presentation", "The link works once", "Keep using the same device and browser after that"] }}
 />
 
@@ -17,11 +17,46 @@ There is no password to remember.
 
 ## Moving Through It
 
-Swipe left and right, or use **Back** and **Next** at the bottom. **Full Screen** hides everything else.
+Swipe left and right, or use **Back** and **Next** at the bottom. **Full Screen** hides everything else. **Contents** at the top shows every screen as a grid, so you can jump straight to any of them. If the page reloads, it opens on the screen you were on.
 
-<Callout type="tip" title="On an iPad">
-Add the presentation to your home screen from the share menu for a cleaner view.
+<ScreenMap label="Looking closer" items={[
+  { name: "Pictures", text: "Tap a room picture or moodboard image to fill the screen. Pinch or double tap to zoom in, and swipe down or press Close when you are done.", icon: "scan-eye" },
+  { name: "Before and After", text: "Where a picture was made from a photo of your room, drag the divider to compare the room now with the design.", icon: "arrow-left-right" },
+  { name: "Furniture", text: "Tap any piece to see a big picture, its size, materials, colour and price, and approve it or ask for changes from there.", icon: "sofa" },
+]} />
+
+<Callout type="tip" title="On an iPhone or iPad">
+Add Studio Anju to your home screen from the Share menu in Safari, and it opens full screen like an app. See [Your Home Page and Messages](/help/client-home).
 </Callout>
+
+## Following Along in the Studio
+
+When your designer presents on a big screen, you can follow on your own phone and approve things as you go.
+
+<Steps>
+  <Step title="Join">
+    Scan the QR code on the screen with your phone camera, or go to /present/live and enter the 6 digit code.
+  </Step>
+  <Step title="Follow">
+    Your phone moves to whatever screen your designer is on. The strip at the top says **Following the Presenter**.
+  </Step>
+  <Step title="Look Closer When You Like">
+    Tap **Look Around** to browse on your own, then **Follow Again** to catch up with your designer.
+  </Step>
+</Steps>
+
+<UiMock caption="The strip at the top of your phone while you follow along.">
+  <MockRow>
+    <MockButton variant="text">Following the Presenter</MockButton>
+    <MockButton highlight>Look Around</MockButton>
+  </MockRow>
+</UiMock>
+
+<Callout type="note" title="Sign In or Open Your Link First">
+To join, sign in with the email your designer invited, or open the private link they sent you on the same phone. Then scan the code again.
+</Callout>
+
+When your designer ends the session, you can keep looking through the presentation on your own.
 
 ## Telling Your Designer What You Think
 
@@ -37,6 +72,14 @@ On furniture screens you can approve or ask for changes on each piece, as well a
 
 Your designer is told straight away. You can change your mind at any time, and your most recent choice is the one that counts.
 
+## The Summary at the End
+
+The last screen shows how many things you have approved, how many you have asked to change, and what is still waiting, with a link to each one. When you are happy with everything still waiting, **Approve Everything Shown** approves it all at once. You are asked to confirm first.
+
+<Callout type="note" title="Changed Since Approval">
+If your designer swaps a piece you approved, or its price changes, it is marked **Changed Since Approval** with what you approved and what it is now. Have a look and approve it again, or ask for changes.
+</Callout>
+
 ## About the Pictures and Prices
 
 <Callout type="note">
@@ -45,7 +88,7 @@ Room pictures show the look and feel, and details may differ from the finished r
 
 ## Your Invoices
 
-When you sign in, invoices from your designer are listed under your presentations, with what is due and when. **View and Pay** opens an invoice so you can pay it online. Once a payment is received it shows as paid.
+When you sign in, invoices from your designer are listed on your [home page](/help/client-home), with what is due and when. **View and Pay** opens an invoice so you can pay it online. Once a payment is received it shows as paid.
 
 ## If Something Does Not Open
 

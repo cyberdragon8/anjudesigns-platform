@@ -1,4 +1,5 @@
-import { index, integer, pgEnum, pgTable, text, timestamp, unique, uuid } from "drizzle-orm/pg-core";
+import { sql } from "drizzle-orm";
+import { index, integer, pgEnum, pgTable, text, timestamp, unique, uniqueIndex, uuid } from "drizzle-orm/pg-core";
 import { users } from "./auth";
 import { projects, rooms } from "./projects";
 import { renders } from "./renders";
@@ -167,9 +168,53 @@ export const presentationDecisions = pgTable(
     decision: decisionKind("decision").notNull(),
     note: text("note"),
     decidedByName: text("decided_by_name").notNull(),
+    // What the client was shown when they decided, so a later swap or price change can be flagged.
+    variantId: uuid("variant_id"),
+    productName: text("product_name"),
+    clientPriceCents: integer("client_price_cents"),
     userId: text("user_id").references(() => users.id, { onDelete: "set null" }),
     shareLinkId: uuid("share_link_id").references(() => shareLinks.id, { onDelete: "set null" }),
     createdAt: stamp("created_at").notNull().defaultNow(),
   },
   (t) => [index("presentation_decisions_idx").on(t.presentationId, t.createdAt)],
+);
+
+// A designer presenting in the studio while clients follow on their own phones. The designer's screen is
+// stored here and followers poll for it. A session is live until endedAt is set, and the join code is
+// unique among live sessions only, so codes can be reused once a session ends.
+export const presentationLiveSessions = pgTable(
+  "presentation_live_sessions",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    studioId: studioId(),
+    presentationId: uuid("presentation_id")
+      .notNull()
+      .references(() => presentations.id, { onDelete: "cascade" }),
+    code: text("code").notNull(),
+    // The screen the presenter is on, counted from 0 (the opening screen).
+    screen: integer("screen").notNull().default(0),
+    startedBy: text("started_by").references(() => users.id, { onDelete: "set null" }),
+    startedAt: stamp("started_at").notNull().defaultNow(),
+    endedAt: stamp("ended_at"),
+    updatedAt: stamp("updated_at").notNull().defaultNow(),
+  },
+  (t) => [uniqueIndex("presentation_live_sessions_code_live").on(t.code).where(sql`${t.endedAt} is null`), index("presentation_live_sessions_presentation_idx").on(t.presentationId, t.startedAt)],
+);
+
+// Who is following a live session, kept fresh by each follower's polling. One row per person per session:
+// a signed in client by user id, a one time link visitor by link id.
+export const presentationLiveViewers = pgTable(
+  "presentation_live_viewers",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    studioId: studioId(),
+    sessionId: uuid("session_id")
+      .notNull()
+      .references(() => presentationLiveSessions.id, { onDelete: "cascade" }),
+    viewerKey: text("viewer_key").notNull(),
+    name: text("name").notNull(),
+    joinedAt: stamp("joined_at").notNull().defaultNow(),
+    lastSeenAt: stamp("last_seen_at").notNull().defaultNow(),
+  },
+  (t) => [unique("presentation_live_viewers_unique").on(t.sessionId, t.viewerKey)],
 );

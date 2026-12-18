@@ -33,6 +33,8 @@ export const xeroConnections = pgTable("xero_connections", {
   purchasesTaxType: text("purchases_tax_type"),
   // The bank account supplier batch payments are made from.
   bankAccountId: text("bank_account_id"),
+  // The account card payments are recorded against in Xero, usually a clearing account for the payment provider.
+  cardAccountId: text("card_account_id"),
   // A Xero tracking category that gets one option per project, so reports can be split by project.
   trackingCategoryName: text("tracking_category_name"),
   brandingThemeId: text("branding_theme_id"),

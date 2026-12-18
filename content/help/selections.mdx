@@ -65,6 +65,39 @@ The top of the page shows what is selected against the budget, what you will pay
 
 **Margin by Supplier** at the bottom of the page shows where your margin is coming from.
 
+## Budget Bars
+
+Every room shows a bar of what is selected against its room budget. When a room goes over, the bar and its words turn red and say by how much, such as "$5,600 selected, $600 over the $5,000 budget". The same bars appear in the **Rooms** panel on the project page.
+
+A slim bar for the whole project stays at the top of the screen while you scroll, above the room names, so the budget is always in view. People who can see trade cost also see the margin so far.
+
+<UiMock caption="The project budget bar that stays at the top of the Selections page while you scroll.">
+  <MockRow>
+    <MockField label="Project" value="$64,200 selected of $88,000" highlight />
+    <MockField label="Margin" value="$15,700 before GST" />
+  </MockRow>
+</UiMock>
+
+## Lead Time Warnings
+
+When a supplier has a lead time and the project has a target completion date, each option is checked: if it was ordered today, would it arrive in time?
+
+<Flow label="How lead times are checked" steps={[
+  { title: "Today", text: "The earliest it could be ordered.", icon: "calendar" },
+  { title: "Add the Lead Time", text: "The supplier's usual days to deliver.", icon: "truck" },
+  { title: "Compare", text: "Later than the target date is flagged.", icon: "clock" },
+]} />
+
+An option that would be late shows **Arrives After Target Date** with its estimated arrival. A selected item that would be late shows the same on its row, and the room heading counts how many items would arrive late.
+
+<Callout type="tip" title="Fixing a Late Item">
+Choose another option with a shorter lead time, ask the supplier about stock on the Ordering page, or move the target date in **Edit Details** if the client agrees. Set lead times on each supplier so the check can run.
+</Callout>
+
 <Callout type="note" title="Clients Never See Cost or Margin">
 Clients only see what you choose to present, at client prices.
 </Callout>
+
+## Downloading a Schedule
+
+**Download Schedule** at the top of the page, and **Schedule** on each room, make a branded PDF of what is selected. Choose the Client Copy, the Studio Copy with trade cost and margin, or the Trade Copy for builders. See [Schedules and Spec Sheets](/help/schedules).

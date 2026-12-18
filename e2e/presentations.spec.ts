@@ -127,7 +127,7 @@ test("presentations: build, invite, publish, client comments and approves, one t
   const clientPage = await clientContext.newPage();
   await clientSignIn(clientPage);
   await expect(clientPage.getByRole("link", { name: "Projects", exact: true }).filter(shown)).toHaveCount(0);
-  await clientPage.getByRole("link", { name: "Presentations", exact: true }).filter(shown).click();
+  await clientPage.getByRole("link", { name: "Home", exact: true }).filter(shown).click();
   await clientPage.getByRole("link", { name: /Concept Presentation/ }).filter(shown).click();
   await clientPage.waitForURL(/\/present\/view\//);
   await expect(clientPage.getByRole("heading", { level: 1 }).filter(shown)).toHaveText("Concept Presentation");
@@ -176,9 +176,10 @@ test("presentations: build, invite, publish, client comments and approves, one t
   await page.goto(`${projectUrl}/schedule`);
   await button(page, "1 Option").click();
   await expect(text(page, "Selected and Locked")).toBeVisible();
+  // The screen is kept in the address, so a refresh opens the same screen.
+  await expect(clientPage).toHaveURL(/[?&]s=3(&|$)/);
   await clientPage.reload();
-  await button(clientPage, "Next").click();
-  await button(clientPage, "Next").click();
+  await expect(clientPage.getByRole("heading", { name: "Living Room: Furniture and Finishes" }).filter(shown)).toBeVisible();
   await expect(text(clientPage, "Yes, I will add a charcoal option.")).toBeVisible();
 
   // One time link: shown once, works once, can be cancelled.
@@ -222,6 +223,8 @@ test("presentations: build, invite, publish, client comments and approves, one t
   await page.reload();
   await expect(text(page, /Sam Partner, Opened/)).toBeVisible();
   await button(page, "Cancel link for Sam Partner").click();
+  await expect(text(page, /Anyone viewing through this link loses access straight away/)).toBeVisible();
+  await button(page, "Confirm Cancel Link").click();
   await expect(text(page, "Link cancelled")).toBeVisible();
   await guest.reload();
   await expect(text(guest, "This Presentation Is Not Available")).toBeVisible();
@@ -237,5 +240,223 @@ test("presentations: build, invite, publish, client comments and approves, one t
   await expect(clientPage).toHaveURL(/\/dashboard$/);
 
   await clientContext.close();
+  await guestContext.close();
+});
+
+test("presentations: confirm before removing, approvals tied to what was shown, closing summary, contents and place in the address", async ({ page, browser }) => {
+  test.setTimeout(420_000);
+  await signIn(page, people.pm.email);
+
+  // A supplier with two side tables, and a discount rule that asks before it is removed.
+  await page.goto("/suppliers/new");
+  await form(page, "Supplier details").getByLabel("Supplier Name").fill("Snapshot Supplier");
+  await form(page, "Supplier details").getByLabel("Trade Discount Off Retail (%)").fill("30");
+  await button(page, "Add Supplier").click();
+  await page.waitForURL(/\/suppliers\/[0-9a-f-]{36}$/);
+  const supplierUrl = page.url();
+  const supplierId = supplierUrl.split("/").pop()!;
+  const rule = form(page, "Add a discount rule");
+  await rule.getByLabel("Applies To").selectOption("brand");
+  await rule.getByLabel("Brand or Category Name").fill("Snapshotbrand");
+  await rule.getByLabel("Discount (%)").fill("10");
+  await rule.getByRole("button", { name: "Add Rule" }).click();
+  await expect(text(page, "Brand: Snapshotbrand")).toBeVisible();
+  await button(page, "Remove rule for Brand: Snapshotbrand").click();
+  await expect(text(page, /Removing this rule puts these products back on the standard/)).toBeVisible();
+  await button(page, "Keep").click();
+  await expect(text(page, "Brand: Snapshotbrand")).toBeVisible();
+  await button(page, "Remove rule for Brand: Snapshotbrand").click();
+  await button(page, "Confirm Remove").click();
+  await expect(text(page, "Discount rule removed")).toBeVisible();
+  await expect(text(page, "Brand: Snapshotbrand")).toHaveCount(0);
+
+  for (const [name, price] of [["Oak Side Table", "400"], ["Walnut Side Table", "650"]]) {
+    await page.goto(`/catalogue/new?supplier=${supplierId}`);
+    await form(page, "Product details").getByLabel("Product Name").fill(name);
+    await form(page, "Product details").getByLabel("Retail Price (AUD)").fill(price);
+    await button(page, "Add Product").click();
+    await page.waitForURL(/\/catalogue\/[0-9a-f-]{36}$/);
+  }
+
+  await page.goto("/projects/new");
+  const create = page.locator("form", { has: page.getByRole("button", { name: "Create Project" }) }).filter(shown);
+  await create.getByLabel("Project Name").fill("Snapshot Check");
+  await create.getByRole("button", { name: "Create Project" }).click();
+  await page.waitForURL(/\/projects\/[0-9a-f-]{36}$/);
+  const projectUrl = page.url();
+  await button(page, "Add a Room").click();
+  await form(page, "Add room").getByLabel("Room Name").fill("Dining Room");
+  await form(page, "Add room").getByRole("button", { name: "Add Room" }).click();
+  await expect(button(page, "Edit Dining Room")).toBeVisible();
+
+  // Both tables as options, the oak one selected. Removing an option asks first.
+  await page.goto(`${projectUrl}/schedule`);
+  await button(page, "Add an item to Dining Room").click();
+  await form(page, "Add item").getByLabel("What Is Needed").fill("Side Table");
+  await form(page, "Add item").getByLabel("Quantity").fill("1");
+  await form(page, "Add item").getByRole("button", { name: "Add Item" }).click();
+  await button(page, "0 Options").click();
+  const search = page.getByRole("search", { name: "Search the catalogue" }).filter(shown);
+  for (const name of ["Oak Side Table", "Walnut Side Table"]) {
+    await search.getByLabel("Add a Product From the Catalogue").fill("side table");
+    await search.getByRole("button", { name: "Search" }).click();
+    await button(page, `Add ${name} as an option`).click();
+    await expect(button(page, `Remove option ${name}`)).toBeVisible();
+  }
+  await button(page, "Select Oak Side Table").click();
+  await expect(button(page, "Select Oak Side Table")).toHaveCount(0);
+  await button(page, "Remove option Walnut Side Table").click();
+  await expect(text(page, "Walnut Side Table comes off the options for Side Table.")).toBeVisible();
+  await button(page, "Keep").click();
+  await expect(button(page, "Select Walnut Side Table")).toBeVisible();
+
+  // A client to remove later, then the presentation: a moodboard, the dining room and two notes.
+  await page.goto(`${projectUrl}/presentations`);
+  const invite = form(page, "Invite a client");
+  await invite.getByLabel("Client Name").fill("Morgan Example");
+  await invite.getByLabel("Email Address").fill("e2e-snapshot-client@studioanju.test");
+  await button(page, "Invite Client").click();
+  await expect(text(page, "Client invited. They will be told when you publish.")).toBeVisible();
+  await form(page, "New presentation").getByLabel("Title").fill("Snapshot Presentation");
+  await button(page, "Create Presentation").click();
+  await page.waitForURL(/\/presentations\/[0-9a-f-]{36}$/);
+  const builderUrl = page.url();
+
+  const add = form(page, "Add a section");
+  await add.getByLabel("What to Add").selectOption("moodboard");
+  await add.getByRole("button", { name: "Add Section" }).click();
+  await expect(text(page, "1. Style and Moodboard")).toBeVisible();
+  await add.getByLabel("What to Add").selectOption("items");
+  await add.getByLabel("Room", { exact: true }).selectOption({ label: "Dining Room" });
+  await add.getByRole("button", { name: "Add Section" }).click();
+  await expect(text(page, "2. Dining Room: Furniture and Finishes")).toBeVisible();
+  for (const heading of ["Welcome Note", "Spare Note"]) {
+    await add.getByLabel("What to Add").selectOption("note");
+    await add.getByLabel("Heading").fill(heading);
+    await add.getByLabel("Note", { exact: true }).fill("A few words from the studio.");
+    await add.getByRole("button", { name: "Add Section" }).click();
+    await expect(text(page, new RegExp(`\\d\\. ${heading}$`))).toBeVisible();
+  }
+
+  // Removing a section asks first and says what would be lost.
+  await button(page, "Remove Spare Note").click();
+  await expect(text(page, "No comments or decisions will be lost.")).toBeVisible();
+  await button(page, "Keep").click();
+  await expect(text(page, "4. Spare Note")).toBeVisible();
+  await button(page, "Remove Spare Note").click();
+  await button(page, "Confirm Remove").click();
+  await expect(text(page, "Section removed")).toBeVisible();
+  await expect(text(page, "4. Spare Note")).toHaveCount(0);
+
+  await button(page, "Publish to Clients").click();
+  await expect(text(page, /^Published/)).toBeVisible();
+  await form(page, "Make a one time link").getByLabel("Who Is It For").fill("Taylor Guest");
+  await button(page, "Make Link").click();
+  const shareUrl = (await page.getByTestId("share-url").filter(shown).innerText()).trim();
+
+  const guestContext = await browser.newContext();
+  const guest = await guestContext.newPage();
+  await guest.goto(shareUrl);
+  await button(guest, "Open Presentation").click();
+  await guest.waitForURL(/\/present\/view\//);
+  await expect(guest).toHaveURL(/[?&]s=1(&|$)/);
+
+  // Contents jumps straight to a screen, and the place is kept in the address across a refresh.
+  await button(guest, "Contents").click();
+  const contents = guest.getByRole("dialog", { name: "Contents" });
+  await expect(contents).toBeVisible();
+  await contents.getByRole("button", { name: "Go to Dining Room: Furniture and Finishes" }).click();
+  await expect(contents).toHaveCount(0);
+  const dining = guest.getByRole("heading", { name: "Dining Room: Furniture and Finishes" }).filter(shown);
+  await expect(dining).toBeVisible();
+  await expect(guest).toHaveURL(/[?&]s=3(&|$)/);
+  await guest.reload();
+  await expect(dining).toBeVisible();
+  await button(guest, "Back").click();
+  await expect(guest.getByRole("heading", { name: "Style and Moodboard" }).filter(shown)).toBeVisible();
+  await expect(guest).toHaveURL(/[?&]s=2(&|$)/);
+  await guest.keyboard.press("ArrowRight");
+  await expect(dining).toBeVisible();
+
+  // Tapping an item opens its details, with the price and the approve button.
+  await button(guest, "View details for Side Table").click();
+  const sheet = guest.getByRole("dialog", { name: "Side Table" });
+  await expect(sheet).toBeVisible();
+  await expect(sheet.getByText("Oak Side Table")).toBeVisible();
+  await expect(sheet.getByText("$400").first()).toBeVisible();
+  await sheet.getByRole("button", { name: "Approve Side Table" }).click();
+  await expect(sheet.getByText(/Approved by Taylor Guest/)).toBeVisible();
+  await sheet.getByRole("button", { name: "Close" }).click();
+  await expect(sheet).toHaveCount(0);
+
+  // A comment on the note, so removing it would say what is lost.
+  await button(guest, "Contents").click();
+  await guest.getByRole("dialog", { name: "Contents" }).getByRole("button", { name: "Go to Welcome Note" }).click();
+  await guest.getByLabel("Add a Comment").filter(shown).fill("Lovely start.");
+  await button(guest, "Send Comment").click();
+  await expect(text(guest, "Lovely start.")).toBeVisible();
+  await page.goto(builderUrl);
+  await button(page, "Remove Welcome Note").click();
+  await expect(text(page, "This also deletes 1 comment on this section. They cannot be brought back.")).toBeVisible();
+  await button(page, "Keep").click();
+
+  // The designer swaps the approved table. The approval is flagged with what changed, for both sides.
+  await page.goto(`${projectUrl}/schedule`);
+  await button(page, "2 Options").click();
+  await button(page, "Unlock").click();
+  await expect(text(page, "Unlocked")).toBeVisible();
+  await button(page, "Select Walnut Side Table").click();
+  await expect(button(page, "Select Oak Side Table")).toBeVisible();
+  await page.goto(builderUrl);
+  await expect(text(page, "Changed Since Approval")).toBeVisible();
+  await expect(text(page, "Approved Oak Side Table at $400. Now Walnut Side Table at $650.")).toBeVisible();
+
+  await guest.goto(new URL(guest.url()).pathname + "?s=3");
+  await expect(dining).toBeVisible();
+  await expect(text(guest, "Changed Since Approval")).toBeVisible();
+  await expect(text(guest, "You approved Oak Side Table at $400. It is now Walnut Side Table at $650.")).toBeVisible();
+  await expect(button(guest, "Approve Side Table")).toBeEnabled();
+
+  // The closing summary: what is approved, asked about and waiting, with links to each waiting screen.
+  await button(guest, "Next").click();
+  await button(guest, "Next").click();
+  await expect(guest.getByRole("heading", { name: "Where Things Stand" }).filter(shown)).toBeVisible();
+  await expect(guest).toHaveURL(/[?&]s=5(&|$)/);
+  await expect(button(guest, "Next")).toBeDisabled();
+  const stat = (label: string) => guest.locator("dl > div", { has: guest.getByText(label, { exact: true }) }).locator("dd").filter(shown).first();
+  await expect(stat("Approved")).toHaveText("0");
+  await expect(stat("Changes Asked For")).toHaveText("0");
+  await expect(stat("Waiting")).toHaveText("2");
+  const waiting = guest.getByRole("region", { name: "Still waiting for a decision" });
+  await expect(waiting.getByText("Changed Since Approval")).toBeVisible();
+  await waiting.getByRole("link", { name: "Style and Moodboard" }).click();
+  await expect(guest.getByRole("heading", { name: "Style and Moodboard" }).filter(shown)).toBeVisible();
+  await expect(guest).toHaveURL(/[?&]s=2(&|$)/);
+  await button(guest, "Contents").click();
+  await guest.getByRole("dialog", { name: "Contents" }).getByRole("button", { name: "Go to Summary" }).click();
+
+  // Approve Everything Shown asks first, then approves both, and the flag clears.
+  await button(guest, "Approve Everything Shown").click();
+  await expect(text(guest, /This approves all 2 things listed above, exactly as shown/)).toBeVisible();
+  await button(guest, "Not Yet").click();
+  await button(guest, "Approve Everything Shown").click();
+  await button(guest, "Confirm Approve Everything").click();
+  await expect(text(guest, "Approved 2 things. Thank you.")).toBeVisible();
+  await expect(text(guest, /Everything has a decision/)).toBeVisible();
+  await expect(stat("Approved")).toHaveText("2");
+  await expect(stat("Waiting")).toHaveText("0");
+
+  await page.reload();
+  await expect(text(page, "Side Table in Dining Room: Furniture and Finishes:")).toBeVisible();
+  await expect(text(page, "Changed Since Approval")).toHaveCount(0);
+
+  // Removing a client's access asks first.
+  await page.goto(`${projectUrl}/presentations`);
+  await button(page, "Remove Morgan Example").click();
+  await expect(text(page, "Morgan Example will no longer be able to open this project's presentations. Their comments and decisions are kept.")).toBeVisible();
+  await button(page, "Confirm Remove Access").click();
+  await expect(text(page, "Access removed")).toBeVisible();
+  await expect(text(page, "No clients invited to this project yet.")).toBeVisible();
+
   await guestContext.close();
 });

@@ -10,9 +10,9 @@ export function Logo({ tone = "ink", className }: { tone?: "ink" | "light"; clas
     <img
       src={tone === "light" ? "/brand/studio-anju-logo-white.svg" : "/brand/studio-anju-logo.svg"}
       alt="Studio Anju"
-      width={433}
-      height={234}
-      className={cn("h-10 w-auto select-none", tone === "ink" && "dark:invert", className)}
+      width={829}
+      height={206}
+      className={cn("h-8 w-auto select-none", tone === "ink" && "dark:invert", className)}
       draggable={false}
     />
   );

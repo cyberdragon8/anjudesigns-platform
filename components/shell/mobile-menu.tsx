@@ -31,7 +31,7 @@ export function MobileMenu({ items, userName, roleLabel, studioName }: { items: 
       <dialog ref={dialog} aria-label="Menu" className="m-0 h-dvh max-h-none w-screen max-w-none bg-sidebar p-0 text-sidebar-foreground backdrop:bg-foreground/30 open:flex open:flex-col">
         <div className="flex items-center justify-between border-b border-sidebar-border px-5 py-3">
           <div>
-            <Logo tone="light" className="h-10" />
+            <Logo tone="light" className="h-7" />
           </div>
           <button type="button" className="-mr-2 inline-flex h-11 items-center gap-2 px-2 text-[15px] font-medium" onClick={close}>
             <X className="size-5" aria-hidden />
@@ -71,7 +71,7 @@ export function MobileMenu({ items, userName, roleLabel, studioName }: { items: 
           <div aria-hidden className="pointer-events-none absolute inset-x-0 bottom-0 h-10 bg-gradient-to-t from-sidebar to-transparent" />
         </div>
         <div className="border-t border-sidebar-border px-5 pt-4">
-          <ThemeToggle />
+          <ThemeToggle className="w-[132px]" />
         </div>
         <div className="flex items-center justify-between gap-4 px-5 py-4 pb-[max(1rem,env(safe-area-inset-bottom))] text-sm">
           <p>

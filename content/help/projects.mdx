@@ -1,5 +1,28 @@
 A project holds everything for one client job. The brief, budget and rooms come first, and the inspiration, room schemes, selections, renders, presentations, orders and invoices all hang off the same project page.
 
+## The Next Step
+
+Just under the stage bar, the project page suggests one thing to do next, with a button that takes you straight there. It looks at what the project already has and picks the first thing missing.
+
+<Flow label="The order the Next Step follows" steps={[
+  { title: "Budget and Rooms", text: "Add the Budget, then Add Rooms.", icon: "wallet" },
+  { title: "Style", text: "Add Inspiration, then Propose Schemes for each room.", icon: "palette" },
+  { title: "Choose", text: "Finish Selections, then Make a Render.", icon: "sofa" },
+  { title: "Present", text: "Create a Presentation and wait on the client's approvals.", icon: "presentation" },
+  { title: "Order and Invoice", text: "Check Stock and Order, then Invoice the Client.", icon: "truck" },
+]} />
+
+<UiMock caption="The Next Step card on a project page. It names one suggestion and has one button.">
+  <MockCard title="Propose Schemes for Main Bedroom" lines={["Have three ways of furnishing the room put together from your suppliers' products, then choose one."]} highlight />
+  <MockRow end>
+    <MockButton variant="primary" highlight>Propose Schemes</MockButton>
+  </MockRow>
+</UiMock>
+
+<Callout type="note">
+A room you have already furnished by hand on the Selections page is not asked for schemes. Ordering and invoicing are only suggested to people who can see trade cost. When everything is done, the card goes away.
+</Callout>
+
 ## Creating a Project
 
 Go to **Projects**, then **New Project**. There are two ways to start.
@@ -39,7 +62,7 @@ Fill in any of the extra details below, then choose **Add Room**. You can edit o
 
 ## Stages
 
-Every project moves through seven stages, shown as a bar across the top of the project page. Change the **Stage** there whenever the project moves on.
+Every project moves through seven stages, shown as a bar across the top of the project page. The stage moves on by itself as the work happens, and you can change the **Stage** there yourself at any time.
 
 <UiMock caption="The stage bar on a project page. Stages up to the current one are filled in, and the current stage is in bold. The Stage list above it changes the stage.">
   <MockRow>
@@ -58,6 +81,41 @@ Every project moves through seven stages, shown as a bar across the top of the p
 | Ordering | Orders are with suppliers |
 | Complete | Installed and finished |
 
+### Stages That Move On by Themselves
+
+<Steps>
+<Step title="Choose a Room Scheme">
+The project moves to **Selection**.
+</Step>
+<Step title="Publish a Presentation">
+The project moves to **Presentation**.
+</Step>
+<Step title="The Client Approves Every Item">
+Once every item in a published presentation is approved, the project moves to **Approved**.
+</Step>
+<Step title="Send the First Order">
+When the first purchase order goes to a supplier, the project moves to **Ordering**.
+</Step>
+</Steps>
+
+A stage only ever moves forward on its own. If you have already set a later stage by hand, it is left alone. Each automatic move shows in the project's activity, with the reason.
+
 <Callout type="note">
 The stage is a label for you and your team. It does not lock or unlock anything, so you can open any part of the project at any stage. Once a project is marked Complete, it leaves the list of projects in progress on your dashboard.
+</Callout>
+
+## Activity
+
+The **Activity** panel at the bottom of the project page lists what has happened on the project, newest first and grouped by day. Each line says who did what, such as "Mark chose the Warm Minimal scheme for the Lounge", the time, and a link to the thing it is about.
+
+<ScreenMap label="What the activity shows" items={[
+  { name: "Who and What", text: "A plain sentence for each change, from adding a room to sending an order.", icon: "history" },
+  { name: "When", text: "Grouped under Today, Yesterday or the date, with the time of day.", icon: "clock" },
+  { name: "Where", text: "A link straight to the presentation, render, order or page it is about.", icon: "link" },
+]} />
+
+The panel shows the latest 15. Choose **Show All** to see the full history on its own page.
+
+<Callout type="note" title="Clients Never See Cost or Margin">
+Activity sentences never include prices, cost or margin. Links to ordering and invoices only appear for people who can see trade cost.
 </Callout>

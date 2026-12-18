@@ -7,7 +7,9 @@ import { useState } from "react";
 import { Logo, LogoMark } from "@/components/brand/logo";
 import { cn } from "@/lib/utils";
 import { isActive, navIcons, SignOutButton, type NavItem } from "./nav";
+import { InboxBell } from "./inbox-bell";
 import { GROUPS_COOKIE, RAIL_COOKIE } from "./nav-cookies";
+import { SidebarSearchButton } from "./command-palette";
 import { ThemeToggle } from "./theme-toggle";
 
 
@@ -27,6 +29,8 @@ export function Sidebar({
   studioName,
   initialCollapsed,
   initialClosed,
+  inboxCount,
+  canSearch = false,
 }: {
   items: NavItem[];
   userName: string;
@@ -35,6 +39,10 @@ export function Sidebar({
   studioName: string;
   initialCollapsed: boolean;
   initialClosed: string[];
+  /** New items in the inbox, or null for people who have no inbox. */
+  inboxCount: number | null;
+  /** Studio users get the Search button for the command palette. */
+  canSearch?: boolean;
 }) {
   const pathname = usePathname();
   const [collapsed, setCollapsed] = useState(initialCollapsed);
@@ -69,23 +77,32 @@ export function Sidebar({
             <LogoMark className="size-11" />
           ) : (
             <>
-              <Logo tone="light" className="h-11" />
+              <Logo tone="light" className="h-[30px]" />
             </>
           )}
         </Link>
-        <button
-          type="button"
-          onClick={toggleRail}
-          aria-label={collapsed ? "Open the side menu" : "Collapse the side menu"}
-          aria-expanded={!collapsed}
-          title={collapsed ? "Open the side menu" : "Collapse the side menu"}
-          className="flex size-9 pointer-coarse:size-11 shrink-0 items-center justify-center rounded-lg text-sidebar-foreground/55 transition-colors hover:bg-sidebar-accent hover:text-sidebar-foreground"
-        >
-          {collapsed ? <PanelLeftOpen aria-hidden className="size-[18px]" strokeWidth={1.6} /> : <PanelLeftClose aria-hidden className="size-[18px]" strokeWidth={1.6} />}
-        </button>
+        <div className={cn("flex shrink-0 items-center", collapsed ? "flex-col gap-3" : "gap-0.5")}>
+          {inboxCount !== null ? <InboxBell count={inboxCount} placement="sidebar" /> : null}
+          <button
+            type="button"
+            onClick={toggleRail}
+            aria-label={collapsed ? "Open the side menu" : "Collapse the side menu"}
+            aria-expanded={!collapsed}
+            title={collapsed ? "Open the side menu" : "Collapse the side menu"}
+            className="flex size-9 pointer-coarse:size-11 shrink-0 items-center justify-center rounded-lg text-sidebar-foreground/55 transition-colors hover:bg-sidebar-accent hover:text-sidebar-foreground"
+          >
+            {collapsed ? <PanelLeftOpen aria-hidden className="size-[18px]" strokeWidth={1.6} /> : <PanelLeftClose aria-hidden className="size-[18px]" strokeWidth={1.6} />}
+          </button>
+        </div>
       </div>
 
-      <nav aria-label="Main" className={cn("mt-8 flex flex-1 flex-col", collapsed ? "gap-3" : "gap-4")}>
+      {canSearch ? (
+        <div className="mt-6">
+          <SidebarSearchButton collapsed={collapsed} />
+        </div>
+      ) : null}
+
+      <nav aria-label="Main" className={cn(canSearch ? "mt-6" : "mt-8", "flex flex-1 flex-col", collapsed ? "gap-3" : "gap-4")}>
         {groups.map((group, gi) => {
           const open = collapsed || !closed.includes(group);
           const listId = `nav-${group.toLowerCase()}`;
@@ -148,19 +165,21 @@ export function Sidebar({
             <SignOutButton icon className="text-sidebar-foreground/60 hover:bg-sidebar-accent hover:text-sidebar-foreground" />
           </>
         ) : (
-          <div className="rounded-[1.25rem] bg-sidebar-accent p-2 ring-1 ring-white/[0.06] shadow-[inset_0_1px_0_rgb(255_255_255/0.04)]">
-            <div className="flex items-center gap-3 p-1.5">
-              <span aria-hidden className="avatar flex size-10 shrink-0 items-center justify-center rounded-full font-heading text-[17px] text-white">
+          <div className="rounded-2xl bg-sidebar-accent p-2.5 ring-1 ring-white/[0.06]">
+            <div className="flex items-center gap-2.5">
+              <span aria-hidden className="avatar flex size-9 shrink-0 items-center justify-center rounded-full font-heading text-[15px] text-white">
                 {initials}
               </span>
               <div className="min-w-0 flex-1 leading-tight">
-                <p className="truncate text-[14px] font-medium">{userName}</p>
-                <p className="mt-0.5 truncate text-xs text-sidebar-foreground/60">{roleLabel}</p>
-                <p className="truncate text-xs text-sidebar-foreground/40">{studioName}</p>
+                <p className="truncate text-[13.5px] font-medium">{userName}</p>
+                <p className="mt-0.5 truncate text-[11.5px] text-sidebar-foreground/55">{roleLabel}</p>
               </div>
-              <SignOutButton icon className="text-sidebar-foreground/55 hover:bg-white/[0.07] hover:text-sidebar-foreground" />
+              <SignOutButton icon className="-mr-1 text-sidebar-foreground/55 hover:bg-white/[0.07] hover:text-sidebar-foreground" />
             </div>
-            <ThemeToggle className="mt-1.5 bg-black/25" />
+            <div className="mt-2.5 flex items-center justify-between gap-2 border-t border-white/[0.06] pt-2.5">
+              <span className="truncate pl-0.5 text-[11.5px] text-sidebar-foreground/45">{studioName}</span>
+              <ThemeToggle labels={false} className="w-[108px] shrink-0 bg-black/30" />
+            </div>
           </div>
         )}
       </div>

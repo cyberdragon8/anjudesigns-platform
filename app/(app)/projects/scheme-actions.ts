@@ -9,7 +9,10 @@ import { audit } from "@/lib/db/audit";
 import { renders, roomSchemes, schemePieceOptions, schemePieces } from "@/lib/db/schema";
 import { jobs } from "@/lib/jobs/start";
 import { getProject, getRoom } from "@/lib/projects/queries";
+import { advanceStage } from "@/lib/projects/stage";
 import { chooseScheme as copyToSchedule } from "@/lib/schemes/choose";
+import { STARTING } from "@/lib/schemes/compare";
+import { schemeStates } from "@/lib/schemes/progress";
 import { needsOfScheme, SCHEMES_PER_BATCH } from "@/lib/schemes/propose";
 import { proposingInRoom } from "@/lib/schemes/queries";
 import { steerSchema } from "@/lib/validation/schemes";
@@ -45,7 +48,7 @@ export async function proposeRoomSchemes(projectId: string, roomId: string, inpu
   if (await proposingInRoom(s.ctx.studio.id, roomId)) return fail("Schemes for this room are already being proposed. Wait for them to finish.");
   const batchId = randomUUID();
   await db.insert(roomSchemes).values(
-    Array.from({ length: SCHEMES_PER_BATCH }, (_, position) => ({ studioId: s.ctx.studio.id, projectId, roomId, batchId, position, direction: parsed.data.steer || null, createdBy: s.ctx.user.id })),
+    Array.from({ length: SCHEMES_PER_BATCH }, (_, position) => ({ studioId: s.ctx.studio.id, projectId, roomId, batchId, position, direction: parsed.data.steer || null, progress: STARTING, createdBy: s.ctx.user.id })),
   );
   await log(s.ctx, "schemes.proposed", projectId, { room: room.name });
   await jobs.proposeSchemes(s.ctx.studio.id, batchId);
@@ -89,7 +92,7 @@ export async function repickScheme(projectId: string, schemeId: string, input: u
   const needs = await needsOfScheme(s.ctx.studio.id, schemeId);
   if (!needs.length) return fail("This scheme has no pieces to re-pick. Propose new schemes instead.");
   if (needs.every((n) => n.lockedVariantId)) return fail("Every piece is locked. Unlock the ones to re-pick.");
-  await db.update(roomSchemes).set({ status: "proposing", error: null }).where(eq(roomSchemes.id, schemeId));
+  await db.update(roomSchemes).set({ status: "proposing", error: null, progress: STARTING }).where(eq(roomSchemes.id, schemeId));
   await log(s.ctx, "schemes.repicked", projectId, { scheme: s.scheme.name });
   await jobs.repickScheme(s.ctx.studio.id, schemeId, needs, parsed.data.steer || null);
   return { ok: true as const };
@@ -102,7 +105,8 @@ export async function chooseRoomScheme(projectId: string, schemeId: string) {
   if (!settled(s.scheme.status)) return fail("Wait for this scheme to finish first.");
   const result = await copyToSchedule(s.ctx.studio.id, schemeId);
   if (!result) return fail("This scheme cannot be chosen right now.");
-  await log(s.ctx, "schemes.chosen", projectId, { scheme: s.scheme.name, pieces: result.copied });
+  await log(s.ctx, "schemes.chosen", projectId, { scheme: s.scheme.name, pieces: result.copied, roomId: s.scheme.roomId });
+  await advanceStage(s.ctx.studio.id, projectId, "selection", { userId: s.ctx.user.id, reason: "scheme_chosen" });
   return { ok: true as const, copied: result.copied };
 }
 
@@ -116,4 +120,14 @@ export async function renderSchemeAgain(projectId: string, schemeId: string) {
   const [row] = await db.insert(renders).values({ studioId: s.ctx.studio.id, projectId, roomId: s.scheme.roomId, schemeId, baseKind: "none", createdBy: s.ctx.user.id }).returning({ id: renders.id });
   await jobs.render(s.ctx.studio.id, row.id);
   return { ok: true as const, renderId: row.id };
+}
+
+// Where each of a few schemes is up to, for the page to check every few seconds while they are being made.
+// Kept small on purpose: no products or figures, just status and the progress line.
+export async function schemeProgress(projectId: string, schemeIds: unknown) {
+  const list = z.array(uuid).max(24).safeParse(schemeIds);
+  if (!list.success) return missing;
+  const s = await projectScope(projectId);
+  if (!s) return missing;
+  return { ok: true as const, schemes: await schemeStates(s.ctx.studio.id, projectId, list.data) };
 }

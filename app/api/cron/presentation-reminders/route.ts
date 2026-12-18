@@ -1,8 +1,9 @@
 import { and, eq, isNull, lt, sql } from "drizzle-orm";
 import { db } from "@/lib/db";
-import { presentationDecisions, presentations, studios } from "@/lib/db/schema";
+import { presentationDecisions, presentations, signInEvents, studios } from "@/lib/db/schema";
 import { notifyClients } from "@/lib/presentations/notify";
 import { clearOldRateLimits } from "@/lib/security/rate-limit";
+import { signInRetentionCutoff } from "@/lib/team/rules";
 
 // Runs daily. Sends one reminder for a presentation that was published three or more days ago and has no decisions yet.
 export async function GET(request: Request) {
@@ -11,6 +12,11 @@ export async function GET(request: Request) {
 
   // Housekeeping that needs a daily run and nothing more.
   await clearOldRateLimits().catch((error) => console.error("Clearing old rate limit counters failed", error));
+  // Sign-in records are kept for 12 months, as the privacy policy says, then deleted.
+  await db
+    .delete(signInEvents)
+    .where(lt(signInEvents.at, signInRetentionCutoff()))
+    .catch((error) => console.error("Clearing old sign-in records failed", error));
 
   const due = await db
     .select({ presentation: presentations, studioName: studios.name })

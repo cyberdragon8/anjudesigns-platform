@@ -15,6 +15,7 @@ export const metadata: Metadata = {
   title: { default: "Studio Anju", template: "%s | Studio Anju" },
   description: "The interior design platform for Studio Anju. Briefs, sourcing, renders, client approvals and ordering in one place.",
   icons: { icon: "/brand/studio-anju-icon.png", apple: "/brand/apple-touch-icon.png" },
+  appleWebApp: { capable: true, title: "Studio Anju", statusBarStyle: "default" },
 };
 
 export const viewport: Viewport = {

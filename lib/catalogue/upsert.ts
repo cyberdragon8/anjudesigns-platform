@@ -127,7 +127,9 @@ export async function embedMissingProducts(studioId: string, supplierId: string 
 
 // Copies product images from supplier sites into our private store, a few at a time. Returns how many were tried.
 // An image that cannot be fetched is marked as checked and tried again after a week.
-export async function copyProductImages(studioId: string, supplierId: string | null, limit = 40): Promise<number> {
+// Pass productIds to copy only those, for example the products a presentation is about to show.
+export async function copyProductImages(studioId: string, supplierId: string | null, limit = 40, productIds?: string[]): Promise<number> {
+  if (productIds && !productIds.length) return 0;
   const rows = await db
     .select({ id: products.id, imageUrl: products.imageUrl })
     .from(products)
@@ -135,6 +137,7 @@ export async function copyProductImages(studioId: string, supplierId: string | n
       and(
         eq(products.studioId, studioId),
         supplierId ? eq(products.supplierId, supplierId) : sql`true`,
+        productIds ? inArray(products.id, productIds) : undefined,
         isNotNull(products.imageUrl),
         isNull(products.imageBlobPathname),
         sql`(${products.imageCheckedAt} is null or ${products.imageCheckedAt} < now() - interval '7 days')`,

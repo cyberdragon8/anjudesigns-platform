@@ -8,6 +8,7 @@ import { toast } from "sonner";
 import { addRule, removeRule } from "@/app/(app)/suppliers/actions";
 import { applyServerErrors, FormError, genericFailure, SelectField, TextField } from "@/components/form/field";
 import { Button } from "@/components/ui/button";
+import { ConfirmInline } from "@/components/ui/confirm-inline";
 import { ruleSchema, type RuleInput } from "@/lib/validation/catalogue";
 
 export type RuleRow = { id: string; label: string; discount: string };
@@ -44,11 +45,17 @@ export function RulesManager({ supplierId, rules, defaultDiscount }: { supplierI
         {rules.map((rule) => (
           <li key={rule.id} className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 px-4 py-2 sm:px-5">
             <span>{rule.label}</span>
-            <span className="flex items-center gap-5">
+            <span className="flex flex-wrap items-center justify-end gap-x-5 gap-y-1">
               <span className="font-medium">{rule.discount} off retail</span>
-              <button type="button" className="text-sm text-muted-foreground underline underline-offset-4 transition-colors hover:text-foreground" aria-label={`Remove rule for ${rule.label}`} onClick={() => remove(rule.id)}>
-                Remove
-              </button>
+              <ConfirmInline
+                label="Remove"
+                ariaLabel={`Remove rule for ${rule.label}`}
+                confirmLabel="Confirm Remove"
+                triggerClassName="text-muted-foreground transition-colors hover:text-foreground"
+                className="justify-end"
+                message={`Removing this rule puts these products back on the standard ${defaultDiscount} off retail.`}
+                onConfirm={() => remove(rule.id)}
+              />
             </span>
           </li>
         ))}

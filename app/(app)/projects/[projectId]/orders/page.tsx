@@ -3,11 +3,10 @@ import Link from "next/link";
 import { StartRequest } from "@/components/orders/order-forms";
 import { PageHeader } from "@/components/shell/page-header";
 import { Panel, PanelList, PanelRow } from "@/components/ui/panel";
-import { getSupplier } from "@/lib/catalogue/queries";
 import { formatTimestamp } from "@/lib/format";
 import { lineStatusLabels, orderTotal, requestStatusLabels } from "@/lib/orders/compose";
 import { loadProjectForOrders } from "@/lib/orders/load";
-import { getRequest, listRequests, selectedBySupplier } from "@/lib/orders/queries";
+import { listRequestLines, listRequests, listSuppliersById, selectedBySupplier } from "@/lib/orders/queries";
 import { formatMoney } from "@/lib/pricing/money";
 
 // Every screen here needs the signed-in session, so it renders on the server per request.
@@ -18,8 +17,10 @@ export const metadata: Metadata = { title: "Ordering" };
 export default async function OrdersPage({ params }: { params: Promise<{ projectId: string }> }) {
   const { ctx, project } = await loadProjectForOrders(params);
   const [groups, requests] = await Promise.all([selectedBySupplier(ctx.studio.id, project.id), listRequests(ctx.studio.id, project.id)]);
-  const details = await Promise.all(requests.map((r) => getRequest(ctx.studio.id, r.request.id)));
-  const suppliers = await Promise.all(groups.map((g) => getSupplier(ctx.studio.id, g.supplierId)));
+  const [linesByRequest, suppliers] = await Promise.all([
+    listRequestLines(ctx.studio.id, requests.map((r) => r.request.id)),
+    listSuppliersById(ctx.studio.id, groups.map((g) => g.supplierId)),
+  ]);
 
   return (
     <>
@@ -33,8 +34,8 @@ export default async function OrdersPage({ params }: { params: Promise<{ project
       {requests.length ? (
         <Panel className="rise mb-14" title="Requests and Orders" flush>
           <PanelList>
-            {requests.map(({ request, supplierName }, i) => {
-              const lines = details[i]?.lines ?? [];
+            {requests.map(({ request, supplierName }) => {
+              const lines = linesByRequest.get(request.id) ?? [];
               const counts = new Map<string, number>();
               for (const l of lines) counts.set(l.status, (counts.get(l.status) ?? 0) + 1);
               return (
@@ -71,13 +72,13 @@ export default async function OrdersPage({ params }: { params: Promise<{ project
           </p>
         ) : (
           <div className="grid gap-6">
-            {groups.map((group, i) => (
+            {groups.map((group) => (
               <section key={group.supplierId} aria-label={group.supplierName}>
                 <Panel as="div" flush bodyClassName="border-t-0">
                   <div className="flex flex-wrap items-start justify-between gap-x-6 gap-y-2 border-b border-border/70 px-6 pb-5 pt-6 sm:px-8 sm:pt-7">
                     <div className="min-w-0 max-w-2xl">
                       <h3 className="text-[1.75rem] leading-tight">{group.supplierName}</h3>
-                      {suppliers[i]?.orderEmail ? null : (
+                      {suppliers.get(group.supplierId)?.orderEmail ? null : (
                         <p className="mt-1.5 text-sm">
                           No order email is saved for this supplier.{" "}
                           <Link href={`/suppliers/${group.supplierId}`} className="underline underline-offset-4">

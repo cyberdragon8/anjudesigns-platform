@@ -7,8 +7,8 @@ import { db } from "@/lib/db";
 import { audit } from "@/lib/db/audit";
 import { xeroConnections } from "@/lib/db/schema";
 import { getConnection, removeConnection } from "@/lib/xero/client";
-import { loadXeroChoices, logSync, refreshOpen, xeroProblem } from "@/lib/xero/sync";
-import { mappingSchema } from "@/lib/validation/accounting";
+import { loadXeroChoices, logSync, pushQueuedCardPayments, refreshOpen, xeroProblem } from "@/lib/xero/sync";
+import { cardAccountSchema, mappingSchema } from "@/lib/validation/accounting";
 
 const fail = (formError: string) => ({ ok: false as const, formError });
 
@@ -67,4 +67,25 @@ export async function checkXeroNow() {
   } catch (error) {
     return fail(xeroProblem(error));
   }
+}
+
+// Saves the Xero account card payments are recorded against, then sends any card payments that were waiting for it.
+export async function saveCardAccount(input: unknown) {
+  const ctx = await requirePermission("studio.manage_accounting");
+  const parsed = cardAccountSchema.safeParse(input);
+  if (!parsed.success) return { ok: false as const, fieldErrors: z.flattenError(parsed.error).fieldErrors as Record<string, string[] | undefined> };
+  const connection = await getConnection(ctx.studio.id);
+  if (!connection || connection.status !== "connected") return fail("Connect Xero first.");
+  let choices;
+  try {
+    choices = await loadXeroChoices(ctx.studio.id);
+  } catch (error) {
+    return fail(xeroProblem(error));
+  }
+  const value = parsed.data.cardAccountId;
+  if (value && !choices.paymentAccounts.some((o) => o.value === value)) return { ok: false as const, fieldErrors: { cardAccountId: ["That account is not in your Xero organisation, or does not accept payments. Choose another."] } };
+  await db.update(xeroConnections).set({ cardAccountId: value || null, updatedAt: new Date() }).where(eq(xeroConnections.studioId, ctx.studio.id));
+  await audit({ studioId: ctx.studio.id, userId: ctx.user.id, action: "xero.card_account_saved", targetType: "xero_connection" });
+  const sent = value ? await pushQueuedCardPayments(ctx.studio.id).catch(() => 0) : 0;
+  return { ok: true as const, sent };
 }

@@ -87,6 +87,13 @@ test("selections: suggest items, find options, select, lock and take the best ma
   await expect(figure(page, "Trade Cost")).toHaveText("$5,148");
   await expect(figure(page, "Margin So Far")).toHaveText("$3,120");
   await expect(text(page, "40% of sales, before GST")).toBeVisible();
+  // The project budget bar stays at the top while scrolling, and each room shows its own spend.
+  const projectBudget = page.getByRole("region", { name: "Project budget" }).filter(shown);
+  await expect(projectBudget).toContainText("$8,580 selected of $8,800");
+  await expect(projectBudget).toContainText("Margin $3,120 before GST");
+  await expect(page.getByRole("region", { name: "Living Room" }).filter(shown)).toContainText("$8,580 selected, no room budget");
+  await page.mouse.wheel(0, 2000);
+  await expect(projectBudget).toBeInViewport();
   await expect(page.getByRole("row", { name: /Selection Supplier/ }).filter(shown)).toContainText("$3,120");
 
   // Asking again changes nothing.
@@ -121,6 +128,7 @@ test("selections: suggest items, find options, select, lock and take the best ma
   await page.waitForURL(/\/projects\/[0-9a-f-]{36}$/);
   await page.getByRole("link", { name: "Open Selections" }).filter(shown).click();
   await expect(figure(page, "Over Budget By")).toHaveText("$4,250");
+  await expect(page.getByRole("region", { name: "Project budget" }).filter(shown)).toContainText("$8,250 selected, $4,250 over the $4,000 budget");
   await button(page, "Show Me the Best Mix").click();
   await expect(text(page, "The items you have locked already cost more than the budget.")).toBeVisible();
 });

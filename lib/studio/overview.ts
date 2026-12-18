@@ -1,9 +1,9 @@
 import "server-only";
-import { and, count, desc, eq, inArray, isNotNull, isNull, ne } from "drizzle-orm";
+import { and, count, desc, eq, inArray, ne } from "drizzle-orm";
 import { db } from "@/lib/db";
-import { clients, inspirationItems, products, projects, renders, rooms, roomSchemes, suppliers } from "@/lib/db/schema";
+import { clients, inspirationItems, projects, renders, rooms } from "@/lib/db/schema";
 
-// What the studio dashboard shows: the projects in progress with a picture for each, and a few figures.
+// What the studio dashboard shows: the projects in progress with a picture for each.
 // Every query is scoped to the studio.
 
 export type ProjectCard = { id: string; name: string; clientName: string | null; stage: string; budgetCents: number | null; rooms: number; cover: string | null; updatedAt: Date };
@@ -16,10 +16,9 @@ export async function studioOverview(studioId: string) {
     .where(and(eq(projects.studioId, studioId), ne(projects.stage, "complete")))
     .orderBy(desc(projects.updatedAt))
     .limit(6);
-  const [{ n: inProgress }] = await db.select({ n: count() }).from(projects).where(and(eq(projects.studioId, studioId), ne(projects.stage, "complete")));
   const ids = projectRows.map((p) => p.id);
 
-  const [roomCounts, latestRenders, latestInspiration, [proposable], [supplierCount], [chosen]] = await Promise.all([
+  const [roomCounts, latestRenders, latestInspiration] = await Promise.all([
     ids.length ? db.select({ projectId: rooms.projectId, n: count() }).from(rooms).where(and(eq(rooms.studioId, studioId), inArray(rooms.projectId, ids))).groupBy(rooms.projectId) : [],
     ids.length
       ? db
@@ -35,12 +34,6 @@ export async function studioOverview(studioId: string) {
           .where(and(eq(inspirationItems.studioId, studioId), inArray(inspirationItems.projectId, ids)))
           .orderBy(inspirationItems.projectId, desc(inspirationItems.createdAt))
       : [],
-    db
-      .select({ n: count() })
-      .from(products)
-      .where(and(eq(products.studioId, studioId), isNotNull(products.lookedAt), eq(products.placeable, true), isNull(products.discontinuedAt))),
-    db.select({ n: count() }).from(suppliers).where(and(eq(suppliers.studioId, studioId), eq(suppliers.active, true))),
-    db.select({ n: count() }).from(roomSchemes).where(and(eq(roomSchemes.studioId, studioId), eq(roomSchemes.status, "chosen"))),
   ]);
 
   const cards: ProjectCard[] = projectRows.map((p) => {
@@ -58,5 +51,5 @@ export async function studioOverview(studioId: string) {
     };
   });
 
-  return { inProgress, projects: cards, proposableProducts: proposable.n, suppliers: supplierCount.n, chosenSchemes: chosen.n };
+  return { projects: cards };
 }

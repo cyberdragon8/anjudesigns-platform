@@ -7,10 +7,12 @@ import { FormProvider, useForm } from "react-hook-form";
 import { toast } from "sonner";
 import { deleteRoom, saveRoom } from "@/app/(app)/projects/actions";
 import { applyServerErrors, FormError, genericFailure, TextAreaField, TextField } from "@/components/form/field";
+import { BudgetBar, type BudgetUse } from "@/components/projects/budget-bar";
 import { Button } from "@/components/ui/button";
 import { roomSchema, type RoomInput } from "@/lib/validation/projects";
 
-export type RoomRow = { id: string; name: string; type: string | null; dimensions: string | null; budget: string; notes: string | null; values: RoomInput };
+// spend: what is selected for the room against its budget, when there is something to show.
+export type RoomRow = { id: string; name: string; type: string | null; dimensions: string | null; budget: string; notes: string | null; values: RoomInput; spend?: BudgetUse | null };
 
 const empty: RoomInput = { name: "", type: "", length: "", width: "", height: "", budget: "", notes: "" };
 
@@ -99,7 +101,7 @@ export function RoomsManager({ projectId, rooms }: { projectId: string; rooms: R
                     <span className="font-medium">{room.budget}</span>
                     {confirming === room.id ? (
                       <>
-                        <button type="button" className="font-medium text-destructive underline underline-offset-4" onClick={() => remove(room.id)}>
+                        <button type="button" className="inline-flex h-9 items-center rounded-full bg-destructive px-4 text-sm font-medium text-white transition-opacity hover:opacity-90 pointer-coarse:h-11 dark:text-[#1c1a18]" onClick={() => remove(room.id)}>
                           Confirm Remove
                         </button>
                         <button type="button" className="underline underline-offset-4" onClick={() => setConfirming(null)}>
@@ -117,6 +119,7 @@ export function RoomsManager({ projectId, rooms }: { projectId: string; rooms: R
                       </>
                     )}
                   </div>
+                  {room.spend ? <BudgetBar use={room.spend} className="basis-full" barClassName="sm:max-w-md" /> : null}
                 </div>
               )}
             </li>

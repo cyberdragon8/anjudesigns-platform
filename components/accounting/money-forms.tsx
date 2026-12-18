@@ -85,7 +85,7 @@ export function InvoiceRow({ projectId, invoice, canSend }: { projectId: string;
             </button>
             {confirming ? (
               <>
-                <button type="button" className={`${link} font-medium text-destructive`} onClick={() => run("delete", () => deleteInvoice(projectId, invoice.id), "Draft deleted")}>
+                <button type="button" className="inline-flex h-9 items-center rounded-full bg-destructive px-4 text-sm font-medium text-white transition-opacity hover:opacity-90 pointer-coarse:h-11 dark:text-[#1c1a18]" onClick={() => run("delete", () => deleteInvoice(projectId, invoice.id), "Draft deleted")}>
                   Confirm Delete
                 </button>
                 <button type="button" className={link} onClick={() => setConfirming(false)}>
@@ -123,7 +123,7 @@ export function BillRow({ projectId, bill, canSend, canApprove }: { projectId: s
             </button>
             {confirming ? (
               <>
-                <button type="button" className={`${link} font-medium text-destructive`} onClick={() => run("delete", () => deleteBill(projectId, bill.id), "Draft deleted")}>
+                <button type="button" className="inline-flex h-9 items-center rounded-full bg-destructive px-4 text-sm font-medium text-white transition-opacity hover:opacity-90 pointer-coarse:h-11 dark:text-[#1c1a18]" onClick={() => run("delete", () => deleteBill(projectId, bill.id), "Draft deleted")}>
                   Confirm Delete
                 </button>
                 <button type="button" className={link} onClick={() => setConfirming(false)}>

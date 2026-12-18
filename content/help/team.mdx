@@ -1,12 +1,35 @@
-The **Team** page lists everyone who works in your studio. Only studio admins can open it.
+The **Team** page shows everyone in your studio, what each person can do, and where and how they sign in. Only studio admins can open it.
+
+<KeyFacts items={[
+  { label: "Who can open it", value: "Studio admins" },
+  { label: "Sign-in records kept", value: "12 months" },
+  { label: "Inactive after", value: "30 days" },
+]} />
+
+## What the Page Shows
+
+<ScreenMap label="The Team page" items={[
+  { name: "Figures", text: "How many members, studio admins, designers and clients there are, who signed in this week and who has no passkey.", icon: "layout-grid" },
+  { name: "Team", text: "Each designer and studio admin with their role, status, last activity, last sign in and passkeys.", icon: "users" },
+  { name: "Clients", text: "Each client and the projects they can see.", icon: "eye" },
+  { name: "Recent Team Activity", text: "Who was added, removed or signed out, and changes to roles and passkeys.", icon: "history" },
+  { name: "Roles and Permissions", text: "A table of what each role can do.", icon: "shield-check" },
+]} />
+
+Each person has a status:
+
+<Compare
+  left={{ title: "Active", caption: "Signed in within 30 days", points: ["Shows when they were last active", "Shows their last sign in: device, browser and approximate place"] }}
+  right={{ title: "Invited or Inactive", caption: "Needs a look", points: ["Invited means they have never signed in. Choose Resend Invite to email them again", "Inactive means nothing for 30 days or more. Consider removing them"] }}
+/>
+
+## Adding Someone
 
 <Flow label="Adding someone to the team" steps={[
   { title: "Add Their Details", text: "Name, email and role.", icon: "user-plus" },
   { title: "They Get an Email", text: "With a link to sign in.", icon: "mail" },
   { title: "They Sign In", text: "With a one time code. No password.", icon: "key-round" },
 ]} />
-
-## Adding Someone
 
 <Steps>
 <Step title="Open Team">
@@ -20,29 +43,40 @@ Choose **Add to Team**. They are emailed a link to sign in with their email addr
 </Step>
 </Steps>
 
-<Callout type="note" title="If the Email Does Not Send">
-They are still added to the team. Let them know they can sign in with their email address.
+<Callout type="note" title="If the Email Does Not Arrive">
+They are still added to the team. Choose **Resend Invite** beside their name, or let them know they can sign in with their email address.
 </Callout>
 
-## Roles
+## One Person in Detail
 
-<Compare
-  left={{ title: "Designer", caption: "The design team", points: ["Runs projects, the catalogue, suppliers and ordering", "Sees costs and margin", "Cannot change the team, branding, target margin or client pricing"] }}
-  right={{ title: "Studio Admin", caption: "Owners and managers", points: ["Everything a designer can do", "Manages the team, branding and accounting", "Sets the target margin and how client prices are worked out"] }}
-/>
+Choose a name to open that person's page. It shows:
 
-Clients are not team members. Invite them from a project's **Presentations** page. See [Roles and Permissions](/help/roles-and-permissions) for the full list.
+- **Profile**: their name, which you can correct by choosing it, their email address, role and when they joined.
+- **What They Can Do**: every permission their role gives them.
+- **Sign-In History**: their last 50 sign ins and wrong codes, with the time, the way in (email code or passkey), the device and browser, the approximate place and part of the network address.
+- **Signed-In Devices**: every device signed in as them now. Choose **Sign Out This Device** to end one session, or **Sign Out Everywhere** to end them all. They can sign straight back in with an email code, so use this when a device is lost or shared.
+- **Passkeys**: remove a passkey on a lost device. Their email code always still works.
+
+<Callout type="note" title="Your Own Device">
+The device you are using is marked **This Device** and cannot be signed out from the list. Use **Sign Out** in the menu instead. Everyone can see their own sign ins and devices under **Settings**, **Security**.
+</Callout>
 
 ## Changing a Role
 
-Pick a different role beside the person's name. It takes effect straight away.
+Pick a different role beside the person's name, or on their page. It takes effect straight away. See [Roles and Permissions](/help/roles-and-permissions) for what each role can do.
 
 ## Removing Someone
 
-Choose **Remove**, then **Confirm Remove**. They lose access at once and are signed out on every device. Their past work, such as projects and proposals, is kept.
+Open their page and choose **Remove From Studio** in the Danger Zone, then **Confirm Remove**. They lose access at once and are signed out on every device. Their past work, such as projects and proposals, is kept.
+
+Clients are not team members. Invite and remove them on a project's **Presentations** page.
 
 ## Safeguards
 
 <Callout type="warning" title="Rules That Protect Your Studio">
 You cannot change your own role or remove yourself, so ask another studio admin. A studio must always keep at least one studio admin. An email address can belong to one studio only.
 </Callout>
+
+## Where Locations Come From
+
+The place shown for a sign in is worked out from the network the person was on, such as "Brisbane, Australia". It is approximate and can be wrong, for example on a mobile network or a VPN. Sign-in records are kept for 12 months for account security. See the [Privacy Policy](/privacy).

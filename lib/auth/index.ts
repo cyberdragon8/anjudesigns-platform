@@ -1,6 +1,7 @@
 import { passkey } from "@better-auth/passkey";
 import { betterAuth } from "better-auth";
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
+import { createAuthMiddleware, isAPIError } from "better-auth/api";
 import { nextCookies } from "better-auth/next-js";
 import { emailOTP } from "better-auth/plugins";
 import { db } from "@/lib/db";
@@ -9,6 +10,7 @@ import { accounts, passkeys, rateLimits, sessions, users, verifications } from "
 import { sendPasskeyAdded } from "@/lib/email/passkey-added";
 import { sendSignInCode } from "@/lib/email/sign-in-code";
 import { allowRequest } from "@/lib/security/rate-limit";
+import { auditPasskey, methodForPath, recordFailedCode, recordSignIn } from "./sign-in-tracking";
 
 function baseUrl() {
   if (process.env.BETTER_AUTH_URL) return process.env.BETTER_AUTH_URL;
@@ -40,6 +42,42 @@ export const auth = betterAuth({
     },
   },
   session: { expiresIn: 60 * 60 * 24 * 14, updateAge: 60 * 60 * 24 },
+  // Every new session is a sign in. It is recorded with the way in, the device and the approximate place, for the
+  // Team pages and each person's own Security page. Recording never blocks a sign in.
+  databaseHooks: {
+    session: {
+      create: {
+        async after(session, context) {
+          const headers = context?.headers ?? context?.request?.headers ?? null;
+          await recordSignIn({
+            userId: session.userId,
+            sessionId: session.id,
+            method: methodForPath(context?.path),
+            success: true,
+            headers,
+            ipAddress: session.ipAddress,
+            userAgent: session.userAgent,
+          });
+        },
+      },
+    },
+  },
+  hooks: {
+    after: createAuthMiddleware(async (ctx) => {
+      try {
+        // A wrong or expired code for a real account.
+        if (ctx.path === "/sign-in/email-otp" && isAPIError(ctx.context.returned)) {
+          await recordFailedCode((ctx.body as { email?: string } | undefined)?.email, ctx.headers ?? ctx.request?.headers);
+        }
+        // Someone removed one of their own passkeys from Settings > Security.
+        if (ctx.path === "/passkey/delete-passkey" && !isAPIError(ctx.context.returned) && ctx.context.session?.user.id) {
+          await auditPasskey(ctx.context.session.user.id, "security.passkey_removed");
+        }
+      } catch (error) {
+        console.error("Auth after hook failed", error);
+      }
+    }),
+  },
   // Counted in the database, because each request may reach a different server instance. Per address.
   rateLimit: {
     enabled: process.env.NODE_ENV === "production",
@@ -81,6 +119,7 @@ export const auth = betterAuth({
           try {
             const [owner] = await db.select({ email: users.email, name: users.name }).from(users).where(eq(users.id, user.id)).limit(1);
             if (owner) await sendPasskeyAdded(owner.email, owner.name);
+            await auditPasskey(user.id, "security.passkey_added");
           } catch (error) {
             console.error("Passkey notice failed", error);
           }

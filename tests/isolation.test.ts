@@ -28,12 +28,14 @@ describe("studio isolation", () => {
     expect(missing).toEqual([]);
   });
 
-  it("requires the studio on every table except the two that also record platform level events", () => {
+  // sign_in_events belongs to a person, like sessions. It carries their studio when they have one, so the Team
+  // page can be scoped by studio, but a platform operator with no studio still signs in.
+  it("requires the studio on every table except those that also record platform level events", () => {
     const optional = tables.filter((table) => {
       const column = (getTableColumns(table) as Record<string, { notNull: boolean } | undefined>).studioId;
       return column && !column.notNull;
     });
-    expect(optional.map(getTableName).sort()).toEqual(["audit_log", "support_requests"]);
+    expect(optional.map(getTableName).sort()).toEqual(["audit_log", "sign_in_events", "support_requests"]);
   });
 
   it("does not list a table as shared that no longer exists", () => {

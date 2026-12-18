@@ -91,6 +91,18 @@ export function batchPaymentPayload(input: { bankAccountId: string; date: string
   };
 }
 
+// A card payment received for a client invoice, recorded against the account card takings land in, usually a
+// clearing account the payment provider's payouts are reconciled from.
+export function cardPaymentPayload(input: { xeroInvoiceId: string; accountId: string; date: string; amountCents: number; reference: string }) {
+  return {
+    Invoice: { InvoiceID: input.xeroInvoiceId },
+    Account: { AccountID: input.accountId },
+    Date: input.date,
+    Amount: toAmount(input.amountCents),
+    Reference: input.reference.slice(0, 255),
+  };
+}
+
 // Xero writes dates either as "2026-12-14T00:00:00" or as "/Date(1765670400000+0000)/".
 export function parseXeroDate(value: unknown): string | null {
   if (typeof value !== "string") return null;

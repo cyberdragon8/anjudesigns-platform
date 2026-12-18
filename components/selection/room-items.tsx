@@ -9,6 +9,7 @@ import { addOption, addSuggestedSlots, chooseOption, deleteSlot, findOptions, re
 import { applyServerErrors, FormError, genericFailure, TextField } from "@/components/form/field";
 import { HelpTip } from "@/components/help-tip";
 import { Button } from "@/components/ui/button";
+import { ConfirmInline } from "@/components/ui/confirm-inline";
 import { Input } from "@/components/ui/input";
 import { PanelList, PanelRow, Pill } from "@/components/ui/panel";
 import { formatMoney } from "@/lib/pricing/money";
@@ -29,8 +30,10 @@ export type OptionRow = {
   selected: boolean;
   locked: boolean;
   warning: string | null;
+  // Set when, ordered today, it would arrive after the project's target date. Says when it would arrive.
+  late: string | null;
 };
-export type SlotRow = { id: string; name: string; quantity: number; searchTerms: string; notes: string; clientPrice: string; summary: string; total: string | null; margin: string | null; options: OptionRow[] };
+export type SlotRow = { id: string; name: string; quantity: number; searchTerms: string; notes: string; clientPrice: string; summary: string; late: string | null; total: string | null; margin: string | null; options: OptionRow[] };
 
 const link = "text-sm underline underline-offset-4 disabled:text-muted-foreground disabled:no-underline";
 const chip = "inline-flex h-8 pointer-coarse:h-11 items-center rounded-full border border-input bg-card px-3.5 text-sm font-medium transition-colors hover:border-foreground disabled:text-muted-foreground disabled:hover:border-input aria-expanded:border-foreground aria-expanded:bg-foreground aria-expanded:text-background";
@@ -199,6 +202,12 @@ function SlotCard({ projectId, roomId, slot, canSeeCosts }: { projectId: string;
               {slot.quantity > 1 ? <span className="font-normal text-muted-foreground"> × {slot.quantity}</span> : null}
             </p>
             <p className="mt-0.5 text-sm text-muted-foreground">{slot.summary}</p>
+            {slot.late ? (
+              <p className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-muted-foreground">
+                <Pill tone="warn">Arrives After Target Date</Pill>
+                <span>{slot.late}</span>
+              </p>
+            ) : null}
           </div>
         </div>
         <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-sm">
@@ -248,6 +257,12 @@ function SlotCard({ projectId, roomId, slot, canSeeCosts }: { projectId: string;
                     </p>
                     {o.reason ? <p className="mt-1 text-sm text-muted-foreground">{o.reason}</p> : null}
                     {o.warning ? <p className="mt-1 text-sm font-medium text-destructive">{o.warning}</p> : null}
+                    {o.late ? (
+                      <p className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-muted-foreground">
+                        <Pill tone="warn">Arrives After Target Date</Pill>
+                        <span>{o.late}</span>
+                      </p>
+                    ) : null}
                     <div className="mt-3 flex flex-wrap items-center gap-x-5 gap-y-2">
                       {o.selected ? (
                         <>
@@ -263,9 +278,13 @@ function SlotCard({ projectId, roomId, slot, canSeeCosts }: { projectId: string;
                           Select
                         </button>
                       )}
-                      <button type="button" className={link} aria-label={`Remove option ${o.title}`} onClick={() => act(() => removeOption(projectId, slot.id, o.id))}>
-                        Remove Option
-                      </button>
+                      <ConfirmInline
+                        label="Remove Option"
+                        ariaLabel={`Remove option ${o.title}`}
+                        confirmLabel="Confirm Remove"
+                        message={o.selected ? `${o.title} is the selected choice. Removing it leaves ${slot.name} with nothing selected, and clients will no longer see it.` : `${o.title} comes off the options for ${slot.name}.`}
+                        onConfirm={() => act(() => removeOption(projectId, slot.id, o.id))}
+                      />
                     </div>
                   </div>
                 </li>

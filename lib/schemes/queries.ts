@@ -4,11 +4,13 @@ import { db } from "@/lib/db";
 import { projects, renders, roomSchemes, schemePieceOptions, schemePieces } from "@/lib/db/schema";
 import { againstBudget, type OptionFigures } from "@/lib/selection/figures";
 import { candidatesByVariant, loadPricingRules, type Pricing, type SchemeCandidate } from "./candidates";
+import { renderIsStale } from "./compare";
 
 // What the scheme screens show. Every query is scoped to the studio.
 
 export type SchemePieceView = {
   id: string;
+  variantId: string | null;
   name: string;
   productType: string;
   quantity: number;
@@ -33,10 +35,13 @@ export type SchemeView = {
   direction: string | null;
   status: "proposing" | "ready" | "failed" | "chosen" | "set_aside";
   error: string | null;
+  // Where the work is up to while proposing, re-picking or rendering. Empty once it is done.
+  progress: string | null;
   createdAt: Date;
   pieces: SchemePieceView[];
   totals: SchemeTotals;
-  render: { id: string; status: "generating" | "ready" | "failed" } | null;
+  // The latest render. stale is set when it was made from different pieces than the scheme has now.
+  render: { id: string; status: "generating" | "ready" | "failed"; stale: boolean } | null;
 };
 
 async function pricingFor(studioId: string, projectId: string): Promise<{ pricing: Pricing; gstInclusive: boolean }> {
@@ -61,7 +66,7 @@ async function build(studioId: string, schemes: (typeof roomSchemes.$inferSelect
   const [pieces, renderRows, { pricing, gstInclusive }] = await Promise.all([
     db.select().from(schemePieces).where(and(eq(schemePieces.studioId, studioId), inArray(schemePieces.schemeId, ids))).orderBy(asc(schemePieces.sortOrder)),
     db
-      .select({ id: renders.id, schemeId: renders.schemeId, status: renders.status })
+      .select({ id: renders.id, schemeId: renders.schemeId, status: renders.status, references: renders.references })
       .from(renders)
       .where(and(eq(renders.studioId, studioId), inArray(renders.schemeId, ids)))
       .orderBy(desc(renders.createdAt)),
@@ -84,9 +89,10 @@ async function build(studioId: string, schemes: (typeof roomSchemes.$inferSelect
           const c = products.get(o.variantId);
           return c && c.available && !c.discontinued ? [{ ...c, reason: o.reason, fitScore: o.fitScore }] : [];
         });
-      return { id: p.id, name: p.name, productType: p.productType, quantity: p.quantity, locked: p.locked, reason: p.reason, product, alternatives };
+      return { id: p.id, variantId: p.variantId, name: p.name, productType: p.productType, quantity: p.quantity, locked: p.locked, reason: p.reason, product, alternatives };
     });
     const render = renderRows.find((r) => r.schemeId === s.id);
+    const currentPieces = pieces.filter((p) => p.schemeId === s.id).map((p) => ({ variantId: p.variantId, productName: p.variantId ? (products.get(p.variantId)?.name ?? null) : null }));
     return {
       id: s.id,
       batchId: s.batchId,
@@ -100,26 +106,39 @@ async function build(studioId: string, schemes: (typeof roomSchemes.$inferSelect
       direction: s.direction,
       status: s.status,
       error: s.error,
+      progress: s.progress,
       createdAt: s.createdAt,
       pieces: mine,
       totals,
-      render: render ? { id: render.id, status: render.status } : null,
+      render: render ? { id: render.id, status: render.status, stale: render.status === "ready" && renderIsStale(render.references, currentPieces) } : null,
     };
   });
 }
 
-// The room's schemes worth showing: the chosen one, and the most recent batch. Older batches are kept but not shown.
-export async function listRoomSchemes(studioId: string, projectId: string, roomId: string): Promise<{ latest: SchemeView[]; chosen: SchemeView | null }> {
+export type EarlierBatch = { batchId: string; createdAt: Date; direction: string | null; schemes: SchemeView[] };
+
+// How many earlier proposals a room page lists. Older ones are kept but not shown.
+const EARLIER_BATCHES = 12;
+
+// The room's schemes: the most recent batch, the chosen one if it came from an earlier batch, and the earlier
+// batches, newest first.
+export async function listRoomSchemes(studioId: string, projectId: string, roomId: string): Promise<{ latest: SchemeView[]; chosen: SchemeView | null; earlier: EarlierBatch[] }> {
   const rows = await db
     .select()
     .from(roomSchemes)
     .where(and(eq(roomSchemes.studioId, studioId), eq(roomSchemes.projectId, projectId), eq(roomSchemes.roomId, roomId)))
     .orderBy(desc(roomSchemes.createdAt), asc(roomSchemes.position));
   const latestBatch = rows[0]?.batchId;
-  const latestRows = rows.filter((r) => r.batchId === latestBatch).sort((a, b) => a.position - b.position);
-  const chosenRow = rows.find((r) => r.status === "chosen" && r.batchId !== latestBatch) ?? null;
-  const views = await build(studioId, chosenRow ? [...latestRows, chosenRow] : latestRows, false);
-  return { latest: views.filter((v) => v.batchId === latestBatch), chosen: chosenRow ? (views.find((v) => v.id === chosenRow.id) ?? null) : null };
+  const batchOrder = [...new Set(rows.map((r) => r.batchId))];
+  const earlierBatches = batchOrder.slice(1, 1 + EARLIER_BATCHES);
+  const shown = rows.filter((r) => r.batchId === latestBatch || earlierBatches.includes(r.batchId) || r.status === "chosen").sort((a, b) => a.position - b.position);
+  const views = await build(studioId, shown, false);
+  const chosen = views.find((v) => v.status === "chosen" && v.batchId !== latestBatch) ?? null;
+  const earlier = earlierBatches.map((batchId) => {
+    const schemes = views.filter((v) => v.batchId === batchId);
+    return { batchId, createdAt: schemes[0]?.createdAt ?? new Date(0), direction: schemes.find((v) => v.direction)?.direction ?? null, schemes };
+  });
+  return { latest: views.filter((v) => v.batchId === latestBatch), chosen, earlier };
 }
 
 export async function getScheme(studioId: string, projectId: string, schemeId: string): Promise<SchemeView | null> {
@@ -140,6 +159,6 @@ export async function proposingInRoom(studioId: string, roomId: string) {
     .where(and(eq(roomSchemes.studioId, studioId), eq(roomSchemes.roomId, roomId), eq(roomSchemes.status, "proposing")));
   // One still going after fifteen minutes has stopped. It is closed so it does not block the room.
   const stale = rows.filter((r) => Date.now() - r.createdAt.getTime() > 15 * 60 * 1000);
-  for (const r of stale) await db.update(roomSchemes).set({ status: "failed", error: "This stopped responding. Propose again." }).where(eq(roomSchemes.id, r.id));
+  for (const r of stale) await db.update(roomSchemes).set({ status: "failed", progress: null, error: "This stopped responding. Propose again." }).where(eq(roomSchemes.id, r.id));
   return rows.length > stale.length;
 }

@@ -1,6 +1,7 @@
 import "server-only";
-import { and, asc, count, desc, eq, ilike, inArray, isNotNull, isNull, max, min, or, sql } from "drizzle-orm";
+import { and, asc, count, desc, eq, ilike, inArray, isNotNull, isNull, max, min, or, sql, type SQL } from "drizzle-orm";
 import { db } from "@/lib/db";
+import type { SortKey } from "./search-query";
 import { priceSnapshots, pricingRules, products, productVariants, scrapeConfigs, scrapeRuns, supplierCredentials, suppliers } from "@/lib/db/schema";
 
 // Every query takes the studio id and filters on it.
@@ -72,49 +73,94 @@ export async function hasActiveRun(studioId: string, supplierId: string) {
 
 export const CATALOGUE_PAGE_SIZE = 48;
 
-export type CatalogueFilter = { q?: string; supplierId?: string; productType?: string; status?: "current" | "discontinued"; page?: number };
+export type CatalogueFilter = {
+  q?: string;
+  supplierId?: string;
+  productType?: string;
+  status?: "current" | "discontinued";
+  colour?: string;
+  material?: string;
+  minCents?: number | null;
+  maxCents?: number | null;
+  sort?: SortKey;
+  page?: number;
+};
+
+const like = (term: string) => `%${term.replace(/[%_\\]/g, "\\$&")}%`;
+
+// The lowest retail price across a product's options, which is the price the catalogue shows.
+export const lowestRetail = sql<number | null>`(select min(v.retail_cents) from ${productVariants} v where v.product_id = ${products.id})`;
+
+// Filters shared by the plain list and smart search: supplier, type, colour, material, price range and current or discontinued.
+export function catalogueConditions(studioId: string, filter: Omit<CatalogueFilter, "q" | "page" | "productType">) {
+  const colour = filter.colour?.trim();
+  const material = filter.material?.trim();
+  return and(
+    eq(products.studioId, studioId),
+    filter.supplierId ? eq(products.supplierId, filter.supplierId) : undefined,
+    filter.status === "discontinued" ? isNotNull(products.discontinuedAt) : isNull(products.discontinuedAt),
+    colour ? ilike(products.colour, like(colour)) : undefined,
+    material ? ilike(products.materials, like(material)) : undefined,
+    filter.minCents != null ? sql`${lowestRetail} >= ${filter.minCents}` : undefined,
+    filter.maxCents != null ? sql`${lowestRetail} <= ${filter.maxCents}` : undefined,
+  );
+}
+
+// What a catalogue card shows. Products are joined to their options for the price range.
+export function loadProductCards(where: SQL | undefined) {
+  return db
+    .select({
+      id: products.id,
+      name: products.name,
+      brand: products.brand,
+      category: products.category,
+      productType: products.productType,
+      imageUrl: products.imageUrl,
+      imageBlobPathname: products.imageBlobPathname,
+      supplierId: products.supplierId,
+      supplierName: suppliers.name,
+      supplierDiscountBps: suppliers.defaultDiscountBps,
+      discontinuedAt: products.discontinuedAt,
+      minRetailCents: min(productVariants.retailCents),
+      maxRetailCents: max(productVariants.retailCents),
+      minTradeCents: min(productVariants.tradeCents),
+      variantCount: count(productVariants.id),
+    })
+    .from(products)
+    .innerJoin(suppliers, eq(products.supplierId, suppliers.id))
+    .leftJoin(productVariants, eq(productVariants.productId, products.id))
+    .where(where)
+    .groupBy(products.id, suppliers.id);
+}
+
+export type ProductCard = Awaited<ReturnType<typeof loadProductCards>>[number];
 
 export async function listProducts(studioId: string, filter: CatalogueFilter) {
   const term = filter.q?.trim();
   const where = and(
-    eq(products.studioId, studioId),
-    filter.supplierId ? eq(products.supplierId, filter.supplierId) : undefined,
+    catalogueConditions(studioId, filter),
     filter.productType ? eq(products.productType, filter.productType) : undefined,
-    filter.status === "discontinued" ? isNotNull(products.discontinuedAt) : isNull(products.discontinuedAt),
     term
       ? or(
-          ilike(products.name, `%${term.replace(/[%_\\]/g, "\\$&")}%`),
-          ilike(products.brand, `%${term.replace(/[%_\\]/g, "\\$&")}%`),
-          sql`exists (select 1 from ${productVariants} v where v.product_id = ${products.id} and v.sku ilike ${`%${term.replace(/[%_\\]/g, "\\$&")}%`})`,
+          ilike(products.name, like(term)),
+          ilike(products.brand, like(term)),
+          sql`exists (select 1 from ${productVariants} v where v.product_id = ${products.id} and v.sku ilike ${like(term)})`,
         )
       : undefined,
   );
   const page = Math.max(1, filter.page ?? 1);
   const [rows, [{ total }]] = await Promise.all([
-    db
-      .select({
-        id: products.id,
-        name: products.name,
-        brand: products.brand,
-        category: products.category,
-        productType: products.productType,
-        imageUrl: products.imageUrl,
-        imageBlobPathname: products.imageBlobPathname,
-        supplierId: products.supplierId,
-        supplierName: suppliers.name,
-        supplierDiscountBps: suppliers.defaultDiscountBps,
-        discontinuedAt: products.discontinuedAt,
-        minRetailCents: min(productVariants.retailCents),
-        maxRetailCents: max(productVariants.retailCents),
-        minTradeCents: min(productVariants.tradeCents),
-        variantCount: count(productVariants.id),
-      })
-      .from(products)
-      .innerJoin(suppliers, eq(products.supplierId, suppliers.id))
-      .leftJoin(productVariants, eq(productVariants.productId, products.id))
-      .where(where)
-      .groupBy(products.id, suppliers.id)
-      .orderBy(asc(products.name))
+    loadProductCards(where)
+      .orderBy(
+        ...(filter.sort === "price_asc"
+          ? [sql`min(${productVariants.retailCents}) asc nulls last`]
+          : filter.sort === "price_desc"
+            ? [sql`min(${productVariants.retailCents}) desc nulls last`]
+            : filter.sort === "newest"
+              ? [desc(products.createdAt)]
+              : []),
+        asc(products.name),
+      )
       .limit(CATALOGUE_PAGE_SIZE)
       .offset((page - 1) * CATALOGUE_PAGE_SIZE),
     db.select({ total: count() }).from(products).where(where),
