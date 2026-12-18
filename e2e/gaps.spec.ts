@@ -30,7 +30,7 @@ test("team: add a designer, change role, safeguards, and removal signs them out"
 
   await button(page, "Add to Team").click();
   await expect(text(page, "Enter their name")).toBeVisible();
-  await expect(text(page, "Enter your email address")).toBeVisible();
+  await expect(text(page, "Enter an email address like name@example.com")).toBeVisible();
   const invite = form(page, "Add a team member");
   await invite.getByLabel("Name").fill("Devon Draft");
   await invite.getByLabel("Email Address").fill(people.pmDesigner.email);

@@ -154,7 +154,7 @@ export function FinishForm({
               </div>
             </div>
           </div>
-          <TextField<FinishInput> name="imageUrl" label="Or a Picture Link" hint="A picture on the supplier's site, used when no photo is uploaded" inputMode="url" maxLength={1000} autoComplete="off" />
+          <TextField<FinishInput> name="imageUrl" label="Or a Picture Link" hint="A picture on the supplier's site, used when no photo is uploaded" type="url" inputMode="url" placeholder="https://" maxLength={1000} autoComplete="off" />
         </fieldset>
 
         <SelectField<FinishInput> name="supplierId" label="Supplier" placeholder="No supplier" allowEmpty options={suppliers.map((s) => ({ value: s.id, label: s.name }))} />

@@ -51,7 +51,7 @@ export function TimerBar({ running, now, projects, fixedProjectId }: { running: 
   const router = useRouter();
   const [busy, setBusy] = useState<"stop" | "discard" | null>(null);
   const [formError, setFormError] = useState<string | null>(null);
-  const form = useForm<StartTimerInput>({ resolver: zodResolver(startTimerSchema), defaultValues: { projectId: fixedProjectId ?? (projects.length === 1 ? projects[0].value : ""), category: "design", note: "", billable: false } });
+  const form = useForm<StartTimerInput>({ resolver: zodResolver(startTimerSchema), mode: "onTouched", defaultValues: { projectId: fixedProjectId ?? (projects.length === 1 ? projects[0].value : ""), category: "design", note: "", billable: false } });
 
   const start = form.handleSubmit(async (values) => {
     setFormError(null);

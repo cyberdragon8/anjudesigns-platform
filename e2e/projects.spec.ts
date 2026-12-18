@@ -264,8 +264,8 @@ test.describe("projects", () => {
     await page.getByLabel("Email Address").filter({ visible: true }).fill("jordan@");
     await page.getByLabel("Phone").filter({ visible: true }).fill("abc");
     await page.getByRole("button", { name: "Add Client" }).filter({ visible: true }).click();
-    await expect(page.getByText("Enter a valid email address").filter({ visible: true })).toBeVisible();
-    await expect(page.getByText("Enter a phone number using digits").filter({ visible: true })).toBeVisible();
+    await expect(page.getByText("Enter an email address like name@example.com").filter({ visible: true })).toBeVisible();
+    await expect(page.getByText("Enter an Australian phone number with its area code").filter({ visible: true })).toBeVisible();
     await page.getByLabel("Email Address").filter({ visible: true }).fill("jordan@example.com");
     await page.getByLabel("Phone").filter({ visible: true }).fill("0400 000 000");
     await page.getByRole("button", { name: "Add Client" }).filter({ visible: true }).click();

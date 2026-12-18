@@ -21,6 +21,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Pill } from "@/components/ui/panel";
 import { Textarea } from "@/components/ui/textarea";
+import { taskSchema } from "@/lib/validation/assistants";
 import { briefTargetLabels, previewBriefChange, type MeetingBriefChange, type MeetingTask } from "@/lib/meetings/draft";
 
 type ActionResult = { ok: true } | { ok: false; formError?: string; fieldErrors?: Record<string, string[] | undefined> };
@@ -193,9 +194,28 @@ export function TaskCard({ meetingId, task }: { meetingId: string; task: Meeting
   const [error, setError] = useState<string | null>(null);
   const pending = task.status === "pending";
 
+  const titleProblem = (value: string) => {
+    const result = taskSchema.shape.title.safeParse(value);
+    return result.success ? null : (result.error.issues[0]?.message ?? "Say what needs doing");
+  };
+  const [titleError, setTitleError] = useState<string | null>(null);
+
   const run = async (accept: boolean) => {
-    setBusy(true);
     setError(null);
+    if (accept) {
+      // The same checks the server makes, before anything is sent.
+      const checked = taskSchema.safeParse({ title, owner, dueDate });
+      if (!checked.success) {
+        const wrong = checked.error.issues[0];
+        if (wrong.path[0] === "title") {
+          setTitleError(wrong.message);
+          document.getElementById(`${id}-title`)?.focus();
+        } else setError(wrong.message);
+        return;
+      }
+    }
+    setTitleError(null);
+    setBusy(true);
     const result = await (accept ? acceptMeetingTask(meetingId, { taskId: task.id, title, owner, dueDate }) : rejectMeetingTask(meetingId, task.id)).catch(() => null);
     setBusy(false);
     const message = messageOf(result);
@@ -220,7 +240,24 @@ export function TaskCard({ meetingId, task }: { meetingId: string; task: Meeting
       <div className="grid gap-4 md:grid-cols-[minmax(0,2fr)_minmax(0,1fr)_minmax(0,1fr)]">
         <div className="grid gap-1.5">
           <Label htmlFor={`${id}-title`}>Task</Label>
-          <Input id={`${id}-title`} value={title} maxLength={200} onChange={(e) => setTitle(e.target.value)} />
+          <Input
+            id={`${id}-title`}
+            value={title}
+            maxLength={200}
+            autoComplete="off"
+            aria-invalid={titleError ? true : undefined}
+            aria-describedby={titleError ? `${id}-title-error` : undefined}
+            onChange={(e) => {
+              setTitle(e.target.value);
+              if (titleError) setTitleError(titleProblem(e.target.value));
+            }}
+            onBlur={() => setTitleError(titleProblem(title))}
+          />
+          {titleError ? (
+            <p id={`${id}-title-error`} role="alert" className="text-[13px] font-medium text-destructive">
+              {titleError}
+            </p>
+          ) : null}
         </div>
         <div className="grid gap-1.5">
           <Label htmlFor={`${id}-owner`}>Owner</Label>

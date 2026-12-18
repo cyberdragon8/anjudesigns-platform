@@ -128,7 +128,7 @@ export function MappingForm({ choices, initial }: { choices: XeroChoices; initia
 export function CardAccountForm({ options, initial }: { options: { value: string; label: string }[]; initial: CardAccountInput }) {
   const router = useRouter();
   const [formError, setFormError] = useState<string | null>(null);
-  const form = useForm<CardAccountInput>({ resolver: zodResolver(cardAccountSchema), defaultValues: initial });
+  const form = useForm<CardAccountInput>({ resolver: zodResolver(cardAccountSchema), mode: "onTouched", defaultValues: initial });
   const submit = form.handleSubmit(async (values) => {
     setFormError(null);
     const result = await saveCardAccount(values).catch(() => null);

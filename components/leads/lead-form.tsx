@@ -85,7 +85,7 @@ export function NewLeadForm() {
   const [formError, setFormError] = useState<string | null>(null);
   const [filled, setFilled] = useState(false);
   const form = useForm<LeadInput>({ resolver: zodResolver(leadSchema), mode: "onTouched", defaultValues: emptyLead });
-  const enquiry = useForm<EnquiryInput>({ resolver: zodResolver(enquirySchema), defaultValues: { text: "" } });
+  const enquiry = useForm<EnquiryInput>({ resolver: zodResolver(enquirySchema), mode: "onTouched", defaultValues: { text: "" } });
 
   const read = enquiry.handleSubmit(async (values) => {
     setFormError(null);

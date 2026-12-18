@@ -79,11 +79,11 @@ test("ordering: stock check, supplier reply by webhook, purchase order and track
   await expect(email.getByLabel("Message")).toHaveValue(/1\. Order Test Chair \(code OTC-1\), quantity 2/);
   await expect(email.getByLabel("Message")).toHaveValue(/Hi Jordan,/);
   await button(page, "Send to Supplier").click();
-  await expect(text(page, "Enter your email address")).toBeVisible();
+  await expect(text(page, "Enter an email address like name@example.com")).toBeVisible();
   await email.getByLabel("Send To").fill("not-an-email");
   await email.getByLabel("Subject").fill("");
   await button(page, "Send to Supplier").click();
-  await expect(text(page, "Enter a valid email address")).toBeVisible();
+  await expect(text(page, "Enter an email address like name@example.com")).toBeVisible();
   await expect(text(page, "Enter a subject")).toBeVisible();
   expect(mailTo(supplierEmail)).toEqual([]);
   await email.getByLabel("Send To").fill(supplierEmail);

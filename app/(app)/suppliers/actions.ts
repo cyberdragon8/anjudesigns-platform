@@ -12,6 +12,7 @@ import { pricingRules, scrapeConfigs, scrapeRuns, supplierCredentials, suppliers
 import { assertPublicUrl, FetchBlockedError } from "@/lib/net/safe-fetch";
 import { proxyConfigured } from "@/lib/scraping/supplier-fetch";
 import { credentialsSchema, discountToBps, nextRunAfter, ruleSchema, scrapeConfigSchema, supplierSchema, toInt, urlLines } from "@/lib/validation/catalogue";
+import { messages } from "@/lib/validation/common";
 import { blank } from "@/lib/validation/projects";
 import { scrapeSupplierWorkflow } from "@/workflows/scrape-supplier";
 
@@ -224,8 +225,8 @@ export async function saveOrderEmails(input: unknown) {
   for (const entry of parsed.data) {
     if (!uuid.safeParse(entry.supplierId).success) continue;
     const email = supplierSchema.shape.orderEmail.safeParse(entry.orderEmail);
-    if (!email.success) fieldErrors[entry.supplierId] = [email.error.issues[0]?.message ?? "Enter a valid email address"];
-    else if (email.data) entries.push({ supplierId: entry.supplierId, orderEmail: email.data.toLowerCase() });
+    if (!email.success) fieldErrors[entry.supplierId] = [email.error.issues[0]?.message ?? messages.email];
+    else if (email.data) entries.push({ supplierId: entry.supplierId, orderEmail: email.data });
   }
   if (Object.keys(fieldErrors).length) return { ok: false as const, fieldErrors };
   if (!entries.length) return fail("Enter at least one order email.");

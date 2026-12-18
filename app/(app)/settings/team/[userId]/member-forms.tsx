@@ -2,11 +2,12 @@
 
 import { Pencil, Trash2 } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { useRef, useState, useTransition } from "react";
+import { useId, useRef, useState, useTransition } from "react";
 import { toast } from "sonner";
 import { FormError, genericFailure } from "@/components/form/field";
 import { ConfirmInline } from "@/components/ui/confirm-inline";
 import { EmptyState, dangerOutline, dangerSolid, quietButton } from "@/components/ui/panel";
+import { memberNameSchema } from "@/lib/validation/team";
 import { RoleSelect } from "../team-forms";
 import { removeMemberPasskey, removeTeamMember, renameMember, resendInvite, signOutMemberEverywhere } from "../actions";
 
@@ -18,9 +19,20 @@ export function NameEditor({ userId, name }: { userId: string; name: string }) {
   const [error, setError] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
   const input = useRef<HTMLInputElement>(null);
+  const errorId = useId();
+  // The same check the server makes, shown under the field before anything is sent.
+  const problem = (value: string) => {
+    const result = memberNameSchema.safeParse(value);
+    return result.success ? null : (result.error.issues[0]?.message ?? "Enter their name");
+  };
 
   const save = () => {
-    if (draft.trim() === name) return setEditing(false);
+    if (draft.trim() === name) {
+      setError(null);
+      return setEditing(false);
+    }
+    const wrong = problem(draft);
+    if (wrong) return setError(wrong);
     startTransition(async () => {
       const result = await renameMember(userId, draft).catch(() => null);
       if (!result?.ok) {
@@ -42,6 +54,7 @@ export function NameEditor({ userId, name }: { userId: string; name: string }) {
         aria-label={`Edit the name of ${name}`}
         onClick={() => {
           setDraft(name);
+          setError(null);
           setEditing(true);
           requestAnimationFrame(() => input.current?.select());
         }}
@@ -59,8 +72,14 @@ export function NameEditor({ userId, name }: { userId: string; name: string }) {
         aria-label="Name"
         value={draft}
         maxLength={120}
+        autoComplete="off"
         disabled={pending}
-        onChange={(e) => setDraft(e.target.value)}
+        aria-invalid={error ? true : undefined}
+        aria-describedby={error ? errorId : undefined}
+        onChange={(e) => {
+          setDraft(e.target.value);
+          if (error) setError(problem(e.target.value));
+        }}
         onBlur={save}
         onKeyDown={(e) => {
           if (e.key === "Enter") {
@@ -72,9 +91,11 @@ export function NameEditor({ userId, name }: { userId: string; name: string }) {
             setEditing(false);
           }
         }}
-        className="h-10 w-full max-w-sm rounded-lg border border-input bg-card px-3 text-[15px] pointer-coarse:h-11"
+        className="h-10 w-full max-w-sm rounded-lg border border-input bg-card px-3 text-[15px] aria-invalid:border-destructive pointer-coarse:h-11"
       />
-      <FormError message={error} />
+      <span id={errorId}>
+        <FormError message={error} />
+      </span>
     </span>
   );
 }

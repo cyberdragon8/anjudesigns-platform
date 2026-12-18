@@ -59,9 +59,13 @@ function useField<T extends FieldValues>(name: Path<T>, hint?: string) {
 
 export function TextField<T extends FieldValues>({ name, label, tip, hint, className, ...props }: BaseProps<T> & Omit<React.ComponentProps<"input">, "name">) {
   const { register, error, id, aria } = useField<T>(name, hint);
+  // Studio records are never filled from the browser's saved details unless a field asks for it. Numbers and links
+  // get a length limit when the field gives none. Longer text is limited by its own rule, which says how long it may be.
+  const mode = props.inputMode;
+  const limit = mode === "decimal" || mode === "numeric" ? 20 : mode === "url" || props.type === "url" ? 2000 : undefined;
   return (
     <FieldFrame id={id} label={label} tip={tip} hint={hint} error={error}>
-      <Input {...props} {...aria} className={cn("bg-card", className)} {...register(name)} />
+      <Input autoComplete="off" maxLength={limit} {...props} {...aria} className={cn("bg-card", className)} {...register(name)} />
     </FieldFrame>
   );
 }

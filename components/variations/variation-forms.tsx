@@ -287,7 +287,7 @@ function useAct() {
 function ApprovalForm({ projectId, variationId, onDone }: { projectId: string; variationId: string; onDone: () => void }) {
   const router = useRouter();
   const [formError, setFormError] = useState<string | null>(null);
-  const form = useForm<DecisionNoteInput>({ resolver: zodResolver(decisionNoteSchema), defaultValues: { note: "" } });
+  const form = useForm<DecisionNoteInput>({ resolver: zodResolver(decisionNoteSchema), mode: "onTouched", defaultValues: { note: "" } });
   const submit = form.handleSubmit(async (values) => {
     setFormError(null);
     const result = (await recordApproval(projectId, variationId, values).catch(() => null)) as Result | null;

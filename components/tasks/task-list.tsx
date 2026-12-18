@@ -11,6 +11,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Pill } from "@/components/ui/panel";
 import { cn } from "@/lib/utils";
+import { taskSchema } from "@/lib/validation/assistants";
 
 export type TaskRow = { id: string; title: string; owner: string | null; due: string | null; overdue: boolean; done: boolean; fromMeeting: boolean };
 
@@ -24,6 +25,11 @@ export function AddTaskForm({ projectId }: { projectId: string }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [titleError, setTitleError] = useState<string | null>(null);
+  // The same check the server makes, shown under the field as it is left and again on Add Task.
+  const titleProblem = (value: string) => {
+    const result = taskSchema.shape.title.safeParse(value);
+    return result.success ? null : (result.error.issues[0]?.message ?? "Say what needs doing");
+  };
 
   return (
     <form
@@ -32,8 +38,16 @@ export function AddTaskForm({ projectId }: { projectId: string }) {
       className="grid gap-4"
       onSubmit={async (e) => {
         e.preventDefault();
-        setBusy(true);
         setError(null);
+        const checked = taskSchema.safeParse({ title, owner, dueDate });
+        if (!checked.success) {
+          const fields = checked.error.issues.map((i) => ({ name: String(i.path[0]), message: i.message }));
+          setTitleError(fields.find((f) => f.name === "title")?.message ?? null);
+          setError(fields.find((f) => f.name !== "title")?.message ?? null);
+          document.getElementById(`${id}-${fields[0]?.name === "dueDate" ? "due" : (fields[0]?.name ?? "title")}`)?.focus();
+          return;
+        }
+        setBusy(true);
         setTitleError(null);
         const result = await addTask(projectId, { title, owner, dueDate }).catch(() => null);
         setBusy(false);
@@ -55,7 +69,21 @@ export function AddTaskForm({ projectId }: { projectId: string }) {
       <div className="grid gap-4 md:grid-cols-[minmax(0,2fr)_minmax(0,1fr)_minmax(0,1fr)]">
         <div className="grid gap-1.5">
           <Label htmlFor={`${id}-title`}>Task</Label>
-          <Input id={`${id}-title`} value={title} maxLength={200} placeholder="What needs doing" aria-invalid={titleError ? true : undefined} aria-describedby={titleError ? `${id}-title-error` : undefined} onChange={(e) => setTitle(e.target.value)} />
+          <Input
+            id={`${id}-title`}
+            value={title}
+            maxLength={200}
+            autoComplete="off"
+            placeholder="What needs doing"
+            aria-invalid={titleError ? true : undefined}
+            aria-describedby={titleError ? `${id}-title-error` : undefined}
+            onChange={(e) => {
+              setTitle(e.target.value);
+              if (titleError) setTitleError(titleProblem(e.target.value));
+            }}
+            // Leaving the field empty is not a mistake yet. A title that is started and too short is.
+            onBlur={() => setTitleError(title.trim() ? titleProblem(title) : null)}
+          />
           {titleError ? (
             <p id={`${id}-title-error`} role="alert" className="text-[13px] font-medium text-destructive">
               {titleError}
@@ -64,7 +92,7 @@ export function AddTaskForm({ projectId }: { projectId: string }) {
         </div>
         <div className="grid gap-1.5">
           <Label htmlFor={`${id}-owner`}>Owner</Label>
-          <Input id={`${id}-owner`} value={owner} maxLength={80} placeholder="Who is doing it" onChange={(e) => setOwner(e.target.value)} />
+          <Input id={`${id}-owner`} value={owner} maxLength={80} autoComplete="off" placeholder="Who is doing it" onChange={(e) => setOwner(e.target.value)} />
         </div>
         <div className="grid gap-1.5">
           <Label htmlFor={`${id}-due`}>Due Date</Label>

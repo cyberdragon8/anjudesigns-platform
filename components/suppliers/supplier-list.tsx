@@ -15,6 +15,7 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSepara
 import { Input } from "@/components/ui/input";
 import { EmptyState, Pill } from "@/components/ui/panel";
 import { rankSuggestions } from "@/lib/search/suggest";
+import { supplierSchema } from "@/lib/validation/catalogue";
 import { cn } from "@/lib/utils";
 
 export type SupplierRowData = {
@@ -45,6 +46,12 @@ const problems: { label: string; why: string; test: (s: SupplierRowData) => bool
 ];
 const problemsOf = (s: SupplierRowData) => problems.filter((p) => p.test(s));
 
+// The same checks the server makes, so a wrong value is caught beside the field before anything is sent.
+const problemWith = (field: "defaultDiscount" | "leadTimeDays" | "orderEmail", value: string) => {
+  const result = supplierSchema.shape[field].safeParse(value);
+  return result.success ? null : (result.error.issues[0]?.message ?? "Check this value");
+};
+
 function domain(url: string) {
   try {
     return new URL(url).hostname.replace(/^www\./, "");
@@ -54,14 +61,23 @@ function domain(url: string) {
 }
 
 /** A value that turns into a small field when clicked. Enter or leaving the field saves, Escape cancels. */
-function InlineEdit({ label, display, value, suffix, onSave, muted }: { label: string; display: string; value: string; suffix: string; onSave: (v: string) => Promise<boolean>; muted?: boolean }) {
+function InlineEdit({ label, display, value, suffix, check, onSave, muted }: { label: string; display: string; value: string; suffix: string; check: (v: string) => string | null; onSave: (v: string) => Promise<boolean>; muted?: boolean }) {
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState(value);
+  const [error, setError] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
   const input = useRef<HTMLInputElement>(null);
+  const errorId = useId();
 
   const save = () => {
-    if (draft.trim() === value) return setEditing(false);
+    if (draft.trim() === value) {
+      setError(null);
+      return setEditing(false);
+    }
+    const problem = check(draft.trim());
+    setError(problem);
+    // A wrong value stays in the field with its message. Escape puts the old value back.
+    if (problem) return;
     startTransition(async () => {
       if (await onSave(draft.trim())) setEditing(false);
       else input.current?.focus();
@@ -75,6 +91,7 @@ function InlineEdit({ label, display, value, suffix, onSave, muted }: { label: s
         aria-label={`Edit ${label}`}
         onClick={() => {
           setDraft(value);
+          setError(null);
           setEditing(true);
           requestAnimationFrame(() => input.current?.select());
         }}
@@ -89,25 +106,42 @@ function InlineEdit({ label, display, value, suffix, onSave, muted }: { label: s
     );
   }
   return (
-    <span className="inline-flex items-center gap-1.5 whitespace-nowrap">
-      <input
-        ref={input}
-        aria-label={label}
-        inputMode="decimal"
-        value={draft}
-        disabled={pending}
-        onChange={(e) => setDraft(e.target.value)}
-        onBlur={save}
-        onKeyDown={(e) => {
-          if (e.key === "Enter") {
-            e.preventDefault();
-            save();
-          }
-          if (e.key === "Escape") setEditing(false);
-        }}
-        className="h-8 w-16 rounded-md border border-input bg-card px-2 text-sm tabular-nums"
-      />
-      <span className="text-[13px] text-muted-foreground">{suffix}</span>
+    <span className="grid gap-1">
+      <span className="inline-flex items-center gap-1.5 whitespace-nowrap">
+        <input
+          ref={input}
+          aria-label={label}
+          inputMode="decimal"
+          autoComplete="off"
+          maxLength={6}
+          value={draft}
+          disabled={pending}
+          aria-invalid={error ? true : undefined}
+          aria-describedby={error ? errorId : undefined}
+          onChange={(e) => {
+            setDraft(e.target.value);
+            if (error) setError(check(e.target.value.trim()));
+          }}
+          onBlur={save}
+          onKeyDown={(e) => {
+            if (e.key === "Enter") {
+              e.preventDefault();
+              save();
+            }
+            if (e.key === "Escape") {
+              setError(null);
+              setEditing(false);
+            }
+          }}
+          className="h-8 w-16 rounded-md border border-input bg-card px-2 text-sm tabular-nums aria-invalid:border-destructive"
+        />
+        <span className="text-[13px] text-muted-foreground">{suffix}</span>
+      </span>
+      {error ? (
+        <span id={errorId} role="alert" className="block max-w-56 whitespace-normal text-[13px] font-medium text-destructive">
+          {error}
+        </span>
+      ) : null}
     </span>
   );
 }
@@ -154,15 +188,22 @@ function OrderEmails({ suppliers, onSaved }: { suppliers: SupplierRowData[]; onS
   const router = useRouter();
   const baseId = useId();
   const [values, setValues] = useState<Record<string, string>>({});
+  // Messages from the server, kept until the address is changed.
   const [errors, setErrors] = useState<Record<string, string>>({});
+  // An address is checked once its field has been left, and all of them on Save.
+  const [touched, setTouched] = useState<Record<string, boolean>>({});
   const [formError, setFormError] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
   const filled = Object.entries(values).filter(([id, v]) => v.trim() && suppliers.some((s) => s.id === id));
+  const problemFor = (id: string) => errors[id] ?? (touched[id] ? problemWith("orderEmail", values[id] ?? "") : null);
 
   const submit = (e: FormEvent) => {
     e.preventDefault();
     setFormError(null);
     setErrors({});
+    setTouched(Object.fromEntries(filled.map(([id]) => [id, true])));
+    const wrong = suppliers.find((s) => filled.some(([id]) => id === s.id) && problemWith("orderEmail", values[s.id] ?? ""));
+    if (wrong) return document.getElementById(`${baseId}-${wrong.id}`)?.focus();
     startTransition(async () => {
       const result = await saveOrderEmails(filled.map(([supplierId, orderEmail]) => ({ supplierId, orderEmail }))).catch(() => null);
       if (!result) return setFormError(genericFailure);
@@ -188,7 +229,7 @@ function OrderEmails({ suppliers, onSaved }: { suppliers: SupplierRowData[]; onS
       <ul className="divide-y divide-border/70 border-t border-border/70">
         {suppliers.map((s) => {
           const id = `${baseId}-${s.id}`;
-          const error = errors[s.id];
+          const error = problemFor(s.id);
           return (
             <li key={s.id} className="grid items-center gap-x-4 gap-y-1.5 px-4 py-2.5 sm:grid-cols-[minmax(0,1fr)_minmax(0,1.5fr)] sm:px-5">
               <label htmlFor={id} className="truncate text-sm font-medium">
@@ -201,9 +242,16 @@ function OrderEmails({ suppliers, onSaved }: { suppliers: SupplierRowData[]; onS
                   type="email"
                   inputMode="email"
                   autoComplete="off"
+                  autoCapitalize="none"
+                  spellCheck={false}
+                  maxLength={254}
                   placeholder="orders@example.com"
                   value={values[s.id] ?? ""}
-                  onChange={(e) => setValues((v) => ({ ...v, [s.id]: e.target.value }))}
+                  onChange={(e) => {
+                    setValues((v) => ({ ...v, [s.id]: e.target.value }));
+                    setErrors((all) => Object.fromEntries(Object.entries(all).filter(([id]) => id !== s.id)));
+                  }}
+                  onBlur={() => setTouched((t) => ({ ...t, [s.id]: true }))}
                   aria-invalid={error ? true : undefined}
                   aria-describedby={error ? `${id}-error` : undefined}
                   className="h-9 rounded-lg"
@@ -276,6 +324,7 @@ function Row({
           value={s.discount}
           suffix="% off"
           muted={s.discount === "0"}
+          check={(v) => problemWith("defaultDiscount", v)}
           onSave={(v) => onSave(s, { defaultDiscount: v }, { discount: v.replace(/\.0+$/, "") }, "Trade discount saved")}
         />
       </td>
@@ -287,6 +336,7 @@ function Row({
           value={s.leadTimeDays == null ? "" : String(s.leadTimeDays)}
           suffix="days"
           muted={s.leadTimeDays == null}
+          check={(v) => problemWith("leadTimeDays", v)}
           onSave={(v) => onSave(s, { leadTimeDays: v }, { leadTimeDays: v === "" ? null : Number(v) }, "Lead time saved")}
         />
       </td>
