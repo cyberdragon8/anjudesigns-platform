@@ -1,5 +1,6 @@
 import { ArrowUpRight, Check, FileText, MessageSquare, PenLine, Presentation, Receipt } from "lucide-react";
 import Link from "next/link";
+import { PayByCard } from "@/components/payments/pay-by-card";
 import { MessageThread } from "@/components/messages/message-thread";
 import { PageHeader } from "@/components/shell/page-header";
 import { Panel, PanelList, PanelRow, Pill } from "@/components/ui/panel";
@@ -17,6 +18,7 @@ import { RenderGallery } from "./render-gallery";
 
 const zone = "Australia/Brisbane";
 const solid = "inline-flex h-10 shrink-0 items-center rounded-full bg-foreground px-5 text-sm font-medium text-background transition-opacity hover:opacity-90 pointer-coarse:h-11";
+const quiet = "inline-flex h-10 shrink-0 items-center rounded-full px-5 text-sm font-medium ring-1 ring-inset ring-foreground/15 transition-colors hover:ring-foreground/35 pointer-coarse:h-11";
 const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
 
 function greeting(now: Date) {
@@ -100,7 +102,8 @@ export async function ClientHome({ ctx, projectId, basePath }: { ctx: StudioCont
 
   const reviews = current.presentations.filter((p) => p.waiting > 0);
   const owing = current.invoices.filter(isOwing);
-  const waitingCount = reviews.length + owing.length;
+  const toSign = home.signatures.filter((d) => d.state === "sent");
+  const waitingCount = reviews.length + owing.length + toSign.length;
   const approved = current.presentations.filter((p) => p.decisions > 0 && p.waiting === 0 && p.declined === 0);
 
   return (
@@ -134,8 +137,8 @@ export async function ClientHome({ ctx, projectId, basePath }: { ctx: StudioCont
       <StageTimeline timeline={current.timeline} targetDate={current.targetDate} />
 
       <div className="mt-6 grid gap-6 lg:grid-cols-[1.5fr_1fr]">
-        <Panel title="Waiting on You" description={waitingCount ? `${plural(waitingCount, "thing needs", "things need")} you.` : undefined} flush={waitingCount > 0 || home.signing}>
-          {waitingCount || home.signing ? (
+        <Panel title="Waiting on You" description={waitingCount ? `${plural(waitingCount, "thing needs", "things need")} you.` : undefined} flush={waitingCount > 0}>
+          {waitingCount ? (
             <PanelList label="Waiting on you">
               {reviews.map((p) => (
                 <PanelRow key={p.id}>
@@ -174,17 +177,20 @@ export async function ClientHome({ ctx, projectId, basePath }: { ctx: StudioCont
                   ) : null}
                 </PanelRow>
               ))}
-              {home.signing ? (
-                <PanelRow>
+              {toSign.map((d) => (
+                <PanelRow key={d.id}>
                   <span className="flex min-w-0 items-start gap-3">
                     <PenLine aria-hidden className="mt-0.5 size-5 shrink-0 text-brand" strokeWidth={1.6} />
                     <span className="min-w-0">
-                      <span className="block font-medium">Documents to Sign</span>
-                      <span className="block text-sm text-muted-foreground">Anything your designer sends you to sign will appear here.</span>
+                      <span className="block font-medium">{d.title}</span>
+                      <span className="block text-sm text-muted-foreground">Ready for you to read and sign.</span>
                     </span>
                   </span>
+                  <Link href={`/portal/signatures/${d.id}`} className={solid}>
+                    Read and Sign
+                  </Link>
                 </PanelRow>
-              ) : null}
+              ))}
             </PanelList>
           ) : (
             <p className="text-[15px] leading-relaxed text-muted-foreground">Nothing needs you right now. We will email you when something does.</p>
@@ -300,9 +306,27 @@ export async function ClientHome({ ctx, projectId, basePath }: { ctx: StudioCont
         </Panel>
       ) : null}
 
+      {home.signatures.length ? (
+        <section aria-label="Documents to sign" className="mt-6">
+          <Panel as="div" title="Documents to Sign" description="Proposals and sign-offs your studio has sent you." flush>
+            <PanelList>
+              {home.signatures.map((d) => (
+                <PanelRow key={d.id}>
+                  <Link href={`/portal/signatures/${d.id}`} className="min-w-0 font-medium underline-offset-4 hover:underline">
+                    {d.title}
+                  </Link>
+                  <Pill tone={d.state === "signed" ? "good" : "brand"}>{d.state === "signed" ? "Signed" : "Waiting for You"}</Pill>
+                </PanelRow>
+              ))}
+            </PanelList>
+          </Panel>
+        </section>
+      ) : null}
+
       {current.invoices.length ? (
+        <section aria-label="Your invoices">
         <Panel className="mt-6" as="div" title="Your Invoices" description="Amounts include GST." flush>
-          <ul aria-label="Your invoices" className="divide-y divide-border/70">
+          <ul aria-label="Invoices" className="divide-y divide-border/70">
             {current.invoices.map((invoice) => (
               <li key={invoice.id} className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3 px-6 py-5 sm:px-8">
                 <span>
@@ -315,9 +339,10 @@ export async function ClientHome({ ctx, projectId, basePath }: { ctx: StudioCont
                 <span className="flex items-center gap-5">
                   {isOverdue(invoice, today) ? <Pill tone="warn">Overdue</Pill> : invoice.status === "paid" ? <Pill tone="good">Paid</Pill> : invoice.status === "part_paid" ? <Pill>Part Paid</Pill> : null}
                   <span className="font-heading text-[1.75rem] leading-none">{formatMoney(invoice.totalCents)}</span>
+                  {invoice.canPayByCard ? <PayByCard invoiceId={invoice.id} label="Pay by Card" /> : null}
                   {invoice.status !== "paid" && invoice.onlineUrl ? (
-                    <a href={invoice.onlineUrl} target="_blank" rel="noreferrer" className={solid}>
-                      View and Pay
+                    <a href={invoice.onlineUrl} target="_blank" rel="noreferrer" className={invoice.canPayByCard ? quiet : solid}>
+                      {invoice.canPayByCard ? "View Invoice" : "View and Pay"}
                     </a>
                   ) : null}
                 </span>
@@ -325,6 +350,7 @@ export async function ClientHome({ ctx, projectId, basePath }: { ctx: StudioCont
             ))}
           </ul>
         </Panel>
+        </section>
       ) : null}
     </>
   );

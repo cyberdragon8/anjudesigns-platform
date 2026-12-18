@@ -1,0 +1,42 @@
+Clients can pay their invoices by card from their portal. The card is entered on the payment provider's secure page, so card numbers never reach Studio Anju. Each payment is marked paid here straight away and recorded in Xero against the invoice.
+
+<Flow label="How a card payment works" steps={[
+  { title: "Client Chooses Pay by Card", text: "On an approved invoice in their portal.", icon: "wallet" },
+  { title: "Secure Payment Page", text: "Run by the payment provider.", icon: "lock" },
+  { title: "Marked Paid", text: "As soon as the provider confirms.", icon: "circle-check" },
+  { title: "Recorded in Xero", text: "Against the card payments account.", icon: "receipt" },
+]} />
+
+## Setting It Up
+
+<Steps>
+<Step title="Card Payments Are Turned On for Your Studio">
+Contact support. Until then clients only see the Xero link on their invoices.
+</Step>
+<Step title="Choose the Card Payments Account">
+In **Settings, Accounting, Card Payments**, choose the Xero account card payments are recorded against. Most studios use a clearing account for the payment provider, which the payouts are then reconciled from. Ask your bookkeeper if you are not sure.
+</Step>
+</Steps>
+
+<Callout type="note" title="Test Mode">
+While Card Payments shows a test mode notice, no real money is taken. Use a test card to try the whole flow.
+</Callout>
+
+## What the Client Can Pay
+
+Only invoices approved in Xero that still have money owing show **Pay by Card**. The amount is always what is still owing, worked out by Studio Anju. Drafts and voided invoices cannot be paid.
+
+## Status on the Money Screen
+
+<KeyFacts items={[
+  { label: "Paid", value: "Money received" },
+  { label: "Waiting for Xero", value: "Sent at the next sync" },
+  { label: "Recorded in Xero", value: "Done" },
+  { label: "Not Completed", value: "The client left the payment page" },
+]} />
+
+If Xero is not connected, or no card payments account is chosen, payments wait and are sent to Xero once it is. A payment is never recorded twice.
+
+<Callout type="tip" title="Fees">
+The provider's fee is shown beside each payment where it is known. The full amount is recorded against the invoice, and your bookkeeper matches the fees when reconciling payouts.
+</Callout>

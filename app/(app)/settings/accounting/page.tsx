@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
-import { AccountingForms, MappingForm } from "@/components/accounting/settings-forms";
+import { AccountingForms, CardAccountForm, MappingForm } from "@/components/accounting/settings-forms";
 import { PageHeader } from "@/components/shell/page-header";
-import { Panel } from "@/components/ui/panel";
+import { Panel, Pill } from "@/components/ui/panel";
+import { cardPaymentsEnabled, stripeTestMode, webhookConfigured } from "@/lib/payments/stripe";
 import { requirePermission } from "@/lib/auth/session";
 import { formatTimestamp } from "@/lib/format";
 import { getConnection } from "@/lib/xero/client";
@@ -102,6 +103,38 @@ export default async function AccountingPage({ searchParams }: { searchParams: P
             </Panel>
           </section>
         ) : null}
+
+        <section className="rise" aria-label="Card payments">
+          <Panel
+            as="div"
+            title="Card Payments"
+            description="Clients can pay their invoices by card from their portal. Card details are entered on the payment provider's secure page and never reach Studio Anju. Each payment is marked paid here and recorded in Xero."
+            action={cardPaymentsEnabled() ? <Pill tone="good">Connected</Pill> : <Pill>Not Set Up</Pill>}
+          >
+            {cardPaymentsEnabled() ? (
+              <div className="grid gap-5">
+                {stripeTestMode() ? (
+                  <p role="status" className="rounded-xl bg-brand/[0.06] px-4 py-3 leading-relaxed ring-1 ring-brand/20">
+                    <span className="font-semibold">Test mode.</span> No real money is taken. Use a test card to try it out.
+                  </p>
+                ) : null}
+                {webhookConfigured() ? null : (
+                  <p role="alert" className="rounded-xl bg-destructive/10 px-4 py-3 font-medium text-destructive">
+                    Payments cannot be confirmed yet because the webhook signing secret is missing. Contact support before clients pay by card.
+                  </p>
+                )}
+                {live && choices ? (
+                  <CardAccountForm options={choices.paymentAccounts} initial={{ cardAccountId: connection.cardAccountId ?? "" }} />
+                ) : (
+                  <p className="max-w-2xl text-muted-foreground">Connect Xero to choose the account card payments are recorded against. Until then, payments are kept and sent to Xero once it is connected.</p>
+                )}
+                {live && !connection.cardAccountId ? <p className="max-w-2xl text-sm text-muted-foreground">Until an account is chosen, card payments are marked paid here and wait to be recorded in Xero.</p> : null}
+              </div>
+            ) : (
+              <p className="max-w-2xl text-muted-foreground">Card payments have not been set up for Studio Anju yet, so clients see only the Xero link on their invoices. Contact support to turn them on.</p>
+            )}
+          </Panel>
+        </section>
 
         {log.length ? (
           <section className="rise" aria-label="Xero activity">

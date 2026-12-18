@@ -20,6 +20,7 @@ import {
   renders,
   rooms,
   roomSchemes,
+  signatureRequests,
   supplierRequestLines,
   supplierRequests,
   suppliers,
@@ -74,7 +75,7 @@ export async function inboxFeed(ctx: StudioContext, options: { limit?: number; n
   const reply = alias(presentationComments, "reply");
   const answer = alias(projectMessages, "answer");
 
-  const [seenAt, messages, comments, decisions, replies, lines, renderRows, schemeRows, planRows, documentRows, invoiceRows, billRows] = await Promise.all([
+  const [seenAt, messages, comments, decisions, replies, lines, renderRows, schemeRows, planRows, documentRows, invoiceRows, billRows, signatureRows] = await Promise.all([
     seenAtFor(ctx),
 
     // Client messages the studio has not answered yet in the project's thread.
@@ -288,6 +289,26 @@ export async function inboxFeed(ctx: StudioContext, options: { limit?: number; n
           .orderBy(desc(bills.updatedAt))
           .limit(per)
       : [],
+
+    // Documents a client has signed or declined to sign.
+    db
+      .select({
+        id: signatureRequests.id,
+        kind: signatureRequests.kind,
+        status: signatureRequests.status,
+        title: signatureRequests.title,
+        targetId: signatureRequests.targetId,
+        recipient: signatureRequests.recipientName,
+        reason: signatureRequests.declineReason,
+        at: signatureRequests.respondedAt,
+        projectId: projects.id,
+        projectName: projects.name,
+      })
+      .from(signatureRequests)
+      .innerJoin(projects, and(eq(signatureRequests.projectId, projects.id), eq(projects.studioId, studioId)))
+      .where(and(eq(signatureRequests.studioId, studioId), inArray(signatureRequests.status, ["signed", "declined"]), gte(signatureRequests.respondedAt, recent)))
+      .orderBy(desc(signatureRequests.respondedAt))
+      .limit(per),
   ]);
 
   const items: InboxItem[] = [
@@ -381,6 +402,16 @@ export async function inboxFeed(ctx: StudioContext, options: { limit?: number; n
       at: overdueFrom(i.dueDate),
       href: `/projects/${i.projectId}/money`,
       problem: true,
+    })),
+    ...signatureRows.map((r) => ({
+      id: `signature:${r.id}`,
+      kind: "signature" as const,
+      title: r.status === "signed" ? `Signed by ${r.recipient}` : `Declined by ${r.recipient}`,
+      detail: r.status === "declined" && r.reason ? `${r.title}: "${oneLine(r.reason, 110)}"` : r.title,
+      projectName: r.projectName,
+      at: (r.at ?? now).toISOString(),
+      href: r.kind === "proposal" ? `/projects/${r.projectId}/proposal` : `/projects/${r.projectId}/presentations/${r.targetId}`,
+      problem: r.status === "declined",
     })),
     ...billRows.map((b) => ({
       id: `bill:${b.id}`,

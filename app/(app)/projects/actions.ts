@@ -11,6 +11,7 @@ import { clients, documents, projects, proposals, rooms } from "@/lib/db/schema"
 import { jobs } from "@/lib/jobs/start";
 import { formatMoney, parseMoney } from "@/lib/pricing/money";
 import { getClient, getDocument, getProject, getProposal, getRoom, listRooms } from "@/lib/projects/queries";
+import { signatureLocked } from "@/lib/signatures/queries";
 import { projectPrefix } from "@/lib/storage";
 import {
   blank,
@@ -298,6 +299,8 @@ export async function saveProposal(projectId: string, proposalId: string, input:
   const parsed = proposalContentSchema.safeParse(input);
   if (!parsed.success) return invalid(parsed.error);
   if (!id.safeParse(projectId).success || !id.safeParse(proposalId).success || !(await getProposal(ctx.studio.id, projectId, proposalId))) return gone("proposal");
+  // A proposal out for signature, or signed, stays exactly as the client was sent it.
+  if (await signatureLocked(ctx.studio.id, "proposal", proposalId)) return { ok: false as const, formError: "This proposal has been sent for signature, so it cannot be changed. Cancel the request, or write a new version." };
   await db
     .update(proposals)
     .set({ content: parsed.data, updatedAt: new Date() })

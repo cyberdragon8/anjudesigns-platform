@@ -11,6 +11,21 @@ type Props = {
   primaryColor: string;
   accentColor: string;
   logo: { data: Buffer; format: "png" | "jpg" } | null;
+  // When the proposal has been signed, a certificate page is added at the end.
+  certificate?: SignatureCertificate | null;
+};
+
+export type SignatureCertificate = {
+  signerName: string;
+  signerEmail: string;
+  typedName: string;
+  signedAtText: string;
+  ipText: string;
+  deviceText: string;
+  documentHash: string;
+  agreedText: string;
+  // A PNG data URL of the drawn signature, if one was made.
+  drawnSignature: string | null;
 };
 
 const styles = StyleSheet.create({
@@ -26,6 +41,10 @@ const styles = StyleSheet.create({
   bullet: { flexDirection: "row", marginBottom: 3 },
   bulletMark: { width: 12 },
   bulletText: { flex: 1 },
+  certRow: { flexDirection: "row", borderBottomWidth: 1, borderBottomColor: "#ddd4c6", paddingVertical: 7 },
+  certLabel: { width: 150, color: "#5f574e" },
+  certValue: { flex: 1 },
+  drawn: { height: 60, objectFit: "contain", objectPosition: "left", alignSelf: "flex-start", marginTop: 16, marginBottom: 4 },
   footer: { position: "absolute", bottom: 36, left: 64, right: 64, flexDirection: "row", justifyContent: "space-between", fontSize: 8.5, color: "#5f574e" },
 });
 
@@ -52,7 +71,40 @@ export function parseBody(body: string): ({ type: "p"; text: string } | { type: 
   return blocks;
 }
 
-function ProposalDocument({ content, studioName, clientName, siteAddress, dateText, primaryColor, accentColor, logo }: Props) {
+// The last page of a signed proposal: who signed, when, from where, and the fingerprint of what they signed.
+function CertificatePage({ certificate: c, studioName, primaryColor, accentColor }: { certificate: SignatureCertificate; studioName: string; primaryColor: string; accentColor: string }) {
+  const rows: [string, string][] = [
+    ["Signed by", `${c.signerName}, ${c.signerEmail}`],
+    ["Typed name", c.typedName],
+    ["Signed on", c.signedAtText],
+    ["From address", c.ipText],
+    ["Device", c.deviceText],
+    ["Document fingerprint", c.documentHash.match(/.{1,8}/g)?.join(" ") ?? c.documentHash],
+  ];
+  return (
+    <Page size="A4" style={styles.page}>
+      <Text style={{ ...styles.kicker, color: accentColor }}>Certificate of Signature</Text>
+      <Text style={{ ...styles.title, color: primaryColor }}>Signed Electronically</Text>
+      {/* eslint-disable-next-line jsx-a11y/alt-text -- PDF image, not HTML */}
+      {c.drawnSignature ? <Image src={c.drawnSignature} style={styles.drawn} /> : null}
+      <View style={styles.rule} />
+      {rows.map(([label, value]) => (
+        <View key={label} style={styles.certRow} wrap={false}>
+          <Text style={styles.certLabel}>{label}</Text>
+          <Text style={styles.certValue}>{value}</Text>
+        </View>
+      ))}
+      <Text style={{ ...styles.paragraph, marginTop: 18 }}>They agreed: &ldquo;{c.agreedText}&rdquo;</Text>
+      <Text style={{ ...styles.meta, marginTop: 6 }}>The fingerprint is a SHA-256 hash of the proposal text as it was sent for signature. Any change to the text would give a different fingerprint.</Text>
+      <View style={styles.footer} fixed>
+        <Text>{studioName}</Text>
+        <Text render={({ pageNumber, totalPages }) => `Page ${pageNumber} of ${totalPages}`} />
+      </View>
+    </Page>
+  );
+}
+
+function ProposalDocument({ content, studioName, clientName, siteAddress, dateText, primaryColor, accentColor, logo, certificate }: Props) {
   return (
     <Document title={content.title} author={studioName}>
       <Page size="A4" style={styles.page}>
@@ -92,6 +144,7 @@ function ProposalDocument({ content, studioName, clientName, siteAddress, dateTe
           <Text render={({ pageNumber, totalPages }) => `Page ${pageNumber} of ${totalPages}`} />
         </View>
       </Page>
+      {certificate ? <CertificatePage certificate={certificate} studioName={studioName} primaryColor={primaryColor} accentColor={accentColor} /> : null}
     </Document>
   );
 }

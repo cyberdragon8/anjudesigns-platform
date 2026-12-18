@@ -20,6 +20,8 @@ export default function PrivacyPage() {
           Sign-in records, kept for account security: when you signed in or entered a wrong code, whether you used a code or a passkey, your device and browser, your network (IP) address, and an approximate
           location worked out from that network, such as the city and country. Your studio&apos;s admins can see these records for people in their studio, and you can see your own under Settings, Security.
         </li>
+        <li>When you sign a document online: your name, email address, the name you type and any signature you draw, the exact words you agreed to, the time, your internet address and the device and browser you used, with a fingerprint of the document. This is kept as evidence of the signature.</li>
+        <li>When you pay an invoice by card: the amount, the time and the payment provider&apos;s reference. Card payments are processed by a payment provider on its own secure page. We never see or store card numbers.</li>
       </ul>
 
       <h2>How We Use It</h2>

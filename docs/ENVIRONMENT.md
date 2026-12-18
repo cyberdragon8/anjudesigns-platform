@@ -38,6 +38,14 @@ AI calls authenticate to the Vercel AI Gateway automatically on Vercel. Locally,
 | `MESSAGEMEDIA_API_KEY`, `MESSAGEMEDIA_API_SECRET` | Text messages | Text messages are skipped. Email still goes |
 | `MESSAGEMEDIA_SENDER` | Sender name or number | MessageMedia's default |
 
+## Card Payments
+
+| Variable | What it is | Without it |
+|---|---|---|
+| `STRIPE_SECRET_KEY` | Stripe secret key (`sk_test_` or `sk_live_`). Turns on Pay by Card in the client portal | Card payments are off and the button is hidden |
+| `STRIPE_WEBHOOK_SECRET` | Signing secret of the webhook to `/api/webhooks/stripe`, sending `checkout.session.completed`, `checkout.session.async_payment_succeeded` and `checkout.session.expired` | Payments are taken but never confirmed here. The settings screen warns |
+| `STRIPE_MOCK` | `1` outside production uses a pretend checkout, for local work and browser tests | |
+
 ## Xero
 
 | Variable | What it is | Without it |

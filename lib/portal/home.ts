@@ -2,10 +2,13 @@ import "server-only";
 import { and, desc, eq, inArray, notInArray } from "drizzle-orm";
 import type { StudioContext } from "@/lib/auth/session";
 import { db } from "@/lib/db";
-import * as schema from "@/lib/db/schema";
 import { invoices, memberships, presentations, studioBranding, users } from "@/lib/db/schema";
 import { clientProjects, loadThread, unreadCounts, type ThreadMessage } from "@/lib/messages/server";
+import { canPayByCard } from "@/lib/payments/amounts";
+import { cardPaymentsEnabled } from "@/lib/payments/stripe";
 import { loadSections } from "@/lib/presentations/content";
+import { requestState, type RequestState } from "@/lib/signatures/document";
+import { requestsForClient } from "@/lib/signatures/queries";
 import { decisionTargets, tally } from "@/lib/presentations/summary";
 import { isIssued } from "./invoices";
 import { clientTimeline, type Timeline } from "./timeline";
@@ -16,7 +19,8 @@ import { clientTimeline, type Timeline } from "./timeline";
 
 export type HomePresentation = { id: string; title: string; publishedAt: string | null; waiting: number; approved: number; declined: number; decisions: number };
 export type HomePicture = { key: string; src: string; title: string; room: string | null };
-export type HomeInvoice = { id: string; title: string; number: string | null; status: string; totalCents: number; paidCents: number; dueDate: string; onlineUrl: string | null };
+export type HomeInvoice = { id: string; title: string; number: string | null; status: string; totalCents: number; paidCents: number; dueDate: string; onlineUrl: string | null; canPayByCard: boolean };
+export type HomeSignature = { id: string; title: string; state: RequestState; sentAt: Date; respondedAt: Date | null };
 
 export type ClientHome = {
   projects: { id: string; name: string; unread: number }[];
@@ -35,8 +39,8 @@ export type ClientHome = {
     designerName: string | null;
   } | null;
   studio: { name: string; logoUrl: string | null; logoOnDarkUrl: string | null };
-  // Set once document signing exists in the schema, so the home can make room for it.
-  signing: boolean;
+  // Documents sent to this client to sign, newest first: waiting ones and ones already signed.
+  signatures: HomeSignature[];
 };
 
 const imageUrl = (presentationId: string, kind: "render" | "image", id: string) => `/api/present/${presentationId}/image?${kind}=${id}`;
@@ -65,11 +69,10 @@ export async function loadClientHome(ctx: StudioContext, requestedProjectId?: st
     db.select({ logoUrl: studioBranding.logoUrl, logoOnDarkUrl: studioBranding.logoOnDarkUrl }).from(studioBranding).where(eq(studioBranding.studioId, studioId)).limit(1),
   ]);
   const studio = { name: ctx.studio.name, logoUrl: branding?.logoUrl ?? null, logoOnDarkUrl: branding?.logoOnDarkUrl ?? null };
-  const signing = "signatureRequests" in schema;
-  if (!mine.length) return { projects: [], current: null, studio, signing };
+  if (!mine.length) return { projects: [], current: null, studio, signatures: [] };
 
   const project = mine.find((p) => p.id === requestedProjectId) ?? mine[0];
-  const [unread, shared, billed, thread] = await Promise.all([
+  const [unread, shared, billed, thread, signatureRows] = await Promise.all([
     unreadCounts(studioId, mine.map((p) => p.id), "client"),
     db
       .select({ id: presentations.id, title: presentations.title, publishedAt: presentations.publishedAt, createdBy: presentations.createdBy })
@@ -82,7 +85,9 @@ export async function loadClientHome(ctx: StudioContext, requestedProjectId?: st
       .where(and(eq(invoices.studioId, studioId), eq(invoices.projectId, project.id), notInArray(invoices.status, ["draft", "voided"])))
       .orderBy(desc(invoices.createdAt)),
     loadThread(studioId, project.id, "client", options.messageLimit ?? 30),
+    requestsForClient(studioId, [project.id]),
   ]);
+  const cards = cardPaymentsEnabled();
 
   const [sectionsByPresentation, designer] = await Promise.all([
     Promise.all(shared.map((p) => loadSections(studioId, project.id, p.id))),
@@ -119,13 +124,15 @@ export async function loadClientHome(ctx: StudioContext, requestedProjectId?: st
       hero: renders[0] ?? moodboard,
       presentations: presentationsOut,
       renders,
-      invoices: billed.filter(isIssued).map((i) => ({ id: i.id, title: i.title, number: i.number, status: i.status, totalCents: i.totalCents, paidCents: i.paidCents, dueDate: i.dueDate, onlineUrl: i.onlineUrl })),
+      invoices: billed.filter(isIssued).map((i) => ({ id: i.id, title: i.title, number: i.number, status: i.status, totalCents: i.totalCents, paidCents: i.paidCents, dueDate: i.dueDate, onlineUrl: i.onlineUrl, canPayByCard: cards && canPayByCard({ status: i.status, xeroStatus: i.xeroStatus, totalCents: i.totalCents, amountPaidCents: i.paidCents }) })),
       messages: thread.messages,
       messageTotal: thread.total,
       unread: unread.get(project.id) ?? 0,
       designerName: designer,
     },
     studio,
-    signing,
+    signatures: signatureRows
+      .map((r) => ({ id: r.id, title: r.title, state: requestState(r), sentAt: r.sentAt, respondedAt: r.respondedAt }))
+      .filter((r) => r.state === "sent" || r.state === "signed"),
   };
 }

@@ -1,0 +1,47 @@
+Send a proposal, or the final selections in a presentation, for your client to sign online. They read it, type their name, can draw a signature with a finger on an iPad or phone, tick that they agree, and press **Sign**. No other service or account is needed.
+
+<Flow label="How signing works" steps={[
+  { title: "Send for Signature", text: "From the proposal or presentation.", icon: "send" },
+  { title: "Client Reads It", text: "From their email link or their portal.", icon: "eye" },
+  { title: "Client Signs", text: "Typed name, optional drawing, agree.", icon: "pen-line" },
+  { title: "You Are Told", text: "By email and in your inbox.", icon: "inbox" },
+]} />
+
+## Sending a Document
+
+<Steps>
+<Step title="Open the Proposal or Presentation">
+For a presentation, publish it first. Only its rooms of furniture and finishes are signed off, at the prices the client sees.
+</Step>
+<Step title="Choose Who Signs and How Long They Have">
+Pick a client invited to the project, or the project's client if they have an email. Choose 7, 14, 30 or 60 days.
+</Step>
+<Step title="Choose Send for Signature">
+They get an email with a private link. If they are an invited client they also see it under **Documents to Sign** in their portal.
+</Step>
+</Steps>
+
+<Callout type="note" title="The Proposal Is Locked">
+While a proposal is out for signature, and once it is signed, it cannot be edited. To change it, cancel the request, or write a new version and send that.
+</Callout>
+
+## Status
+
+<KeyFacts items={[
+  { label: "Sent", value: "Waiting for the client" },
+  { label: "Signed", value: "Locked, certificate kept" },
+  { label: "Declined", value: "With their reason, if given" },
+  { label: "Expired or Cancelled", value: "Send again when ready" },
+]} />
+
+**Resend** emails a fresh link with a fresh time limit, and the old link stops working. **Cancel** stops the request straight away.
+
+## What Is Recorded
+
+Each signature keeps the signer's name and email, the name they typed, any drawing, the exact words they agreed to, the time, the internet address and device they used, and a fingerprint of the document. The fingerprint is a SHA-256 hash: any change to the document would give a different one. The certificate shows the address partly hidden.
+
+A signed proposal's PDF has the certificate as its last page. Signing a proposal moves the project on to Concept. Signing off final selections moves it on to Approved.
+
+<Callout type="tip" title="If the Document Changes">
+If a presentation's selections or prices change after you send it, the client cannot sign the old version. Cancel the request and send it again.
+</Callout>

@@ -1,0 +1,51 @@
+import "server-only";
+import { and, eq } from "drizzle-orm";
+import { db } from "@/lib/db";
+import { presentations } from "@/lib/db/schema";
+import { loadSections } from "@/lib/presentations/content";
+import { getProposal } from "@/lib/projects/queries";
+import type { SignedDocument } from "./document";
+
+// Builds the document a client signs from what is saved now. Only what a client is already shown goes in:
+// the proposal text, or the selected items at the client's price. Trade cost and margin never do.
+
+export type BuiltDocument = { title: string; document: SignedDocument };
+
+export async function buildProposalDocument(studioId: string, projectId: string, proposalId: string): Promise<BuiltDocument | null> {
+  const proposal = await getProposal(studioId, projectId, proposalId);
+  if (!proposal) return null;
+  const { title, sections } = proposal.content;
+  return { title, document: { kind: "proposal", title, sections: sections.map((s) => ({ heading: s.heading, body: s.body })) } };
+}
+
+// The final selections in a presentation: every room of furniture and finishes it shows, with prices.
+// Returns null when the presentation does not exist, and an empty rooms list when it shows no items.
+export async function buildPresentationDocument(studioId: string, projectId: string, presentationId: string): Promise<BuiltDocument | null> {
+  const [presentation] = await db
+    .select()
+    .from(presentations)
+    .where(and(eq(presentations.studioId, studioId), eq(presentations.projectId, projectId), eq(presentations.id, presentationId)))
+    .limit(1);
+  if (!presentation) return null;
+  const sections = await loadSections(studioId, projectId, presentationId);
+  const rooms = sections.flatMap((s) =>
+    s.kind === "items" && s.items.length
+      ? [
+          {
+            title: s.title,
+            items: s.items.map((i) => ({ name: i.name, product: i.product, quantity: i.quantity, priceCents: i.priceCents, totalCents: i.totalCents })),
+            totalCents: s.totalCents,
+          },
+        ]
+      : [],
+  );
+  const title = `${presentation.title}: Final Selections`;
+  return {
+    title,
+    document: { kind: "presentation", title, intro: presentation.intro ?? null, rooms, totalCents: rooms.reduce((sum, r) => sum + r.totalCents, 0) },
+  };
+}
+
+export function buildDocument(studioId: string, projectId: string, kind: "proposal" | "presentation", targetId: string) {
+  return kind === "proposal" ? buildProposalDocument(studioId, projectId, targetId) : buildPresentationDocument(studioId, projectId, targetId);
+}
