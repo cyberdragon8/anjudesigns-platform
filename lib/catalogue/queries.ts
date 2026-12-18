@@ -72,14 +72,14 @@ export async function hasActiveRun(studioId: string, supplierId: string) {
 
 export const CATALOGUE_PAGE_SIZE = 48;
 
-export type CatalogueFilter = { q?: string; supplierId?: string; category?: string; status?: "current" | "discontinued"; page?: number };
+export type CatalogueFilter = { q?: string; supplierId?: string; productType?: string; status?: "current" | "discontinued"; page?: number };
 
 export async function listProducts(studioId: string, filter: CatalogueFilter) {
   const term = filter.q?.trim();
   const where = and(
     eq(products.studioId, studioId),
     filter.supplierId ? eq(products.supplierId, filter.supplierId) : undefined,
-    filter.category ? eq(products.category, filter.category) : undefined,
+    filter.productType ? eq(products.productType, filter.productType) : undefined,
     filter.status === "discontinued" ? isNotNull(products.discontinuedAt) : isNull(products.discontinuedAt),
     term
       ? or(
@@ -97,6 +97,7 @@ export async function listProducts(studioId: string, filter: CatalogueFilter) {
         name: products.name,
         brand: products.brand,
         category: products.category,
+        productType: products.productType,
         imageUrl: products.imageUrl,
         imageBlobPathname: products.imageBlobPathname,
         supplierId: products.supplierId,
@@ -121,9 +122,10 @@ export async function listProducts(studioId: string, filter: CatalogueFilter) {
   return { rows, total, page, pages: Math.max(1, Math.ceil(total / CATALOGUE_PAGE_SIZE)) };
 }
 
-export async function listCategories(studioId: string) {
-  const rows = await db.selectDistinct({ category: products.category }).from(products).where(and(eq(products.studioId, studioId), isNotNull(products.category))).orderBy(asc(products.category)).limit(300);
-  return rows.map((r) => r.category!).filter(Boolean);
+// The product types the catalogue holds, as described from the photos, for the filter.
+export async function listProductTypes(studioId: string) {
+  const rows = await db.selectDistinct({ type: products.productType }).from(products).where(and(eq(products.studioId, studioId), isNotNull(products.productType)));
+  return rows.map((r) => r.type!).filter(Boolean);
 }
 
 export async function allRules(studioId: string) {

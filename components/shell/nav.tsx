@@ -1,43 +1,74 @@
 "use client";
 
+import { BookOpen, Building2, Calculator, FolderKanban, HelpCircle, LayoutGrid, Palette, Presentation, ShieldCheck, Sofa, Truck, Users, type LucideIcon } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { authClient } from "@/lib/auth/client";
 import { cn } from "@/lib/utils";
 
-export type NavItem = { href: string; label: string };
+// Icons are named here so the server can describe the menu without sending components.
+const icons = {
+  dashboard: LayoutGrid,
+  projects: FolderKanban,
+  clients: Users,
+  presentations: Presentation,
+  catalogue: Sofa,
+  suppliers: Truck,
+  team: Building2,
+  branding: Palette,
+  accounting: Calculator,
+  security: ShieldCheck,
+  help: HelpCircle,
+  guide: BookOpen,
+} satisfies Record<string, LucideIcon>;
 
-export function NavLinks({ items, orientation }: { items: NavItem[]; orientation: "vertical" | "horizontal" }) {
+export type NavItem = { href: string; label: string; icon: keyof typeof icons; group: "Work" | "Sourcing" | "Studio" | "Account" };
+
+const isActive = (pathname: string, href: string) => pathname === href || pathname.startsWith(`${href}/`);
+
+export function NavLinks({ items }: { items: NavItem[] }) {
   const pathname = usePathname();
+  const groups = [...new Set(items.map((i) => i.group))];
   return (
-    <nav aria-label="Main" className={cn("flex", orientation === "vertical" ? "flex-col gap-0.5" : "gap-1 overflow-x-auto")}>
-      {items.map((item) => {
-        const active = pathname === item.href || pathname.startsWith(`${item.href}/`);
-        return (
-          <Link
-            key={item.href}
-            href={item.href}
-            aria-current={active ? "page" : undefined}
-            className={cn(
-              "whitespace-nowrap px-3 py-2 text-[15px] transition-colors",
-              orientation === "vertical" ? "border-l-2" : "border-b-2",
-              active ? "border-foreground font-semibold text-foreground" : "border-transparent text-muted-foreground hover:text-foreground",
-            )}
-          >
-            {item.label}
-          </Link>
-        );
-      })}
+    <nav aria-label="Main" className="flex flex-col gap-7">
+      {groups.map((group) => (
+        <div key={group}>
+          <p className="mb-2 px-3 text-[0.68rem] font-semibold uppercase tracking-[0.18em] text-sidebar-foreground/45">{group}</p>
+          <ul className="flex flex-col gap-0.5">
+            {items
+              .filter((i) => i.group === group)
+              .map((item) => {
+                const active = isActive(pathname, item.href);
+                const Icon = icons[item.icon];
+                return (
+                  <li key={item.href}>
+                    <Link
+                      href={item.href}
+                      aria-current={active ? "page" : undefined}
+                      className={cn(
+                        "group flex items-center gap-3 rounded-xl px-3 py-2.5 text-[14.5px] transition-colors",
+                        active ? "bg-sidebar-accent font-medium text-sidebar-accent-foreground" : "text-sidebar-foreground/70 hover:bg-sidebar-accent/60 hover:text-sidebar-foreground",
+                      )}
+                    >
+                      <Icon aria-hidden className={cn("size-[18px] shrink-0", active ? "text-brand-soft" : "text-sidebar-foreground/50 group-hover:text-sidebar-foreground/80")} strokeWidth={1.6} />
+                      {item.label}
+                    </Link>
+                  </li>
+                );
+              })}
+          </ul>
+        </div>
+      ))}
     </nav>
   );
 }
 
-export function SignOutButton() {
+export function SignOutButton({ className }: { className?: string }) {
   const router = useRouter();
   return (
     <button
       type="button"
-      className="text-sm underline underline-offset-4 hover:text-foreground"
+      className={cn("text-sm underline underline-offset-4", className)}
       onClick={async () => {
         await authClient.signOut();
         router.push("/sign-in");
@@ -48,3 +79,5 @@ export function SignOutButton() {
     </button>
   );
 }
+
+export { icons as navIcons, isActive };

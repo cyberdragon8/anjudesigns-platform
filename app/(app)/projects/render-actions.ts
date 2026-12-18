@@ -12,7 +12,7 @@ import { removeStoredFile } from "@/lib/inspiration/store";
 import { getProject, getRoom } from "@/lib/projects/queries";
 import { loadSchedule } from "@/lib/selection/queries";
 import { jobs } from "@/lib/jobs/start";
-import { getRender } from "@/lib/renders/generate";
+import { getRender, NOTHING_TO_SHOW } from "@/lib/renders/generate";
 import { projectPrefix, readPrivateFile } from "@/lib/storage";
 
 const fail = (formError: string) => ({ ok: false as const, formError });
@@ -39,6 +39,12 @@ async function scope(projectId: string) {
   return found ? { ctx, project: found.project } : null;
 }
 
+// A render only shows real products, so a room needs at least one chosen product that can still be bought.
+async function hasProducts(ctx: StudioContext, projectId: string, roomId: string) {
+  const room = (await loadSchedule(ctx.studio.id, projectId)).rooms.find((r) => r.id === roomId);
+  return Boolean(room?.slots.some((slot) => slot.options.some((o) => o.selected && o.available && !o.discontinued)));
+}
+
 async function busy(ctx: StudioContext, roomId: string) {
   const rows = await db
     .select({ id: renders.id, createdAt: renders.createdAt })
@@ -57,6 +63,7 @@ export async function createRender(projectId: string, input: unknown) {
   const s = await scope(projectId);
   const room = s ? await getRoom(s.ctx.studio.id, projectId, parsed.data.roomId) : null;
   if (!s || !room) return missing;
+  if (!(await hasProducts(s.ctx, projectId, room.id))) return fail(NOTHING_TO_SHOW);
   if (await busy(s.ctx, room.id)) return fail("A render for this room is already being made. Wait for it to finish.");
 
   const { base } = parsed.data;

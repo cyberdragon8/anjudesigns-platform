@@ -34,7 +34,7 @@ function Member({ member }: { member: TeamRow }) {
             id={id}
             value={member.role}
             disabled={member.isYou}
-            className="h-9 rounded-md border border-input bg-card px-3 text-sm disabled:text-muted-foreground"
+            className="h-10 rounded-xl border border-input bg-card px-3 text-sm disabled:text-muted-foreground"
             onChange={async (e) => {
               setError(null);
               const result = await changeTeamRole(member.membershipId, e.target.value).catch(() => null);

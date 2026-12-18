@@ -7,6 +7,7 @@ import { PageHeader } from "@/components/shell/page-header";
 import { formatTimestamp } from "@/lib/format";
 import { loadProject } from "@/lib/projects/load";
 import { getRoom } from "@/lib/projects/queries";
+import type { RenderReference } from "@/lib/db/schema";
 import { getRender } from "@/lib/renders/generate";
 import { RENDER_CAPTION } from "@/lib/renders/prompt";
 import { loadSchedule } from "@/lib/selection/queries";
@@ -18,6 +19,7 @@ export const metadata: Metadata = { title: "Render" };
 
 const baseText = { photo: "The Room as It Is Now", view: "View From the 3D Plan", none: "" };
 const changeText = "Before the Change";
+const refText = (r: RenderReference) => `${r.label}: ${r.productName}${r.supplierName ? ` from ${r.supplierName}` : ""}`;
 
 export default async function RenderPage({ params }: { params: Promise<{ projectId: string; renderId: string }> }) {
   const { ctx, project } = await loadProject(params);
@@ -62,6 +64,13 @@ export default async function RenderPage({ params }: { params: Promise<{ project
         </div>
       ) : null}
 
+      {render.status === "ready" && !render.references.length ? (
+        <div role="note" className="mb-8 max-w-3xl border-l-4 border-destructive bg-card p-5">
+          <p className="font-medium">Nothing in this render is from your suppliers.</p>
+          <p className="mt-1 text-muted-foreground">It was made before renders were limited to selected products, so the AI invented every piece. Delete it, choose a product for each item, then make a new render.</p>
+        </div>
+      ) : null}
+
       {render.status === "ready" ? (
         <>
           <div className={`grid gap-6 ${render.baseKind === "none" ? "" : "lg:grid-cols-2"}`}>
@@ -92,19 +101,19 @@ export default async function RenderPage({ params }: { params: Promise<{ project
               {shown.length ? (
                 <div>
                   <dt className="font-semibold">Products shown from their pictures</dt>
-                  <dd>{shown.map((r) => `${r.label}: ${r.productName}`).join("; ")}</dd>
+                  <dd>{shown.map(refText).join("; ")}</dd>
                 </div>
               ) : null}
               {described.length ? (
                 <div>
                   <dt className="font-semibold">Products described in words only, because no picture could be used</dt>
-                  <dd>{described.map((r) => `${r.label}: ${r.productName}`).join("; ")}</dd>
+                  <dd>{described.map(refText).join("; ")}</dd>
                 </div>
               ) : null}
               {!render.references.length ? (
                 <div>
                   <dt className="font-semibold">Products</dt>
-                  <dd>None were selected for this room, so the render follows the style profile only.</dd>
+                  <dd>None. Nothing in this render is from your suppliers.</dd>
                 </div>
               ) : null}
               {render.notes ? (

@@ -1,0 +1,1 @@
+ALTER TABLE "room_schemes" ADD COLUMN "look_for" text;

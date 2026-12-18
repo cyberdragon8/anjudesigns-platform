@@ -59,7 +59,7 @@ export function CaptureView({ projectId, rooms, children }: { projectId: string;
               <label htmlFor={roomField} className="text-sm font-medium">
                 This View Shows
               </label>
-              <select id={roomField} value={roomId} onChange={(e) => setRoomId(e.target.value)} aria-invalid={error && !roomId ? true : undefined} className="h-9 min-w-48 rounded-md border border-input bg-background px-3 text-sm aria-invalid:border-destructive">
+              <select id={roomField} value={roomId} onChange={(e) => setRoomId(e.target.value)} aria-invalid={error && !roomId ? true : undefined} className="h-9 min-w-48 rounded-xl border border-input bg-background px-3 text-sm aria-invalid:border-destructive">
                 <option value="" disabled>
                   Choose a room
                 </option>

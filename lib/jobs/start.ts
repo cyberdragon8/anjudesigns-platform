@@ -1,7 +1,8 @@
 import "server-only";
 import { after } from "next/server";
 import { start } from "workflow/api";
-import { analyseImagesWorkflow, catalogueUpkeepWorkflow, readDocumentWorkflow, readPlanWorkflow, renderWorkflow } from "@/workflows/jobs";
+import type { PieceNeed } from "@/lib/schemes/propose";
+import { analyseImagesWorkflow, catalogueUpkeepWorkflow, proposeSchemesWorkflow, readDocumentWorkflow, readPlanWorkflow, renderWorkflow, repickSchemeWorkflow } from "@/workflows/jobs";
 
 // Starts a durable background job. If the job system cannot be reached, the same work is run straight
 // after the response instead, so the person is never left waiting on something that did not start.
@@ -20,4 +21,6 @@ export const jobs = {
   render: (studioId: string, renderId: string) => launch(renderWorkflow, [studioId, renderId]),
   analyseImages: (studioId: string, projectId: string) => launch(analyseImagesWorkflow, [studioId, projectId]),
   catalogueUpkeep: (studioId: string, supplierId: string | null) => launch(catalogueUpkeepWorkflow, [studioId, supplierId]),
+  proposeSchemes: (studioId: string, batchId: string) => launch(proposeSchemesWorkflow, [studioId, batchId]),
+  repickScheme: (studioId: string, schemeId: string, needs: PieceNeed[], steer: string | null) => launch(repickSchemeWorkflow, [studioId, schemeId, needs, steer]),
 };

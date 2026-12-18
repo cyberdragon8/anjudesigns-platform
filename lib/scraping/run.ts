@@ -1,6 +1,7 @@
 import "server-only";
 import { and, eq, sql } from "drizzle-orm";
 import { extractProductsFromPage } from "@/lib/ai/extract-products";
+import { describeMissingLooks } from "@/lib/catalogue/looks";
 import { copyProductImages, embedMissingProducts, markDiscontinued, upsertProducts } from "@/lib/catalogue/upsert";
 import { db } from "@/lib/db";
 import { decryptSecret, encryptSecret } from "@/lib/crypto/secret-box";
@@ -269,6 +270,19 @@ export async function finishRun(runId: string, plan: ScrapePlan, outcome: { fail
     console.error("Product image copying failed", error);
   }
 
+  // Every new or changed product has its photo looked at by AI (type, colours, materials, style) before it can be
+  // proposed for a room. Anything left over is done by the next run.
+  let described = 0;
+  try {
+    for (let i = 0; i < 25; i++) {
+      const done = await describeMissingLooks(plan.studioId, plan.supplierId, 40);
+      described += done;
+      if (done < 40) break;
+    }
+  } catch (error) {
+    console.error("Describing products failed", error);
+  }
+
   // Sizes are rarely in a product feed. A slice of the products still without any have their own pages read
   // on each run, so a range fills in over a few runs without one run reading thousands of pages.
   let sized = 0;
@@ -294,5 +308,5 @@ export async function finishRun(runId: string, plan: ScrapePlan, outcome: { fail
     .update(scrapeRuns)
     .set({ status, discontinued, finishedAt: new Date(), error: summary || null })
     .where(and(eq(scrapeRuns.id, runId)));
-  await record(runId, `Finished. ${discontinued} marked discontinued, ${embedded} prepared for style matching, ${copied} pictures checked, ${sized} sizes found.`);
+  await record(runId, `Finished. ${discontinued} marked discontinued, ${embedded} prepared for style matching, ${copied} pictures checked, ${described} described from their photos, ${sized} sizes found.`);
 }

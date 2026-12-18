@@ -55,7 +55,7 @@ test("passkeys: add one, sign in with it, rename it, remove it, and fall back to
   await page.goto("/sign-in");
   await button(page, "Sign In With a Passkey").click();
   await page.waitForURL(/\/dashboard$/);
-  await expect(text(page, "Welcome, Dana")).toBeVisible();
+  await expect(text(page, /^Good (morning|afternoon|evening), Dana$/)).toBeVisible();
   expect(mailTo(people.designer.email)).toHaveLength(codesBefore);
 
   // Remove it. The device still holds its half, but it no longer opens the account.

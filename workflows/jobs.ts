@@ -1,3 +1,6 @@
+import { buildScheme, planBatch, type PieceNeed } from "@/lib/schemes/propose";
+import { renderScheme } from "@/lib/schemes/render";
+import { describeMissingLooks } from "@/lib/catalogue/looks";
 import { analyseItem } from "@/lib/inspiration/analysis";
 import { copyProductImages, embedMissingProducts } from "@/lib/catalogue/upsert";
 import { runExtraction } from "@/lib/documents/extraction";
@@ -59,9 +62,43 @@ async function copyImagesStep(studioId: string, supplierId: string | null) {
   "use step";
   return copyProductImages(studioId, supplierId, 40);
 }
-// After products are added or changed: build style matching vectors and copy product images into our store.
+async function describeStep(studioId: string, supplierId: string | null) {
+  "use step";
+  return describeMissingLooks(studioId, supplierId, 40);
+}
+// After products are added or changed: build style matching vectors, copy product images into our store,
+// then have AI describe each one from its photo so it can be proposed for rooms.
 export async function catalogueUpkeepWorkflow(studioId: string, supplierId: string | null) {
   "use workflow";
   for (let i = 0; i < 20; i++) if ((await embedStep(studioId, supplierId)) < 100) break;
   for (let i = 0; i < 60; i++) if ((await copyImagesStep(studioId, supplierId)) < 40) break;
+  for (let i = 0; i < 60; i++) if ((await describeStep(studioId, supplierId)) < 40) break;
+}
+
+async function planSchemesStep(studioId: string, batchId: string) {
+  "use step";
+  return planBatch(studioId, batchId);
+}
+async function buildSchemeStep(studioId: string, schemeId: string, needs: PieceNeed[], steer: string | null) {
+  "use step";
+  await buildScheme(studioId, schemeId, needs, steer);
+}
+async function renderSchemeStep(studioId: string, schemeId: string) {
+  "use step";
+  await renderScheme(studioId, schemeId);
+}
+// Proposes a batch of room schemes: plans the room and its directions once, then builds and renders each scheme.
+export async function proposeSchemesWorkflow(studioId: string, batchId: string) {
+  "use workflow";
+  const { schemeIds, needs } = await planSchemesStep(studioId, batchId);
+  await Promise.all(schemeIds.map((id) => buildSchemeStep(studioId, id, needs, null)));
+  await Promise.all(schemeIds.map((id) => renderSchemeStep(studioId, id)));
+  return { schemes: schemeIds.length };
+}
+
+// Re-picks the unlocked pieces of one scheme, with the designer's request, then renders it again.
+export async function repickSchemeWorkflow(studioId: string, schemeId: string, needs: PieceNeed[], steer: string | null) {
+  "use workflow";
+  await buildSchemeStep(studioId, schemeId, needs, steer);
+  await renderSchemeStep(studioId, schemeId);
 }

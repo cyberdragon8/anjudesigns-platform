@@ -6,6 +6,8 @@ export const models = {
   writing: "anthropic/claude-sonnet-5.5",
   // Looking at inspiration images and room photos.
   vision: "anthropic/claude-sonnet-5.5",
+  // Describing every catalogue product's photo. Run on thousands of products, so a fast low cost model.
+  productLook: "anthropic/claude-haiku-5.5",
   // Concept images from a written description.
   image: "bfl/flux-3-image",
   // Turning style descriptions into vectors for matching. Output size must equal EMBEDDING_DIMENSIONS.

@@ -591,7 +591,7 @@ export function PlanEditor({
                 </label>
                 <HelpTip tip="plan.roomLink" />
               </div>
-              <select id={`${nameId}-link`} value={selectedRoom.roomId ?? ""} className="h-9 w-full rounded-md border border-input bg-card px-3 text-sm" onChange={(e) => updateRoom(selectedRoom.id, { roomId: e.target.value || null })}>
+              <select id={`${nameId}-link`} value={selectedRoom.roomId ?? ""} className="h-11 w-full rounded-xl border border-input bg-card px-3.5 text-sm" onChange={(e) => updateRoom(selectedRoom.id, { roomId: e.target.value || null })}>
                 <option value="">Not Linked</option>
                 {projectRooms.map((r) => (
                   <option key={r.id} value={r.id}>

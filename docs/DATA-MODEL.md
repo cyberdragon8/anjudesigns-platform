@@ -85,7 +85,7 @@ Stages are `brief`, `concept`, `selection`, `presentation`, `approved`, `orderin
 | `suppliers` | Contact details, order email, trade account number, default trade discount, lead time |
 | `supplier_credentials` | A trade portal login, encrypted |
 | `pricing_rules` | A discount for one brand or category at a supplier, overriding the default |
-| `products` | A product: supplier's id, name, brand, category, description, sizes, picture, style vector, when last seen, when it stopped being listed |
+| `products` | A product: supplier's id, name, brand, category, description, sizes, picture, style vector, when last seen, when it stopped being listed, and its look from its photo (type, whether it can be placed in a room, colours, materials, style words, a one line description, a look vector, when it was described) |
 | `product_variants` | An option of a product (size, fabric, finish): code, retail price, trade price, availability |
 | `price_snapshots` | Every price a variant has had, and where it came from |
 | `scrape_configs` | How a supplier is imported: method, start pages, schedule, product limit, proxy on or off |
@@ -99,6 +99,16 @@ Stages are `brief`, `concept`, `selection`, `presentation`, `approved`, `orderin
 | `slot_options` | A product being considered for that item, with its style fit score, why it was suggested, and whether it is selected or locked |
 
 Prices are not copied onto selections. Figures are worked out live from the catalogue by `lib/selection/queries.ts`, so a supplier price change shows straight away.
+
+## Schemes (`schemes.ts`)
+
+| Table | Holds |
+|---|---|
+| `room_schemes` | One proposed way to furnish a room: its batch (three proposed together), name, description, palette, materials, what the pieces should look like, the designer's request, status (proposing, ready, failed, chosen, set aside) |
+| `scheme_pieces` | A piece of a scheme: name, product type, quantity, the product chosen (empty if nothing suits), locked, why it was chosen |
+| `scheme_piece_options` | The products shortlisted for a piece, offered as swaps |
+
+`renders.scheme_id` links a render to the scheme it shows. Choosing a scheme copies its pieces into `room_slots` and `slot_options`.
 
 ## Plans (`plans.ts`)
 

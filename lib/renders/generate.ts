@@ -1,18 +1,18 @@
 import "server-only";
-import { and, desc, eq, inArray } from "drizzle-orm";
+import { and, asc, desc, eq, inArray, isNull } from "drizzle-orm";
 import { models } from "@/lib/ai/models";
 import { renderRoom, type RenderImage } from "@/lib/ai/render-room";
 import { db } from "@/lib/db";
-import { products, renders, type RenderReference } from "@/lib/db/schema";
+import { products, productVariants, renders, schemePieces, suppliers, type RenderReference } from "@/lib/db/schema";
 import { formatDimensions } from "@/lib/format";
 import { sniffImage } from "@/lib/inspiration/image-type";
 import { getStyleProfile } from "@/lib/inspiration/queries";
 import { storeImage } from "@/lib/inspiration/store";
 import { safeFetch } from "@/lib/net/safe-fetch";
 import { getRoom } from "@/lib/projects/queries";
-import { loadSchedule } from "@/lib/selection/queries";
+import { loadSchedule, type ScheduleSlot } from "@/lib/selection/queries";
 import { readPrivateFile } from "@/lib/storage";
-import { buildEditPrompt, buildRenderPrompt, MAX_REFERENCE_IMAGES, type RenderItem } from "./prompt";
+import { buildEditPrompt, buildRenderPrompt, MAX_REFERENCE_IMAGES, textThenImages, type RenderItem } from "./prompt";
 
 // Every query takes the studio id and filters on it.
 
@@ -20,7 +20,8 @@ export function listRenders(studioId: string, projectId: string) {
   return db
     .select()
     .from(renders)
-    .where(and(eq(renders.studioId, studioId), eq(renders.projectId, projectId)))
+    // Renders of proposed schemes are shown with their schemes, not here.
+    .where(and(eq(renders.studioId, studioId), eq(renders.projectId, projectId), isNull(renders.schemeId)))
     .orderBy(desc(renders.createdAt));
 }
 
@@ -42,10 +43,13 @@ export async function generateRender(studioId: string, renderId: string) {
     if (!room) throw new Error("Room no longer exists");
 
     const [roomProfile, projectProfile, schedule] = await Promise.all([getStyleProfile(studioId, render.projectId, room.id), getStyleProfile(studioId, render.projectId, null), loadSchedule(studioId, render.projectId)]);
-    const chosen = (schedule.rooms.find((r) => r.id === room.id)?.slots ?? []).flatMap((slot) => {
-      const option = slot.options.find((o) => o.selected);
-      return option ? [{ slot, option }] : [];
-    });
+    // A render only ever shows real products: a scheme's pieces, or the room's selections that can still be bought.
+    // With none, there is nothing real to show, so no render is made.
+    const chosen = render.schemeId ? await schemeItems(studioId, render.schemeId) : selectedItems(schedule.rooms.find((r) => r.id === room.id)?.slots ?? []);
+    if (!render.editOfPathname && !chosen.length) {
+      await db.update(renders).set({ status: "failed", error: NOTHING_TO_SHOW }).where(where);
+      return;
+    }
     const details = chosen.length
       ? await db
           .select({ id: products.id, materials: products.materials, colour: products.colour })
@@ -89,16 +93,16 @@ export async function generateRender(studioId: string, renderId: string) {
       const editPrompt = buildEditPrompt({ roomName: room.name, item, notes: render.notes });
       const editImages: RenderImage[] = [{ data: await readPrivateFile(render.editOfPathname), contentType: render.editOfContentType }];
       if (fetched[index]) editImages.push(fetched[index]!);
-      const edited = await renderRoom(editPrompt, editImages);
+      const edited = await renderRoom(textThenImages(editPrompt, editImages.length), editImages);
       const saved = await storeImage(studioId, render.projectId, edited);
       await db
         .update(renders)
-        .set({ status: "ready", prompt: editPrompt, model: models.render, references: [{ label: item.slot, productName: item.productName, used: Boolean(fetched[index]) }], resultPathname: saved.blobPathname, resultContentType: saved.contentType, error: null })
+        .set({ status: "ready", prompt: editPrompt, model: models.render, references: [{ label: item.slot, productName: item.productName, supplierName: chosen[index].option.supplierName, used: Boolean(fetched[index]) }], resultPathname: saved.blobPathname, resultContentType: saved.contentType, error: null })
         .where(where);
       return;
     }
 
-    const { prompt } = buildRenderPrompt({ roomName: room.name, roomSize: formatDimensions(room.lengthMm, room.widthMm, room.heightMm), baseKind: render.baseKind, profile: (roomProfile ?? projectProfile)?.content ?? null, items, notes: render.notes });
+    const { prompt, parts } = buildRenderPrompt({ roomName: room.name, roomSize: formatDimensions(room.lengthMm, room.widthMm, room.heightMm), baseKind: render.baseKind, profile: (roomProfile ?? projectProfile)?.content ?? null, items, notes: render.notes });
 
     const images: RenderImage[] = [];
     if (render.baseKind !== "none") {
@@ -107,12 +111,43 @@ export async function generateRender(studioId: string, renderId: string) {
     }
     for (const image of fetched) if (image) images.push(image);
 
-    const references: RenderReference[] = chosen.map(({ slot, option }, i) => ({ label: slot.name, productName: option.productName, used: Boolean(fetched[i]) }));
-    const picture = await renderRoom(prompt, images);
+    const references: RenderReference[] = chosen.map(({ slot, option }, i) => ({ label: slot.name, productName: option.productName, supplierName: option.supplierName, used: Boolean(fetched[i]) }));
+    const picture = await renderRoom(parts, images);
     const stored = await storeImage(studioId, render.projectId, picture);
     await db.update(renders).set({ status: "ready", prompt, model: models.render, references, resultPathname: stored.blobPathname, resultContentType: stored.contentType, error: null }).where(where);
   } catch (error) {
     console.error("Render failed", renderId, error);
     await db.update(renders).set({ status: "failed", error: "The render could not be made. Try again in a moment." }).where(where);
   }
+}
+
+export const NOTHING_TO_SHOW = "This room has no products chosen yet, so there is nothing real to show. Propose schemes for the room and choose one, or select products on the Selections page.";
+
+type RenderSource = {
+  slot: { id: string; name: string; quantity: number };
+  option: { productId: string; productName: string; supplierName: string; imageBlobPathname: string | null; imageUrl: string | null; widthMm: number | null; depthMm: number | null; heightMm: number | null };
+};
+
+// The room's selected products that can still be bought: in stock on the supplier's site and not discontinued.
+function selectedItems(slots: ScheduleSlot[]): RenderSource[] {
+  return slots.flatMap((slot) => {
+    const option = slot.options.find((o) => o.selected && o.available && !o.discontinued);
+    return option ? [{ slot: { id: slot.id, name: slot.name, quantity: slot.quantity }, option }] : [];
+  });
+}
+
+// A proposed scheme's pieces that have a product.
+async function schemeItems(studioId: string, schemeId: string): Promise<RenderSource[]> {
+  const rows = await db
+    .select({ piece: schemePieces, product: products, supplierName: suppliers.name })
+    .from(schemePieces)
+    .innerJoin(productVariants, eq(schemePieces.variantId, productVariants.id))
+    .innerJoin(products, eq(productVariants.productId, products.id))
+    .innerJoin(suppliers, eq(products.supplierId, suppliers.id))
+    .where(and(eq(schemePieces.studioId, studioId), eq(schemePieces.schemeId, schemeId)))
+    .orderBy(asc(schemePieces.sortOrder));
+  return rows.map(({ piece, product, supplierName }) => ({
+    slot: { id: piece.id, name: piece.name, quantity: piece.quantity },
+    option: { productId: product.id, productName: product.name, supplierName, imageBlobPathname: product.imageBlobPathname, imageUrl: product.imageUrl, widthMm: product.widthMm, depthMm: product.depthMm, heightMm: product.heightMm },
+  }));
 }
