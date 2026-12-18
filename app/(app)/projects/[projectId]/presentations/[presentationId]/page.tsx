@@ -1,4 +1,4 @@
-import { and, desc, eq } from "drizzle-orm";
+import { and, count, desc, eq } from "drizzle-orm";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -7,10 +7,12 @@ import { AddSection, PresentationForm, PublishControls, SectionsList, ShareLinks
 import { PageHeader } from "@/components/shell/page-header";
 import { Panel, Pill } from "@/components/ui/panel";
 import { db } from "@/lib/db";
-import { presentationEvents, presentations, shareLinks } from "@/lib/db/schema";
+import { presentationComments, presentationDecisions, presentationEvents, presentations, shareLinks } from "@/lib/db/schema";
 import { formatTimestamp } from "@/lib/format";
 import { loadSections } from "@/lib/presentations/content";
+import type { Change } from "@/lib/presentations/summary";
 import { linkState, linkStateText } from "@/lib/presentations/tokens";
+import { formatMoney } from "@/lib/pricing/money";
 import { loadProject } from "@/lib/projects/load";
 import { listRooms } from "@/lib/projects/queries";
 import { listRenders } from "@/lib/renders/generate";
@@ -22,6 +24,8 @@ export const metadata: Metadata = { title: "Presentation" };
 
 const kindText = { note: "Note", moodboard: "Moodboard and style", render: "Render", items: "Furniture and finishes" };
 const eventText: Record<string, string> = { opened: "opened the presentation", commented: "left a comment", approved: "approved something", declined: "asked for changes" };
+const priced = (side: { product: string | null; priceCents: number | null }) => `${side.product ?? "an earlier choice"} at ${side.priceCents == null ? "a price to be confirmed" : formatMoney(side.priceCents)}`;
+const changeText = (c: Change) => `Approved ${priced(c.before)}. Now ${priced(c.now)}.`;
 const stamp = new Intl.DateTimeFormat("en-AU", { day: "numeric", month: "short", hour: "numeric", minute: "2-digit", timeZone: "Australia/Brisbane" });
 
 export default async function PresentationPage({ params }: { params: Promise<{ projectId: string; presentationId: string }> }) {
@@ -30,18 +34,21 @@ export default async function PresentationPage({ params }: { params: Promise<{ p
   const [presentation] = z.uuid().safeParse(presentationId).success ? await db.select().from(presentations).where(and(eq(presentations.studioId, ctx.studio.id), eq(presentations.id, presentationId))).limit(1) : [];
   if (!presentation || presentation.projectId !== project.id) notFound();
 
-  const [sections, rooms, renders, links, events] = await Promise.all([
+  const [sections, rooms, renders, links, events, commentCounts, decisionCounts] = await Promise.all([
     loadSections(ctx.studio.id, project.id, presentation.id),
     listRooms(ctx.studio.id, project.id),
     listRenders(ctx.studio.id, project.id),
     db.select().from(shareLinks).where(and(eq(shareLinks.studioId, ctx.studio.id), eq(shareLinks.presentationId, presentation.id))).orderBy(desc(shareLinks.createdAt)),
     db.select().from(presentationEvents).where(and(eq(presentationEvents.studioId, ctx.studio.id), eq(presentationEvents.presentationId, presentation.id))).orderBy(desc(presentationEvents.createdAt)).limit(30),
+    // Everything removing a section would take with it, so the designer is told before it goes.
+    db.select({ sectionId: presentationComments.sectionId, n: count() }).from(presentationComments).where(and(eq(presentationComments.studioId, ctx.studio.id), eq(presentationComments.presentationId, presentation.id))).groupBy(presentationComments.sectionId),
+    db.select({ sectionId: presentationDecisions.sectionId, n: count() }).from(presentationDecisions).where(and(eq(presentationDecisions.studioId, ctx.studio.id), eq(presentationDecisions.presentationId, presentation.id))).groupBy(presentationDecisions.sectionId),
   ]);
   const published = presentation.status === "published";
   const roomName = (id: string) => rooms.find((r) => r.id === id)?.name ?? "Room";
   const decisions = sections.flatMap((s) => [
-    ...(s.decision ? [{ what: s.title, ...s.decision }] : []),
-    ...(s.kind === "items" ? s.items.flatMap((i) => (i.decision ? [{ what: `${i.name} in ${s.title}`, ...i.decision }] : [])) : []),
+    ...(s.decision ? [{ what: s.title, ...s.decision, change: null as Change | null }] : []),
+    ...(s.kind === "items" ? s.items.flatMap((i) => (i.decision ? [{ what: `${i.name} in ${s.title}`, ...i.decision, change: i.change }] : [])) : []),
   ]);
 
   return (
@@ -68,6 +75,8 @@ export default async function PresentationPage({ params }: { params: Promise<{ p
                 kind: kindText[s.kind],
                 detail: s.kind === "items" ? (s.items.length === 1 ? "1 item" : `${s.items.length} items`) : s.kind === "moodboard" ? (s.imageIds.length === 1 ? "1 image" : `${s.imageIds.length} images`) : s.kind === "render" && !s.renderId ? "render no longer available" : "",
                 comments: s.comments.map((c) => ({ id: c.id, author: c.author, fromStudio: c.fromStudio, body: c.body, when: stamp.format(new Date(c.at)) })),
+                commentCount: commentCounts.find((c) => c.sectionId === s.id)?.n ?? 0,
+                decisionCount: decisionCounts.find((d) => d.sectionId === s.id)?.n ?? 0,
               }))}
             />
           ) : (
@@ -86,6 +95,11 @@ export default async function PresentationPage({ params }: { params: Promise<{ p
                 {decisions.map((d) => (
                   <li key={d.what} className="px-6 py-4 leading-relaxed sm:px-8">
                     <span className="font-medium">{d.what}:</span> <Pill tone={d.decision === "approved" ? "good" : "warn"}>{d.decision === "approved" ? "Approved" : "Changes asked for"}</Pill> by {d.by}, {stamp.format(new Date(d.at))}
+                    {d.change ? (
+                      <span className="mt-2 block text-sm">
+                        <Pill tone="warn">Changed Since Approval</Pill> <span className="text-muted-foreground">{changeText(d.change)}</span>
+                      </span>
+                    ) : null}
                     {d.note ? <span className="mt-1 block text-sm text-muted-foreground">{d.note}</span> : null}
                   </li>
                 ))}

@@ -9,6 +9,7 @@ import { addOption, addSuggestedSlots, chooseOption, deleteSlot, findOptions, re
 import { applyServerErrors, FormError, genericFailure, TextField } from "@/components/form/field";
 import { HelpTip } from "@/components/help-tip";
 import { Button } from "@/components/ui/button";
+import { ConfirmInline } from "@/components/ui/confirm-inline";
 import { Input } from "@/components/ui/input";
 import { PanelList, PanelRow, Pill } from "@/components/ui/panel";
 import { formatMoney } from "@/lib/pricing/money";
@@ -263,9 +264,13 @@ function SlotCard({ projectId, roomId, slot, canSeeCosts }: { projectId: string;
                           Select
                         </button>
                       )}
-                      <button type="button" className={link} aria-label={`Remove option ${o.title}`} onClick={() => act(() => removeOption(projectId, slot.id, o.id))}>
-                        Remove Option
-                      </button>
+                      <ConfirmInline
+                        label="Remove Option"
+                        ariaLabel={`Remove option ${o.title}`}
+                        confirmLabel="Confirm Remove"
+                        message={o.selected ? `${o.title} is the selected choice. Removing it leaves ${slot.name} with nothing selected, and clients will no longer see it.` : `${o.title} comes off the options for ${slot.name}.`}
+                        onConfirm={() => act(() => removeOption(projectId, slot.id, o.id))}
+                      />
                     </div>
                   </div>
                 </li>
