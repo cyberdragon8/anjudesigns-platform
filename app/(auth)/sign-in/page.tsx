@@ -7,30 +7,27 @@ export const metadata: Metadata = { title: "Sign In" };
 
 export default function SignInPage() {
   return (
-    <main className="grid min-h-dvh lg:grid-cols-[1.15fr_1fr]">
-      <aside className="relative hidden overflow-hidden bg-[#141311] text-[#f4f2ee] lg:block">
+    <main className="grid min-h-dvh grid-rows-[auto_1fr] lg:grid-cols-[1.15fr_1fr] lg:grid-rows-1">
+      {/* On phones and tablets the room is a band across the top; on wide screens it fills the left side. */}
+      <aside className="relative h-[34dvh] min-h-56 overflow-hidden bg-[#141311] text-[#f4f2ee] sm:h-[40dvh] lg:h-auto">
         {/* A room furnished entirely from the studio's supplier catalogue, rendered by the platform. */}
-        <Image src="/brand/sign-in-room.jpg" alt="" fill priority sizes="55vw" className="object-cover" />
+        <Image src="/brand/sign-in-room.jpg" alt="" fill priority sizes="(min-width: 1024px) 55vw, 100vw" className="object-cover" />
         <div className="absolute inset-0 bg-[linear-gradient(180deg,rgb(20_19_17/0.55)_0%,rgb(20_19_17/0.05)_35%,rgb(20_19_17/0.15)_60%,rgb(20_19_17/0.8)_100%)]" />
-        <div className="relative flex h-full flex-col justify-between p-12">
+        <div className="relative flex h-full flex-col justify-between p-6 sm:p-10 lg:p-12">
           <div className="self-start">
-            <Logo tone="light" className="h-10" />
-            <p className="mt-2 pl-0.5 text-[11px] font-medium uppercase tracking-[0.22em] text-[#f4f2ee]/70">The Interior Design Studio Platform</p>
+            <Logo tone="light" className="h-8 lg:h-10" />
+            <p className="mt-2 pl-0.5 text-[10px] font-medium uppercase tracking-[0.2em] text-[#f4f2ee]/75 lg:text-[11px] lg:tracking-[0.22em]">The Interior Design Studio Platform</p>
           </div>
           <div>
-            <p className="max-w-lg font-heading text-6xl leading-[1.02]">
+            <p className="max-w-lg font-heading text-[2rem] leading-[1.05] sm:text-5xl lg:text-6xl lg:leading-[1.02]">
               Every room, from first brief to <em>final delivery.</em>
             </p>
-            <p className="mt-5 max-w-md text-[15px] text-[#f4f2ee]/75">Rooms proposed from the pieces your suppliers have in stock, priced, rendered and ready to order.</p>
+            <p className="mt-5 hidden max-w-md text-[15px] text-[#f4f2ee]/75 lg:block">Rooms proposed from the pieces your suppliers have in stock, priced, rendered and ready to order.</p>
           </div>
         </div>
       </aside>
-      <section className="flex items-center justify-center px-6 py-16">
+      <section className="flex items-start justify-center px-6 py-10 sm:py-14 lg:items-center lg:py-16">
         <div className="rise w-full max-w-sm">
-          <div className="mb-10 lg:hidden">
-            <Logo className="h-9" />
-            <p className="mt-2 pl-0.5 text-[11px] font-medium uppercase tracking-[0.22em] text-muted-foreground">The Interior Design Studio Platform</p>
-          </div>
           <SignInForm />
         </div>
       </section>
