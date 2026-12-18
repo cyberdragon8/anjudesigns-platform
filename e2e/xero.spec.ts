@@ -1,7 +1,7 @@
 import { createHmac } from "node:crypto";
 import { expect, test, type Page } from "@playwright/test";
 import { xeroWebhookKey } from "../playwright.config";
-import { accountingFromDisconnected, people, projectTab, settled, signIn } from "./fixtures";
+import { accountingFromDisconnected, allowOrderBeforePayment, people, projectTab, settled, signIn } from "./fixtures";
 
 const shown = { visible: true } as const;
 const form = (page: Page, name: string) => page.getByRole("form", { name }).filter(shown);
@@ -180,6 +180,7 @@ test("xero: connect, invoice a client, record and pay a supplier bill, and see p
   await expect(text(page, "Updated")).toBeVisible();
   await button(page, "Prepare an Order for In Stock Items").click();
   await page.waitForURL((url) => /\/orders\/[0-9a-f-]{36}$/.test(url.pathname) && url.toString() !== stockUrl);
+  await allowOrderBeforePayment(page);
   await button(page, "Send Order to Supplier").click();
   // The earlier notice may still be showing, so wait for the order itself to change.
   await expect(form(page, "Supplier's answer for Xero Test Chair").getByLabel("Status")).toHaveValue("ordered");

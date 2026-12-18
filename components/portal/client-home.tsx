@@ -14,6 +14,7 @@ import type { Timeline } from "@/lib/portal/timeline";
 import { formatMoney } from "@/lib/pricing/money";
 import { accentSolid, accentText, stageAccent } from "@/lib/ui/accents";
 import { cn } from "@/lib/utils";
+import { ClientArriving } from "./arriving";
 import { InstallHint } from "./install-hint";
 import { RenderGallery } from "./render-gallery";
 
@@ -264,6 +265,8 @@ export async function ClientHome({ ctx, projectId, basePath }: { ctx: StudioCont
           <RenderGallery pictures={current.renders} />
         </section>
       ) : null}
+
+      <ClientArriving studioId={ctx.studio.id} projectId={current.id} />
 
       <Panel
         id="messages"

@@ -74,3 +74,17 @@ export async function accountingFromDisconnected(page: Page) {
     await expect(page.getByText(/Not connected\./).filter({ visible: true })).toBeVisible();
   }
 }
+
+/**
+ * A purchase order cannot be sent until the client has paid their share, or someone records why it can go ahead.
+ * On a draft order's page this records that reason when the page asks for one, and does nothing when the client has paid.
+ */
+export async function allowOrderBeforePayment(page: Page, reason = "Payment is on its way, agreed with the client") {
+  await settled(page);
+  await expect(page.getByRole("region", { name: "Client payment" }).filter({ visible: true })).toBeVisible();
+  const override = page.getByRole("form", { name: "Order before payment" }).filter({ visible: true });
+  if (!(await override.count())) return;
+  await override.getByLabel("Reason for Ordering Before Payment").fill(reason);
+  await override.getByRole("button", { name: "Record Override" }).click();
+  await expect(page.getByText("Ordering before payment was allowed").filter({ visible: true })).toBeVisible();
+}

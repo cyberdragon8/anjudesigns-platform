@@ -1,7 +1,7 @@
 import { createHmac } from "node:crypto";
 import { expect, test, type Page } from "@playwright/test";
 import { webhookSecret } from "../playwright.config";
-import { mailTo, people, projectTab, signIn } from "./fixtures";
+import { allowOrderBeforePayment, mailTo, people, projectTab, signIn } from "./fixtures";
 
 const shown = { visible: true } as const;
 const form = (page: Page, name: string) => page.getByRole("form", { name }).filter(shown);
@@ -142,6 +142,8 @@ test("ordering: stock check, supplier reply by webhook, purchase order and track
   const poNumber = (await page.getByRole("heading", { level: 1 }).filter(shown).innerText()).replace("Order ", "");
   await expect(form(page, "Email to supplier").getByLabel("Message")).toHaveValue(/quantity 2, \$1,980 each/);
   await expect(form(page, "Email to supplier").getByLabel("Send To")).toHaveValue(supplierEmail);
+  // The client has paid nothing yet, so the order needs a recorded reason before it can go.
+  await allowOrderBeforePayment(page);
   await button(page, "Send Order to Supplier").click();
   await expect(text(page, "Sent to the supplier")).toBeVisible();
 

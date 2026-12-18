@@ -1,0 +1,69 @@
+Many suppliers want part of the money when you order, especially for custom and made to order pieces, and the rest before they ship. Each purchase order tracks what the supplier needs and what you have paid. **Supplier Payments** in the side menu shows what falls due and when. Both show trade cost, so only people who can see costs have them.
+
+<Flow label="Paying a supplier" steps={[
+  { title: "Client Pays Their Share", text: "Checked before the order is sent.", icon: "wallet" },
+  { title: "Deposit Due", text: "When the order is placed.", icon: "hand-coins" },
+  { title: "Balance Due", text: "Before dispatch or on delivery.", icon: "calendar" },
+  { title: "Paid in Full", text: "Nothing more owed on the order.", icon: "circle-check" },
+]} />
+
+## The Client's Share Comes First
+
+Your agreement asks for 50% of the fit-out cost before orders are placed. When you open a draft purchase order, **Client Payment** compares what the client has paid on their invoices with their share of everything ordered so far plus this order.
+
+<Compare
+  left={{ title: "Paid Enough", points: ["The order can be sent", "Nothing else to do"] }}
+  right={{ title: "Short", points: ["The order cannot be sent yet", "Raise or chase the client's invoice", "Or record why it can go ahead"] }}
+/>
+
+To send an order before the client has paid, write the reason under **Reason for Ordering Before Payment** and choose **Record Override**. Your name, the date, the amounts and the reason are kept on the order.
+
+<Callout type="warning" title="Items Cannot Be Returned">
+Once an order is placed the items cannot be returned, so only override when you are sure the payment is coming.
+</Callout>
+
+## Deposit and Balance on an Order
+
+Open a purchase order and find **Supplier Payments**.
+
+<Steps>
+<Step title="Set the Deposit">
+Tick **Custom or Made to Order** and choose **Use the Studio Default** for 50%, or enter the supplier's own percentage or dollar amount. Enter 0 when no deposit is asked for.
+</Step>
+<Step title="Record the Deposit Paid">
+Enter the amount, the date and a payment reference. You can link the bill it was paid against.
+</Step>
+<Step title="Say When the Balance Is Due">
+**Before Dispatch** or **On Delivery**. Leave the date empty to follow the item's ship or delivery dates, or enter the date agreed with the supplier.
+</Step>
+<Step title="Record the Balance Paid">
+Enter the amount, date and reference, then choose **Save Supplier Payments**.
+</Step>
+</Steps>
+
+<ScreenMap label="Order payment states" items={[
+  { name: "Deposit Due", text: "The supplier's deposit has not been paid in full.", icon: "hand-coins" },
+  { name: "Deposit Paid", text: "The deposit is covered and the balance is not due yet.", icon: "circle-check" },
+  { name: "Balance Due", text: "The balance has fallen due, or there was no deposit to pay.", icon: "clock" },
+  { name: "Paid in Full", text: "The whole order has been paid.", icon: "banknote" },
+]} />
+
+A payment recorded in Xero against the order's bill counts too, so an order paid through a batch payment shows as paid without entering it twice.
+
+## Supplier Payments
+
+The **Supplier Payments** page lists every unpaid deposit and balance across the studio.
+
+<ScreenMap label="When payments fall due" items={[
+  { name: "Overdue", text: "The due date has passed.", icon: "bell" },
+  { name: "Due This Week", text: "From today to Sunday.", icon: "calendar" },
+  { name: "Due Next Week", text: "Monday to Sunday of next week.", icon: "calendar" },
+  { name: "Due Later", text: "Everything after that.", icon: "clock" },
+  { name: "No Date Yet", text: "Balances with no ship or delivery date.", icon: "info" },
+]} />
+
+A deposit falls due the day the order is sent. Choose any row to open the order.
+
+## Deposit Defaults
+
+A studio admin can change the defaults at the bottom of the Supplier Payments page: the supplier deposit assumed on custom orders, the deposit assumed on everything else, and the share the client pays before ordering. The defaults apply to an order until you enter its own terms.
