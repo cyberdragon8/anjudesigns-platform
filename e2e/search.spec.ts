@@ -46,9 +46,12 @@ test("search: Cmd K finds a project and a product, and Quick View adds a product
   // Cmd K or Ctrl K opens Search from anywhere. Arrows move through results and Enter opens one.
   await page.goto("/dashboard");
   await expect(page.getByRole("heading", { level: 1 }).filter(shown)).toBeVisible();
-  await page.keyboard.press("ControlOrMeta+k");
   const palette = page.getByRole("dialog", { name: "Search" });
-  await expect(palette).toBeVisible();
+  // The shortcut is listened for once the page has finished loading, so keep trying until it opens.
+  await expect(async () => {
+    await page.keyboard.press("ControlOrMeta+k");
+    await expect(palette).toBeVisible({ timeout: 1000 });
+  }).toPass({ timeout: 15_000 });
   const box = palette.getByRole("combobox");
   await expect(box).toBeFocused();
   await box.fill(projectName);
@@ -73,7 +76,10 @@ test("search: Cmd K finds a project and a product, and Quick View adds a product
   // Escape closes without going anywhere.
   await palette.getByRole("combobox").press("Escape");
   await expect(palette).toBeHidden();
-  await page.keyboard.press("ControlOrMeta+k");
+  await expect(async () => {
+    await page.keyboard.press("ControlOrMeta+k");
+    await expect(palette).toBeVisible({ timeout: 1000 });
+  }).toPass({ timeout: 15_000 });
   await palette.getByRole("combobox").fill(productName);
   await palette.getByRole("option", { name: new RegExp(productName) }).click();
   await page.waitForURL(`**${productUrl}`);

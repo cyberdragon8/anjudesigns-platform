@@ -66,16 +66,20 @@ export function CommandPalette() {
     setResults(null);
     setActive(0);
     setOpen(true);
+    // Open straight away as well: the dialog's close event can arrive after a quick reopen and must not win.
+    const el = dialog.current;
+    if (el && !el.open) {
+      el.showModal();
+      input.current?.focus();
+    }
   }, []);
 
   // Open and close the native dialog to match, so focus is held inside it and Escape closes it.
   useEffect(() => {
     const el = dialog.current;
     if (!el) return;
-    if (open && !el.open) {
-      el.showModal();
-      input.current?.focus();
-    }
+    if (open && !el.open) el.showModal();
+    if (open) requestAnimationFrame(() => input.current?.focus());
     if (!open && el.open) el.close();
   }, [open]);
 
@@ -191,7 +195,9 @@ export function CommandPalette() {
     <dialog
       ref={dialog}
       aria-label="Search"
-      onClose={() => setOpen(false)}
+      onClose={() => {
+        if (!dialog.current?.open) setOpen(false);
+      }}
       onClick={(e) => {
         if (e.target === e.currentTarget) setOpen(false);
       }}

@@ -103,7 +103,7 @@ test("inbox: a client comment shows on the bell, in the panel, on the dashboard 
   await expect(page.getByRole("link", { name: /Comment From Riley Guest/ }).filter(shown)).toBeVisible();
   await page.goto("/inbox?type=money");
   await expect(page.getByRole("link", { name: /Comment From Riley Guest/ }).filter(shown)).toHaveCount(0);
-  await expect(text(page, "Nothing of This Type")).toBeVisible();
+  await expect(page.getByText("Nothing of This Type", { exact: true }).filter({ visible: true })).toBeVisible();
 
   // Opening the item goes to the presentation. Replying there answers it, so it leaves the inbox.
   await page.goto("/inbox");

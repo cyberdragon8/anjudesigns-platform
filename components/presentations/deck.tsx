@@ -1,6 +1,6 @@
 "use client";
 
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useId, useRef, useState } from "react";
 import { toast } from "sonner";
 import { addComment, approveEverything, decide, recordOpen } from "@/app/present/actions";
@@ -544,13 +544,18 @@ export function Deck(props: Props) {
 
   useEffect(() => {
     frame.current?.scrollTo({ top: 0 });
-    // Keep the place in the address without adding a history entry for every screen.
+  }, [index]);
+
+  // Keep the place in the address without adding a history entry for every screen. It runs again whenever the
+  // router's own search params change, because a refresh puts back the address it last knew, without the screen.
+  const searchParams = useSearchParams();
+  useEffect(() => {
     const url = new URL(window.location.href);
     if (url.searchParams.get("s") !== String(index + 1)) {
       url.searchParams.set("s", String(index + 1));
       window.history.replaceState(window.history.state, "", url);
     }
-  }, [index]);
+  }, [index, searchParams]);
 
   const section = index === 0 || index === total - 1 ? null : props.sections[index - 1];
   const targets = decisionTargets(props.sections);
