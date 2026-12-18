@@ -66,6 +66,7 @@ export const studioProjects = cache(async (studioId: string) => {
         startDate: projects.startDate,
         targetDate: projects.targetDate,
         createdBy: projects.createdBy,
+        assignedTo: projects.assignedTo,
         createdAt: projects.createdAt,
         updatedAt: projects.updatedAt,
       })

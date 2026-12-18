@@ -353,7 +353,7 @@ export async function inboxFeed(ctx: StudioContext, options: { limit?: number; n
           isNull(mailThreads.supplierRequestId),
           gte(mailMessages.createdAt, recent),
           or(isNull(mailThreads.snoozedUntil), lt(mailThreads.snoozedUntil, now)),
-          or(eq(mailThreads.assignedTo, ctx.user.id), and(isNull(mailThreads.assignedTo), isAdmin ? sql`true` : or(isNull(mailThreads.projectId), eq(projects.createdBy, ctx.user.id), isNull(projects.createdBy)))),
+          or(eq(mailThreads.assignedTo, ctx.user.id), and(isNull(mailThreads.assignedTo), isAdmin ? sql`true` : or(isNull(mailThreads.projectId), sql`coalesce(${projects.assignedTo}, ${projects.createdBy}) = ${ctx.user.id}`, and(isNull(projects.assignedTo), isNull(projects.createdBy))))),
         ),
       )
       .orderBy(mailThreads.id, desc(mailMessages.createdAt))

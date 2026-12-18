@@ -4,6 +4,7 @@ import { writeWeeklySummary } from "@/lib/ai/weekly-summary";
 import { db } from "@/lib/db";
 import { memberships, projects, users, weeklySummaries, weeklySummaryPreferences } from "@/lib/db/schema";
 import { escapeHtml, layout, note, para, sendEmail } from "@/lib/email";
+import { projectOwner } from "@/lib/projects/owner";
 import type { WeeklyContent, WeeklyFacts } from "./facts";
 import { gatherWeeklyFacts, saveWeeklySummary } from "./queries";
 import { weekLabel } from "./week";
@@ -116,11 +117,13 @@ export async function emailWeeklySummary(studioId: string, userId: string, weekS
   if (pref && (!pref.emailEnabled || pref.lastEmailedWeek === weekStart)) return false;
 
   const rows = await db
-    .select({ id: projects.id, name: projects.name, createdBy: projects.createdBy, facts: weeklySummaries.facts, content: weeklySummaries.content })
+    .select({ id: projects.id, name: projects.name, createdBy: projects.createdBy, assignedTo: projects.assignedTo, facts: weeklySummaries.facts, content: weeklySummaries.content })
     .from(weeklySummaries)
     .innerJoin(projects, eq(weeklySummaries.projectId, projects.id))
     .where(and(eq(weeklySummaries.studioId, studioId), eq(projects.studioId, studioId), eq(weeklySummaries.weekStart, weekStart), ne(projects.stage, "complete")));
-  const mine = rows.filter((r) => member.role === "studio_admin" || r.createdBy === userId);
+  // A studio admin gets every project. A designer gets the ones they run: assigned to them, or made by them
+  // when nobody is assigned.
+  const mine = rows.filter((r) => member.role === "studio_admin" || projectOwner(r) === userId);
   if (!mine.length) return false;
 
   // Marked as sent first, so a retry of this step can never send the same week twice.

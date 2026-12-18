@@ -1,5 +1,5 @@
 import "server-only";
-import { and, eq, sql } from "drizzle-orm";
+import { and, desc, eq, inArray, isNotNull, sql } from "drizzle-orm";
 import type { BatchItem } from "drizzle-orm/batch";
 import { db } from "@/lib/db";
 import { audit } from "@/lib/db/audit";
@@ -48,6 +48,29 @@ async function findClientByEmail(studioId: string, email: string) {
   return row?.id ?? null;
 }
 
+// Who sent the agreement for signature, from its newest request that still names them.
+async function agreementSender(studioId: string, agreementId: string): Promise<string | null> {
+  const [row] = await db
+    .select({ sentBy: signatureRequests.sentBy })
+    .from(signatureRequests)
+    .where(and(eq(signatureRequests.studioId, studioId), eq(signatureRequests.kind, "agreement"), eq(signatureRequests.targetId, agreementId), isNotNull(signatureRequests.sentBy)))
+    .orderBy(desc(signatureRequests.sentAt))
+    .limit(1);
+  return row?.sentBy ?? null;
+}
+
+// The first of these people who is still one of the studio's own (an admin or a designer), so a project is never
+// assigned to someone who has left or to a client. Null when none is, which leaves the project unassigned.
+async function designerFor(studioId: string, candidates: (string | null)[]): Promise<string | null> {
+  const ids = [...new Set(candidates.filter((id): id is string => Boolean(id)))];
+  if (!ids.length) return null;
+  const rows = await db
+    .select({ userId: memberships.userId })
+    .from(memberships)
+    .where(and(eq(memberships.studioId, studioId), inArray(memberships.userId, ids), inArray(memberships.role, ["studio_admin", "designer"])));
+  return ids.find((id) => rows.some((r) => r.userId === id)) ?? null;
+}
+
 // The conversion itself. For an agreement, the base for the ids is the agreement. For a lead signed on paper, it
 // is the lead. Returns null when the agreement or lead no longer exists.
 async function convert(studioId: string, source: Source, options: { actorUserId: string | null; signer: { name: string; email: string } | null; invitePortal: boolean; depositInvoice: boolean }): Promise<Conversion | null> {
@@ -59,6 +82,8 @@ async function convert(studioId: string, source: Source, options: { actorUserId:
   const finance = await getFinanceSettings(studioId);
   const today = todayInBrisbane();
   const createdBy = options.actorUserId ?? agreement?.createdBy ?? lead?.createdBy ?? null;
+  // A new project is run by whoever sent the agreement. With no agreement sent, by whoever is starting it.
+  const assignedTo = await designerFor(studioId, [agreement ? await agreementSender(studioId, agreement.id) : null, createdBy]);
 
   // A project that already exists: written for an existing project, or a lead already started.
   const existingId = agreement?.projectId ?? lead?.projectId ?? null;
@@ -93,7 +118,7 @@ async function convert(studioId: string, source: Source, options: { actorUserId:
     batch.push(
       db
         .insert(projects)
-        .values({ id: projectId, studioId, clientId, name: plan.name, stage: "brief", siteAddress: plan.siteAddress, brief: plan.brief, scope: plan.scope, budgetCents: plan.budgetCents, gstInclusive: plan.gstInclusive, createdBy })
+        .values({ id: projectId, studioId, clientId, name: plan.name, stage: "brief", siteAddress: plan.siteAddress, brief: plan.brief, scope: plan.scope, budgetCents: plan.budgetCents, gstInclusive: plan.gstInclusive, createdBy, assignedTo })
         .onConflictDoNothing(),
     );
     if (plan.rooms.length) batch.push(db.insert(rooms).values(plan.rooms.map((r, i) => ({ id: ids.rooms[i], studioId, projectId, name: r.name, type: r.type, sortOrder: i }))).onConflictDoNothing());

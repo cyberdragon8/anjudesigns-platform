@@ -208,7 +208,7 @@ export async function unreadMailCount(studioId: string, userId: string, isAdmin:
         isNotNull(mailThreads.lastInboundAt),
         or(isNull(mailReads.readAt), gt(mailThreads.lastInboundAt, mailReads.readAt)),
         notSnoozed(),
-        or(eq(mailThreads.assignedTo, userId), and(isNull(mailThreads.assignedTo), isAdmin ? sql`true` : or(isNull(mailThreads.projectId), eq(projects.createdBy, userId), isNull(projects.createdBy)))),
+        or(eq(mailThreads.assignedTo, userId), and(isNull(mailThreads.assignedTo), isAdmin ? sql`true` : or(isNull(mailThreads.projectId), sql`coalesce(${projects.assignedTo}, ${projects.createdBy}) = ${userId}`, and(isNull(projects.assignedTo), isNull(projects.createdBy))))),
       ),
     );
   return row?.n ?? 0;
