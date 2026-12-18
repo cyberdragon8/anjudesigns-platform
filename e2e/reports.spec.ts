@@ -1,0 +1,155 @@
+import { expect, test, type Page } from "@playwright/test";
+import { people, settled, signIn } from "./fixtures";
+
+// Reports and the dashboard figures. The reports only read, so these tests use the throwaway studio's people and
+// do not depend on what other tests have created there.
+
+const shown = { visible: true } as const;
+const heading = (page: Page) => page.getByRole("heading", { level: 1 }).filter(shown);
+const region = (page: Page, name: string) => page.getByRole("region", { name, exact: true }).filter(shown);
+const periods = (page: Page) => page.getByRole("navigation", { name: "Period" }).filter(shown);
+
+// Each report, with a table it always shows (an empty table still has its heading and Download CSV).
+const reports = [
+  { slug: "studio-performance", title: "Studio Performance", table: "This Period Against the Last" },
+  { slug: "projects", title: "Projects", table: "Every Project" },
+  { slug: "suppliers-and-spend", title: "Suppliers and Spend", table: "By Supplier" },
+  { slug: "products-and-categories", title: "Products and Categories", table: "Most Chosen Products" },
+  { slug: "client-decisions", title: "Client Decisions", table: "By Project" },
+  { slug: "team-workload", title: "Team Workload", table: "By Person" },
+  { slug: "ai-usage", title: "AI Usage", table: "Month by Month" },
+];
+
+test("dashboard: key figures, projects by stage, coming up and recent activity", async ({ page }) => {
+  await signIn(page, people.pm.email);
+  await expect(heading(page)).toHaveText(/^Good (morning|afternoon|evening), Parker$/);
+  const figures = region(page, "Key figures");
+  for (const label of ["Active Projects", "Invoiced This Month", "Gross Margin", "Owed to You", "Waiting on Clients"]) await expect(figures.getByText(label, { exact: true })).toBeVisible();
+  await expect(figures.getByRole("link", { name: "Waiting on Clients" })).toHaveAttribute("href", "/reports/client-decisions");
+  await expect(region(page, "Needs You")).toBeVisible();
+  await expect(region(page, "At a glance").getByText("Projects in Progress")).toBeVisible();
+  await expect(region(page, "Projects by stage").getByRole("heading", { name: "Projects by Stage" })).toBeVisible();
+  await expect(region(page, "Coming up").getByRole("heading", { name: "Coming Up" })).toBeVisible();
+  await expect(region(page, "Recent activity").getByRole("heading", { name: "Recent Activity" })).toBeVisible();
+  await expect(page.getByRole("link", { name: /All Projects/ }).filter(shown)).toHaveAttribute("href", "/projects");
+});
+
+test("reports: an admin opens the hub and each report, switches the period and downloads a table", async ({ page }) => {
+  test.setTimeout(300_000);
+  await signIn(page, people.pm.email);
+
+  // The side menu lists Reports under Studio. Phones and upright tablets reach it through the Menu button.
+  if (test.info().project.name === "desktop") {
+    await page.getByRole("navigation", { name: "Main" }).filter(shown).getByRole("link", { name: "Reports", exact: true }).click();
+    await page.waitForURL(/\/reports$/);
+  } else {
+    await page.goto("/reports");
+  }
+  await expect(heading(page)).toHaveText("Reports");
+
+  // A card for each report this person may open, and nothing for a report that is not built yet.
+  const cards = page.getByRole("list", { name: "Reports" }).filter(shown);
+  for (const r of reports) await expect(cards.getByRole("link", { name: new RegExp(`^${r.title}`) })).toBeVisible();
+  await expect(cards.getByText("Leads and Proposals")).toHaveCount(0);
+  await expect(region(page, "Monthly summary email").getByRole("switch", { name: "Monthly Summary Email" })).toBeVisible();
+
+  // The hub's period is kept in the address, and the cards carry it into each report.
+  await periods(page).getByRole("link", { name: "This Month" }).click();
+  await expect(page).toHaveURL(/\/reports\?period=month$/);
+  await expect(cards.getByRole("link", { name: /^Studio Performance/ })).toHaveAttribute("href", "/reports/studio-performance?period=month");
+
+  // Every report opens with its breadcrumb, its period and a table with Download CSV.
+  for (const r of reports) {
+    await page.goto(`/reports/${r.slug}?period=quarter`);
+    await expect(heading(page)).toHaveText(r.title);
+    await expect(page.getByRole("navigation", { name: "Breadcrumb" }).filter(shown).getByRole("link", { name: "Reports" })).toBeVisible();
+    await expect(periods(page).getByRole("link", { name: "This Quarter" })).toHaveAttribute("aria-current", "page");
+    await expect(page.getByRole("button", { name: "Print Report" }).filter(shown)).toBeVisible();
+    await expect(region(page, r.table).getByRole("link", { name: "Download CSV" })).toHaveAttribute("href", new RegExp(`^/api/reports/${r.slug}\\?period=quarter&table=`));
+  }
+
+  // Switching the period: a preset, then a custom range, which compares with the same number of days before it.
+  await page.goto("/reports/studio-performance");
+  await settled(page);
+  await periods(page).getByRole("link", { name: "Last Financial Year" }).click();
+  await expect(page).toHaveURL(/period=last-fy/);
+  await expect(periods(page).getByRole("link", { name: "Last Financial Year" })).toHaveAttribute("aria-current", "page");
+  const custom = page.getByRole("form", { name: "Custom period" }).filter(shown);
+  await custom.getByLabel("From").fill("2026-01-01");
+  await custom.getByLabel("To").fill("2026-03-31");
+  await custom.getByRole("button", { name: "Show Period" }).click();
+  await expect(page).toHaveURL(/period=custom&from=2026-01-01&to=2026-03-31/);
+  await expect(page.getByText(/Compared with 3 Oct to 31 Dec 2025\./).filter(shown)).toBeVisible();
+  const months = region(page, "Month by Month");
+  await expect(months.getByRole("columnheader", { name: /Previous Revenue/ })).toBeVisible();
+  await expect(months.getByRole("rowheader", { name: "January 2026" })).toBeVisible();
+
+  // The comparison can be hidden, and the choice is kept in the address.
+  await page.getByRole("link", { name: "Hide the Comparison" }).filter(shown).click();
+  await expect(page).toHaveURL(/compare=off/);
+  await expect(months.getByRole("columnheader", { name: /Previous Revenue/ })).toHaveCount(0);
+  await page.getByRole("link", { name: "Compare With the Previous Period" }).filter(shown).click();
+  await expect(page).not.toHaveURL(/compare=off/);
+
+  // Download CSV gives a spreadsheet with a heading row and one row per month.
+  const href = await months.getByRole("link", { name: "Download CSV" }).getAttribute("href");
+  expect(href).toBe("/api/reports/studio-performance?period=custom&from=2026-01-01&to=2026-03-31&table=months");
+  const response = await page.request.get(href!);
+  expect(response.status()).toBe(200);
+  expect(response.headers()["content-type"]).toContain("text/csv");
+  expect(response.headers()["content-disposition"]).toContain('filename="studio-performance-months-2026-01-01-to-2026-03-31.csv"');
+  const lines = (await response.text()).split("\r\n");
+  expect(lines[0]).toBe("Month,Revenue (AUD),Cost of Sales (AUD),Gross Profit (AUD),Margin (%),Previous Revenue (AUD),Previous Gross Profit (AUD)");
+  expect(lines[1]).toMatch(/^January 2026,-?\d+\.\d{2},/);
+  expect(lines.filter((l) => l.startsWith("Total,"))).toHaveLength(1);
+
+  // The browser saves it as a file.
+  const download = page.waitForEvent("download");
+  await months.getByRole("link", { name: "Download CSV" }).click();
+  expect((await download).suggestedFilename()).toBe("studio-performance-months-2026-01-01-to-2026-03-31.csv");
+
+  // Projects: filter by stage and sort by a column, both kept in the address and in the CSV link.
+  await page.goto("/reports/projects?period=fy");
+  await page.getByRole("navigation", { name: "Filter by stage" }).filter(shown).getByRole("link", { name: "Brief" }).click();
+  await expect(page).toHaveURL(/stage=brief/);
+  const projects = region(page, "Every Project");
+  await expect(projects.getByRole("link", { name: "Download CSV" })).toHaveAttribute("href", "/api/reports/projects?period=fy&stage=brief&table=projects");
+  await projects.getByRole("columnheader", { name: /Days in Stage/ }).getByRole("link").click();
+  await expect(page).toHaveURL(/sort=projects%3AdaysInStage/);
+  await expect(projects.getByRole("columnheader", { name: /Days in Stage/ })).toHaveAttribute("aria-sort", /ascending|descending/);
+  const projectCsv = await page.request.get("/api/reports/projects?period=fy&table=projects");
+  expect(projectCsv.headers()["content-type"]).toContain("text/csv");
+  expect((await projectCsv.text()).split("\r\n")[0]).toBe(
+    'Project,Stage,"Budget (AUD), Before GST","Selected (AUD), Client prices before GST","Invoiced (AUD), Before GST",Planned Margin (%),Margin So Far (%),Target Margin (%),Days in Stage (Days),Target Date,On Time',
+  );
+});
+
+test("reports: a designer gets the money reports but not Team Workload, and a client gets none", async ({ page }) => {
+  // Designers can see trade cost and margin, so they get the money reports. Team Workload is for studio admins.
+  await signIn(page, people.pmDesigner.email);
+  await page.goto("/reports");
+  const cards = page.getByRole("list", { name: "Reports" }).filter(shown);
+  await expect(cards.getByRole("link", { name: /^Studio Performance/ })).toBeVisible();
+  await expect(cards.getByRole("link", { name: /^Client Decisions/ })).toBeVisible();
+  await expect(cards.getByRole("link", { name: /^Team Workload/ })).toHaveCount(0);
+  await expect(region(page, "Monthly summary email")).toHaveCount(0);
+  await page.goto("/reports/team-workload");
+  await expect(page).toHaveURL(/\/reports$/);
+  expect((await page.request.get("/api/reports/team-workload?period=fy&table=team")).status()).toBe(404);
+  await page.context().clearCookies();
+
+  // Clients never see trade cost or margin: no menu item, no report pages and no downloads.
+  await signIn(page, people.client.email);
+  await expect(page.getByRole("link", { name: "Reports", exact: true }).filter(shown)).toHaveCount(0);
+  for (const path of ["/reports", "/reports/studio-performance", "/reports/projects", "/reports/client-decisions"]) {
+    await page.goto(path);
+    await expect(page).toHaveURL(/\/dashboard$/);
+  }
+  for (const slug of ["studio-performance", "suppliers-and-spend", "client-decisions"]) expect((await page.request.get(`/api/reports/${slug}?period=fy`)).status()).toBe(404);
+});
+
+test("reports: the monthly summary unsubscribe link refuses a made up token", async ({ page }) => {
+  const response = await page.request.get("/api/reports/unsubscribe?token=not-a-real-token");
+  expect(response.status()).toBe(400);
+  expect(await response.text()).toContain("This Link Does Not Work");
+});

@@ -1,0 +1,86 @@
+**Reports** show how the studio is doing over any period: what it earned and kept, how each project is tracking, who you buy from, what you choose most, how quickly clients decide, what the team got through and what the AI did for you. Choose **Reports** in the side menu, under Studio. Studio admins and designers can open it. Clients never see it.
+
+<Flow label="How Reports work" steps={[
+  { title: "Choose a Period", text: "This month, quarter or financial year, or your own dates.", icon: "calendar" },
+  { title: "Read the Cards", text: "Each report's headline, how it moved, and twelve months of trend.", icon: "layout-grid" },
+  { title: "Open a Report", text: "Figures, charts and tables for one question.", icon: "eye" },
+  { title: "Download or Print", text: "Any table as a spreadsheet, or the whole report on paper.", icon: "download" },
+]} />
+
+## The Reports Page
+
+Each card answers one question. It shows the report's headline figure for the period, how that figure moved against the period before, and a small line of the last twelve months, with the latest month marked. Choose a card to open the full report.
+
+<UiMock title="Reports" caption="The Reports page. Each card shows a headline figure, how it moved, and a small trend line for the last twelve months.">
+  <MockRow>
+    <MockButton variant="primary">This Financial Year</MockButton>
+    <MockButton>This Month</MockButton>
+    <MockButton>This Quarter</MockButton>
+  </MockRow>
+  <MockCards>
+    <MockCard title="Studio Performance" lines={["Revenue $184,200", "Up 12% on $164,400"]} highlight />
+    <MockCard title="Projects" lines={["Projects Started 6", "1 at risk, none late"]} />
+    <MockCard title="Client Decisions" lines={["Presentations Shared 9", "2 days to a first decision"]} />
+  </MockCards>
+</UiMock>
+
+## Choosing a Period
+
+Along the top, choose **This Month**, **This Quarter**, **This Financial Year** or **Last Financial Year**, or enter your own **From** and **To** dates and choose **Show Period**. The period is kept in the page address, so you can bookmark a report or send it to someone in the studio.
+
+<Callout type="note" title="Fair Comparisons Part Way Through a Period">
+While a period is still running, it is compared with the same number of days of the period before. On 18 December, This Month compares 1 to 18 December with 1 to 18 November, not with all of November. Choose **Hide the Comparison** on any report to see the figures on their own.
+</Callout>
+
+## The Reports
+
+| Report | What It Answers | Who Sees It |
+| --- | --- | --- |
+| Studio Performance | Revenue, gross profit and margin by month, average invoiced per project, projects started and completed, and invoiced against received | Admins and designers |
+| Projects | Each project's budget against selected and invoiced, planned margin against margin so far, days in each stage, and whether it will make its target date | Admins and designers |
+| Suppliers and Spend | Trade cost, client price and margin by supplier, discount achieved, orders sent, reply times, open and back ordered lines, and price changes on running projects | Admins and designers |
+| Products and Categories | The most chosen products, spend and margin by category and brand, products used on several projects, and what clients pay against retail | Admins and designers |
+| Client Decisions | Presentations shared, time to first view and first decision, approvals and requests for changes, and what is waiting, by project and client | Admins and designers |
+| Team Workload | For each person, running projects, items chosen, renders, room schemes, presentations shared, site visits and when they were last active | Studio admins |
+| AI Usage | Renders, room schemes, Ask AI questions, documents and plans read, and other AI work, month by month | Admins and designers |
+
+Money is before GST, by invoice and bill date, the same as the [Finance page](/help/finance). For who owes what, GST and payments, use Finance.
+
+## Projects: On Time and Time in Each Stage
+
+<KeyFacts items={[
+  { label: "On Track", value: "Ahead" },
+  { label: "At Risk", value: "Close" },
+  { label: "Late", value: "Past Date" },
+  { label: "No Target Date", value: "Not Set" },
+]} />
+
+A project is **Late** once its target date has passed. It is **At Risk** when the target date is within 30 days and it has not reached Ordering, or within 7 days and it is not complete. Set the target date on the project's Edit Details screen.
+
+**Time in Each Stage** counts the days a project spent at each stage, from when it was created and each time its stage changed, whether you changed it or it moved on by itself. The current stage counts up to today. Use the stage buttons above the table to see only the projects at one stage.
+
+## Suppliers, Products and Margin
+
+Products count in the period by the day they were added to the item they are chosen for, and they are priced the way each project prices its items. **Discount Off Retail** is the trade discount you get across products with a retail price. **Sold at Retail** compares what clients pay with the retail price: under 100% means they paid less than retail.
+
+<Callout type="warning" title="What Is Not Recorded Yet">
+Supplier delivery dates are not recorded, so the time from order to delivery cannot be shown. Projects do not have an assigned designer, so Team Workload counts the running projects a person created or did something on in the period. Ask AI questions are counted from 18 December 2026.
+</Callout>
+
+## Sorting, Downloading and Printing
+
+<Steps>
+<Step title="Sort Any Table">
+Choose a column heading to sort by it. Choose it again to sort the other way. The sort is kept in the page address.
+</Step>
+<Step title="Download a Table">
+**Download CSV** above each table saves exactly the rows shown, for the chosen period, to open in Excel, Numbers or Google Sheets. Money is in dollars and cents.
+</Step>
+<Step title="Print the Report">
+**Print Report** opens your browser's print window. The menus and buttons are left out, so the page prints cleanly or saves as a PDF.
+</Step>
+</Steps>
+
+## The Monthly Summary Email
+
+On the first of each month, studio admins get an email with last month's headline figures, how each moved against the month before, and a link back to Reports. To stop it, use the switch under **Monthly Summary Email** at the foot of the Reports page, or the link at the bottom of the email. The switch only changes your own email, and you can turn it back on at any time.
