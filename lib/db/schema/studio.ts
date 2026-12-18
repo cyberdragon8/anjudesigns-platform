@@ -21,6 +21,8 @@ export const memberships = pgTable(
       .notNull()
       .references(() => users.id, { onDelete: "cascade" }),
     role: studioRole("role").notNull(),
+    // When this person last opened their inbox, so newer items show as new.
+    inboxSeenAt: timestamp("inbox_seen_at", { withTimezone: true }),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [unique("memberships_studio_user").on(t.studioId, t.userId), index("memberships_user_idx").on(t.userId)],

@@ -167,6 +167,10 @@ export const presentationDecisions = pgTable(
     decision: decisionKind("decision").notNull(),
     note: text("note"),
     decidedByName: text("decided_by_name").notNull(),
+    // What the client was shown when they decided, so a later swap or price change can be flagged.
+    variantId: uuid("variant_id"),
+    productName: text("product_name"),
+    clientPriceCents: integer("client_price_cents"),
     userId: text("user_id").references(() => users.id, { onDelete: "set null" }),
     shareLinkId: uuid("share_link_id").references(() => shareLinks.id, { onDelete: "set null" }),
     createdAt: stamp("created_at").notNull().defaultNow(),

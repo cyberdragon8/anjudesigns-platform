@@ -134,6 +134,13 @@
       "when": 1797522497858,
       "tag": "0018_wide_tigra",
       "breakpoints": true
+    },
+    {
+      "idx": 19,
+      "version": "7",
+      "when": 1797589415543,
+      "tag": "0019_wakeful_kulan_gath",
+      "breakpoints": true
     }
   ]
 }
