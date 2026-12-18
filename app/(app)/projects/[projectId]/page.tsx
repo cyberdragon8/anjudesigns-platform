@@ -8,6 +8,7 @@ import { StageSelect } from "@/components/projects/stage-select";
 import { ClampedText } from "@/components/projects/workspace/clamped-text";
 import { HashRedirect } from "@/components/projects/workspace/hash-redirect";
 import { EmptyState, Panel, PanelList, PanelRow, Pill, Stat, StatGrid } from "@/components/ui/panel";
+import { OpenTasksPanel, WeeklySummaryCard } from "@/components/weekly/weekly-summary-card";
 import { can } from "@/lib/auth/permissions";
 import { formatDate, formatTimestamp } from "@/lib/format";
 import { listInspiration } from "@/lib/inspiration/queries";
@@ -179,6 +180,9 @@ export default async function ProjectOverviewPage({ params }: { params: Promise<
         </div>
 
         <div className="grid min-w-0 gap-6">
+          <WeeklySummaryCard studioId={ctx.studio.id} projectId={project.id} />
+          <OpenTasksPanel studioId={ctx.studio.id} projectId={project.id} />
+
           <Panel
             id="recent-messages"
             title="Messages"

@@ -4,6 +4,7 @@ import { HelpTip } from "@/components/help-tip";
 import { BudgetBar, budgetUse } from "@/components/projects/budget-bar";
 import { DownloadSchedule } from "@/components/selection/download-schedule";
 import { OptimisePanel } from "@/components/selection/optimise-panel";
+import { RebalancePanel, RebalanceRoomButton } from "@/components/selection/rebalance-panel";
 import { RoomItems, type SlotRow } from "@/components/selection/room-items";
 import { SectionHeader } from "@/components/shell/page-header";
 import { Panel, Pill, Stat, StatGrid, stackBody, stackCaption, stackCell, stackHead, stackRow, stackTable } from "@/components/ui/panel";
@@ -14,6 +15,7 @@ import { formatMoney, formatPercent, moneyInputValue } from "@/lib/pricing/money
 import { loadProject } from "@/lib/projects/load";
 import { againstBudget, marginBps, sellPolicyText } from "@/lib/selection/figures";
 import { arrivalCheck, lateSelections, todayInBrisbane } from "@/lib/selection/lead-time";
+import { overBudget } from "@/lib/selection/rebalance";
 import { projectSchedule } from "@/lib/projects/workspace";
 import type { ScheduleOption, ScheduleSlot } from "@/lib/selection/queries";
 import { cn } from "@/lib/utils";
@@ -36,6 +38,7 @@ export default async function SchedulePage({ params }: { params: Promise<{ proje
   const itemCount = schedule.rooms.reduce((n, r) => n + r.slots.length, 0);
   const chosenCount = schedule.rooms.reduce((n, r) => n + r.slots.filter((s) => s.options.some((o) => o.selected)).length, 0);
   const today = todayInBrisbane();
+  const over = overBudget(schedule, project);
   // Ordered today, would this arrive after the project's target date? Null when it is in time or not known.
   const lateText = (o: ScheduleOption) => {
     const arrival = arrivalCheck({ leadTimeDays: o.leadTimeDays, targetDate: project.targetDate, today });
@@ -134,6 +137,11 @@ export default async function SchedulePage({ params }: { params: Promise<{ proje
               <OptimisePanel projectId={project.id} />
             </section>
           ) : null}
+          {chosenCount > 0 ? (
+            <section className="rise mt-6" style={{ animationDelay: "90ms" }}>
+              <RebalancePanel projectId={project.id} canSeeCosts={canSeeCosts} rooms={over.rooms.map((r) => ({ id: r.id, name: r.name, overCents: r.overCents, hasItems: r.hasItems }))} projectOverCents={over.projectCents} suggestedCents={over.suggestedCents} basis={basis} />
+            </section>
+          ) : null}
 
           {/* The project's budget bar and the room chips stay in view together while scrolling. */}
           <div className="sticky top-[calc(var(--tabs-top,0px)+var(--tabs-h,0px)+0.25rem)] z-10 mt-10 grid gap-2 py-2">
@@ -175,6 +183,7 @@ export default async function SchedulePage({ params }: { params: Promise<{ proje
                         <BudgetBar use={budgetUse(roomSpent, room.budgetCents)} className="w-full sm:justify-items-end sm:[&>p]:text-right" barClassName="sm:w-56" />
                         {canSeeCosts && room.totals.items ? <p className="text-sm text-muted-foreground sm:text-right">Margin {formatMoney(room.totals.marginExGstCents)}</p> : null}
                         {late ? <Pill tone="warn">{late === 1 ? "1 Item Arrives After Target Date" : `${late} Items Arrive After Target Date`}</Pill> : null}
+                        {room.budgetCents != null && roomSpent > room.budgetCents ? <RebalanceRoomButton roomId={room.id} roomName={room.name} /> : null}
                         {room.slots.some((slot) => slot.options.some((o) => o.selected)) ? <DownloadSchedule projectId={project.id} room={{ id: room.id, name: room.name }} canSeeCosts={canSeeCosts} size="sm" /> : null}
                       </div>
                     }

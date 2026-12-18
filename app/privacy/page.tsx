@@ -6,7 +6,7 @@ export const metadata: Metadata = { title: "Privacy Policy" };
 
 export default function PrivacyPage() {
   return (
-    <LegalPage title="Privacy Policy" updated="18 December 2026" intro="How Studio Anju collects, uses, stores and protects personal information, under the Australian Privacy Principles.">
+    <LegalPage title="Privacy Policy" updated="19 December 2026" intro="How Studio Anju collects, uses, stores and protects personal information, under the Australian Privacy Principles.">
       <h2>Who We Are</h2>
       <p>Studio Anju is an interior design studio in Brisbane, Australia. This policy covers the Studio Anju platform, which our team and our clients use to run design projects.</p>
 
@@ -35,6 +35,7 @@ export default function PrivacyPage() {
       <h2>Where It Is Stored</h2>
       <p>Project data and files are stored on servers in Sydney, Australia. Some features use artificial intelligence services, such as reading a plan or making a render. The content needed for that task is sent to those services, which may process it outside Australia. Email and text messages are delivered by specialist providers.</p>
       <p>Photos and voice notes our designers take on site during a visit to your home are stored privately with your project and are not shared outside our studio. To turn a visit into project notes, voice notes are transcribed and photos are described by artificial intelligence services, which receive only the recordings and photos needed for that task.</p>
+      <p>With the agreement of everyone taking part, our designers may record a meeting or call with you, or write notes of it. A recording and its transcript are stored privately with your project and are not shared outside our studio. To write up the meeting, the audio is sent to an artificial intelligence service that turns speech into text, and the transcript and notes are sent to one that drafts a summary. Those services receive only what is needed for that task. A recording or transcript can be deleted from your project on request.</p>
 
       <h2>How Long We Keep It</h2>
       <p>Sign-in records are kept for 12 months and then deleted.</p>

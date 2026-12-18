@@ -55,6 +55,8 @@ export default async function ProjectLayout({ children, params }: LayoutProps<"/
   ];
   const more: ProjectTab[] = [
     { key: "visits", label: "Site Visits", href: `${base}/visits`, match: ["visits", "visit"] },
+    { key: "meetings", label: "Meeting Notes", href: `${base}/meetings`, match: ["meetings"] },
+    { key: "tasks", label: "Tasks", href: `${base}/tasks`, match: ["tasks"] },
     { key: "finishes", label: "Finishes", href: `${base}/finishes`, match: ["finishes"] },
     { key: "documents", label: "Documents", href: `${base}/documents`, match: ["documents"], count: summary.documents, countText: plural(summary.documents, "document", "documents") },
   ];

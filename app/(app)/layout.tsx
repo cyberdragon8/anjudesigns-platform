@@ -58,6 +58,7 @@ async function Shell({ children }: { children: ReactNode }) {
     ...(can(actor, "studio.manage_branding") ? [{ href: "/settings/branding", label: "Branding", icon: "branding", group: "Studio" } as const] : []),
     ...(can(actor, "studio.manage_accounting") ? [{ href: "/settings/accounting", label: "Accounting", icon: "accounting", group: "Studio" } as const] : []),
     { href: "/settings/security", label: "Security", icon: "security", group: "Account" },
+    ...(can(actor, "projects.manage") ? [{ href: "/settings/notifications", label: "Notifications", icon: "notifications", group: "Account" } as const] : []),
     { href: "/help", label: "Help", icon: "help", group: "Account" },
   ];
   // Clients get a short menu of their own: their home, their messages, help and security.
