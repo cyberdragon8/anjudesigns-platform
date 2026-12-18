@@ -5,6 +5,7 @@ import { notFound } from "next/navigation";
 import { z } from "zod";
 import { DeleteLead, LeadStageControls, StartProject, StartProposal } from "@/components/leads/lead-actions";
 import { LeadForm } from "@/components/leads/lead-form";
+import { AutoRefresh } from "@/components/shell/auto-refresh";
 import { Breadcrumbs } from "@/components/shell/breadcrumbs";
 import { HelpLink } from "@/components/shell/page-header";
 import { DangerZone, EmptyState, Panel, PanelList, PanelRow, Pill } from "@/components/ui/panel";
@@ -71,6 +72,7 @@ export default async function LeadPage({ params }: { params: Promise<{ leadId: s
   return (
     <>
       <Breadcrumbs items={[{ label: "Leads", href: "/leads" }, { label: lead.clientName }]} />
+      {openForSigning ? <AutoRefresh /> : null}
 
       <header className="rise mt-5 rounded-2xl bg-card p-5 shadow-[var(--shadow-soft)] ring-1 ring-foreground/[0.06] sm:p-6">
         <div className="flex flex-wrap items-start justify-between gap-4">

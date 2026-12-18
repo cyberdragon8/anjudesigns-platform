@@ -6,6 +6,7 @@ import { z } from "zod";
 import { AgreementBuilder } from "@/components/proposals/agreement-builder";
 import { AgreementView } from "@/components/proposals/agreement-view";
 import { AgreementRequests, NewVersionButton, type AgreementRequestRow } from "@/components/proposals/send-panel";
+import { AutoRefresh } from "@/components/shell/auto-refresh";
 import { Breadcrumbs, type Crumb } from "@/components/shell/breadcrumbs";
 import { HelpLink } from "@/components/shell/page-header";
 import { Panel, Pill } from "@/components/ui/panel";
@@ -77,6 +78,7 @@ export default async function ProposalPage({ params }: { params: Promise<{ agree
   return (
     <>
       <Breadcrumbs items={crumbs} />
+      {agreement.status === "sent" ? <AutoRefresh /> : null}
       <header className="rise mb-8 flex flex-wrap items-end justify-between gap-x-8 gap-y-4">
         <div className="min-w-0">
           <p className="eyebrow mb-3">

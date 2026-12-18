@@ -67,7 +67,14 @@ export function describeActivity(entry: ActivityEntry, ctx: ActivityContext): Ac
 
   switch (entry.action) {
     case "project.created":
-      text = meta.via === "import" ? `${who} started the project from a document` : `${who} created the project`;
+      text =
+        meta.via === "import"
+          ? `${who} started the project from a document`
+          : meta.via === "signed_agreement"
+            ? "The project was set up when the client signed their agreement"
+            : meta.via === "lead"
+              ? `${who} started the project from a signed lead`
+              : `${who} created the project`;
       break;
     case "project.updated":
       text = `${who} updated the project details`;

@@ -2,6 +2,7 @@ import { Handshake, Plus } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { LeadBoard } from "@/components/leads/lead-board";
+import { AutoRefresh } from "@/components/shell/auto-refresh";
 import { PageHeader } from "@/components/shell/page-header";
 import { EmptyState, Stat, StatGrid } from "@/components/ui/panel";
 import { requirePermission } from "@/lib/auth/session";
@@ -43,6 +44,7 @@ export default async function LeadsPage({ searchParams }: { searchParams: Promis
             <Stat label="Pipeline Value" value={formatMoney(totals.openFeeCents)} sub="Design fees proposed to open leads, before GST" />
             <Stat label="Signed in 30 Days" value={signedRecently} sub={totals.openBudgetCents ? `${formatMoney(totals.openBudgetCents)} in open client budgets` : "Signed leads become projects"} />
           </StatGrid>
+          {out ? <AutoRefresh seconds={45} /> : null}
           <div className="rise" style={{ animationDelay: "60ms" }}>
             <LeadBoard rows={cards} view={view === "list" ? "list" : "board"} />
           </div>
