@@ -1,24 +1,25 @@
 import { Plus } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
-import { and, desc, eq, gte } from "drizzle-orm";
-import { PageHeader } from "@/components/shell/page-header";
+import { and, count, desc, eq, gte, sum } from "drizzle-orm";
+import { HelpLink } from "@/components/shell/page-header";
 import { SupplierList, type SupplierRowData } from "@/components/suppliers/supplier-list";
-import { Panel, Stat, StatGrid } from "@/components/ui/panel";
+import { runCounts } from "@/components/suppliers/run-result";
+import { Panel } from "@/components/ui/panel";
 import { requirePermission } from "@/lib/auth/session";
 import { listSuppliers } from "@/lib/catalogue/queries";
 import { db } from "@/lib/db";
-import { scrapeConfigs, scrapeRuns } from "@/lib/db/schema";
-import { formatTimestamp } from "@/lib/format";
+import { products, scrapeConfigs, scrapeRuns, supplierCredentials } from "@/lib/db/schema";
+import { formatDateTime, formatTimestamp } from "@/lib/format";
 
 // Every screen here needs the signed-in session, so it renders on the server per request.
 export const instant = false;
 
 export const metadata: Metadata = { title: "Suppliers" };
 
-const primaryLink = "inline-flex h-10 items-center gap-2 rounded-full bg-primary px-5 font-medium text-primary-foreground";
+const primaryLink = "inline-flex h-10 items-center gap-2 rounded-full bg-primary px-5 text-sm font-medium text-primary-foreground pointer-coarse:h-11";
 
-// The start of a window of recent days, for counting this week's import results.
+// The start of a window of recent days, for this week's figures.
 function daysAgo(days: number) {
   return new Date(Date.now() - days * 24 * 60 * 60 * 1000);
 }
@@ -28,39 +29,38 @@ const percent = (bps: number) => String(Math.round(bps) / 100).replace(/\.0+$/, 
 export default async function SuppliersPage() {
   const ctx = await requirePermission("suppliers.manage");
   const studioId = ctx.studio.id;
+  // One window for both weekly figures, so they describe the same seven days.
   const weekAgo = daysAgo(7);
-  const [rows, latestRuns, configs, recentRuns] = await Promise.all([
+  const [rows, latestRuns, configs, logins, [added], [changes]] = await Promise.all([
     listSuppliers(studioId),
     db
       .selectDistinctOn([scrapeRuns.supplierId], {
         supplierId: scrapeRuns.supplierId,
         status: scrapeRuns.status,
+        trigger: scrapeRuns.trigger,
         startedAt: scrapeRuns.startedAt,
         finishedAt: scrapeRuns.finishedAt,
         productsNew: scrapeRuns.productsNew,
         pricesChanged: scrapeRuns.pricesChanged,
         productsSeen: scrapeRuns.productsSeen,
+        error: scrapeRuns.error,
       })
       .from(scrapeRuns)
       .where(eq(scrapeRuns.studioId, studioId))
       .orderBy(scrapeRuns.supplierId, desc(scrapeRuns.startedAt)),
-    db.select({ supplierId: scrapeConfigs.supplierId, schedule: scrapeConfigs.schedule, startUrls: scrapeConfigs.startUrls }).from(scrapeConfigs).where(eq(scrapeConfigs.studioId, studioId)),
-    db
-      .select({ status: scrapeRuns.status, pricesChanged: scrapeRuns.pricesChanged, productsNew: scrapeRuns.productsNew })
-      .from(scrapeRuns)
-      .where(and(eq(scrapeRuns.studioId, studioId), gte(scrapeRuns.startedAt, weekAgo))),
+    db.select({ supplierId: scrapeConfigs.supplierId, schedule: scrapeConfigs.schedule, startUrls: scrapeConfigs.startUrls, tier: scrapeConfigs.tier }).from(scrapeConfigs).where(eq(scrapeConfigs.studioId, studioId)),
+    db.select({ supplierId: supplierCredentials.supplierId }).from(supplierCredentials).where(eq(supplierCredentials.studioId, studioId)),
+    // Products that are new to the catalogue this week, whether imported, from a price list or added by hand.
+    // Counted from the catalogue itself, so it can never exceed the products there are.
+    db.select({ n: count() }).from(products).where(and(eq(products.studioId, studioId), gte(products.createdAt, weekAgo))),
+    db.select({ n: sum(scrapeRuns.pricesChanged) }).from(scrapeRuns).where(and(eq(scrapeRuns.studioId, studioId), gte(scrapeRuns.startedAt, weekAgo))),
   ]);
+  const withLogin = new Set(logins.map((l) => l.supplierId));
 
   const data: SupplierRowData[] = rows.map(({ supplier, productCount }) => {
     const run = latestRuns.find((r) => r.supplierId === supplier.id);
     const config = configs.find((c) => c.supplierId === supplier.id);
-    const detail = !run
-      ? ""
-      : run.status === "failed"
-        ? "Check the supplier page"
-        : run.status === "running" || run.status === "queued"
-          ? `${run.productsSeen.toLocaleString("en-AU")} products read so far`
-          : `${run.pricesChanged} price ${run.pricesChanged === 1 ? "change" : "changes"}, ${run.productsNew} new`;
+    const running = run && (run.status === "running" || run.status === "queued");
     return {
       id: supplier.id,
       name: supplier.name,
@@ -72,25 +72,36 @@ export default async function SuppliersPage() {
       products: Number(productCount),
       schedule: config?.schedule ?? "off",
       canImport: Boolean(config?.startUrls?.length),
-      lastRun: run ? { status: run.status, when: formatTimestamp(run.finishedAt ?? run.startedAt), detail } : null,
+      // Set to read a signed in trade portal, with no login saved to read it with.
+      loginNeeded: config?.tier === "browser" && !withLogin.has(supplier.id),
+      lastRun: run
+        ? {
+            status: run.status,
+            when: formatTimestamp(run.finishedAt ?? run.startedAt),
+            at: formatDateTime(run.startedAt),
+            byHand: run.trigger !== "schedule",
+            detail: running ? `${run.productsSeen.toLocaleString("en-AU")} read so far` : run.status === "failed" ? (run.error ?? "Nothing could be read") : runCounts(run),
+          }
+        : null,
     };
   });
 
-  const inUse = data.filter((s) => s.active).length;
-  const totalProducts = data.reduce((sum, s) => sum + s.products, 0);
-  const weekChanges = recentRuns.reduce((sum, r) => sum + r.pricesChanged, 0);
-  const weekNew = recentRuns.reduce((sum, r) => sum + r.productsNew, 0);
-  const failed = recentRuns.filter((r) => r.status === "failed").length;
-  const noEmail = data.filter((s) => !s.orderEmail).length;
-
   return (
     <>
-      <PageHeader eyebrow="Sourcing" title="Suppliers" intro="Your trade suppliers, their discount terms and where their products come from. Click a discount or lead time to change it." route="/suppliers">
-        <Link href="/suppliers/new" className={primaryLink}>
-          <Plus aria-hidden className="size-4" />
-          Add Supplier
-        </Link>
-      </PageHeader>
+      <header className="rise mb-6 flex flex-wrap items-end justify-between gap-x-6 gap-y-4">
+        <div className="min-w-0">
+          <p className="eyebrow">Sourcing</p>
+          <h1 className="mt-2 text-[2.25rem] leading-none sm:text-[2.6rem]">Suppliers</h1>
+          <p className="mt-2.5 max-w-2xl text-[15px] leading-relaxed text-muted-foreground">Trade terms, product imports and order details for each supplier you buy from.</p>
+        </div>
+        <div className="flex flex-wrap items-center gap-2.5 text-sm">
+          <HelpLink route="/suppliers" />
+          <Link href="/suppliers/new" className={primaryLink}>
+            <Plus aria-hidden className="size-4" />
+            Add Supplier
+          </Link>
+        </div>
+      </header>
       {rows.length === 0 ? (
         <Panel className="rise" title="Add Your First Supplier" description="Record their trade discount, then bring in their products from their website or a price list.">
           <Link href="/suppliers/new" className={primaryLink}>
@@ -98,15 +109,7 @@ export default async function SuppliersPage() {
           </Link>
         </Panel>
       ) : (
-        <>
-          <StatGrid className="rise mb-10 lg:grid-cols-4">
-            <Stat label="In Use" value={`${inUse}`} sub={`of ${data.length} suppliers`} />
-            <Stat label="Products" value={totalProducts.toLocaleString("en-AU")} sub="across every supplier" />
-            <Stat label="Price Changes This Week" value={weekChanges.toLocaleString("en-AU")} sub={`${weekNew.toLocaleString("en-AU")} new products found`} />
-            <Stat label="To Check" value={`${failed + noEmail}`} tone={failed + noEmail ? "warn" : undefined} sub={[failed ? `${failed} failed ${failed === 1 ? "import" : "imports"}` : null, noEmail ? `${noEmail} without an order email` : null].filter(Boolean).join(", ") || "Nothing needs attention"} />
-          </StatGrid>
-          <SupplierList rows={data} />
-        </>
+        <SupplierList rows={data} week={{ added: Number(added?.n ?? 0), priceChanges: Number(changes?.n ?? 0) }} />
       )}
     </>
   );

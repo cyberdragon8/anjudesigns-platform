@@ -12,6 +12,7 @@ import { Sidebar } from "@/components/shell/sidebar";
 import { can, roleLabels } from "@/lib/auth/permissions";
 import { requireContext, type StudioContext } from "@/lib/auth/session";
 import { hasInbox, inboxFeed } from "@/lib/inbox/feed";
+import { canSeeReports } from "@/lib/reports/catalogue";
 
 // The session is read at request time, so the signed-in shell streams in behind a Suspense boundary.
 export default function AppLayout({ children }: { children: ReactNode }) {
@@ -54,6 +55,7 @@ async function Shell({ children }: { children: ReactNode }) {
         ]
       : []),
     ...(can(actor, "projects.view_costs") ? [{ href: "/finance", label: "Finance", icon: "finance", group: "Studio" } as const] : []),
+    ...(canSeeReports(actor) ? [{ href: "/reports", label: "Reports", icon: "reports", group: "Studio" } as const] : []),
     ...(can(actor, "studio.manage_team") ? [{ href: "/settings/team", label: "Team", icon: "team", group: "Studio" } as const] : []),
     ...(can(actor, "studio.manage_branding") ? [{ href: "/settings/branding", label: "Branding", icon: "branding", group: "Studio" } as const] : []),
     ...(can(actor, "studio.manage_accounting") ? [{ href: "/settings/accounting", label: "Accounting", icon: "accounting", group: "Studio" } as const] : []),
@@ -93,7 +95,7 @@ async function Shell({ children }: { children: ReactNode }) {
       />
 
       {/* Phones and upright tablets get a top bar with a menu. Wider screens get the side menu. */}
-      <header className="sticky top-0 z-30 flex items-center justify-between bg-sidebar px-5 py-2 text-sidebar-foreground lg:hidden">
+      <header className="sticky top-0 z-30 flex items-center justify-between bg-sidebar px-5 py-2 text-sidebar-foreground lg:hidden print:hidden">
         <Link href="/dashboard" className="py-2">
           <Logo tone="light" className="h-7" />
         </Link>
@@ -104,9 +106,9 @@ async function Shell({ children }: { children: ReactNode }) {
         </div>
       </header>
 
-      <main className="flex min-w-0 flex-1 flex-col px-5 pt-8 sm:px-10 sm:pt-12 xl:px-14">
+      <main className="flex min-w-0 flex-1 flex-col px-5 pt-8 sm:px-10 sm:pt-12 xl:px-14 print:p-0">
         <div className="mx-auto w-full max-w-6xl flex-1">{children}</div>
-        <AppFooter className="mx-auto mb-8 mt-20 w-full max-w-6xl" />
+        <AppFooter className="mx-auto mb-8 mt-20 w-full max-w-6xl print:hidden" />
       </main>
       {canSearch ? <CommandPalette /> : null}
     </div>

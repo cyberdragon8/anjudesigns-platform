@@ -23,12 +23,13 @@ You can move between steps in any order. The stage label next to each project's 
 The side menu is grouped into Work, Sourcing, Studio and Account. Here is what each area is for.
 
 <ScreenMap label="Side menu areas" items={[
-  { name: "Dashboard", text: "Your home screen, with what needs you and your projects in progress.", icon: "layout-grid" },
+  { name: "Dashboard", text: "Your home screen: key figures, what needs you, projects by stage, what is coming up and the latest activity.", icon: "layout-grid" },
   { name: "Inbox", text: "Client comments, supplier replies, finished work and overdue invoices, all in one list.", icon: "inbox", href: "/help/inbox" },
   { name: "Projects", text: "Every client job: brief, budget, rooms and all the work for each one.", icon: "folder-kanban", href: "/help/projects" },
   { name: "Clients", text: "Contact details for everyone you work for.", icon: "users", href: "/help/clients" },
   { name: "Catalogue", text: "Every product from your suppliers, with your cost and margin.", icon: "sofa", href: "/help/catalogue" },
   { name: "Suppliers", text: "Trade discounts, order emails and where products come from.", icon: "truck", href: "/help/suppliers" },
+  { name: "Finance and Reports", text: "Profit, GST and who owes what, and reports on projects, suppliers, clients, the team and AI.", icon: "calculator", href: "/help/reports" },
   { name: "Team, Branding and Accounting", text: "Studio setup. Only studio admins see these.", icon: "building-2", href: "/help/roles-and-permissions" },
   { name: "Security", text: "Add a passkey to sign in with your face or fingerprint.", icon: "shield-check", href: "/help/passkeys" },
   { name: "Help", text: "These guides, and a way to contact support.", icon: "life-buoy" },
@@ -37,6 +38,30 @@ The side menu is grouped into Work, Sourcing, Studio and Account. Here is what e
 <Callout type="note" title="On a Phone or iPad">
 On a phone or an upright tablet, the side menu sits behind the **Menu** button at the top of the screen.
 </Callout>
+
+## Your Dashboard
+
+The dashboard is the first screen after you sign in. It shows how the studio is going today and what needs doing.
+
+<UiMock title="Good morning" caption="The top of the dashboard: a row of key figures, each with how it moved against last month and a small line for the last twelve months.">
+  <MockTiles>
+    <MockTile label="Active Projects" value="12" />
+    <MockTile label="Invoiced This Month" value="$38,400" />
+    <MockTile label="Gross Margin" value="27.5%" />
+    <MockTile label="Waiting on Clients" value="6" />
+  </MockTiles>
+</UiMock>
+
+| Part | What It Shows |
+| --- | --- |
+| Key Figures | Active projects, what was invoiced this month, gross margin, what clients owe you and the items waiting on a client decision. Each compares this month so far with the same days last month |
+| Needs You | Client comments, supplier replies and finished work waiting on you. **Open Inbox** shows them all |
+| At a Glance | Projects in progress, rooms with a chosen scheme, presentations shared and renders this week |
+| Projects by Stage | How many running projects sit at each stage. Choose a stage to see those projects in the Projects report |
+| Coming Up | The next 14 days: target dates, expected deliveries, invoices and bills falling due, signing links about to expire and samples due back |
+| Recent Activity | The latest work across every project, newest first |
+
+Invoiced, margin and what clients owe only show for people who can see trade cost and margin. Choose a figure to open the report or page behind it, or open [Reports](/help/reports) for more.
 
 ## Inside a Project
 

@@ -29,19 +29,41 @@ The supplier's page opens, ready for rules, imports and a trade login.
 
 You can also record a contact name, phone, your trade account number, freight and delivery terms, and private notes. Only your studio sees the notes.
 
-## After Adding
+## The Suppliers List
 
-The supplier's page has three more sections, each with its own guide.
+Every supplier on one page, with what needs doing at a glance.
+
+<ScreenMap label="Parts of the suppliers list" items={[
+  { name: "Figures", text: "Suppliers in use, products in the catalogue, new products and price changes in the last 7 days, and how many suppliers need attention.", icon: "layout-grid" },
+  { name: "Find and Show", text: "Find a supplier by name or website, then show All, In Use, Paused or Needs Attention.", icon: "search" },
+  { name: "Trade Discount and Lead Time", text: "Click either value to change it where it is. Enter saves and Esc cancels.", icon: "badge-percent" },
+  { name: "Last Import", text: "When the last import ran and how it went: Imported, Partial, Failed or Running. Manual Only means products come from price lists or are added by hand.", icon: "refresh-cw" },
+  { name: "Health", text: "No Order Email, Import Failed, Login Needed or No Discount. Hover over one to see why it matters.", icon: "list-checks" },
+  { name: "Actions Menu", text: "Import Now, Pause or Resume, Open Supplier and View Products.", icon: "layout-grid" },
+]} />
+
+The figures for the last 7 days cover the same seven days. New products are counted from the catalogue itself, so they include price lists and products added by hand as well as imports.
+
+On a phone, each supplier shows as a card with the same details.
+
+### Adding Order Emails Together
+
+Choose **Needs Attention**. Suppliers without an order email are listed together at the top. Fill in the ones you know and choose **Save Order Emails**. Any you leave blank stay as they are.
+
+## The Supplier's Page
+
+The page opens with the supplier's figures, then their details, product import, discount rules and import history.
 
 <ScreenMap label="Sections on a supplier's page" items={[
-  { name: "Trade Discount Rules", text: "A different discount for certain brands or categories.", icon: "badge-percent", href: "/help/trade-pricing" },
-  { name: "Product Import", text: "Bring products in from their website, on a schedule if you like.", icon: "globe", href: "/help/importing-products" },
+  { name: "Product Import", text: "Import now, see the latest import and its activity log, and open Import Settings or Trade Portal Login. Each says where it stands before you open it.", icon: "globe", href: "/help/importing-products" },
+  { name: "Trade Discount Rules", text: "A different discount for certain brands or categories, each with what a $1,000 product costs you. Change or remove a rule from its row.", icon: "badge-percent", href: "/help/trade-pricing" },
+  { name: "Import History", text: "Recent imports with when, how they started, how long they took, what they found and the result. Failed imports show what went wrong.", icon: "history", href: "/help/importing-products" },
   { name: "Trade Portal Login", text: "For suppliers whose trade prices sit behind a sign in.", icon: "key-round", href: "/help/importing-products" },
 ]} />
 
 ## Pausing a Supplier
 
-Untick **Use This Supplier** to stop scheduled imports for them, and to keep their products out of new suggestions. Nothing is deleted, and you can switch them back on at any time.
+Choose **Pause Supplier** from the supplier's menu on the list, or untick **Use This Supplier** on their page. This stops scheduled imports for them and keeps their products out of new suggestions. Nothing is deleted. Choose **Resume Supplier** to switch them back on at any time.
 
 <Callout type="tip">
 Not sure what discount to enter? Use the supplier's usual discount for now. You can add brand and category rules later, and every price updates straight away.

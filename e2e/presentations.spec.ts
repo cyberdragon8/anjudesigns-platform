@@ -262,15 +262,16 @@ test("presentations: confirm before removing, approvals tied to what was shown, 
   await rule.getByLabel("Brand or Category Name").fill("Snapshotbrand");
   await rule.getByLabel("Discount (%)").fill("10");
   await rule.getByRole("button", { name: "Add Rule" }).click();
-  await expect(text(page, "Brand: Snapshotbrand")).toBeVisible();
+  const snapshotRule = page.getByRole("table", { name: "Trade discount rules" }).filter(shown).getByRole("cell", { name: "Snapshotbrand", exact: true });
+  await expect(snapshotRule).toBeVisible();
   await button(page, "Remove rule for Brand: Snapshotbrand").click();
   await expect(text(page, /Removing this rule puts these products back on the standard/)).toBeVisible();
   await button(page, "Keep").click();
-  await expect(text(page, "Brand: Snapshotbrand")).toBeVisible();
+  await expect(snapshotRule).toBeVisible();
   await button(page, "Remove rule for Brand: Snapshotbrand").click();
   await button(page, "Confirm Remove").click();
   await expect(text(page, "Discount rule removed")).toBeVisible();
-  await expect(text(page, "Brand: Snapshotbrand")).toHaveCount(0);
+  await expect(snapshotRule).toHaveCount(0);
 
   for (const [name, price] of [["Oak Side Table", "400"], ["Walnut Side Table", "650"]]) {
     await page.goto(`/catalogue/new?supplier=${supplierId}`);

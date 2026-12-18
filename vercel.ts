@@ -13,5 +13,7 @@ export const config: VercelConfig = {
     { path: "/api/cron/presentation-reminders", schedule: "0 23 * * *" },
     // 5am Brisbane time: check invoices and bills still open in Xero, in case a payment notice was missed.
     { path: "/api/cron/xero-sync", schedule: "0 19 * * *" },
+    // 10am Brisbane time on the first of each month: last month's summary email to studio admins.
+    { path: "/api/cron/monthly-summary", schedule: "0 0 1 * *" },
   ],
 };
