@@ -154,7 +154,7 @@ export function RefreshMoney({ projectId }: { projectId: string }) {
   return (
     <button
       type="button"
-      className="inline-flex h-9 items-center rounded-full border border-input bg-card px-4 font-medium transition-colors hover:border-foreground disabled:text-muted-foreground"
+      className="inline-flex h-9 items-center rounded-full border border-input bg-card px-4 font-medium transition-colors hover:border-foreground disabled:text-muted-foreground pointer-coarse:h-11"
       disabled={busy}
       onClick={async () => {
         setBusy(true);

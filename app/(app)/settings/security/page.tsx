@@ -65,7 +65,7 @@ export default async function SecurityPage() {
     <>
       <PageHeader title="Security" intro="Your account, how you sign in, and everywhere you are signed in." route="/settings/security" />
 
-      <div className="rise grid items-start gap-5 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
+      <div className="rise grid grid-cols-[minmax(0,1fr)] items-start gap-5 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
         <header className="rounded-2xl bg-card p-5 shadow-[var(--shadow-soft)] ring-1 ring-foreground/[0.06] sm:p-6">
           <div className="flex items-center gap-4">
             <span aria-hidden className="avatar flex size-14 shrink-0 items-center justify-center rounded-full font-heading text-xl text-white">
@@ -114,7 +114,7 @@ export default async function SecurityPage() {
         </section>
       </div>
 
-      <div className="mt-6 grid items-start gap-6 xl:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
+      <div className="mt-6 grid grid-cols-[minmax(0,1fr)] items-start gap-6 xl:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
         <div className="grid min-w-0 gap-6">
           <section className="rise scroll-mt-6" aria-label="Your sign-in history" id="history">
             <Panel

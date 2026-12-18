@@ -15,8 +15,10 @@ export const instant = false;
 
 export const metadata: Metadata = { title: "Floor Plan" };
 
-export default async function PlanPage({ params }: { params: Promise<{ projectId: string; planId: string }> }) {
+export default async function PlanPage({ params, searchParams }: { params: Promise<{ projectId: string; planId: string }>; searchParams: Promise<{ restored?: string }> }) {
   const { ctx, project, plan } = await loadPlan(params);
+  // Restoring an earlier version adds this to the address, so the editor starts afresh from the restored drawing.
+  const { restored } = await searchParams;
   const [rooms, layout, versions] = await Promise.all([listRooms(ctx.studio.id, project.id), layoutForPlan(ctx.studio.id, project.id, plan.id, plan.geometry), listPlanVersions(ctx.studio.id, plan.id, 12)]);
   const time = new Intl.DateTimeFormat("en-AU", { hour: "numeric", minute: "2-digit", timeZone: "Australia/Brisbane" });
   const base = `/projects/${project.id}/plans`;
@@ -68,7 +70,7 @@ export default async function PlanPage({ params }: { params: Promise<{ projectId
           {/* The editor only shows once a plan has been read, so a new read mounts it afresh. A save, which can move
               the plan from draft to ready, must not remount it, or the designer's mode and selection would be lost. */}
           <PlanEditor
-            key={plan.id}
+            key={`${plan.id}-${typeof restored === "string" ? restored.slice(0, 40) : ""}`}
             projectId={project.id}
             planId={plan.id}
             initialName={plan.name}

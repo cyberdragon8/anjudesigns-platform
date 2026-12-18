@@ -113,7 +113,7 @@ test("search: Cmd K finds a project and a product, and Quick View adds a product
   await expect(more).toHaveAttribute("aria-expanded", "true");
   await filters.getByLabel("Width From (cm)").fill("100");
   await expect(page.getByRole("status").filter(shown).first()).toHaveText("0 products");
-  await expect(text(page, /Only products with sizes on file are shown/)).toBeVisible();
+  await expect(text(page, /Only products with sizes on file/).first()).toBeVisible();
   await filters.getByRole("button", { name: "Remove Width: from 100 cm" }).click();
   await expect(page.getByRole("status").filter(shown).first()).toHaveText("1 product");
   await filters.getByLabel("Depth To (cm)").fill("90");

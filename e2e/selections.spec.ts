@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { people, projectTab, signIn } from "./fixtures";
+import { people, projectTab, settled, signIn } from "./fixtures";
 
 const shown = { visible: true } as const;
 const form = (page: Page, name: string) => page.getByRole("form", { name }).filter(shown);
@@ -125,6 +125,7 @@ test("selections: suggest items, find options, select, lock and take the best ma
 
   // Locked items that cost more than the budget are reported, not silently ignored.
   await page.goto(page.url().replace("/schedule", "/edit"));
+  await settled(page);
   await page.getByLabel("Client Budget (AUD)").filter(shown).fill("4000");
   await button(page, "Save Project").click();
   await page.waitForURL(/\/projects\/[0-9a-f-]{36}$/);

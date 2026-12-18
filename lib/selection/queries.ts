@@ -137,7 +137,12 @@ export type Candidate = {
 export async function findCandidates(studioId: string, input: { words: string[]; embedding: number[] | null; maxSizeMm: number | null; limit: number }): Promise<Candidate[]> {
   const words = input.words.map((w) => w.trim()).filter((w) => w.length >= 3).slice(0, 8);
   const text = words.length ? or(...words.flatMap((w) => [ilike(products.name, `%${escapeLike(w)}%`), ilike(products.category, `%${escapeLike(w)}%`)])) : undefined;
-  // With no style vector to compare against, products are simply listed by name.
+  // How many of the words a product's name or category contains, so a search for three words puts the product
+  // that has all three ahead of the many that share only one.
+  const matched = words.length
+    ? sql<number>`(${sql.join(words.map((w) => sql`(case when ${products.name} ilike ${`%${escapeLike(w)}%`} or ${products.category} ilike ${`%${escapeLike(w)}%`} then 1 else 0 end)`), sql` + `)})`
+    : sql<number>`0`;
+  // With no style vector to compare against, products are listed by how well the words match, then by name.
   const distance = input.embedding ? cosineDistance(products.embedding, input.embedding) : sql<number | null>`null::float8`;
 
   const rows = await db
@@ -168,7 +173,7 @@ export async function findCandidates(studioId: string, input: { words: string[];
       ),
     )
     // Products without a style vector yet sort last.
-    .orderBy(...(input.embedding ? [sql`${distance} asc nulls last`] : []), asc(products.name))
+    .orderBy(...(input.embedding ? [sql`${distance} asc nulls last`] : [sql`${matched} desc`]), asc(products.name))
     .limit(input.limit);
   if (!rows.length) return [];
 
