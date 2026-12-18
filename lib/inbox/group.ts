@@ -145,3 +145,24 @@ export function overdueFrom(dueDate: string): string {
 export function todayIn(now: Date, timeZone = "Australia/Brisbane"): string {
   return new Intl.DateTimeFormat("en-CA", { year: "numeric", month: "2-digit", day: "2-digit", timeZone }).format(now);
 }
+
+/**
+ * Folds repeats of the same thing on the same project (for example two batches of schemes ready for one room)
+ * into one entry with a count, keeping the newest. Order is kept.
+ */
+export function foldRepeats<T extends Pick<InboxItem, "kind" | "title" | "projectName">>(items: T[]): { item: T; count: number }[] {
+  const out: { item: T; count: number }[] = [];
+  const seen = new Map<string, { item: T; count: number }>();
+  for (const item of items) {
+    const key = `${item.kind}|${item.title}|${item.projectName}`;
+    const found = seen.get(key);
+    if (found) {
+      found.count++;
+      continue;
+    }
+    const entry = { item, count: 1 };
+    seen.set(key, entry);
+    out.push(entry);
+  }
+  return out;
+}

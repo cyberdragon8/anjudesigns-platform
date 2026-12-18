@@ -2,14 +2,14 @@ import { ArrowUpRight, Check, Inbox, Plus } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { HelpTip } from "@/components/help-tip";
-import { InboxItemLink } from "@/components/inbox/inbox-item";
+import { InboxItemRow } from "@/components/inbox/inbox-item";
 import { ClientHome } from "@/components/portal/client-home";
 import { PageHeader } from "@/components/shell/page-header";
 import { Panel } from "@/components/ui/panel";
 import { can, roleLabels } from "@/lib/auth/permissions";
 import { requireContext } from "@/lib/auth/session";
 import { inboxFeed } from "@/lib/inbox/feed";
-import { isUnread, whenLabel } from "@/lib/inbox/group";
+import { foldRepeats, isUnread, whenLabel } from "@/lib/inbox/group";
 import { formatMoney } from "@/lib/pricing/money";
 import { studioOverview } from "@/lib/studio/overview";
 import { setupSteps } from "@/lib/studio/setup";
@@ -40,7 +40,7 @@ export default async function DashboardPage() {
   const [overview, steps, feed] = await Promise.all([
     isStudio ? studioOverview(ctx.studio.id) : null,
     can(actor, "studio.manage_branding") ? setupSteps(ctx.studio.id) : [],
-    isStudio ? inboxFeed(ctx, { limit: 5, now }) : null,
+    isStudio ? inboxFeed(ctx, { limit: 12, now }) : null,
   ]);
   const remaining = steps.filter((s) => !s.done).length;
 
@@ -72,10 +72,10 @@ export default async function DashboardPage() {
           className="rise"
         >
           {feed.items.length ? (
-            <ul aria-label="Needs you" className="divide-y divide-border/70" style={{ animationDelay: "60ms" }}>
-              {feed.items.map((item) => (
+            <ul aria-label="Needs you" className="divide-y divide-border/60" style={{ animationDelay: "60ms" }}>
+              {foldRepeats(feed.items).slice(0, 6).map(({ item, count }) => (
                 <li key={item.id}>
-                  <InboxItemLink item={item} when={whenLabel(item.at, now)} unread={isUnread(item, feed.seenAt)} />
+                  <InboxItemRow item={item} count={count} when={whenLabel(item.at, now)} unread={isUnread(item, feed.seenAt)} />
                 </li>
               ))}
             </ul>

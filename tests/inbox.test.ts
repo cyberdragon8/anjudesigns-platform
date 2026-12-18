@@ -133,3 +133,17 @@ describe("overdue invoices", () => {
     expect(todayIn(new Date("2026-12-17T13:30:00Z"))).toBe("2026-12-17");
   });
 });
+
+describe("foldRepeats", () => {
+  it("folds the same thing on the same project into one entry with a count, keeping order", async () => {
+    const { foldRepeats } = await import("@/lib/inbox/group");
+    const a = { kind: "scheme" as const, title: "Schemes Ready for Lounge", projectName: "Coastal Home" };
+    const b = { kind: "render" as const, title: "Render Finished for Lounge", projectName: "Coastal Home" };
+    const folded = foldRepeats([a, b, { ...a }, { ...b, projectName: "City Flat" }]);
+    expect(folded.map((f) => [f.item.title, f.item.projectName, f.count])).toEqual([
+      ["Schemes Ready for Lounge", "Coastal Home", 2],
+      ["Render Finished for Lounge", "Coastal Home", 1],
+      ["Render Finished for Lounge", "City Flat", 1],
+    ]);
+  });
+});

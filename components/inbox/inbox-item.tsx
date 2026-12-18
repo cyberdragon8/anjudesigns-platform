@@ -72,3 +72,33 @@ export function InboxItemLink({ item, when, unread, compact, onNavigate }: { ite
     </Link>
   );
 }
+
+/**
+ * The same item as one tight line, for the dashboard: icon, title and detail on the left, project and time on
+ * the right. Repeats of the same thing are folded into one line with a count.
+ */
+export function InboxItemRow({ item, when, unread, count = 1 }: { item: InboxItem; when: string; unread: boolean; count?: number }) {
+  const Icon = inboxIcons[item.kind];
+  return (
+    <Link
+      href={item.href}
+      className="group grid min-w-0 grid-cols-[auto_minmax(0,1fr)] items-center gap-x-3 px-5 py-3 transition-colors hover:bg-muted/50 focus-visible:bg-muted/50 focus-visible:outline-none sm:grid-cols-[auto_minmax(0,1fr)_auto] sm:px-6 pointer-coarse:min-h-14"
+    >
+      <span aria-hidden className={cn("flex size-8 shrink-0 items-center justify-center rounded-lg", item.problem ? "bg-destructive/10 text-destructive" : "bg-muted text-foreground/65 group-hover:bg-card")}>
+        <Icon className="size-4" strokeWidth={1.7} />
+      </span>
+      <span className="flex min-w-0 items-baseline gap-2">
+        <span className="sr-only">{inboxKindLabels[item.kind]}: </span>
+        {unread ? <span className="shrink-0 text-[11px] font-semibold uppercase tracking-[0.12em] text-brand">New</span> : null}
+        <span className="truncate text-[14px] font-medium text-foreground">
+          {item.title}
+          {count > 1 ? <span className="font-normal text-muted-foreground"> ({count})</span> : null}
+        </span>
+        <span className="hidden min-w-0 truncate text-[13px] text-muted-foreground md:inline">{item.detail}</span>
+      </span>
+      <span className="col-start-2 truncate text-xs text-muted-foreground sm:col-start-auto sm:max-w-[16rem] sm:text-right">
+        {item.projectName}, {when}
+      </span>
+    </Link>
+  );
+}
