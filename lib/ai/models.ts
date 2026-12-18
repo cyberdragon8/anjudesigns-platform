@@ -12,6 +12,8 @@ export const models = {
   image: "bfl/flux-3-image",
   // Turning style descriptions into vectors for matching. Output size must equal EMBEDDING_DIMENSIONS.
   embedding: "openai/text-embedding-3-small",
+  // Speech to text for voice notes recorded on a site visit (webm or mp4 audio from the browser).
+  transcription: "openai/gpt-4o-transcribe",
   // Photoreal room renders from a starting image plus product reference images.
   render: "google/gemini-3-pro-image",
 } as const;

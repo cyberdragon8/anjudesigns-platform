@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { Box, Camera, FileText, Images, LayoutGrid, Presentation, Receipt, Sofa, Sparkles, Truck } from "lucide-react";
+import { Box, Camera, FileText, Footprints, Images, LayoutGrid, Presentation, Receipt, Sofa, Sparkles, Truck } from "lucide-react";
 import Link from "next/link";
 import { HelpTip } from "@/components/help-tip";
 import { ActivityTimeline } from "@/components/projects/activity-timeline";
@@ -111,6 +111,7 @@ export default async function ProjectPage({ params }: { params: Promise<{ projec
         <h2 className="mb-5 text-[2rem]">Workspace</h2>
         <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
           <ToolCard href={`${base}/inspiration`} icon={Images} title="Inspiration" description={inspiration.length === 0 ? "No inspiration yet. Collect images, links and Pinterest boards." : `${inspiration.length} ${inspiration.length === 1 ? "image" : "images"} collected, read for style, palette and materials.`} meta={inspiration.length ? "Open Inspiration" : "Add Inspiration"} />
+          <ToolCard href={`${base}/visits`} icon={Footprints} title="Site Visit" description="At the client's home, capture photos, voice notes and measurements. AI drafts the brief and rooms." meta="Start a Site Visit" />
           {rooms.length ? <ToolCard href={`${base}/schedule`} icon={Sofa} title="Selections" description="Furniture and finishes for each room, with budget and margin as you go." meta="Open Selections" /> : null}
           <ToolCard href={`${base}/plans`} icon={Box} title="Floor Plans" description="Upload a plan to have it redrawn, then walk the space in 3D." meta="Open Floor Plans" />
           <ToolCard href={`${base}/renders`} icon={Camera} title="Renders" description="Photoreal pictures of each room showing only its chosen products." meta="Open Renders" />

@@ -13,7 +13,7 @@ export default function PrivacyPage() {
       <h2>What We Collect</h2>
       <ul>
         <li>Account details: your name, email address and, if you give it, a mobile number for text messages.</li>
-        <li>Project information: briefs, budgets, room details, plans, photos, inspiration images, comments and approvals.</li>
+        <li>Project information: briefs, budgets, room details, plans, photos and voice notes from site visits, inspiration images, comments and approvals.</li>
         <li>Records of what happens on a project, such as who approved an item and when, so decisions are clear later.</li>
         <li>Basic technical information, such as your browser and the pages you visit, to keep the platform secure and working well.</li>
         <li>
@@ -32,6 +32,7 @@ export default function PrivacyPage() {
 
       <h2>Where It Is Stored</h2>
       <p>Project data and files are stored on servers in Sydney, Australia. Some features use artificial intelligence services, such as reading a plan or making a render. The content needed for that task is sent to those services, which may process it outside Australia. Email and text messages are delivered by specialist providers.</p>
+      <p>Photos and voice notes our designers take on site during a visit to your home are stored privately with your project and are not shared outside our studio. To turn a visit into project notes, voice notes are transcribed and photos are described by artificial intelligence services, which receive only the recordings and photos needed for that task.</p>
 
       <h2>How Long We Keep It</h2>
       <p>Sign-in records are kept for 12 months and then deleted.</p>

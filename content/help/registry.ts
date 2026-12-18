@@ -99,6 +99,14 @@ export const helpArticles: HelpArticle[] = [
     keywords: ["import", "upload", "pdf", "word", "paste", "ai", "extract", "draft", "specification"],
   },
   {
+    slug: "site-visits",
+    title: "Site Visits on a Phone or iPad",
+    summary: "Capture photos, voice notes, notes and measurements at the client's home, then have AI draft the brief and rooms.",
+    category: "Projects",
+    audience: "studio",
+    keywords: ["site visit", "on site", "measure", "measurement", "voice note", "photo", "ipad", "phone", "offline", "transcribe", "rooms"],
+  },
+  {
     slug: "budgets-and-margin",
     title: "Budgets, GST and Margin",
     summary: "How the client budget, GST, room budgets and your target margin fit together.",
@@ -315,6 +323,8 @@ export const routeHelp: Record<string, string> = {
   "/projects/[projectId]/activity": "projects",
   "/projects/[projectId]/documents/[documentId]": "importing-a-document",
   "/projects/[projectId]/proposal": "proposals",
+  "/projects/[projectId]/visits": "site-visits",
+  "/projects/[projectId]/visit/[visitId]": "site-visits",
   "/projects/[projectId]/inspiration": "inspiration",
   "/projects/[projectId]/inspiration/[itemId]": "inspiration",
   "/projects/[projectId]/moodboard": "style-profiles-and-moodboards",
