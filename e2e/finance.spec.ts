@@ -1,7 +1,7 @@
 import { createHmac } from "node:crypto";
 import { expect, test, type Page } from "@playwright/test";
 import { xeroWebhookKey } from "../playwright.config";
-import { people, signIn } from "./fixtures";
+import { accountingFromDisconnected, people, settled, signIn } from "./fixtures";
 
 const shown = { visible: true } as const;
 const form = (page: Page, name: string) => page.getByRole("form", { name }).filter(shown);
@@ -51,7 +51,7 @@ test("finance: an invoice and a bill show in profit and loss, GST and payments",
   await signIn(page, people.pm.email);
 
   // The settings page has the checklist and the finance defaults, which save.
-  await page.goto("/settings/accounting");
+  await accountingFromDisconnected(page);
   await expect(region(page, "Setup checklist")).toContainText("Ready to Connect");
   const finance = form(page, "Finance settings");
   await expect(finance.getByLabel("Registered for GST")).toBeChecked();
@@ -68,6 +68,7 @@ test("finance: an invoice and a bill show in profit and loss, GST and payments",
   // Connect the pretend Xero and choose accounts.
   await page.getByRole("link", { name: "Connect Xero" }).filter(shown).click();
   await page.waitForURL(/settings\/accounting\?xero=connected/);
+  await settled(page);
   const mapping = form(page, "Accounts and tax");
   await mapping.getByLabel("Account for Client Invoices").selectOption({ label: "200 Sales" });
   await mapping.getByLabel("Tax Rate for Client Invoices").selectOption({ label: "GST on Income" });

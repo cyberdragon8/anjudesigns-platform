@@ -17,7 +17,7 @@ export function Breadcrumbs({ items, className }: { items: Crumb[]; className?: 
           return (
             <li key={`${item.label}-${i}`} className="flex min-w-0 items-center gap-1.5">
               {item.href && !last ? (
-                <Link href={item.href} className="max-w-[16rem] truncate rounded-md px-1 py-0.5 transition-colors hover:bg-muted hover:text-foreground pointer-coarse:py-2">
+                <Link href={item.href} className="max-w-[16rem] truncate rounded-md px-1 py-0.5 transition-colors hover:bg-muted hover:text-foreground pointer-coarse:py-3">
                   {item.label}
                 </Link>
               ) : (

@@ -42,3 +42,21 @@ export async function signIn(page: Page, email: string) {
   await page.getByLabel("Sign In Code").filter({ visible: true }).fill(await latestCode(email, before));
   await page.waitForURL("**/dashboard");
 }
+
+/** Waits until the page has loaded its scripts, so a form is not filled before it is ready (which can reset or double up a value). */
+export async function settled(page: Page) {
+  await page.waitForLoadState("networkidle");
+}
+
+/** Opens accounting settings with Xero disconnected. A test that stopped part way can leave the shared studio connected. */
+export async function accountingFromDisconnected(page: Page) {
+  if (!page.url().includes("/settings/accounting")) await page.goto("/settings/accounting");
+  await settled(page);
+  await expect(page.getByRole("region", { name: "Xero connection" }).filter({ visible: true })).toBeVisible();
+  const disconnect = page.getByRole("button", { name: "Disconnect Xero" }).filter({ visible: true });
+  if (await disconnect.count()) {
+    await disconnect.click();
+    await page.getByRole("button", { name: "Confirm Disconnect" }).filter({ visible: true }).click();
+    await expect(page.getByText(/Not connected\./).filter({ visible: true })).toBeVisible();
+  }
+}

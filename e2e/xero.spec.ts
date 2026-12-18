@@ -1,7 +1,7 @@
 import { createHmac } from "node:crypto";
 import { expect, test, type Page } from "@playwright/test";
 import { xeroWebhookKey } from "../playwright.config";
-import { people, signIn } from "./fixtures";
+import { accountingFromDisconnected, people, settled, signIn } from "./fixtures";
 
 const shown = { visible: true } as const;
 const form = (page: Page, name: string) => page.getByRole("form", { name }).filter(shown);
@@ -30,11 +30,14 @@ test("xero: connect, invoice a client, record and pay a supplier bill, and see p
 
   await signIn(page, people.pm.email);
   await page.getByRole("link", { name: "Accounting" }).filter(shown).click();
+  await page.waitForURL(/settings\/accounting/);
+  await accountingFromDisconnected(page);
   await expect(text(page, /Not connected\./)).toBeVisible();
 
   // Connecting goes to Xero and comes back. The accounts must then be chosen.
   await page.getByRole("link", { name: "Connect Xero" }).filter(shown).click();
   await page.waitForURL(/settings\/accounting\?xero=connected/);
+  await settled(page);
   await expect(text(page, "Xero is connected. Choose your accounts below to finish.")).toBeVisible();
   await expect(region(page, "Xero connection")).toContainText("Demo Company (AU)");
   await expect(text(page, "Connected, Accounts Not Chosen")).toBeVisible();
@@ -101,7 +104,10 @@ test("xero: connect, invoice a client, record and pay a supplier bill, and see p
 
   // The form checks its input, then a 50% deposit is drafted, checked and sent.
   const invoice = form(page, "New invoice");
-  await invoice.getByLabel("Percentage").fill("150");
+  await expect(async () => {
+    await invoice.getByLabel("Percentage").fill("150");
+    await expect(invoice.getByLabel("Percentage")).toHaveValue("150", { timeout: 1000 });
+  }).toPass();
   await button(page, "Create Draft Invoice").click();
   await expect(text(page, "Enter a percentage between 1 and 100")).toBeVisible();
   await invoice.getByLabel("Percentage").fill("50");

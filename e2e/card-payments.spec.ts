@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import { expect, test, type Page } from "@playwright/test";
 import Stripe from "stripe";
 import { stripeWebhookSecret } from "../playwright.config";
-import { mailTo, people, signIn } from "./fixtures";
+import { accountingFromDisconnected, mailTo, people, settled, signIn } from "./fixtures";
 
 // Runs with STRIPE_MOCK=1 and XERO_MOCK=1: the pretend checkout pays at once and goes through the same steps
 // a real Stripe webhook does.
@@ -42,13 +42,14 @@ test("card payments: settings, a client pays an invoice by card, it is marked pa
   await signIn(page, people.pm.email);
 
   // Connect the pretend Xero and choose accounts, including the one card payments go to.
-  await page.goto("/settings/accounting");
+  await accountingFromDisconnected(page);
   const cards = region(page, "Card payments");
   await expect(cards).toContainText("Connected");
   await expect(cards).toContainText("Test mode.");
   await expect(cards).toContainText("Connect Xero to choose the account card payments are recorded against.");
   await page.getByRole("link", { name: "Connect Xero" }).filter(shown).click();
   await page.waitForURL(/settings\/accounting\?xero=connected/);
+  await settled(page);
   const mapping = form(page, "Accounts and tax");
   await mapping.getByLabel("Account for Client Invoices").selectOption({ label: "200 Sales" });
   await mapping.getByLabel("Tax Rate for Client Invoices").selectOption({ label: "GST on Income" });
@@ -104,7 +105,13 @@ test("card payments: settings, a client pays an invoice by card, it is marked pa
   await expect(text(page, /Client invited/)).toBeVisible();
 
   await page.goto(`${projectUrl}/money`);
-  await form(page, "New invoice").getByLabel("Percentage").fill("50");
+  await settled(page);
+  // The field starts at the studio's deposit percentage; typing before the page is ready can double it up.
+  const percent = form(page, "New invoice").getByLabel("Percentage");
+  await expect(async () => {
+    await percent.fill("50");
+    await expect(percent).toHaveValue("50", { timeout: 1000 });
+  }).toPass();
   await button(page, "Create Draft Invoice").click();
   await expect(text(page, "Draft invoice created")).toBeVisible();
   await button(page, /^Send Deposit to Xero$/).click();
@@ -135,6 +142,7 @@ test("card payments: settings, a client pays an invoice by card, it is marked pa
   // An unsigned notice is refused. The same paid notice arriving again changes nothing.
   expect((await page.request.post("/api/webhooks/stripe", { data: "{}", headers: { "content-type": "application/json", "stripe-signature": "t=1,v1=nope" } })).status()).toBe(400);
   await page.goto(`${projectUrl}/money`);
+  await settled(page);
   await expect(figure(page, "Received From Client")).toHaveText("$3,300");
   const payments = region(page, "Card payments");
   await expect(payments).toContainText("$3,300");

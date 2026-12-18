@@ -69,9 +69,10 @@ export default async function PlanPage({ params }: { params: Promise<{ projectId
               <span className="font-semibold">This plan was redrawn by AI and is a starting point, not a survey.</span> Rooms are drawn as rectangles and positions are approximate. Open the original alongside and correct walls, doors, windows and sizes before relying on it.
             </p>
           ) : null}
-          {/* The key resets the editor after a new read of the plan. */}
+          {/* The key resets the editor after a new read of the plan. Not on a save, or the refresh that follows
+              would throw away the mode and selection the designer has moved on to. */}
           <PlanEditor
-            key={`${plan.id}-${plan.status}-${plan.updatedAt.getTime()}`}
+            key={`${plan.id}-${plan.status}`}
             projectId={project.id}
             planId={plan.id}
             initialName={plan.name}
