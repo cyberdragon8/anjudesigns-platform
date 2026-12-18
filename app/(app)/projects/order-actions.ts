@@ -137,7 +137,10 @@ export async function setLineStatus(requestId: string, lineId: string, input: un
     .set({ status: parsed.data.status, note: parsed.data.note || null })
     .where(and(eq(supplierRequestLines.studioId, s.ctx.studio.id), eq(supplierRequestLines.requestId, requestId), eq(supplierRequestLines.id, lineId)))
     .returning({ id: supplierRequestLines.id });
-  return updated.length ? { ok: true as const } : missing;
+  if (!updated.length) return missing;
+  // Lines carry no time of their own. Stamping the request lets the inbox show a back order as new.
+  await db.update(supplierRequests).set({ updatedAt: new Date() }).where(and(eq(supplierRequests.studioId, s.ctx.studio.id), eq(supplierRequests.id, requestId)));
+  return { ok: true as const };
 }
 
 // For when a supplier replies somewhere else, such as by phone or to the designer's own inbox.

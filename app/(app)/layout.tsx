@@ -6,9 +6,11 @@ import { MobileMenu } from "@/components/shell/mobile-menu";
 import { AppFooter } from "@/components/shell/app-footer";
 import { type NavItem } from "@/components/shell/nav";
 import { GROUPS_COOKIE, RAIL_COOKIE } from "@/components/shell/nav-cookies";
+import { InboxBell } from "@/components/shell/inbox-bell";
 import { Sidebar } from "@/components/shell/sidebar";
 import { can, roleLabels } from "@/lib/auth/permissions";
-import { requireContext } from "@/lib/auth/session";
+import { requireContext, type StudioContext } from "@/lib/auth/session";
+import { hasInbox, inboxFeed } from "@/lib/inbox/feed";
 
 // The session is read at request time, so the signed-in shell streams in behind a Suspense boundary.
 export default function AppLayout({ children }: { children: ReactNode }) {
@@ -19,11 +21,24 @@ export default function AppLayout({ children }: { children: ReactNode }) {
   );
 }
 
+// How many inbox items are new, for the bell. A problem reading it never stops the page from showing.
+async function inboxCount(ctx: StudioContext): Promise<number | null> {
+  if (!hasInbox(ctx)) return null;
+  try {
+    return (await inboxFeed(ctx, { limit: 1 })).unreadCount;
+  } catch (error) {
+    console.error("Inbox count failed", error);
+    return 0;
+  }
+}
+
 async function Shell({ children }: { children: ReactNode }) {
   const [ctx, jar] = await Promise.all([requireContext(), cookies()]);
   const actor = { platformRole: ctx.user.platformRole, role: ctx.role };
+  const unread = await inboxCount(ctx);
   const items: NavItem[] = [
     { href: "/dashboard", label: "Dashboard", icon: "dashboard", group: "Work" },
+    ...(unread !== null ? [{ href: "/inbox", label: "Inbox", icon: "inbox", group: "Work" } as const] : []),
     ...(can(actor, "projects.manage")
       ? [
           { href: "/projects", label: "Projects", icon: "projects", group: "Work" } as const,
@@ -60,6 +75,7 @@ async function Shell({ children }: { children: ReactNode }) {
         studioName={ctx.studio.name}
         initialCollapsed={jar.get(RAIL_COOKIE)?.value === "collapsed"}
         initialClosed={(jar.get(GROUPS_COOKIE)?.value ?? "").split(",").filter(Boolean)}
+        inboxCount={unread}
       />
 
       {/* Phones and upright tablets get a top bar with a menu. Wider screens get the side menu. */}
@@ -67,7 +83,10 @@ async function Shell({ children }: { children: ReactNode }) {
         <Link href="/dashboard" className="py-2">
           <Logo tone="light" className="h-7" />
         </Link>
-        <MobileMenu items={items} userName={ctx.user.name} roleLabel={roleLabels[ctx.role]} studioName={ctx.studio.name} />
+        <div className="flex items-center gap-1">
+          {unread !== null ? <InboxBell count={unread} placement="topbar" /> : null}
+          <MobileMenu items={items} userName={ctx.user.name} roleLabel={roleLabels[ctx.role]} studioName={ctx.studio.name} />
+        </div>
       </header>
 
       <main className="flex min-w-0 flex-1 flex-col px-5 pt-8 sm:px-10 sm:pt-12 xl:px-14">

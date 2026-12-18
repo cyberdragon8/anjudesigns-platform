@@ -19,6 +19,14 @@ export const helpArticles: HelpArticle[] = [
     keywords: ["tour", "overview", "start", "workspace", "dashboard"],
   },
   {
+    slug: "inbox",
+    title: "Your Inbox and Notifications",
+    summary: "One list of client comments, supplier replies, finished work and overdue invoices that need you.",
+    category: "Basics",
+    audience: "studio",
+    keywords: ["inbox", "notifications", "bell", "needs you", "comments", "replies", "overdue", "new", "seen", "alerts"],
+  },
+  {
     slug: "signing-in",
     title: "Signing In With an Email Code",
     summary: "How one time codes work and what to do if a code does not arrive.",
@@ -279,6 +287,7 @@ export const helpArticles: HelpArticle[] = [
 // Every signed-in screen maps to the article that explains it. Checked by tests.
 export const routeHelp: Record<string, string> = {
   "/dashboard": "getting-started",
+  "/inbox": "inbox",
   "/settings/branding": "studio-branding",
   "/settings/team": "team",
   "/settings/security": "passkeys",

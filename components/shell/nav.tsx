@@ -1,6 +1,6 @@
 "use client";
 
-import { BookOpen, Building2, Calculator, FolderKanban, HelpCircle, LayoutGrid, LogOut, Palette, Presentation, ShieldCheck, Sofa, Truck, Users, type LucideIcon } from "lucide-react";
+import { BookOpen, Building2, Calculator, FolderKanban, HelpCircle, Inbox, LayoutGrid, LogOut, Palette, Presentation, ShieldCheck, Sofa, Truck, Users, type LucideIcon } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { authClient } from "@/lib/auth/client";
@@ -9,6 +9,7 @@ import { cn } from "@/lib/utils";
 // Icons are named here so the server can describe the menu without sending components.
 const icons = {
   dashboard: LayoutGrid,
+  inbox: Inbox,
   projects: FolderKanban,
   clients: Users,
   presentations: Presentation,
