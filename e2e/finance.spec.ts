@@ -1,7 +1,7 @@
 import { createHmac } from "node:crypto";
 import { expect, test, type Page } from "@playwright/test";
 import { xeroWebhookKey } from "../playwright.config";
-import { accountingFromDisconnected, people, settled, signIn } from "./fixtures";
+import { accountingFromDisconnected, allowOrderBeforePayment, people, settled, signIn } from "./fixtures";
 
 const shown = { visible: true } as const;
 const form = (page: Page, name: string) => page.getByRole("form", { name }).filter(shown);
@@ -155,6 +155,7 @@ test("finance: an invoice and a bill show in profit and loss, GST and payments",
   await expect(text(page, "Updated")).toBeVisible();
   await button(page, "Prepare an Order for In Stock Items").click();
   await page.waitForURL((url) => /\/orders\/[0-9a-f-]{36}$/.test(url.pathname) && url.toString() !== stockUrl);
+  await allowOrderBeforePayment(page);
   await button(page, "Send Order to Supplier").click();
   await expect(form(page, "Supplier's answer for Finance Test Stool").getByLabel("Status")).toHaveValue("ordered");
 

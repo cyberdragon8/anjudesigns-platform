@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { notFound } from "next/navigation";
 import { z } from "zod";
+import { OrderPanels } from "@/components/deliveries/order-panels";
 import { LineStatusSelect, RequestActions, RequestEmailForm } from "@/components/orders/order-forms";
 import { SectionHeader } from "@/components/shell/page-header";
 import { Panel, PanelList, PanelRow } from "@/components/ui/panel";
@@ -79,6 +81,18 @@ export default async function RequestPage({ params }: { params: Promise<{ projec
           About {formatMoney(orderTotal(lines))} at trade, including GST. {isOrder ? "" : "The stock check email does not show your prices."}
         </p>
       </Panel>
+
+      {isOrder && !draft ? (
+        <p className="mt-4 text-sm text-muted-foreground">
+          Tick items off as they arrive, set delivery dates and raise claims on the{" "}
+          <Link href={`/projects/${project.id}/receiving`} className="text-foreground underline underline-offset-4">
+            Receiving page
+          </Link>
+          .
+        </p>
+      ) : null}
+
+      <OrderPanels studioId={ctx.studio.id} request={request} lines={lines} supplierId={supplier.id} />
 
       {draft ? null : (
         <>

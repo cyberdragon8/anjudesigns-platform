@@ -58,6 +58,8 @@ async function Shell({ children }: { children: ReactNode }) {
           { href: "/projects", label: "Projects", icon: "projects", group: "Work" } as const,
           { href: "/clients", label: "Clients", icon: "clients", group: "Work" } as const,
           { href: "/time", label: "My Time", icon: "time", group: "Work" } as const,
+          { href: "/calendar", label: "Calendar", icon: "calendar", group: "Work" } as const,
+          { href: "/arriving", label: "Arriving", icon: "arriving", group: "Work" } as const,
         ]
       : []),
     ...(can(actor, "suppliers.manage")
@@ -69,6 +71,12 @@ async function Shell({ children }: { children: ReactNode }) {
       : []),
     ...(can(actor, "projects.view_costs") ? [{ href: "/finance", label: "Finance", icon: "finance", group: "Studio" } as const] : []),
     ...(canSeeReports(actor) ? [{ href: "/reports", label: "Reports", icon: "reports", group: "Studio" } as const] : []),
+    ...(can(actor, "projects.view_costs")
+      ? [
+          { href: "/finance", label: "Finance", icon: "finance", group: "Studio" } as const,
+          { href: "/supplier-payments", label: "Supplier Payments", icon: "supplierPayments", group: "Studio" } as const,
+        ]
+      : []),
     ...(can(actor, "studio.manage_team") ? [{ href: "/settings/team", label: "Team", icon: "team", group: "Studio" } as const] : []),
     ...(can(actor, "studio.manage_branding") ? [{ href: "/settings/branding", label: "Branding", icon: "branding", group: "Studio" } as const] : []),
     ...(can(actor, "studio.manage_accounting") ? [{ href: "/settings/accounting", label: "Accounting", icon: "accounting", group: "Studio" } as const] : []),

@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { DeliverySummary } from "@/components/deliveries/overview-summary";
 import { HelpTip } from "@/components/help-tip";
 import { ActivityTimeline } from "@/components/projects/activity-timeline";
 import { BudgetBar, budgetUse } from "@/components/projects/budget-bar";
@@ -83,6 +84,7 @@ export default async function ProjectOverviewPage({ params }: { params: Promise<
       </Panel>
 
       {step ? <NextStepCard step={step} /> : null}
+      <DeliverySummary studioId={ctx.studio.id} projectId={project.id} />
 
       <section aria-labelledby="budget-heading" className="rise mt-10" style={{ animationDelay: "60ms" }}>
         <h2 id="budget-heading" className="mb-4 text-[1.75rem] leading-tight">

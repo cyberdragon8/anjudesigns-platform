@@ -18,6 +18,7 @@ import { getRequest, selectedBySupplier } from "@/lib/orders/queries";
 import { tagSubject } from "@/lib/mail/codes";
 import { ensureProjectCode, getMailSettings, senderIdentity } from "@/lib/mail/settings";
 import { recordPastedSupplierReply, recordSupplierRequestEmail } from "@/lib/mail/supplier";
+import { orderPaymentProblem } from "@/lib/orders/supplier-payments";
 import { getProject } from "@/lib/projects/queries";
 import { advanceStage } from "@/lib/projects/stage";
 import { lineStatusSchema, pastedReplySchema, requestEmailSchema, startRequestSchema } from "@/lib/validation/orders";
@@ -108,6 +109,9 @@ export async function sendRequest(requestId: string, input: unknown) {
   if (!s) return missing;
   const { ctx, request, supplier, lines } = s;
   if (request.status !== "draft") return fail("This request has already been sent.");
+  // The client pays their share before their items are ordered, unless someone has recorded why this order can go ahead.
+  const unpaid = await orderPaymentProblem(ctx.studio.id, request, lines);
+  if (unpaid) return fail(unpaid);
   const email = { ...parsed.data, toEmail: parsed.data.toEmail.toLowerCase() };
   // Sent like all project mail: from the studio's sending identity, with the project code in the subject so a
   // reply finds its way back even without the reply address. Replies come to the request's own address.

@@ -1,0 +1,75 @@
+The **Receiving** tab on a project is where you tick goods off as they arrive, whether at the site, the studio, the warehouse or a receiver. It works well on a phone. The **Arriving** page in the side menu lists everything still to come across every project.
+
+<Flow label="Receiving goods" steps={[
+  { title: "Goods Arrive", text: "Open the project's Receiving tab.", icon: "truck" },
+  { title: "Tick Them Off", text: "All at once, or part of the order.", icon: "package-check" },
+  { title: "Flag a Problem", text: "Damaged, wrong or missing parts opens a claim.", icon: "camera" },
+  { title: "Raise the Final Invoice", text: "Prompted when everything is in.", icon: "receipt" },
+]} />
+
+## Ticking Goods Off
+
+Each purchase order that has been sent is listed with its items.
+
+<Steps>
+<Step title="Everything Arrived in Good Order">
+Choose **Receive** or **Receive All**. It records today's date, your name and where the item was going.
+</Step>
+<Step title="Part of It Arrived, or Something Is Wrong">
+Choose **Part Delivery or a Problem**. Enter how many arrived, the date, where, and the condition: **Good**, **Damaged**, **Wrong Item** or **Missing Parts**.
+</Step>
+<Step title="Add Photos">
+Choose **Add Photos** to take or pick up to 8 photos. They are kept with the receipt.
+</Step>
+<Step title="Choose Record Receipt">
+The item shows how many have been received. **Undo** takes back a receipt recorded by mistake.
+</Step>
+</Steps>
+
+## How Received Adds Up
+
+<ScreenMap label="How received adds up" items={[
+  { name: "Item", text: "Received when every unit has arrived in good condition.", icon: "package" },
+  { name: "Order", text: "Shows how many of its items are received.", icon: "clipboard-list" },
+  { name: "Project", text: "Shows a total, such as 18 of 24 items received.", icon: "folder-kanban" },
+]} />
+
+The total is shown on the **Receiving** and **Ordering** tabs and on the project **Overview**. An item that is fully received is also marked **Delivered** on its order.
+
+## Claims
+
+Recording anything as **Damaged**, **Wrong Item** or **Missing Parts** opens a claim and takes you to it.
+
+<Steps>
+<Step title="Check the Drafted Email">
+The claim has an email to the supplier already written, with the purchase order number, the item, what you found and your photos. Change anything you like.
+</Step>
+<Step title="Choose Send Claim to Supplier">
+Nothing is sent until you press the button. The email is kept with the order's messages, and up to 5 photos are attached.
+</Step>
+<Step title="Update the Status">
+Move the claim along as the supplier responds.
+</Step>
+</Steps>
+
+<ScreenMap label="Claim statuses" items={[
+  { name: "Open", text: "Recorded, supplier not yet contacted. The item is held as not delivered.", icon: "info" },
+  { name: "Supplier Contacted", text: "The email has been sent. Still held.", icon: "mail" },
+  { name: "Replacement Coming", text: "The supplier is sending another. Still held.", icon: "truck" },
+  { name: "Credited", text: "The supplier gave a credit instead. The quantity is no longer expected.", icon: "receipt" },
+  { name: "Closed", text: "Finished. The item is no longer held.", icon: "circle-check" },
+]} />
+
+<Callout type="tip" title="When the Replacement Arrives">
+Tick the replacement off on the Receiving page like any other delivery, then set the claim to **Closed**.
+</Callout>
+
+## The Final Balance
+
+When everything on the project has been received, the Receiving page prompts you to raise the final balance invoice. Tick rooms and choose **Show These Rooms** to check just part of the project, and the prompt follows your choice.
+
+Before that, if a delivery or install is booked while the client still owes money, the page warns you. Your agreement asks for the final balance before delivery and installation, and goods stay the studio's property until paid in full.
+
+## The Arriving List
+
+**Arriving** groups everything still to come into **Running Late**, **Held by a Claim**, **Next Seven Days**, **Later** and **No Date Yet**. Choose **Receive** on any item to open its project.
