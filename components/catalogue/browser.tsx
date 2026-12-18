@@ -1,8 +1,7 @@
 "use client";
 
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { createContext, useCallback, useContext, useId, useTransition, type ReactNode } from "react";
-import { SORTS } from "@/lib/catalogue/search-query";
+import { createContext, useCallback, useContext, useTransition, type ReactNode } from "react";
 
 // Holds the catalogue's pending state, so the filters can change the address while the results show placeholders.
 
@@ -36,34 +35,18 @@ export function CatalogueBrowser({ children }: { children: ReactNode }) {
   return <BrowserContext.Provider value={{ pending, apply }}>{children}</BrowserContext.Provider>;
 }
 
-/** The result count, what was searched for, and the sort order. */
-export function ResultsBar({ count, searchedFor, understood }: { count: string; searchedFor: string | null; understood: string | null }) {
-  const { apply } = useCatalogueBrowser();
-  const params = useSearchParams();
-  const id = useId();
+/** The result count, what was searched for, and any note about what the filters leave out. */
+export function ResultsBar({ count, searchedFor, understood, note }: { count: string; searchedFor: string | null; understood: string | null; note?: string | null }) {
   return (
-    <div className="mb-5 mt-8 flex flex-wrap items-end justify-between gap-x-6 gap-y-3">
-      <div className="min-w-0">
-        <p className="text-[15px]">
-          <span role="status" className="font-medium">
-            {count}
-          </span>
-          {searchedFor ? <span className="text-muted-foreground"> for &ldquo;{searchedFor}&rdquo;</span> : null}
-        </p>
-        {understood ? <p className="mt-0.5 text-sm text-muted-foreground">Searching for {understood}.</p> : null}
-      </div>
-      <div className="flex items-center gap-2">
-        <label htmlFor={id} className="text-sm text-muted-foreground">
-          Sort By
-        </label>
-        <select id={id} className="h-11 rounded-xl border border-input bg-card px-3.5 text-sm" value={params.get("sort") ?? "best"} onChange={(e) => apply({ sort: e.target.value === "best" ? "" : e.target.value })}>
-          {SORTS.map((s) => (
-            <option key={s.value} value={s.value}>
-              {s.label}
-            </option>
-          ))}
-        </select>
-      </div>
+    <div className="mb-5 mt-6 min-w-0">
+      <p className="text-[15px]">
+        <span role="status" className="font-medium">
+          {count}
+        </span>
+        {searchedFor ? <span className="text-muted-foreground"> for &ldquo;{searchedFor}&rdquo;</span> : null}
+      </p>
+      {understood ? <p className="mt-0.5 text-sm text-muted-foreground">Searching for {understood}.</p> : null}
+      {note ? <p className="mt-0.5 text-sm text-muted-foreground">{note}</p> : null}
     </div>
   );
 }

@@ -3,11 +3,41 @@
 
 import { PRODUCT_TYPES, type ProductTypeKey } from "./product-types";
 
+// ----- Shapes and sizes -----
+
+export const SHAPES = [
+  { value: "round", label: "Round", words: ["round", "circle", "circular"] },
+  { value: "oval", label: "Oval", words: ["oval", "elliptical"] },
+  { value: "square", label: "Square", words: ["square"] },
+  { value: "rectangular", label: "Rectangular", words: ["rectangular", "rectangle", "oblong"] },
+] as const;
+export type Shape = (typeof SHAPES)[number]["value"];
+export const isShape = (value: unknown): value is Shape => SHAPES.some((s) => s.value === value);
+export const shapeLabel = (shape: Shape) => SHAPES.find((s) => s.value === shape)!.label;
+/** The words that name a shape, for matching a product's name, look and style tags. */
+export const shapeWords = (shape: Shape): readonly string[] => SHAPES.find((s) => s.value === shape)!.words;
+
+/** A lowest and highest size in millimetres. Either may be null. */
+export type Range = { min: number | null; max: number | null };
+/** Size limits in millimetres. Width is also what designers call length. */
+export type SizeLimits = { width: Range; depth: Range; height: Range };
+export const SIZE_DIMS = ["width", "depth", "height"] as const;
+export type SizeDim = (typeof SIZE_DIMS)[number];
+export const noSize = (): SizeLimits => ({ width: { min: null, max: null }, depth: { min: null, max: null }, height: { min: null, max: null } });
+export const hasSize = (size: SizeLimits) => SIZE_DIMS.some((d) => size[d].min != null || size[d].max != null);
+
+/** A single size such as "120cm" matches 5 percent either side, since listed sizes are rounded. */
+export const SIZE_TOLERANCE = 0.05;
+
 export type ParsedQuery = {
   /** Lowest retail price in cents, or null. */
   minCents: number | null;
   /** Highest retail price in cents, or null. */
   maxCents: number | null;
+  /** A shape named in the search, such as round for "round" or "circular". */
+  shape: Shape | null;
+  /** Sizes read from the search, such as "under 200cm wide" or "2.4m x 1m", in millimetres. */
+  size: SizeLimits;
   /** Product types named in the search, matched by their name, plural or a common other word. */
   types: ProductTypeKey[];
   /** The words that are left for text matching, without the price or the type words. */
@@ -17,6 +47,8 @@ export type ParsedQuery = {
   /** The search as typed, tidied, for matching product codes. */
   raw: string;
 };
+
+const SHAPE_WORDS = new Set<string>(SHAPES.flatMap((s) => s.words));
 
 const STOP_WORDS = new Set(["a", "an", "and", "the", "with", "in", "for", "of", "to", "or", "some", "any", "me", "find", "show", "around", "about", "aud"]);
 
@@ -138,9 +170,179 @@ const TYPE_PHRASES: [string, ProductTypeKey[]][] = (() => {
 
 const escape = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
+// Sizes. A number with a unit ("120cm", "1.2m", "1200mm") or with a size word ("120 wide", "depth 90") is a size.
+// A number with neither stays a price or a plain word. A number with no unit is centimetres, or millimetres above 500.
+const NUM = String.raw`(\d{1,3}(?:,\d{3})+|\d+(?:\.\d+)?)`;
+const UNIT = String.raw`(millimet(?:re|er)s?|mm|centimet(?:re|er)s?|cms?|met(?:re|er)s?|m)(?![a-z])`;
+const QTY = String.raw`${NUM}\s*(?:${UNIT})?`;
+// A size word after the number: "120 wide", "90cm deep", "120 diameter".
+const DIM_AFTER = String.raw`(wide|width|long|length|deep|depth|high|height|tall|across|diameter|dia)\b`;
+// A size word before the number: "width 120", "diameter 120cm", "Ø120".
+const DIM_BEFORE = String.raw`(width|length|depth|height|diameter|dia|ø|⌀)`;
+const UNDER_WORDS = String.raw`under|below|less\s+than|smaller\s+than|narrower\s+than|shorter\s+than|lower\s+than|up\s+to|at\s+most|no\s+more\s+than|max(?:imum)?`;
+const OVER_WORDS = String.raw`over|above|more\s+than|bigger\s+than|larger\s+than|wider\s+than|longer\s+than|deeper\s+than|taller\s+than|higher\s+than|at\s+least|min(?:imum)?|from`;
+const START = String.raw`(?<=^|[\s,(])`;
+const END = String.raw`(?=$|[\s,.;)])`;
+
+const SIZE_X = new RegExp(String.raw`${START}${QTY}\s*(?:[x×*]|\s+by\s+)\s*${QTY}(?:\s*(?:[x×*]|\s+by\s+)\s*${QTY})?${END}`, "gi");
+const SIZE_BETWEEN = new RegExp(String.raw`${START}(?:${DIM_BEFORE}\s+)?between\s+${QTY}\s+(?:and|to)\s+${QTY}(?:\s*${DIM_AFTER})?${END}`, "gi");
+const SIZE_DASH = new RegExp(String.raw`${START}(?:${DIM_BEFORE}\s+)?${QTY}\s*(?:-|to)\s*${QTY}(?:\s*${DIM_AFTER})?${END}`, "gi");
+const SIZE_LIMIT = new RegExp(String.raw`${START}(?:${DIM_BEFORE}\s+)?(${UNDER_WORDS}|${OVER_WORDS})\s+${QTY}(?:\s*${DIM_AFTER})?${END}`, "gi");
+const SIZE_DIM_FIRST = new RegExp(String.raw`${START}${DIM_BEFORE}\s*(?:of\s+|:\s*)?${QTY}${END}`, "gi");
+const SIZE_DIM_AFTER = new RegExp(String.raw`${START}${QTY}\s*${DIM_AFTER}${END}`, "gi");
+const SIZE_BARE = new RegExp(String.raw`${START}${NUM}\s*${UNIT}${END}`, "gi");
+
+type DimWord = SizeDim | "diameter";
+
+function dimWord(word: string | undefined): DimWord | null {
+  if (!word) return null;
+  const w = word.toLowerCase();
+  if (/^(wide|width|long|length|across)$/.test(w)) return "width";
+  if (/^(deep|depth)$/.test(w)) return "depth";
+  if (/^(high|height|tall)$/.test(w)) return "height";
+  if (/^(diameter|dia|ø|⌀)$/.test(w)) return "diameter";
+  return null;
+}
+
+// "wider than" says which size it is about, even with no other size word.
+function comparatorDim(word: string): DimWord | null {
+  const w = word.toLowerCase();
+  if (/^(wider|narrower|longer)/.test(w)) return "width";
+  if (/^deeper/.test(w)) return "depth";
+  if (/^(taller|higher|shorter|lower)/.test(w)) return "height";
+  return null;
+}
+
+/** Turns a number and unit into millimetres. With no unit it is centimetres, or millimetres when above 500. */
+export function toMm(value: string, unit: string | undefined, fallback?: "m" | "cm" | "mm"): number | null {
+  const n = Number(value.replace(/,/g, ""));
+  if (!Number.isFinite(n) || n <= 0) return null;
+  const u = unit?.toLowerCase();
+  const kind = u ? (u.startsWith("mm") || u.startsWith("milli") ? "mm" : u.startsWith("c") ? "cm" : "m") : (fallback ?? (n > 500 ? "mm" : "cm"));
+  const mm = Math.round(kind === "mm" ? n : kind === "cm" ? n * 10 : n * 1000);
+  return mm > 0 && mm <= 100_000 ? mm : null;
+}
+
+const narrow = (range: Range, min: number | null, max: number | null): Range => ({
+  min: min == null ? range.min : range.min == null ? min : Math.max(range.min, min),
+  max: max == null ? range.max : range.max == null ? max : Math.min(range.max, max),
+});
+
+const around = (mm: number): [number, number] => [Math.round(mm * (1 - SIZE_TOLERANCE)), Math.round(mm * (1 + SIZE_TOLERANCE))];
+
+/** Reads sizes and a shape out of a search. Returns them with the size words blanked out of the text. */
+export function parseSizes(text: string): { size: SizeLimits; shape: Shape | null; rest: string } {
+  let rest = text;
+  let size = noSize();
+  const lower = text.toLowerCase();
+  let shape: Shape | null = SHAPES.find((s) => s.words.some((w) => new RegExp(String.raw`\b${w}\b`).test(lower)))?.value ?? null;
+  // A size with no size word is the width (length). For a round or square piece it is also the depth.
+  const plain = (): SizeDim[] => (shape === "round" || shape === "square" ? ["width", "depth"] : ["width"]);
+  const dims = (dim: DimWord | null): SizeDim[] => (dim === "diameter" ? ["width", "depth"] : dim ? [dim] : plain());
+  const set = (dim: DimWord | null, min: number | null, max: number | null) => {
+    if (dim === "diameter" && !shape) shape = "round";
+    for (const d of dims(dim)) size = { ...size, [d]: narrow(size[d], min, max) };
+  };
+  const blank = (m: RegExpMatchArray) => {
+    rest = rest.slice(0, m.index!) + " ".repeat(m[0].length) + rest.slice(m.index! + m[0].length);
+  };
+  const each = (re: RegExp, handle: (m: RegExpMatchArray) => boolean) => {
+    for (const m of [...rest.matchAll(re)]) if (handle(m)) blank(m);
+  };
+
+  // "2.4m x 1m", "200 x 95 x 75 cm": width, depth and height in that order.
+  each(SIZE_X, (m) => {
+    const parts = [[m[1], m[2]], [m[3], m[4]], [m[5], m[6]]].filter(([n]) => n) as [string, string | undefined][];
+    const unit = parts.map(([, u]) => u).findLast(Boolean);
+    const small = !unit && parts.every(([n]) => Number(n.replace(/,/g, "")) <= 10);
+    const values = parts.map(([n, u]) => toMm(n, u ?? unit, small ? "m" : undefined));
+    if (values.some((v) => v == null)) return false;
+    values.forEach((v, i) => set(SIZE_DIMS[i], ...around(v!)));
+    return true;
+  });
+
+  // "between 160 and 200 long", "width between 80 and 100cm", "160-200cm".
+  const range = (m: RegExpMatchArray) => {
+    const dim = dimWord(m[1]) ?? dimWord(m[6]);
+    if (!dim && !m[3] && !m[5]) return false;
+    const a = toMm(m[2], m[3] ?? m[5]);
+    const b = toMm(m[4], m[5] ?? m[3]);
+    if (a == null || b == null) return false;
+    set(dim, Math.min(a, b), Math.max(a, b));
+    return true;
+  };
+  each(SIZE_BETWEEN, range);
+  each(SIZE_DASH, range);
+
+  // "under 200cm wide", "at least 90 deep", "wider than 1.2m", "height under 80".
+  each(SIZE_LIMIT, (m) => {
+    const dim = dimWord(m[1]) ?? dimWord(m[5]) ?? comparatorDim(m[2]);
+    if (!dim && !m[4]) return false;
+    const mm = toMm(m[3], m[4]);
+    if (mm == null) return false;
+    const under = new RegExp(String.raw`^(?:${UNDER_WORDS})$`, "i").test(m[2].replace(/\s+/g, " "));
+    set(dim, under ? null : mm, under ? mm : null);
+    return true;
+  });
+
+  // "diameter 120", "width 90cm", "120 wide", "120cm diameter".
+  const exact = (dim: DimWord | null, n: string, unit: string | undefined) => {
+    const mm = toMm(n, unit);
+    if (mm == null) return false;
+    set(dim, ...around(mm));
+    return true;
+  };
+  each(SIZE_DIM_FIRST, (m) => exact(dimWord(m[1]), m[2], m[3]));
+  each(SIZE_DIM_AFTER, (m) => exact(dimWord(m[3]), m[1], m[2]));
+  // "120cm round table", "3m rug".
+  each(SIZE_BARE, (m) => exact(null, m[1], m[2]));
+
+  return { size, shape, rest };
+}
+
+/** Combines sizes typed in the search with the size fields. The narrower range wins for each size. */
+export function combineSizeLimits(a: SizeLimits, b: SizeLimits): SizeLimits {
+  const out = noSize();
+  for (const d of SIZE_DIMS) out[d] = narrow(narrow(out[d], a[d].min, a[d].max), b[d].min, b[d].max);
+  return out;
+}
+
+/** Millimetres as centimetres for showing: 2000 is "200", 955 is "95.5". */
+export const cm = (mm: number) => (Math.round(mm) / 10).toLocaleString("en-AU", { maximumFractionDigits: 1 });
+
+/** "W 200 x D 95 x H 75 cm", with only the sizes on file. Null with none. */
+export function formatDimensions(widthMm: number | null, depthMm: number | null, heightMm: number | null): string | null {
+  const parts = [widthMm ? `W ${cm(widthMm)}` : null, depthMm ? `D ${cm(depthMm)}` : null, heightMm ? `H ${cm(heightMm)}` : null].filter(Boolean);
+  return parts.length ? `${parts.join(" x ")} cm` : null;
+}
+
+const DIM_LABELS: Record<SizeDim, string> = { width: "width", depth: "depth", height: "height" };
+
+/** "width 114 to 126 cm, depth up to 90 cm", for the line that says what a search was read as. */
+export function describeSize(size: SizeLimits): string | null {
+  const parts = SIZE_DIMS.flatMap((d) => {
+    const r = size[d];
+    if (r.min != null && r.max != null) return [`${DIM_LABELS[d]} ${cm(r.min)} to ${cm(r.max)} cm`];
+    if (r.max != null) return [`${DIM_LABELS[d]} up to ${cm(r.max)} cm`];
+    if (r.min != null) return [`${DIM_LABELS[d]} from ${cm(r.min)} cm`];
+    return [];
+  });
+  return parts.length ? parts.join(", ") : null;
+}
+
+/** Reads a size field in centimetres, such as "120" or "95.5", into millimetres. */
+export function parseCmField(input: string | null | undefined): number | null {
+  const cleaned = input?.trim().replace(/\s*cm$/i, "");
+  if (!cleaned || !/^\d{1,5}(\.\d)?$/.test(cleaned)) return null;
+  const mm = Math.round(Number(cleaned) * 10);
+  return mm > 0 && mm <= 100_000 ? mm : null;
+}
+
 export function parseSearchQuery(input: string): ParsedQuery {
   const raw = input.replace(/\s+/g, " ").trim().slice(0, 200);
-  let rest = ` ${raw} `;
+  // Sizes come out first, so "under 200cm wide" is not read as a price.
+  const sizes = parseSizes(` ${raw} `);
+  let rest = sizes.rest;
   let minCents: number | null = null;
   let maxCents: number | null = null;
 
@@ -193,9 +395,10 @@ export function parseSearchQuery(input: string): ParsedQuery {
   const words = text
     .split(/[^\p{L}\p{N}'-]+/u)
     .map((w) => w.replace(/^['-]+|['-]+$/g, ""))
-    .filter((w) => w.length >= 2 && !STOP_WORDS.has(w));
+    // Shape words are matched by the shape filter instead, which also knows a round piece by its sizes.
+    .filter((w) => w.length >= 2 && !STOP_WORDS.has(w) && !SHAPE_WORDS.has(w));
 
-  return { minCents, maxCents, types: [...types], words: [...new Set(words)].slice(0, 8), semantic, raw };
+  return { minCents, maxCents, shape: sizes.shape, size: sizes.size, types: [...types], words: [...new Set(words)].slice(0, 8), semantic, raw };
 }
 
 /** Combines limits typed in the search with the price filter fields. The narrower range wins. */

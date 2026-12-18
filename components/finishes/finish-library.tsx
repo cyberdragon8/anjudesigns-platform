@@ -7,10 +7,11 @@ import { toast } from "sonner";
 import { deleteFinish } from "@/app/(app)/finishes/actions";
 import { Button } from "@/components/ui/button";
 import { ConfirmInline } from "@/components/ui/confirm-inline";
-import { Input } from "@/components/ui/input";
+import { Autocomplete } from "@/components/ui/autocomplete";
 import { EmptyState, Pill } from "@/components/ui/panel";
 import type { FinishCard } from "@/lib/finishes/queries";
 import { emptyFinish, finishKindOptions, type FinishInput } from "@/lib/finishes/validation";
+import { rankSuggestions, type Suggestion } from "@/lib/search/suggest";
 import { FinishForm } from "./finish-form";
 import { SampleRequestForm } from "./sample-request-form";
 import { Sheet } from "./sheet";
@@ -35,6 +36,8 @@ const toInput = (f: FinishCard): FinishInput => ({
   notes: f.notes ?? "",
 });
 
+const plural = (n: number) => (n === 1 ? "1 finish" : `${n} finishes`);
+
 export const finishTitle = (f: Pick<FinishCard, "name" | "brand">) => [f.brand, f.name].filter(Boolean).join(" ");
 
 export function matchesFinish(f: FinishCard, filters: { q: string; kind: string; brand: string }) {
@@ -53,6 +56,19 @@ export function FinishLibrary({ finishes, suppliers, projects }: { finishes: Fin
   const [open, setOpen] = useState<Open>(null);
   const brands = useMemo(() => [...new Set(finishes.map((f) => f.brand).filter((b): b is string => Boolean(b)))].sort((a, b) => a.localeCompare(b)), [finishes]);
   const shown = finishes.filter((f) => matchesFinish(f, filters));
+  // Suggestions while typing: finish names, then brands and kinds, which choose that filter.
+  const suggest = (q: string): Suggestion[] => [
+    ...rankSuggestions(finishes, q, (f) => [finishTitle(f), f.name, f.code ?? ""], 6).map((f) => ({ id: `finish:${f.id}`, label: finishTitle(f), group: "Finishes", detail: [f.kindLabel, f.code].filter(Boolean).join(", ") })),
+    ...rankSuggestions(brands, q, (b) => b, 3).map((b) => ({ id: `brand:${b}`, label: b, group: "Brands", meta: plural(finishes.filter((f) => f.brand === b).length) })),
+    ...rankSuggestions(finishKindOptions, q, (k) => k.label, 3).map((k) => ({ id: `kind:${k.value}`, label: k.label, group: "Kinds", meta: plural(finishes.filter((f) => f.kind === k.value).length) })),
+  ];
+  const pickSuggestion = (s: Suggestion) => {
+    const [kind, ...rest] = s.id.split(":");
+    const value = rest.join(":");
+    if (kind === "brand") setFilters((f) => ({ ...f, q: "", brand: value }));
+    else if (kind === "kind") setFilters((f) => ({ ...f, q: "", kind: value }));
+    else setFilters((f) => ({ ...f, q: s.label }));
+  };
   const current = open && open.mode !== "add" ? finishes.find((f) => f.id === open.id) ?? null : null;
   const close = () => setOpen(null);
 
@@ -64,8 +80,18 @@ export function FinishLibrary({ finishes, suppliers, projects }: { finishes: Fin
             Search Finishes
           </label>
           <div className="relative">
-            <Search aria-hidden className="pointer-events-none absolute top-1/2 left-3.5 size-4 -translate-y-1/2 text-muted-foreground" />
-            <Input id={ids.q} type="search" value={filters.q} placeholder="Name, code, colour or tag" className="pl-10" onChange={(e) => setFilters({ ...filters, q: e.target.value })} />
+            <Search aria-hidden className="pointer-events-none absolute top-[22px] left-3.5 z-10 size-4 -translate-y-1/2 text-muted-foreground" />
+            <Autocomplete
+              id={ids.q}
+              type="search"
+              value={filters.q}
+              onValueChange={(q) => setFilters((f) => ({ ...f, q }))}
+              onPick={pickSuggestion}
+              suggestions={suggest}
+              listLabel="Finish suggestions"
+              placeholder="Name, code, colour or tag"
+              className="pl-10"
+            />
           </div>
         </div>
         <div className="grid gap-1.5">

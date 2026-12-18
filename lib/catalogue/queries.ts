@@ -1,7 +1,7 @@
 import "server-only";
-import { and, asc, count, desc, eq, ilike, inArray, isNotNull, isNull, max, min, or, sql, type SQL } from "drizzle-orm";
+import { and, asc, count, desc, eq, gte, ilike, inArray, isNotNull, isNull, lte, max, min, or, sql, type SQL } from "drizzle-orm";
 import { db } from "@/lib/db";
-import type { SortKey } from "./search-query";
+import { hasSize, shapeWords, type Shape, type SizeLimits, type SortKey } from "./search-query";
 import { priceSnapshots, pricingRules, products, productVariants, scrapeConfigs, scrapeRuns, supplierCredentials, suppliers } from "@/lib/db/schema";
 
 // Every query takes the studio id and filters on it.
@@ -82,6 +82,10 @@ export type CatalogueFilter = {
   material?: string;
   minCents?: number | null;
   maxCents?: number | null;
+  /** A shape, matched on the name, look and style tags, and for round on a width close to the depth. */
+  shape?: Shape | null;
+  /** Size limits in millimetres. Products with no size on file are left out when any is set. */
+  size?: SizeLimits | null;
   sort?: SortKey;
   page?: number;
 };
@@ -103,7 +107,49 @@ export function catalogueConditions(studioId: string, filter: Omit<CatalogueFilt
     material ? ilike(products.materials, like(material)) : undefined,
     filter.minCents != null ? sql`${lowestRetail} >= ${filter.minCents}` : undefined,
     filter.maxCents != null ? sql`${lowestRetail} <= ${filter.maxCents}` : undefined,
+    filter.shape ? shapeCondition(filter.shape) : undefined,
+    filter.size ? sizeConditions(filter.size) : undefined,
   );
+}
+
+// A width within 3 percent of the depth reads as round, for products whose name and look never say so.
+const ROUND_RATIO = 0.03;
+
+/** Products of a shape: named in their name, look or style tags, and for round, also a width about equal to the depth. */
+export function shapeCondition(shape: Shape) {
+  const pattern = String.raw`\m(${shapeWords(shape).join("|")})\M`;
+  return or(
+    sql`${products.name} ~* ${pattern}`,
+    sql`${products.lookDescription} ~* ${pattern}`,
+    sql`array_to_string(${products.styleTags}, ' ') ~* ${pattern}`,
+    shape === "round" ? sql`(${products.widthMm} > 0 and ${products.depthMm} > 0 and abs(${products.widthMm} - ${products.depthMm}) <= ${ROUND_RATIO} * greatest(${products.widthMm}, ${products.depthMm}))` : undefined,
+  );
+}
+
+const SIZE_COLUMNS = { width: products.widthMm, depth: products.depthMm, height: products.heightMm } as const;
+
+/** Size limits on a product's width, depth and height. A product with no size on file never matches a limit. */
+export function sizeConditions(size: SizeLimits) {
+  if (!hasSize(size)) return undefined;
+  return and(
+    ...(Object.keys(SIZE_COLUMNS) as (keyof typeof SIZE_COLUMNS)[]).flatMap((dim) => {
+      const column = SIZE_COLUMNS[dim];
+      const { min, max } = size[dim];
+      return [min != null ? gte(column, min) : undefined, max != null ? lte(column, max) : undefined];
+    }),
+  );
+}
+
+/** How many products a size limit leaves out only because their size is not on file. */
+export async function countWithoutSizes(studioId: string, filter: Omit<CatalogueFilter, "q" | "page">) {
+  const size = filter.size;
+  if (!size || !hasSize(size)) return 0;
+  const missing = (Object.keys(SIZE_COLUMNS) as (keyof typeof SIZE_COLUMNS)[]).filter((d) => size[d].min != null || size[d].max != null).map((d) => isNull(SIZE_COLUMNS[d]));
+  const [row] = await db
+    .select({ n: count() })
+    .from(products)
+    .where(and(catalogueConditions(studioId, { ...filter, size: null }), filter.productType ? eq(products.productType, filter.productType) : undefined, or(...missing)));
+  return Number(row?.n ?? 0);
 }
 
 // What a catalogue card shows. Products are joined to their options for the price range.
@@ -121,6 +167,9 @@ export function loadProductCards(where: SQL | undefined) {
       supplierName: suppliers.name,
       supplierDiscountBps: suppliers.defaultDiscountBps,
       discontinuedAt: products.discontinuedAt,
+      widthMm: products.widthMm,
+      depthMm: products.depthMm,
+      heightMm: products.heightMm,
       minRetailCents: min(productVariants.retailCents),
       maxRetailCents: max(productVariants.retailCents),
       minTradeCents: min(productVariants.tradeCents),
@@ -201,4 +250,53 @@ export async function getProduct(studioId: string, id: string) {
 export async function countSupplierProducts(studioId: string, supplierId: string) {
   const [row] = await db.select({ n: count() }).from(products).where(and(eq(products.studioId, studioId), eq(products.supplierId, supplierId)));
   return Number(row?.n ?? 0);
+}
+
+// What the catalogue's search box suggests while typing: types with counts, suppliers, brands, colours,
+// materials and the closest product names. Current products only. Cheap text matches, no AI.
+export async function catalogueSuggestionData(studioId: string, query: string, only?: "colour" | "material") {
+  const term = like(query);
+  const words = query.toLowerCase().split(/\s+/).filter(Boolean).slice(0, 6);
+  const current = and(eq(products.studioId, studioId), isNull(products.discontinuedAt));
+  const none = Promise.resolve([]);
+  const [types, supplierRows, brands, colours, materials, productRows] = await Promise.all([
+    only ? none : db.select({ type: products.productType, n: count() }).from(products).where(and(current, isNotNull(products.productType))).groupBy(products.productType),
+    only
+      ? none
+      : db
+          .select({ id: suppliers.id, name: suppliers.name, n: count(products.id) })
+          .from(suppliers)
+          .leftJoin(products, and(eq(products.supplierId, suppliers.id), isNull(products.discontinuedAt)))
+          .where(and(eq(suppliers.studioId, studioId), ilike(suppliers.name, term)))
+          .groupBy(suppliers.id)
+          .limit(20),
+    only ? none : db.select({ value: products.brand, n: count() }).from(products).where(and(current, ilike(products.brand, term))).groupBy(products.brand).orderBy(desc(count())).limit(20),
+    only === "material" ? none : db.select({ value: products.colour, n: count() }).from(products).where(and(current, ilike(products.colour, term))).groupBy(products.colour).orderBy(desc(count())).limit(60),
+    only === "colour" ? none : db.select({ value: products.materials, n: count() }).from(products).where(and(current, ilike(products.materials, term))).groupBy(products.materials).orderBy(desc(count())).limit(60),
+    only
+      ? none
+      : db
+          .select({ id: products.id, name: products.name, imageUrl: products.imageUrl, imageBlobPathname: products.imageBlobPathname, supplierName: suppliers.name, price: lowestRetail })
+          .from(products)
+          .innerJoin(suppliers, eq(products.supplierId, suppliers.id))
+          .where(
+            and(
+              current,
+              or(
+                and(...words.map((w) => ilike(products.name, like(w)))),
+                sql`exists (select 1 from ${productVariants} v where v.product_id = ${products.id} and v.sku ilike ${term})`,
+              ),
+            ),
+          )
+          .orderBy(sql`nullif(strpos(lower(${products.name}), ${query.toLowerCase()}), 0) asc nulls last`, asc(sql`length(${products.name})`), asc(products.name))
+          .limit(5),
+  ]);
+  return {
+    types: (types as { type: string | null; n: number }[]).filter((r): r is { type: string; n: number } => Boolean(r.type)),
+    suppliers: supplierRows as { id: string; name: string; n: number }[],
+    brands: (brands as { value: string | null; n: number }[]).filter((r): r is { value: string; n: number } => Boolean(r.value)),
+    colours: (colours as { value: string | null; n: number }[]).filter((r): r is { value: string; n: number } => Boolean(r.value)),
+    materials: (materials as { value: string | null; n: number }[]).filter((r): r is { value: string; n: number } => Boolean(r.value)),
+    products: productRows as { id: string; name: string; imageUrl: string | null; imageBlobPathname: string | null; supplierName: string; price: number | null }[],
+  };
 }
