@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import Link from "next/link";
+import { Breadcrumbs } from "@/components/shell/breadcrumbs";
 import { notFound } from "next/navigation";
 import { z } from "zod";
 import { LineStatusSelect, RequestActions, RequestEmailForm } from "@/components/orders/order-forms";
@@ -30,10 +30,8 @@ export default async function RequestPage({ params }: { params: Promise<{ projec
 
   return (
     <>
-      <Link href={`/projects/${project.id}/orders`} className="text-sm text-muted-foreground underline underline-offset-4 hover:text-foreground">
-        Ordering
-      </Link>
-      <div className="mt-6">
+      <Breadcrumbs items={[{ label: "Projects", href: "/projects" }, { label: project.name, href: `/projects/${project.id}` }, { label: "Ordering", href: `/projects/${project.id}/orders` }, { label: isOrder ? `Order ${request.poNumber ?? ""}`.trim() : "Stock Check" }]} />
+      <div>
         <PageHeader title={isOrder ? `Order ${request.poNumber ?? ""}` : "Stock Check"} intro={`${supplier.name}. ${requestStatusLabels[request.status]}${request.sentAt ? `, ${formatTimestamp(request.sentAt)}` : ""}.`} route="/projects/[projectId]/orders/[requestId]">
           {isOrder ? (
             <a href={`/api/orders/${request.id}/pdf`} className="inline-flex h-9 items-center rounded-full bg-foreground px-4 font-medium text-background transition-opacity hover:opacity-90">

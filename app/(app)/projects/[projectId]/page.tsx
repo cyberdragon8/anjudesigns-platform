@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { Breadcrumbs } from "@/components/shell/breadcrumbs";
 import { and, eq } from "drizzle-orm";
 import { ArrowUpRight, Box, Camera, FileText, Footprints, Images, LayoutGrid, Presentation, Receipt, Sofa, Sparkles, Truck } from "lucide-react";
 import Link from "next/link";
@@ -73,10 +74,8 @@ export default async function ProjectPage({ params }: { params: Promise<{ projec
 
   return (
     <>
-      <Link href="/projects" className="text-sm text-muted-foreground underline underline-offset-4 hover:text-foreground">
-        All Projects
-      </Link>
-      <div className="mt-6">
+      <Breadcrumbs items={[{ label: "Projects", href: "/projects" }, { label: project.name }]} />
+      <div>
         <PageHeader
           eyebrow={`${stageLabel(project.stage)} Stage`}
           title={project.name}

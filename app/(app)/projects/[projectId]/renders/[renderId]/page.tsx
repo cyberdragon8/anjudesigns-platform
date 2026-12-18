@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
+import { Breadcrumbs } from "@/components/shell/breadcrumbs";
 import { Download } from "lucide-react";
-import Link from "next/link";
 import { notFound } from "next/navigation";
 import { z } from "zod";
 import { ChangeOneItem, DeleteRender, NewVersion, RenderWatcher } from "@/components/renders/render-forms";
@@ -41,10 +41,8 @@ export default async function RenderPage({ params }: { params: Promise<{ project
   return (
     <>
       {render.status === "generating" ? <RenderWatcher /> : null}
-      <Link href={list} className="text-sm text-muted-foreground underline underline-offset-4 hover:text-foreground">
-        Renders
-      </Link>
-      <div className="mt-6">
+      <Breadcrumbs items={[{ label: "Projects", href: "/projects" }, { label: project.name, href: `/projects/${project.id}` }, { label: "Renders", href: list }, { label: `${room?.name ?? "Room"} Render` }]} />
+      <div>
         <PageHeader title={`${room?.name ?? "Room"} Render`} intro={`Made ${formatTimestamp(render.createdAt)}`} route="/projects/[projectId]/renders/[renderId]" />
       </div>
 

@@ -1,4 +1,5 @@
-import { ArrowLeft, ArrowUpRight } from "lucide-react";
+import { ArrowUpRight } from "lucide-react";
+import { Breadcrumbs } from "@/components/shell/breadcrumbs";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -37,11 +38,8 @@ export default async function ProductPage({ params }: { params: Promise<{ produc
 
   return (
     <>
-      <Link href="/catalogue" className="inline-flex items-center gap-1.5 text-sm text-muted-foreground underline underline-offset-4 transition-colors hover:text-foreground">
-        <ArrowLeft aria-hidden className="size-4" />
-        Catalogue
-      </Link>
-      <div className="mt-6">
+      <Breadcrumbs items={[{ label: "Catalogue", href: "/catalogue" }, { label: product.name }]} />
+      <div>
         <PageHeader title={product.name} intro={[supplier.name, product.brand, product.category].filter(Boolean).join(", ")} route="/catalogue/[productId]">
           <RequestSampleButton source={{ productId: product.id }} description="Fabric or finish sample" title={product.name} projects={projects} />
           {product.url ? (

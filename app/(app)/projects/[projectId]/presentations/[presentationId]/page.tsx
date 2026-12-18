@@ -1,6 +1,6 @@
 import { and, count, desc, eq } from "drizzle-orm";
+import { Breadcrumbs } from "@/components/shell/breadcrumbs";
 import type { Metadata } from "next";
-import Link from "next/link";
 import { notFound } from "next/navigation";
 import { z } from "zod";
 import { AddSection, PresentationForm, PublishControls, SectionsList, ShareLinks } from "@/components/presentations/builder";
@@ -54,10 +54,8 @@ export default async function PresentationPage({ params }: { params: Promise<{ p
 
   return (
     <>
-      <Link href={`/projects/${project.id}/presentations`} className="text-sm text-muted-foreground underline underline-offset-4 hover:text-foreground">
-        Presentations
-      </Link>
-      <div className="mt-6">
+      <Breadcrumbs items={[{ label: "Projects", href: "/projects" }, { label: project.name, href: `/projects/${project.id}` }, { label: "Presentations", href: `/projects/${project.id}/presentations` }, { label: presentation.title }]} />
+      <div>
         <PageHeader title={presentation.title} intro={published && presentation.publishedAt ? `Published ${formatTimestamp(presentation.publishedAt)}. Clients can see this.` : "Draft. Clients cannot see this yet."} route="/projects/[projectId]/presentations/[presentationId]" />
       </div>
 

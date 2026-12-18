@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { Breadcrumbs } from "@/components/shell/breadcrumbs";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { z } from "zod";
@@ -52,10 +53,8 @@ export default async function SiteVisitPage({ params }: { params: Promise<{ proj
 
   return (
     <>
-      <Link href={`${base}/visits`} className="text-sm text-muted-foreground underline underline-offset-4 hover:text-foreground">
-        All Site Visits
-      </Link>
-      <div className="mt-6">
+      <Breadcrumbs items={[{ label: "Projects", href: "/projects" }, { label: project.name, href: `/projects/${project.id}` }, { label: "Site Visits", href: `${base}/visits` }, { label: visit.title }]} />
+      <div>
         <PageHeader eyebrow={project.name} title={visit.title} intro={visit.status === "capturing" ? "Capture photos, voice notes, notes and measurements. Tag each to a room." : undefined} route="/projects/[projectId]/visit/[visitId]" />
       </div>
 

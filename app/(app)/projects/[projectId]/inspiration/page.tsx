@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { Breadcrumbs } from "@/components/shell/breadcrumbs";
 import Link from "next/link";
 import { AddInspiration } from "@/components/inspiration/add-inspiration";
 import { BoardsList } from "@/components/inspiration/boards-list";
@@ -59,10 +60,8 @@ export default async function InspirationPage({ params, searchParams }: { params
   return (
     <>
       {pending ? <PendingWatcher /> : null}
-      <Link href={`/projects/${project.id}`} className="text-sm text-muted-foreground underline underline-offset-4 hover:text-foreground">
-        {project.name}
-      </Link>
-      <div className="mt-6">
+      <Breadcrumbs items={[{ label: "Projects", href: "/projects" }, { label: project.name, href: `/projects/${project.id}` }, { label: "Inspiration" }]} />
+      <div>
         <PageHeader title="Inspiration" intro="Collect what the client loves, then turn it into a style profile that guides every selection." route="/projects/[projectId]/inspiration">
           <Link href={`/projects/${project.id}/moodboard${room ? `?room=${room.id}` : ""}`} className="inline-flex h-10 items-center rounded-full bg-foreground px-5 font-medium text-background transition-opacity hover:opacity-90">
             View Moodboard

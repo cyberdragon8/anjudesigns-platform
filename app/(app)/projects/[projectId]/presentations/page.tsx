@@ -1,4 +1,5 @@
 import { and, desc, eq } from "drizzle-orm";
+import { Breadcrumbs } from "@/components/shell/breadcrumbs";
 import { ArrowUpRight } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -24,10 +25,8 @@ export default async function PresentationsPage({ params }: { params: Promise<{ 
   ]);
   return (
     <>
-      <Link href={`/projects/${project.id}`} className="text-sm text-muted-foreground underline underline-offset-4 hover:text-foreground">
-        {project.name}
-      </Link>
-      <div className="mt-6">
+      <Breadcrumbs items={[{ label: "Projects", href: "/projects" }, { label: project.name, href: `/projects/${project.id}` }, { label: "Presentations" }]} />
+      <div>
         <PageHeader title="Presentations" intro="Show clients the moodboard, renders and selections, and collect their comments and approvals." route="/projects/[projectId]/presentations" />
       </div>
       {rows.length ? (

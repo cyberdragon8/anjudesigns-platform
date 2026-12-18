@@ -2,12 +2,12 @@ import { ArrowUpRight, Check, Inbox, Plus } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { cn } from "@/lib/utils";
-import { accentSolid, stageAccent } from "@/lib/ui/accents";
+import { accentSoft, accentSolid, stageAccent } from "@/lib/ui/accents";
 import { HelpTip } from "@/components/help-tip";
 import { InboxItemRow } from "@/components/inbox/inbox-item";
 import { ClientHome } from "@/components/portal/client-home";
 import { PageHeader } from "@/components/shell/page-header";
-import { Panel } from "@/components/ui/panel";
+import { Pill } from "@/components/ui/panel";
 import { can, roleLabels } from "@/lib/auth/permissions";
 import { requireContext } from "@/lib/auth/session";
 import { inboxFeed } from "@/lib/inbox/feed";
@@ -62,37 +62,55 @@ export default async function DashboardPage() {
       </p>
 
       {feed ? (
-        <Panel
-          title="Needs You"
-          description={feed.unreadCount > 0 ? `${feed.unreadCount} new since you last looked.` : "The latest things waiting on you across every project."}
-          action={
-            <Link href="/inbox" className="inline-flex min-h-11 items-center gap-1 text-muted-foreground hover:text-foreground pointer-fine:min-h-0">
-              Open Inbox <ArrowUpRight aria-hidden className="size-4" />
-            </Link>
-          }
-          flush
-          className="rise"
-        >
-          {feed.items.length ? (
-            <ul aria-label="Needs you" className="divide-y divide-border/60" style={{ animationDelay: "60ms" }}>
-              {foldRepeats(feed.items).slice(0, 6).map(({ item, count }) => (
-                <li key={item.id}>
-                  <InboxItemRow item={item} count={count} when={whenLabel(item.at, now)} unread={isUnread(item, feed.seenAt)} />
-                </li>
-              ))}
-            </ul>
-          ) : (
-            <div className="flex items-center gap-4 px-6 py-6 sm:px-8">
-              <span aria-hidden className="flex size-10 shrink-0 items-center justify-center rounded-full bg-muted text-foreground/60">
-                <Inbox className="size-[18px]" strokeWidth={1.6} />
-              </span>
-              <div>
-                <p className="font-medium">All Caught Up</p>
-                <p className="text-sm text-muted-foreground">Client comments, supplier replies and finished work show here as they happen.</p>
+        <div className="rise grid items-start gap-5 lg:grid-cols-[minmax(0,1.7fr)_minmax(0,1fr)]">
+          <section aria-label="Needs You" className="overflow-hidden rounded-2xl bg-card shadow-[var(--shadow-soft)] ring-1 ring-foreground/[0.06]">
+            <header className="flex items-center justify-between gap-4 border-b border-border/60 px-5 py-3.5 sm:px-6">
+              <h2 className="flex items-center gap-2.5 font-heading text-[1.4rem] leading-none">
+                Needs You
+                {feed.unreadCount > 0 ? <span className="font-sans"><Pill tone="clay">{feed.unreadCount} new</Pill></span> : null}
+              </h2>
+              <Link href="/inbox" className="inline-flex min-h-11 items-center gap-1 text-sm text-muted-foreground hover:text-foreground pointer-fine:min-h-0">
+                Open Inbox <ArrowUpRight aria-hidden className="size-4" />
+              </Link>
+            </header>
+            {feed.items.length ? (
+              <ul aria-label="Needs you" className="divide-y divide-border/60">
+                {foldRepeats(feed.items).slice(0, 4).map(({ item, count }) => (
+                  <li key={item.id}>
+                    <InboxItemRow item={item} count={count} when={whenLabel(item.at, now)} unread={isUnread(item, feed.seenAt)} compact />
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <div className="flex items-center gap-3 px-5 py-5 sm:px-6">
+                <span aria-hidden className="flex size-9 shrink-0 items-center justify-center rounded-full bg-sage/12 text-sage">
+                  <Inbox className="size-4" strokeWidth={1.7} />
+                </span>
+                <p className="text-sm">
+                  <span className="font-medium">All Caught Up.</span> <span className="text-muted-foreground">New client comments, supplier replies and finished work show here.</span>
+                </p>
               </div>
-            </div>
-          )}
-        </Panel>
+            )}
+          </section>
+          {overview ? (
+            <section aria-label="At a glance" className="rounded-2xl bg-card p-5 shadow-[var(--shadow-soft)] ring-1 ring-foreground/[0.06] sm:p-6">
+              <h2 className="font-heading text-[1.4rem] leading-none">At a Glance</h2>
+              <dl className="mt-4 grid grid-cols-2 gap-3">
+                {[
+                  { label: "Projects in Progress", value: overview.figures.inProgress, tone: "slate" as const, href: "/projects" },
+                  { label: "Rooms With a Scheme", value: overview.figures.chosenSchemes, tone: "sage" as const },
+                  { label: "Presentations Shared", value: overview.figures.published, tone: "plum" as const },
+                  { label: "Renders This Week", value: overview.figures.rendersThisWeek, tone: "ochre" as const },
+                ].map((f) => (
+                  <div key={f.label} className={cn("rounded-xl px-3.5 py-3", accentSoft[f.tone])}>
+                    <dt className="text-[11.5px] leading-tight opacity-90">{f.label}</dt>
+                    <dd className="mt-1 font-heading text-[1.9rem] leading-none text-foreground">{f.value}</dd>
+                  </div>
+                ))}
+              </dl>
+            </section>
+          ) : null}
+        </div>
       ) : null}
 
       {overview ? (

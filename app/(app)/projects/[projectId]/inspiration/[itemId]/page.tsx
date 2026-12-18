@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import Link from "next/link";
+import { Breadcrumbs } from "@/components/shell/breadcrumbs";
 import { notFound } from "next/navigation";
 import { z } from "zod";
 import { StoredImage, Swatches } from "@/components/inspiration/image";
@@ -30,10 +30,8 @@ export default async function InspirationItemPage({ params }: { params: Promise<
   return (
     <>
       {item.status === "pending" ? <PendingWatcher /> : null}
-      <Link href={back} className="text-sm text-muted-foreground underline underline-offset-4 hover:text-foreground">
-        Inspiration
-      </Link>
-      <div className="mt-6">
+      <Breadcrumbs items={[{ label: "Projects", href: "/projects" }, { label: project.name, href: `/projects/${project.id}` }, { label: "Inspiration", href: back }, { label: item.title ?? "Inspiration Image" }]} />
+      <div>
         <PageHeader title={item.title ?? sourceLabels[item.source]} intro={`${sourceLabels[item.source]}, added ${formatTimestamp(item.createdAt)}`} route="/projects/[projectId]/inspiration/[itemId]" />
       </div>
       <div className="grid items-start gap-8 lg:grid-cols-[1.25fr_1fr] lg:gap-10">

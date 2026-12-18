@@ -1,5 +1,6 @@
 import { and, desc, eq, inArray, max, notInArray } from "drizzle-orm";
-import { ArrowLeft, Mail, MapPin, Phone } from "lucide-react";
+import { Breadcrumbs } from "@/components/shell/breadcrumbs";
+import { Mail, MapPin, Phone } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -80,10 +81,7 @@ export default async function ClientPage({ params }: { params: Promise<{ clientI
 
   return (
     <>
-      <Link href="/clients" className="inline-flex items-center gap-1.5 text-sm text-muted-foreground underline underline-offset-4 transition-colors hover:text-foreground">
-        <ArrowLeft aria-hidden className="size-4" />
-        All Clients
-      </Link>
+      <Breadcrumbs items={[{ label: "Clients", href: "/clients" }, { label: client.name }]} />
 
       <header className="rise mt-5 rounded-2xl bg-card p-5 shadow-[var(--shadow-soft)] ring-1 ring-foreground/[0.06] sm:p-6">
         <div className="flex flex-wrap items-start justify-between gap-4">

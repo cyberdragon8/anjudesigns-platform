@@ -1,4 +1,5 @@
 import { and, desc, eq } from "drizzle-orm";
+import { Breadcrumbs } from "@/components/shell/breadcrumbs";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { BillRow, InvoiceRow, NewBill, NewInvoice, PayBills, RefreshMoney } from "@/components/accounting/money-forms";
@@ -60,10 +61,8 @@ export default async function MoneyPage({ params }: { params: Promise<{ projectI
 
   return (
     <>
-      <Link href={`/projects/${project.id}`} className="text-sm text-muted-foreground underline underline-offset-4 hover:text-foreground">
-        {project.name}
-      </Link>
-      <div className="mt-6">
+      <Breadcrumbs items={[{ label: "Projects", href: "/projects" }, { label: project.name, href: `/projects/${project.id}` }, { label: "Invoices and Bills" }]} />
+      <div>
         <PageHeader title="Invoices and Bills" intro="Invoice the client, record supplier bills, and see what has been paid. Everything is sent to Xero, and payments recorded there show here." route="/projects/[projectId]/money">
           {ready ? <RefreshMoney projectId={project.id} /> : null}
         </PageHeader>

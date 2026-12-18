@@ -177,7 +177,7 @@ export function RepickScheme({ projectId, schemeId }: { projectId: string; schem
   );
 }
 
-function ActionButton({ label, busyLabel, run, variant = "default", done }: { label: string; busyLabel: string; run: () => Promise<Result>; variant?: "default" | "outline"; done: string }) {
+function ActionButton({ label, busyLabel, run, variant = "default", done, className }: { label: string; busyLabel: string; run: () => Promise<Result>; variant?: "default" | "outline"; done: string; className?: string }) {
   const router = useRouter();
   const [busy, setBusy] = useState(false);
   return (
@@ -185,6 +185,7 @@ function ActionButton({ label, busyLabel, run, variant = "default", done }: { la
       type="button"
       variant={variant}
       disabled={busy}
+      className={className}
       onClick={async () => {
         setBusy(true);
         const result = await run().catch(() => null);
@@ -200,8 +201,8 @@ function ActionButton({ label, busyLabel, run, variant = "default", done }: { la
   );
 }
 
-export function ChooseScheme({ projectId, schemeId, chosen }: { projectId: string; schemeId: string; chosen: boolean }) {
-  return <ActionButton label={chosen ? "Update the Schedule" : "Choose This Scheme"} busyLabel="Saving" done="Scheme copied to the room's selections" run={() => chooseRoomScheme(projectId, schemeId)} />;
+export function ChooseScheme({ projectId, schemeId, chosen, className }: { projectId: string; schemeId: string; chosen: boolean; className?: string }) {
+  return <ActionButton className={className} label={chosen ? "Update the Schedule" : "Choose This Scheme"} busyLabel="Saving" done="Scheme copied to the room's selections" run={() => chooseRoomScheme(projectId, schemeId)} />;
 }
 
 export function RenderAgain({ projectId, schemeId, variant = "outline" }: { projectId: string; schemeId: string; variant?: "default" | "outline" }) {

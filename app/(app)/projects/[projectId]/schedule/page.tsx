@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { Breadcrumbs } from "@/components/shell/breadcrumbs";
 import Link from "next/link";
 import { HelpTip } from "@/components/help-tip";
 import { BudgetBar, budgetUse } from "@/components/projects/budget-bar";
@@ -78,10 +79,8 @@ export default async function SchedulePage({ params }: { params: Promise<{ proje
 
   return (
     <>
-      <Link href={`/projects/${project.id}`} className="text-sm text-muted-foreground underline underline-offset-4 hover:text-foreground">
-        {project.name}
-      </Link>
-      <div className="mt-6">
+      <Breadcrumbs items={[{ label: "Projects", href: "/projects" }, { label: project.name, href: `/projects/${project.id}` }, { label: "Selections" }]} />
+      <div>
         <PageHeader title="Selections" intro="What each room needs, the products being considered, and what the mix means for budget and margin." route="/projects/[projectId]/schedule">
           {chosenCount > 0 ? <DownloadSchedule projectId={project.id} canSeeCosts={canSeeCosts} /> : null}
         </PageHeader>

@@ -95,7 +95,7 @@ export function SchemeCompare({ schemes, budgetCents, gstInclusive }: { schemes:
               label="Difference From Cheapest"
               columns={columns}
               chosenClass={chosenClass}
-              value={(_, i) => (diff[i] === 0 ? (cheapestCount === columns.length ? "Same" : "Cheapest") : formatDelta(diff[i]))}
+              value={(_, i) => (diff[i] === 0 ? <Pill tone="sage">{cheapestCount === columns.length ? "Same" : "Cheapest"}</Pill> : <Pill tone="ochre">{formatDelta(diff[i])}</Pill>)}
             />
             {budgetCents != null ? (
               <TotalRow
@@ -104,12 +104,22 @@ export function SchemeCompare({ schemes, budgetCents, gstInclusive }: { schemes:
                 chosenClass={chosenClass}
                 value={(s) => {
                   const gap = s.totals.againstBudgetCents - budgetCents;
-                  return gap > 0 ? <span className="font-medium text-destructive">{formatMoney(gap)} over</span> : `${formatMoney(-gap)} under`;
+                  return gap > 0 ? <Pill tone="warn">{formatMoney(gap)} over</Pill> : <Pill tone="sage">{formatMoney(-gap)} under</Pill>;
                 }}
               />
             ) : null}
-            <TotalRow label="Trade Cost" columns={columns} chosenClass={chosenClass} value={(s) => formatMoney(s.totals.costCents)} />
-            <TotalRow label="Studio Margin" columns={columns} chosenClass={chosenClass} value={(s) => `${formatMoney(s.totals.marginExGstCents)} before GST`} />
+            <TotalRow label="Trade Cost" columns={columns} chosenClass={chosenClass} value={(s) => <span className="tabular-nums text-muted-foreground">{formatMoney(s.totals.costCents)}</span>} />
+            <TotalRow
+              label="Studio Margin"
+              columns={columns}
+              chosenClass={chosenClass}
+              value={(s) => (
+                <span className="flex flex-wrap items-baseline gap-x-2">
+                  <span className="font-medium tabular-nums">{formatMoney(s.totals.marginExGstCents)}</span>
+                  <span className="text-xs text-muted-foreground">before GST</span>
+                </span>
+              )}
+            />
           </tfoot>
         </table>
       </div>
@@ -132,11 +142,11 @@ function TotalRow({
 }) {
   return (
     <tr className="border-t border-border/70">
-      <th scope="row" className={cn(firstCol, "py-3 pr-4 pl-6 text-left text-sm font-normal text-muted-foreground sm:pl-8")}>
+      <th scope="row" className={cn(firstCol, "whitespace-nowrap py-3.5 pr-4 pl-6 text-left text-[13px] font-normal text-muted-foreground sm:pl-8")}>
         {label}
       </th>
       {columns.map((s, i) => (
-        <td key={s.id} className={cn("px-4 py-3 text-sm", strong && "font-heading text-xl leading-none", chosenClass(s))}>
+        <td key={s.id} className={cn("px-4 py-3.5 text-sm tabular-nums", strong && "font-heading text-2xl leading-none", chosenClass(s))}>
           {value(s, i)}
         </td>
       ))}

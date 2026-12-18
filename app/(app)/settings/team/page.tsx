@@ -3,7 +3,8 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { PageHeader } from "@/components/shell/page-header";
 import { DeviceIcon } from "@/components/team/device-icon";
-import { EmptyState, Panel, Stat, StatGrid } from "@/components/ui/panel";
+import { EmptyState, Panel } from "@/components/ui/panel";
+import { cn } from "@/lib/utils";
 import { actionLabels, allActions, permissionsFor, roleLabels, type StudioRole } from "@/lib/auth/permissions";
 import { deviceLabel, locationLabel } from "@/lib/auth/device";
 import { requirePermission } from "@/lib/auth/session";
@@ -61,14 +62,22 @@ export default async function TeamPage() {
     <>
       <PageHeader title="Team" intro="Who works in your studio, what each person can do, and where and how they sign in." route="/settings/team" />
 
-      <StatGrid className="rise mb-10">
-        <Stat label="Members" value={`${staff.length}`} sub={invited ? `${invited} not signed in yet` : "Everyone has signed in"} />
-        <Stat label="Studio Admins" value={`${admins}`} sub="Manage the team, branding and accounting" />
-        <Stat label="Designers" value={`${designers}`} sub="Run projects and see costs" />
-        <Stat label="Clients" value={`${clientsWithAccess}`} sub={`with project access, of ${clients.length} ${clients.length === 1 ? "client" : "clients"}`} />
-        <Stat label="Signed In Last 7 Days" value={`${recent}`} sub={`of ${everyone.length} ${everyone.length === 1 ? "person" : "people"}, team and clients`} />
-        <Stat label="Without a Passkey" value={`${noPasskey}`} tone={noPasskey ? "warn" : "good"} sub={noPasskey ? "team members who sign in with email codes only" : "Every team member has a passkey"} />
-      </StatGrid>
+      <dl className="rise mb-8 grid grid-cols-2 gap-px overflow-hidden rounded-2xl bg-border/70 shadow-[var(--shadow-soft)] ring-1 ring-foreground/[0.06] sm:grid-cols-3 lg:grid-cols-6">
+        {[
+          { label: "Members", value: staff.length, sub: invited ? `${invited} not signed in yet` : "All signed in" },
+          { label: "Studio Admins", value: admins, sub: "Team, branding, accounts" },
+          { label: "Designers", value: designers, sub: "Projects and costs" },
+          { label: "Clients", value: clientsWithAccess, sub: `with access, of ${clients.length}` },
+          { label: "Active This Week", value: recent, sub: `of ${everyone.length} people` },
+          { label: "Without a Passkey", value: noPasskey, sub: noPasskey ? "email codes only" : "Everyone has one", warn: noPasskey > 0 },
+        ].map((f) => (
+          <div key={f.label} className="bg-card px-4 py-3.5">
+            <dt className="text-xs text-muted-foreground">{f.label}</dt>
+            <dd className={cn("mt-0.5 font-heading text-[1.75rem] leading-none", f.warn && "text-destructive")}>{f.value}</dd>
+            <p className="mt-1.5 truncate text-[11.5px] text-muted-foreground">{f.sub}</p>
+          </div>
+        ))}
+      </dl>
 
       <div className="grid gap-6 sm:gap-8">
         <Panel flush className="rise overflow-hidden" title="Team" description="Designers and studio admins. Open someone to see their sign-in history, devices and passkeys.">

@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { Breadcrumbs } from "@/components/shell/breadcrumbs";
 import Link from "next/link";
 import { NewPlan } from "@/components/plans/plan-forms";
 import { PageHeader } from "@/components/shell/page-header";
@@ -19,10 +20,8 @@ export default async function PlansPage({ params }: { params: Promise<{ projectI
   const plans = await listPlans(ctx.studio.id, project.id);
   return (
     <>
-      <Link href={`/projects/${project.id}`} className="text-sm text-muted-foreground underline underline-offset-4 hover:text-foreground">
-        {project.name}
-      </Link>
-      <div className="mt-6">
+      <Breadcrumbs items={[{ label: "Projects", href: "/projects" }, { label: project.name, href: `/projects/${project.id}` }, { label: "Floor Plans" }]} />
+      <div>
         <PageHeader title="Floor Plans" intro="Upload a plan to have it redrawn, check it, then see it in 3D." route="/projects/[projectId]/plans" />
       </div>
       {plans.length ? (

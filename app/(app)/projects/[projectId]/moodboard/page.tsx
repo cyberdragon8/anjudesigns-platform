@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { Breadcrumbs } from "@/components/shell/breadcrumbs";
 import Link from "next/link";
 import { Swatches } from "@/components/inspiration/image";
 import { BoardEditor } from "@/components/moodboard/board-editor";
@@ -34,9 +35,7 @@ export default async function MoodboardPage({ params, searchParams }: { params: 
 
   return (
     <>
-      <Link href={back} className="text-sm text-muted-foreground underline underline-offset-4 hover:text-foreground">
-        Back to Inspiration
-      </Link>
+      <Breadcrumbs items={[{ label: "Projects", href: "/projects" }, { label: project.name, href: `/projects/${project.id}` }, { label: "Inspiration", href: back }, { label: "Moodboard" }]} />
       <header className="rise mb-8 mt-10 max-w-4xl">
         <p className="eyebrow text-brand">Moodboard</p>
         <h1 className="mt-4 text-[3.25rem] leading-[0.95] break-words sm:text-7xl lg:text-8xl">{title}</h1>

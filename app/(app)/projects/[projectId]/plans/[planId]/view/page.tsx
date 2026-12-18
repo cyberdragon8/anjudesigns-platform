@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { Breadcrumbs } from "@/components/shell/breadcrumbs";
 import Link from "next/link";
 import { PlanViewerLoader } from "@/components/plans/plan-viewer-loader";
 import { CaptureView } from "@/components/renders/capture-view";
@@ -20,10 +21,8 @@ export default async function PlanViewPage({ params }: { params: Promise<{ proje
 
   return (
     <>
-      <Link href={base} className="text-sm text-muted-foreground underline underline-offset-4 hover:text-foreground">
-        {plan.name}
-      </Link>
-      <div className="mt-6">
+      <Breadcrumbs items={[{ label: "Projects", href: "/projects" }, { label: project.name, href: `/projects/${project.id}` }, { label: plan.name, href: base }, { label: "3D View" }]} />
+      <div>
         <PageHeader title="3D View" intro={`${plan.name}, ${project.name}`} route="/projects/[projectId]/plans/[planId]/view" />
       </div>
       {plan.geometry.walls.length === 0 ? (

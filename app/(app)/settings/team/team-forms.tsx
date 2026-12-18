@@ -31,8 +31,8 @@ export type TeamRow = {
   sessions: number;
 };
 
-const link = "inline-flex items-center text-sm underline underline-offset-4 pointer-coarse:min-h-11 disabled:text-muted-foreground disabled:no-underline";
-const cols = "xl:grid-cols-[minmax(0,2.2fr)_minmax(0,1.1fr)_minmax(0,0.8fr)_minmax(0,1fr)_minmax(0,1.8fr)_minmax(0,0.9fr)_auto]";
+const link = "inline-flex h-8 items-center rounded-full px-3 text-xs font-medium ring-1 ring-inset ring-foreground/15 transition-colors hover:bg-muted hover:ring-foreground/30 pointer-coarse:h-11 disabled:opacity-50";
+const cols = "xl:grid-cols-[minmax(0,2fr)_minmax(10.5rem,1.1fr)_minmax(0,0.75fr)_minmax(0,0.9fr)_minmax(0,1.7fr)_minmax(0,0.7fr)_auto]";
 const statusTone: Record<MemberStatus, "good" | "brand" | "neutral"> = { active: "good", invited: "brand", inactive: "neutral" };
 
 export function StatusPill({ status }: { status: MemberStatus }) {
@@ -60,7 +60,7 @@ export function RoleSelect({ membershipId, name, role, disabled, onError }: { me
         id={id}
         value={role}
         disabled={disabled}
-        className="h-10 w-full max-w-48 rounded-full border border-input bg-card px-4 text-sm disabled:bg-muted/50 disabled:text-muted-foreground pointer-coarse:h-11"
+        className="h-9 w-full max-w-52 rounded-full border border-input bg-card px-3.5 text-[13.5px] disabled:bg-muted/50 disabled:text-muted-foreground pointer-coarse:h-11"
         onChange={async (e) => {
           onError(null);
           const result = await changeTeamRole(membershipId, e.target.value).catch(() => null);
@@ -98,7 +98,7 @@ function Member({ member }: { member: TeamRow }) {
       <div className="flex min-w-0 items-center gap-3.5">
         <Avatar name={member.name} />
         <p className="min-w-0">
-          <Link href={href} className="font-heading text-xl leading-tight underline-offset-4 hover:underline">
+          <Link href={href} className="font-heading text-[1.2rem] leading-tight underline-offset-4 hover:underline">
             {member.name}
           </Link>
           {member.isYou ? <span className="text-muted-foreground"> (you)</span> : null}
@@ -156,14 +156,16 @@ function Member({ member }: { member: TeamRow }) {
       </Cell>
 
       <Cell label="Security">
-        <span className="block">
-          <span className="inline-flex items-center gap-1.5">
-            <KeyRound aria-hidden className="size-3.5 text-muted-foreground" strokeWidth={1.7} />
-            {member.passkeys === 1 ? "1 passkey" : `${member.passkeys} passkeys`}
+        <span className="inline-flex items-center gap-3 text-[13px]">
+          <span title={member.passkeys === 1 ? "1 passkey" : `${member.passkeys} passkeys`} className={cn("inline-flex items-center gap-1.5 rounded-full px-2 py-0.5", member.passkeys ? "bg-sage/12 text-sage" : "bg-muted text-muted-foreground")}>
+            <KeyRound aria-hidden className="size-3.5" strokeWidth={1.8} />
+            {member.passkeys}
+            <span className="sr-only">{member.passkeys === 1 ? " passkey" : " passkeys"}</span>
           </span>
-          <span className="flex items-center justify-end gap-1.5 text-xs text-muted-foreground xl:justify-start">
-            <MonitorSmartphone aria-hidden className="size-3.5" strokeWidth={1.7} />
-            {member.sessions === 1 ? "1 device signed in" : `${member.sessions} devices signed in`}
+          <span title={member.sessions === 1 ? "1 device signed in" : `${member.sessions} devices signed in`} className="inline-flex items-center gap-1.5 rounded-full bg-muted px-2 py-0.5 text-muted-foreground">
+            <MonitorSmartphone aria-hidden className="size-3.5" strokeWidth={1.8} />
+            {member.sessions}
+            <span className="sr-only">{member.sessions === 1 ? " device signed in" : " devices signed in"}</span>
           </span>
         </span>
       </Cell>

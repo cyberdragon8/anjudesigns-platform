@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { Breadcrumbs } from "@/components/shell/breadcrumbs";
 import Link from "next/link";
 import { PlanEditor } from "@/components/plans/plan-editor";
 import { DeletePlan, PlanRetry, PlanVersions, PlanWatcher } from "@/components/plans/plan-forms";
@@ -23,10 +24,8 @@ export default async function PlanPage({ params }: { params: Promise<{ projectId
 
   return (
     <>
-      <Link href={base} className="text-sm text-muted-foreground underline underline-offset-4 hover:text-foreground">
-        Floor Plans
-      </Link>
-      <div className="mt-6">
+      <Breadcrumbs items={[{ label: "Projects", href: "/projects" }, { label: project.name, href: `/projects/${project.id}` }, { label: "Floor Plans", href: base }, { label: plan.name }]} />
+      <div>
         <PageHeader title={plan.name} intro={plan.status === "ready" ? "Checked and saved." : plan.status === "draft" ? "Check this plan against the original, fix anything that is wrong, then save." : undefined} route="/projects/[projectId]/plans/[planId]">
           {plan.sourcePathname ? (
             <a href={`/api/plans/${plan.id}/source`} target="_blank" rel="noreferrer" className="inline-flex h-10 items-center rounded-full border border-input bg-card px-4 font-medium transition-colors hover:border-foreground">

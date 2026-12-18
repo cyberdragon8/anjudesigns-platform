@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { Breadcrumbs } from "@/components/shell/breadcrumbs";
 import Link from "next/link";
 import { NewRender, RenderWatcher } from "@/components/renders/render-forms";
 import { PageHeader } from "@/components/shell/page-header";
@@ -32,10 +33,8 @@ export default async function RendersPage({ params, searchParams }: { params: Pr
   return (
     <>
       {generating ? <RenderWatcher /> : null}
-      <Link href={`/projects/${project.id}`} className="text-sm text-muted-foreground underline underline-offset-4 hover:text-foreground">
-        {project.name}
-      </Link>
-      <div className="mt-6">
+      <Breadcrumbs items={[{ label: "Projects", href: "/projects" }, { label: project.name, href: `/projects/${project.id}` }, { label: "Renders" }]} />
+      <div>
         <PageHeader title="Renders" intro="Photoreal pictures of each room with the selected products and style." route="/projects/[projectId]/renders" />
       </div>
 

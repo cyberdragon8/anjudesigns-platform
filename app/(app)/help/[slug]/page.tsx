@@ -1,4 +1,4 @@
-import { ArrowLeft } from "lucide-react";
+import { Breadcrumbs } from "@/components/shell/breadcrumbs";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -23,10 +23,7 @@ export default async function HelpArticlePage({ params }: { params: Promise<{ sl
 
   return (
     <article className="rise">
-      <Link href="/help" className="inline-flex items-center gap-1.5 text-sm text-muted-foreground underline underline-offset-4 transition-colors hover:text-foreground">
-        <ArrowLeft aria-hidden className="size-4" />
-        Help Centre
-      </Link>
+      <Breadcrumbs items={[{ label: "Help Centre", href: "/help" }, { label: article.title }]} />
       <header className="mb-10 mt-8">
         <p className="eyebrow">{article.category}</p>
         <h1 className="mt-4 max-w-3xl text-[2.75rem] sm:text-6xl">{article.title}</h1>

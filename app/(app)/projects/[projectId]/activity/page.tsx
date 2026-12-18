@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import Link from "next/link";
+import { Breadcrumbs } from "@/components/shell/breadcrumbs";
 import { ActivityTimeline } from "@/components/projects/activity-timeline";
 import { PageHeader } from "@/components/shell/page-header";
 import { Panel } from "@/components/ui/panel";
@@ -22,10 +22,8 @@ export default async function ActivityPage({ params }: { params: Promise<{ proje
 
   return (
     <>
-      <Link href={`/projects/${project.id}`} className="text-sm text-muted-foreground underline underline-offset-4 hover:text-foreground">
-        {project.name}
-      </Link>
-      <div className="mt-6">
+      <Breadcrumbs items={[{ label: "Projects", href: "/projects" }, { label: project.name, href: `/projects/${project.id}` }, { label: "Activity" }]} />
+      <div>
         <PageHeader title="Activity" intro="Everything that has happened on this project, newest first." route="/projects/[projectId]/activity" />
       </div>
       <Panel className="rise">
