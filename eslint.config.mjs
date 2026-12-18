@@ -17,6 +17,8 @@ const eslintConfig = defineConfig([
     // Private one-off scripts and screenshot specs, kept out of git.
     "scripts/zz-*",
     "e2e/zz-*",
+    // The Web Clipper browser extension is plain browser JavaScript with its own check (pnpm clipper:build).
+    "extension/**",
   ]),
 ]);
 

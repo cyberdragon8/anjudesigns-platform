@@ -5,6 +5,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { z } from "zod";
 import { ProductForm, VariantPriceForm } from "@/components/catalogue/product-form";
+import { ProductSource } from "@/components/clipper/product-source";
 import { RequestSampleButton } from "@/components/finishes/sample-request-form";
 import { HelpTip } from "@/components/help-tip";
 import { PageHeader } from "@/components/shell/page-header";
@@ -136,6 +137,8 @@ export default async function ProductPage({ params }: { params: Promise<{ produc
           </ul>
         </Panel>
       </div>
+
+      <ProductSource studioId={ctx.studio.id} productId={product.id} productName={product.name} url={product.url} />
 
       <div className="mt-6 grid gap-6 sm:mt-8 sm:gap-8">
         {similar.length ? (

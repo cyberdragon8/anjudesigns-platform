@@ -336,6 +336,12 @@ function SlotCard({ projectId, roomId, slot, canSeeCosts }: { projectId: string;
             <p className="text-sm text-muted-foreground">No options yet. Choose Find Options to search the catalogue by style, or add a product yourself below.</p>
           )}
           <CatalogueSearch projectId={projectId} slotId={slot.id} />
+          <p className="text-sm text-muted-foreground">
+            Found it on a supplier&apos;s website?{" "}
+            <a href={`/catalogue/add-from-link?project=${projectId}&slot=${slot.id}`} className="font-medium text-foreground underline underline-offset-4" aria-label={`Add a product from a link for ${slot.name}`}>
+              Add From a Link
+            </a>
+          </p>
           <div className="flex flex-wrap gap-x-5 gap-y-1 border-t border-border/70 pt-4">
             <button type="button" className={link} onClick={() => setEditing(true)}>
               Edit Item

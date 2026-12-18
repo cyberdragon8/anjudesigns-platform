@@ -126,6 +126,9 @@ export default async function CataloguePage({ searchParams }: { searchParams: Pr
         <Link href="/catalogue/import" className="underline underline-offset-4">
           Import a Price List
         </Link>
+        <Link href="/catalogue/add-from-link" className="underline underline-offset-4">
+          Add From a Link
+        </Link>
         <Link href="/catalogue/new" className="bg-primary px-4 py-2 text-primary-foreground">
           Add Product
         </Link>

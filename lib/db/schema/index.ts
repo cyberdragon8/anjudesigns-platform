@@ -23,3 +23,4 @@ export * from "./mail";
 export * from "./time-variations";
 export * from "./deliveries";
 export * from "./sourcing";
+export * from "./clipper";

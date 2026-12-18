@@ -76,6 +76,7 @@ None of these have any effect in production.
 | `AI_MOCK=1` | AI jobs return fixed results |
 | `XERO_MOCK=1` | A pretend Xero answers instead of the real one |
 | `RATE_LIMITS=off` | Turns off the app's own request limits |
+| `CLIPPER_TEST_PAGES=1` | Serves pretend supplier pages at `/api/clipper/test-page` and lets Add From a Link read them, for the browser tests |
 | `EMAIL_CAPTURE_FILE`, `SMS_CAPTURE_FILE` | Emails and texts are written to a file instead of sent, for tests to read |
 | `MOBILE_SHOTS` | A folder. The device audit saves a picture of every screen there |
 
