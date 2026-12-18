@@ -12,7 +12,7 @@ const options = [
 ] as const;
 
 /** Light, dark or follow the device. Full width shows all three; compact shows one button that cycles. */
-export function ThemeToggle({ compact, labels = true, className }: { compact?: boolean; labels?: boolean; className?: string }) {
+export function ThemeToggle({ compact, labels = false, className }: { compact?: boolean; labels?: boolean; className?: string }) {
   const { theme, setTheme } = useTheme();
   // The chosen theme is only known in the browser, so the control waits a tick before showing a choice.
   const ready = useSyncExternalStore(
