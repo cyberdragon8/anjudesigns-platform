@@ -3,7 +3,7 @@ import { config } from "dotenv";
 import { and, eq } from "drizzle-orm";
 import { db } from "../lib/db";
 import { signatureRequests } from "../lib/db/schema";
-import { mailTo, people, signIn } from "./fixtures";
+import { mailTo, people, settled, signIn } from "./fixtures";
 
 config({ path: ".env.local" });
 
@@ -289,7 +289,8 @@ test("leads: an expired link, a new link, a decline, and a lead signed elsewhere
 
 test("clients: give portal access from the client page for chosen projects, resend the invite and remove it", async ({ page, browser }) => {
   test.setTimeout(240_000);
-  const person = { name: "Piper Portal", email: "e2e-portal-access@studioanju.test" };
+  // A fresh address each run, so an account left by an earlier run cannot carry a different name.
+  const person = { name: "Piper Portal", email: `e2e-portal-access-${Date.now().toString(36)}@studioanju.test` };
   await signIn(page, people.pm.email);
 
   // A client with two projects.
@@ -313,6 +314,8 @@ test("clients: give portal access from the client page for chosen projects, rese
 
   // Give access to the first project only.
   await page.goto(clientUrl);
+  // The name starts filled with the client's name; wait for the page so typing replaces it.
+  await settled(page);
   const invite = form(page, "Give portal access");
   await invite.getByLabel("Client Name").fill(person.name);
   await invite.getByLabel("Email Address").fill(person.email);
