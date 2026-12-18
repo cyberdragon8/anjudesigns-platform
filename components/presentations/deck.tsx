@@ -3,18 +3,24 @@
 import { useRouter } from "next/navigation";
 import { useEffect, useId, useRef, useState } from "react";
 import { toast } from "sonner";
-import { addComment, decide, recordOpen } from "@/app/present/actions";
+import { addComment, approveEverything, decide, recordOpen } from "@/app/present/actions";
 import { Button } from "@/components/ui/button";
+import { Pill, Stat } from "@/components/ui/panel";
 import { Textarea } from "@/components/ui/textarea";
 import type { ClientItem, Decision, Section } from "@/lib/presentations/content";
+import { decisionTargets, sizeText, tally, type Change, type Target } from "@/lib/presentations/summary";
 import { formatMoney } from "@/lib/pricing/money";
 import { RENDER_CAPTION } from "@/lib/renders/prompt";
 import { cn } from "@/lib/utils";
+import { BeforeAfter } from "./before-after";
+import { Lightbox, useFocusReturn } from "./lightbox";
 
-type Props = { presentationId: string; title: string; intro: string | null; studioName: string; logoUrl: string | null; projectName: string; viewerName: string; canDecide: boolean; preview: boolean; sections: Section[] };
+type Props = { presentationId: string; title: string; intro: string | null; studioName: string; logoUrl: string | null; projectName: string; viewerName: string; canDecide: boolean; preview: boolean; sections: Section[]; initialScreen?: number };
+type Zoom = (src: string, alt: string) => void;
 
 const when = new Intl.DateTimeFormat("en-AU", { day: "numeric", month: "short", hour: "numeric", minute: "2-digit", timeZone: "Australia/Brisbane" });
-const link = "text-sm underline underline-offset-4 disabled:text-muted-foreground disabled:no-underline";
+const link = "inline-flex items-center text-sm underline underline-offset-4 pointer-coarse:min-h-11 disabled:text-muted-foreground disabled:no-underline";
+const money = (cents: number | null) => (cents == null ? "a price to be confirmed" : formatMoney(cents));
 
 function DecisionLine({ decision }: { decision: Decision | null }) {
   if (!decision) return null;
@@ -26,17 +32,38 @@ function DecisionLine({ decision }: { decision: Decision | null }) {
   );
 }
 
-function DecisionButtons({ presentationId, sectionId, slotId, what, current, onDone }: { presentationId: string; sectionId: string; slotId: string | null; what: string; current: Decision | null; onDone: () => void }) {
+// Shown on an item the client approved that has since been swapped or repriced.
+function ChangeNote({ change }: { change: Change | null }) {
+  if (!change) return null;
+  return (
+    <div className="grid gap-1.5 rounded-xl bg-destructive/[0.06] px-4 py-3 text-sm ring-1 ring-destructive/15">
+      <span>
+        <Pill tone="warn">Changed Since Approval</Pill>
+      </span>
+      <span>
+        You approved {change.before.product ?? "an earlier choice"} at {money(change.before.priceCents)}. It is now {change.now.product} at {money(change.now.priceCents)}.
+      </span>
+    </div>
+  );
+}
+
+function DecisionButtons({ presentationId, sectionId, slotId, what, current, changed, seen, onDone }: { presentationId: string; sectionId: string; slotId: string | null; what: string; current: Decision | null; changed?: boolean; seen?: { variantId: string; priceCents: number | null }; onDone: () => void }) {
   const [busy, setBusy] = useState(false);
   const [declining, setDeclining] = useState(false);
   const [note, setNote] = useState("");
   const noteId = useId();
+  const approved = current?.decision === "approved" && !changed;
 
   async function send(decision: "approved" | "declined") {
     setBusy(true);
-    const result = await decide(presentationId, sectionId, slotId, { decision, note: decision === "declined" ? note : "" }).catch(() => null);
+    const result = await decide(presentationId, sectionId, slotId, { decision, note: decision === "declined" ? note : "", seen }).catch(() => null);
     setBusy(false);
-    if (!result?.ok) return void toast.error(result?.formError ?? "That did not save. Check your connection and try again.");
+    if (!result?.ok) {
+      toast.error(result?.formError ?? "That did not save. Check your connection and try again.");
+      // The item changed while the client was looking: show them the update.
+      if (result && "stale" in result) onDone();
+      return;
+    }
     toast.success(decision === "approved" ? "Approved. Thank you." : "Noted. Your designer has been told.");
     setDeclining(false);
     setNote("");
@@ -63,10 +90,10 @@ function DecisionButtons({ presentationId, sectionId, slotId, what, current, onD
   }
   return (
     <div className="flex flex-wrap items-center gap-3">
-      <Button type="button" disabled={busy || current?.decision === "approved"} onClick={() => send("approved")} aria-label={`Approve ${what}`}>
-        {current?.decision === "approved" ? "Approved" : "Approve"}
+      <Button type="button" size="lg" disabled={busy || approved} onClick={() => send("approved")} aria-label={`Approve ${what}`}>
+        {approved ? "Approved" : "Approve"}
       </Button>
-      <Button type="button" variant="outline" disabled={busy} onClick={() => setDeclining(true)} aria-label={`Ask for changes to ${what}`}>
+      <Button type="button" size="lg" variant="outline" disabled={busy} onClick={() => setDeclining(true)} aria-label={`Ask for changes to ${what}`}>
         Ask for Changes
       </Button>
     </div>
@@ -132,33 +159,107 @@ function Comments({ presentationId, section, onDone }: { presentationId: string;
   );
 }
 
-function ItemRow({ item, presentationId, sectionId, canDecide, onDone }: { item: ClientItem; presentationId: string; sectionId: string; canDecide: boolean; onDone: () => void }) {
+// A product picture that falls back to a plain panel if it cannot load, so a broken image never shows mid-meeting.
+function ProductPicture({ src, className }: { src: string | null; className?: string }) {
+  const [failed, setFailed] = useState(false);
+  if (!src || failed) return <span className={cn("flex w-full items-center justify-center bg-muted text-sm text-muted-foreground", className)}>No image</span>;
+  // eslint-disable-next-line @next/next/no-img-element -- our stored copy, or the supplier's picture until a copy is stored
+  return <img src={src} alt="" referrerPolicy="no-referrer" loading="lazy" onError={() => setFailed(true)} className={cn("w-full bg-white object-contain", className)} />;
+}
+
+function ItemRow({ item, presentationId, sectionId, canDecide, onDone, onOpen }: { item: ClientItem; presentationId: string; sectionId: string; canDecide: boolean; onDone: () => void; onOpen: () => void }) {
   return (
     <li className="flex flex-col overflow-hidden rounded-2xl bg-card shadow-[var(--shadow-soft)] ring-1 ring-foreground/[0.06]">
-      {item.imageUrl ? (
-        // eslint-disable-next-line @next/next/no-img-element -- supplier's own product image
-        <img src={item.imageUrl} alt="" referrerPolicy="no-referrer" loading="lazy" className="aspect-[4/3] w-full bg-white object-contain p-6" />
-      ) : (
-        <span className="flex aspect-[4/3] w-full items-center justify-center bg-muted text-sm text-muted-foreground">No image</span>
-      )}
-      <div className="grid flex-1 content-start gap-2 border-t border-border/70 p-5 sm:p-6">
-        <p className="font-heading text-[1.75rem] leading-tight">{item.name}</p>
-        <p className="text-muted-foreground">
-          {item.product}
-          {item.quantity > 1 ? `, quantity ${item.quantity}` : ""}
-        </p>
+      <button type="button" onClick={onOpen} aria-label={`View details for ${item.name}`} aria-haspopup="dialog" className="group grid text-left outline-none focus-visible:ring-3 focus-visible:ring-ring/50">
+        <ProductPicture src={item.imageUrl} className="aspect-[4/3] p-6 transition-transform duration-500 group-hover:scale-[1.02]" />
+        <span className="grid gap-2 border-t border-border/70 px-5 pt-5 sm:px-6 sm:pt-6">
+          <span className="font-heading text-[1.75rem] leading-tight">{item.name}</span>
+          <span className="text-muted-foreground">
+            {item.product}
+            {item.quantity > 1 ? `, quantity ${item.quantity}` : ""}
+          </span>
+        </span>
+      </button>
+      <div className="grid flex-1 content-start gap-2 p-5 pt-2 sm:p-6 sm:pt-2">
         <p className="mt-1 text-lg font-medium">
           {item.totalCents == null ? "Price to be confirmed" : formatMoney(item.totalCents)}
           {item.quantity > 1 && item.priceCents != null ? <span className="font-normal text-muted-foreground"> ({formatMoney(item.priceCents)} each)</span> : null}
         </p>
+        <ChangeNote change={item.change} />
         <DecisionLine decision={item.decision} />
-        {canDecide ? <DecisionButtons presentationId={presentationId} sectionId={sectionId} slotId={item.slotId} what={item.name} current={item.decision} onDone={onDone} /> : null}
+        {canDecide ? <DecisionButtons presentationId={presentationId} sectionId={sectionId} slotId={item.slotId} what={item.name} current={item.decision} changed={Boolean(item.change)} seen={{ variantId: item.variantId, priceCents: item.priceCents }} onDone={onDone} /> : null}
       </div>
     </li>
   );
 }
 
-function Slide({ section, props, onDone }: { section: Section; props: Props; onDone: () => void }) {
+// Everything about one item, opened by tapping its card: a big picture, its details, the price and the decision buttons.
+function ItemSheet({ item, sectionId, props, onClose, onDone, onZoom }: { item: ClientItem; sectionId: string; props: Props; onClose: () => void; onDone: () => void; onZoom: Zoom }) {
+  const close = useRef<HTMLButtonElement>(null);
+  const headingId = useId();
+  useFocusReturn(close);
+  const size = sizeText(item);
+  const facts = [
+    ["Product", item.product],
+    ["Size", size],
+    ["Materials", item.materials],
+    ["Colour", item.colour],
+    ["Quantity", String(item.quantity)],
+  ].filter((f): f is [string, string] => Boolean(f[1]));
+  return (
+    <div className="fixed inset-0 z-40 flex items-end justify-center sm:items-center sm:p-6" onTouchStart={(e) => e.stopPropagation()} onTouchEnd={(e) => e.stopPropagation()}>
+      <button type="button" tabIndex={-1} aria-hidden className="absolute inset-0 bg-black/50 backdrop-blur-sm" onClick={onClose} />
+      <div role="dialog" aria-modal="true" aria-labelledby={headingId} className="rise relative max-h-[92dvh] w-full overflow-y-auto rounded-t-3xl bg-background pb-[max(1.5rem,env(safe-area-inset-bottom))] shadow-[var(--shadow-lift)] sm:max-w-4xl sm:rounded-3xl">
+        <div className="sticky top-0 z-10 flex justify-end bg-gradient-to-b from-background via-background/90 to-transparent px-4 pt-3 sm:px-6">
+          <button ref={close} type="button" className="h-11 rounded-full bg-card px-5 text-sm font-medium ring-1 ring-foreground/12" onClick={onClose}>
+            Close
+          </button>
+        </div>
+        <div className="grid gap-6 px-5 sm:px-8 lg:grid-cols-[1.1fr_1fr] lg:gap-10">
+          {item.imageUrl ? (
+            <button type="button" className="overflow-hidden rounded-2xl bg-white ring-1 ring-foreground/[0.06]" aria-label={`View a larger picture of ${item.name}`} onClick={() => onZoom(item.imageUrl!, item.product)}>
+              <ProductPicture src={item.imageUrl} className="aspect-square p-6 sm:p-10" />
+            </button>
+          ) : (
+            <ProductPicture src={null} className="aspect-square rounded-2xl" />
+          )}
+          <div className="grid content-start gap-4">
+            <h2 id={headingId} className="text-[2.25rem] leading-[1.05] sm:text-5xl">
+              {item.name}
+            </h2>
+            <dl className="grid gap-x-6 gap-y-2 text-[15px] sm:grid-cols-[auto_1fr]">
+              {facts.map(([label, value]) => (
+                <div key={label} className="contents">
+                  <dt className="text-muted-foreground">{label}</dt>
+                  <dd className="max-sm:mb-1">{value}</dd>
+                </div>
+              ))}
+            </dl>
+            <p className="text-xl font-medium">
+              {item.totalCents == null ? "Price to be confirmed" : formatMoney(item.totalCents)}
+              {item.quantity > 1 && item.priceCents != null ? <span className="text-base font-normal text-muted-foreground"> ({formatMoney(item.priceCents)} each)</span> : null}
+              <span className="block text-sm font-normal text-muted-foreground">Including GST</span>
+            </p>
+            <ChangeNote change={item.change} />
+            <DecisionLine decision={item.decision} />
+            {props.canDecide ? <DecisionButtons presentationId={props.presentationId} sectionId={sectionId} slotId={item.slotId} what={item.name} current={item.decision} changed={Boolean(item.change)} seen={{ variantId: item.variantId, priceCents: item.priceCents }} onDone={onDone} /> : null}
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function ZoomableImage({ src, alt, onZoom, className, label }: { src: string; alt: string; onZoom: Zoom; className?: string; label: string }) {
+  return (
+    <button type="button" aria-label={label} aria-haspopup="dialog" onClick={() => onZoom(src, alt)} className="block w-full cursor-zoom-in outline-none focus-visible:ring-3 focus-visible:ring-ring/50 sm:rounded-3xl">
+      {/* eslint-disable-next-line @next/next/no-img-element -- private file served by our own route */}
+      <img src={src} alt={alt} loading="lazy" className={className} />
+    </button>
+  );
+}
+
+function Slide({ section, props, onDone, onZoom, onOpenItem }: { section: Section; props: Props; onDone: () => void; onZoom: Zoom; onOpenItem: (slotId: string) => void }) {
   const { presentationId, canDecide } = props;
   return (
     <div>
@@ -186,10 +287,9 @@ function Slide({ section, props, onDone }: { section: Section; props: Props; onD
           ) : null}
           {section.imageIds.length ? (
             <ul className="mt-10 columns-2 gap-3 sm:gap-4 lg:columns-3">
-              {section.imageIds.map((id) => (
+              {section.imageIds.map((id, i) => (
                 <li key={id} className="mb-3 break-inside-avoid sm:mb-4">
-                  {/* eslint-disable-next-line @next/next/no-img-element -- private file served by our own route */}
-                  <img src={`/api/present/${presentationId}/image?image=${id}`} alt="Inspiration image" loading="lazy" className="w-full rounded-2xl bg-muted shadow-[var(--shadow-soft)]" />
+                  <ZoomableImage src={`/api/present/${presentationId}/image?image=${id}`} alt="Inspiration image" label={`View inspiration image ${i + 1} larger`} onZoom={onZoom} className="w-full rounded-2xl bg-muted shadow-[var(--shadow-soft)]" />
                 </li>
               ))}
             </ul>
@@ -200,8 +300,24 @@ function Slide({ section, props, onDone }: { section: Section; props: Props; onD
       {section.kind === "render" ? (
         section.renderId ? (
           <figure className="-mx-5 mt-10 sm:mx-0">
-            {/* eslint-disable-next-line @next/next/no-img-element -- private file served by our own route */}
-            <img src={`/api/present/${presentationId}/image?render=${section.renderId}`} alt={`Render of ${section.roomName ?? "the room"}`} className="max-h-[78vh] w-full bg-foreground/[0.04] object-contain shadow-[var(--shadow-lift)] sm:rounded-3xl" />
+            {section.hasBefore ? (
+              <>
+                <BeforeAfter before={`/api/present/${presentationId}/image?before=${section.renderId}`} after={`/api/present/${presentationId}/image?render=${section.renderId}`} alt={`Render of ${section.roomName ?? "the room"}`} />
+                <div className="mt-3 px-5 sm:px-0">
+                  <button type="button" className={link} aria-haspopup="dialog" onClick={() => onZoom(`/api/present/${presentationId}/image?render=${section.renderId}`, `Render of ${section.roomName ?? "the room"}`)}>
+                    View Render Larger
+                  </button>
+                </div>
+              </>
+            ) : (
+              <ZoomableImage
+                src={`/api/present/${presentationId}/image?render=${section.renderId}`}
+                alt={`Render of ${section.roomName ?? "the room"}`}
+                label={`View render of ${section.roomName ?? "the room"} larger`}
+                onZoom={onZoom}
+                className="max-h-[78vh] w-full bg-foreground/[0.04] object-contain shadow-[var(--shadow-lift)] sm:rounded-3xl"
+              />
+            )}
             <figcaption className="mt-3 px-5 text-sm text-muted-foreground sm:px-0">{RENDER_CAPTION}</figcaption>
           </figure>
         ) : (
@@ -214,7 +330,7 @@ function Slide({ section, props, onDone }: { section: Section; props: Props; onD
           <>
             <ul className="mt-10 grid gap-5 sm:grid-cols-2 xl:grid-cols-3">
               {section.items.map((item) => (
-                <ItemRow key={item.slotId} item={item} presentationId={presentationId} sectionId={section.id} canDecide={canDecide} onDone={onDone} />
+                <ItemRow key={item.slotId} item={item} presentationId={presentationId} sectionId={section.id} canDecide={canDecide} onDone={onDone} onOpen={() => onOpenItem(item.slotId)} />
               ))}
             </ul>
             <p className="mt-8 rounded-2xl bg-foreground px-6 py-5 text-lg text-background sm:px-8 sm:text-xl">
@@ -237,13 +353,165 @@ function Slide({ section, props, onDone }: { section: Section; props: Props; onD
   );
 }
 
+// The last screen: where every decision stands, what is still waiting, and one button to approve the rest.
+function Summary({ props, targets, onJump, onDone }: { props: Props; targets: Target[]; onJump: (screen: number) => void; onDone: () => void }) {
+  const counts = tally(targets);
+  const [asking, setAsking] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const keep = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    if (asking) keep.current?.focus();
+  }, [asking]);
+
+  async function approveAll() {
+    setBusy(true);
+    const result = await approveEverything(props.presentationId, { seen: counts.waitingList.map((t) => ({ sectionId: t.sectionId, slotId: t.slotId, variantId: t.variantId, priceCents: t.priceCents })) }).catch(() => null);
+    setBusy(false);
+    setAsking(false);
+    if (!result?.ok) return void toast.error(result?.formError ?? "That did not save. Check your connection and try again.");
+    const done = result.approved === 1 ? "Approved 1 thing." : `Approved ${result.approved} things.`;
+    toast.success(result.skipped ? `${done} ${result.skipped === 1 ? "1 had" : `${result.skipped} had`} just been changed by your designer, so ${result.skipped === 1 ? "it is" : "they are"} still waiting for you.` : `${done} Thank you.`);
+    onDone();
+  }
+
+  return (
+    <div>
+      <p className="text-xs font-semibold uppercase tracking-[0.28em] text-brand">Summary</p>
+      <h2 className="mt-4 max-w-4xl text-[2.75rem] leading-[1.02] sm:text-6xl lg:text-7xl">Where Things Stand</h2>
+      {targets.length ? (
+        <>
+          <dl className="mt-10 grid max-w-3xl grid-cols-3 gap-px overflow-hidden rounded-2xl bg-border shadow-[var(--shadow-soft)] ring-1 ring-foreground/[0.06]">
+            <Stat label="Approved" value={counts.approved} />
+            <Stat label="Changes Asked For" value={counts.declined} />
+            <Stat label="Waiting" value={counts.waiting} />
+          </dl>
+
+          {counts.waiting ? (
+            <section aria-label="Still waiting for a decision" className="mt-12 max-w-3xl">
+              <h3 className="text-[1.75rem] leading-tight">Still Waiting</h3>
+              <ul className="mt-4 divide-y divide-border/70 overflow-hidden rounded-2xl bg-card shadow-[var(--shadow-soft)] ring-1 ring-foreground/[0.06]">
+                {counts.waitingList.map((t) => (
+                  <li key={`${t.sectionId}:${t.slotId ?? ""}`} className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 px-5 py-3 sm:px-6">
+                    <a
+                      href={`?s=${t.screen}`}
+                      className="inline-flex min-h-11 items-center font-medium underline-offset-4 hover:underline"
+                      onClick={(e) => {
+                        e.preventDefault();
+                        onJump(t.screen - 1);
+                      }}
+                    >
+                      {t.label}
+                    </a>
+                    {t.changed ? <Pill tone="warn">Changed Since Approval</Pill> : null}
+                  </li>
+                ))}
+              </ul>
+              {props.canDecide ? (
+                <div className="mt-8 grid gap-3">
+                  {asking ? (
+                    <div role="group" aria-label="Approve everything shown" className="grid gap-3 rounded-2xl bg-card p-5 ring-1 ring-foreground/[0.08] sm:p-6">
+                      <p>
+                        This approves {counts.waiting === 1 ? "the 1 thing" : `all ${counts.waiting} things`} listed above, exactly as shown. Anything you asked to change stays as it is.
+                      </p>
+                      <div className="flex flex-wrap items-center gap-3">
+                        <Button type="button" size="lg" disabled={busy} onClick={approveAll}>
+                          {busy ? "Approving" : "Confirm Approve Everything"}
+                        </Button>
+                        <Button ref={keep} type="button" size="lg" variant="outline" disabled={busy} onClick={() => setAsking(false)}>
+                          Not Yet
+                        </Button>
+                      </div>
+                    </div>
+                  ) : (
+                    <div>
+                      <Button type="button" size="lg" onClick={() => setAsking(true)}>
+                        Approve Everything Shown
+                      </Button>
+                    </div>
+                  )}
+                  <p className="text-sm text-muted-foreground">Or go back to any screen to approve or ask for changes one at a time.</p>
+                </div>
+              ) : null}
+            </section>
+          ) : (
+            <p className="mt-10 max-w-2xl text-lg leading-relaxed text-foreground/80">Everything has a decision. Thank you. Your designer has been told, and you can change your mind on any screen.</p>
+          )}
+        </>
+      ) : (
+        <p className="mt-10 max-w-2xl text-lg leading-relaxed text-foreground/80">Nothing in this presentation needs a decision. Leave a comment on any screen if you would like to say something.</p>
+      )}
+    </div>
+  );
+}
+
+// A grid of every screen, to jump straight to one.
+function Contents({ props, index, onJump, onClose }: { props: Props; index: number; onJump: (i: number) => void; onClose: () => void }) {
+  const close = useRef<HTMLButtonElement>(null);
+  const headingId = useId();
+  useFocusReturn(close);
+  const thumb = (s: Section): string | null =>
+    s.kind === "render" && s.renderId
+      ? `/api/present/${props.presentationId}/image?render=${s.renderId}`
+      : s.kind === "moodboard" && s.imageIds.length
+        ? `/api/present/${props.presentationId}/image?image=${s.imageIds[0]}`
+        : s.kind === "items"
+          ? (s.items.find((i) => i.imageUrl)?.imageUrl ?? null)
+          : null;
+  const screens = [{ title: "Opening", kind: "Welcome", src: null as string | null }, ...props.sections.map((s) => ({ title: s.title, kind: { note: "Note", moodboard: "Style", render: "Render", items: "Furniture" }[s.kind], src: thumb(s) })), { title: "Summary", kind: "Where things stand", src: null }];
+  return (
+    <div role="dialog" aria-modal="true" aria-labelledby={headingId} className="fixed inset-0 z-40 overflow-y-auto bg-background/97 backdrop-blur-md" onTouchStart={(e) => e.stopPropagation()} onTouchEnd={(e) => e.stopPropagation()}>
+      <div className="sticky top-0 z-10 flex items-center justify-between gap-4 border-b border-foreground/[0.06] bg-background/90 px-5 py-3 backdrop-blur-md sm:px-10">
+        <h2 id={headingId} className="font-heading text-[1.6rem] leading-none">
+          Contents
+        </h2>
+        <button ref={close} type="button" className="h-11 rounded-full bg-card px-5 text-sm font-medium ring-1 ring-foreground/12" onClick={onClose}>
+          Close
+        </button>
+      </div>
+      <ol className="mx-auto grid max-w-6xl grid-cols-2 gap-4 px-5 py-8 sm:grid-cols-3 sm:gap-5 sm:px-10 lg:grid-cols-4">
+        {screens.map((s, i) => (
+          <li key={i}>
+            <button
+              type="button"
+              aria-label={`Go to ${s.title}`}
+              aria-current={i === index ? "step" : undefined}
+              onClick={() => onJump(i)}
+              className={cn("group flex h-full w-full flex-col overflow-hidden rounded-2xl bg-card text-left shadow-[var(--shadow-soft)] outline-none transition-shadow focus-visible:ring-3 focus-visible:ring-ring/50", i === index ? "ring-2 ring-foreground" : "ring-1 ring-foreground/[0.06] hover:ring-foreground/25")}
+            >
+              {s.src ? (
+                // eslint-disable-next-line @next/next/no-img-element -- private file served by our own route
+                <img src={s.src} alt="" loading="lazy" referrerPolicy="no-referrer" className="aspect-[4/3] w-full bg-muted object-cover" />
+              ) : (
+                <span aria-hidden className="flex aspect-[4/3] w-full items-end bg-foreground/[0.04] p-4 font-heading text-4xl leading-none text-foreground/30">
+                  {i + 1}
+                </span>
+              )}
+              <span className="grid gap-1 p-4">
+                <span className="text-xs text-muted-foreground">
+                  {i + 1}. {s.kind}
+                </span>
+                <span className="font-heading text-[1.25rem] leading-tight">{s.title}</span>
+              </span>
+            </button>
+          </li>
+        ))}
+      </ol>
+    </div>
+  );
+}
+
 // The presentation as a set of screens. Swipe, use the arrow keys or the buttons to move between them.
+// The screen number is kept in the address (?s=3), so a refresh or a shared address opens the same screen.
 export function Deck(props: Props) {
   const router = useRouter();
   const frame = useRef<HTMLDivElement>(null);
   const touch = useRef<{ x: number; y: number } | null>(null);
-  const [index, setIndex] = useState(0);
-  const total = props.sections.length + 1;
+  const total = props.sections.length + 2;
+  const [index, setIndex] = useState(() => Math.max(0, Math.min(total - 1, props.initialScreen ?? 0)));
+  const [contents, setContents] = useState(false);
+  const [zoom, setZoom] = useState<{ src: string; alt: string } | null>(null);
+  const [sheet, setSheet] = useState<{ sectionId: string; slotId: string } | null>(null);
+  const overlay = contents || zoom !== null || sheet !== null;
   const go = (next: number) => setIndex(Math.max(0, Math.min(total - 1, next)));
   const refresh = () => router.refresh();
 
@@ -251,10 +519,22 @@ export function Deck(props: Props) {
     void recordOpen(props.presentationId);
   }, [props.presentationId]);
 
+  // Escape closes whatever is on top. Arrows change screen only when nothing is open over the deck.
+  const state = useRef({ overlay, zoom, sheet, contents });
+  useEffect(() => {
+    state.current = { overlay, zoom, sheet, contents };
+  });
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
+      const now = state.current;
+      if (event.key === "Escape") {
+        if (now.zoom) setZoom(null);
+        else if (now.sheet) setSheet(null);
+        else if (now.contents) setContents(false);
+        return;
+      }
       const target = event.target as HTMLElement;
-      if (target.closest("textarea, input, select")) return;
+      if (now.overlay || event.defaultPrevented || target.closest("textarea, input, select, [role=slider]")) return;
       if (event.key === "ArrowRight" || event.key === "PageDown") setIndex((i) => Math.min(total - 1, i + 1));
       if (event.key === "ArrowLeft" || event.key === "PageUp") setIndex((i) => Math.max(0, i - 1));
     };
@@ -264,21 +544,31 @@ export function Deck(props: Props) {
 
   useEffect(() => {
     frame.current?.scrollTo({ top: 0 });
+    // Keep the place in the address without adding a history entry for every screen.
+    const url = new URL(window.location.href);
+    if (url.searchParams.get("s") !== String(index + 1)) {
+      url.searchParams.set("s", String(index + 1));
+      window.history.replaceState(window.history.state, "", url);
+    }
   }, [index]);
 
-  const section = index === 0 ? null : props.sections[index - 1];
+  const section = index === 0 || index === total - 1 ? null : props.sections[index - 1];
+  const targets = decisionTargets(props.sections);
+  const open = sheet ? props.sections.find((s) => s.id === sheet.sectionId) : null;
+  const sheetItem = open?.kind === "items" ? open.items.find((i) => i.slotId === sheet?.slotId) : undefined;
   // The opening screen leads with the first render, or failing that the first moodboard image.
   const cover =
     props.sections.flatMap((s) =>
       s.kind === "render" && s.renderId ? [`/api/present/${props.presentationId}/image?render=${s.renderId}`] : s.kind === "moodboard" && s.imageIds.length ? [`/api/present/${props.presentationId}/image?image=${s.imageIds[0]}`] : [],
     )[0] ?? null;
+  const screenTitle = section ? section.title : index === total - 1 ? "Summary" : null;
 
   return (
     <div
       className="flex min-h-dvh flex-col bg-background"
-      onTouchStart={(e) => (touch.current = { x: e.touches[0].clientX, y: e.touches[0].clientY })}
+      onTouchStart={(e) => (touch.current = overlay ? null : { x: e.touches[0].clientX, y: e.touches[0].clientY })}
       onTouchEnd={(e) => {
-        if (!touch.current) return;
+        if (!touch.current || overlay) return;
         const dx = e.changedTouches[0].clientX - touch.current.x;
         const dy = e.changedTouches[0].clientY - touch.current.y;
         touch.current = null;
@@ -287,13 +577,16 @@ export function Deck(props: Props) {
       }}
     >
       <header className="sticky top-0 z-20 border-b border-foreground/[0.06] bg-background/85 backdrop-blur-md">
-        <div className="flex items-center justify-between gap-4 px-5 py-3 sm:px-10">
+        <div className="flex items-center justify-between gap-4 px-5 py-2 sm:px-10">
           <span className="min-w-0 truncate font-heading text-[1.4rem] leading-none">{props.studioName}</span>
           <div className="flex shrink-0 items-center gap-5 text-sm">
             {props.preview ? <span className="rounded-full bg-foreground px-3 py-1 text-xs font-medium text-background">Preview</span> : null}
+            <button type="button" className={cn(link, "min-h-11")} aria-haspopup="dialog" aria-expanded={contents} onClick={() => setContents(true)}>
+              Contents
+            </button>
             <button
               type="button"
-              className={link}
+              className={cn(link, "min-h-11")}
               onClick={() => {
                 if (document.fullscreenElement) void document.exitFullscreen();
                 else void document.documentElement.requestFullscreen?.().catch(() => undefined);
@@ -311,7 +604,9 @@ export function Deck(props: Props) {
       <div ref={frame} className="flex-1 overflow-y-auto px-5 py-10 sm:px-10 sm:py-16">
         <main key={index} className="rise mx-auto max-w-6xl" aria-live="polite">
           {section ? (
-            <Slide section={section} props={props} onDone={refresh} />
+            <Slide section={section} props={props} onDone={refresh} onZoom={(src, alt) => setZoom({ src, alt })} onOpenItem={(slotId) => setSheet({ sectionId: section.id, slotId })} />
+          ) : index === total - 1 ? (
+            <Summary props={props} targets={targets} onJump={go} onDone={refresh} />
           ) : (
             <div className={cn("grid min-h-[60vh] items-center gap-10", cover && "lg:grid-cols-[1fr_1.15fr] lg:gap-16")}>
               {cover ? (
@@ -339,12 +634,26 @@ export function Deck(props: Props) {
         </Button>
         <p className="min-w-0 truncate text-center text-sm text-muted-foreground" aria-live="polite">
           {index + 1} of {total}
-          {section ? <span className="hidden sm:inline">, {section.title}</span> : null}
+          {screenTitle ? <span className="hidden sm:inline">, {screenTitle}</span> : null}
         </p>
         <Button type="button" size="lg" disabled={index === total - 1} onClick={() => go(index + 1)}>
           Next
         </Button>
       </nav>
+
+      {contents ? (
+        <Contents
+          props={props}
+          index={index}
+          onClose={() => setContents(false)}
+          onJump={(i) => {
+            setContents(false);
+            go(i);
+          }}
+        />
+      ) : null}
+      {sheet && sheetItem ? <ItemSheet item={sheetItem} sectionId={sheet.sectionId} props={props} onClose={() => setSheet(null)} onDone={refresh} onZoom={(src, alt) => setZoom({ src, alt })} /> : null}
+      {zoom ? <Lightbox src={zoom.src} alt={zoom.alt} onClose={() => setZoom(null)} /> : null}
     </div>
   );
 }

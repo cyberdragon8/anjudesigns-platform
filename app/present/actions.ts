@@ -1,11 +1,13 @@
 "use server";
 
-import { and, count, eq, isNull } from "drizzle-orm";
+import { and, count, eq, inArray, isNull } from "drizzle-orm";
 import { cookies } from "next/headers";
 import { z } from "zod";
 import { db } from "@/lib/db";
 import { presentationComments, presentationDecisions, presentationEvents, presentationSections, presentationSessions, presentations, roomSlots, shareLinks, slotOptions } from "@/lib/db/schema";
 import { getViewer, viewerIds } from "@/lib/presentations/access";
+import { loadSections, shownItems } from "@/lib/presentations/content";
+import { decisionTargets, tally } from "@/lib/presentations/summary";
 import { appOrigin, notifyDesigner } from "@/lib/presentations/notify";
 import { hashToken, linkState, looksLikeToken, newToken, SESSION_COOKIE } from "@/lib/presentations/tokens";
 import { allowRequest, clientIp } from "@/lib/security/rate-limit";
@@ -72,8 +74,13 @@ export async function addComment(presentationId: string, sectionId: string, inpu
   return { ok: true as const };
 }
 
+// What the client's screen showed for an item when they pressed the button.
+const seenSchema = z.object({ variantId: z.uuid(), priceCents: z.number().int().nullable() });
+const changedMeanwhile = { ok: false as const, formError: "Your designer has just changed this item. Have a look at the update, then decide again.", stale: true as const };
+
 // A client approves or declines a section, or one item in it. Approving an item locks that selection on the
-// project so it is not changed by accident afterwards.
+// project so it is not changed by accident afterwards. For an item, the product and price the client was shown
+// are recorded with the decision, so a later swap or price change can be flagged.
 export async function decide(presentationId: string, sectionId: string, slotId: string | null, input: unknown) {
   const parsed = decisionSchema.safeParse(input);
   if (!parsed.success) return fail("Choose approve or decline.");
@@ -85,16 +92,74 @@ export async function decide(presentationId: string, sectionId: string, slotId: 
   if (section.kind === "note") return fail("There is nothing to approve on a note.");
 
   let itemName: string | null = null;
+  let snapshot: { variantId: string | null; productName: string | null; clientPriceCents: number | null } = { variantId: null, productName: null, clientPriceCents: null };
   if (slotId !== null) {
     if (section.kind !== "items" || !z.uuid().safeParse(slotId).success) return denied;
     const [slot] = await db.select().from(roomSlots).where(and(eq(roomSlots.studioId, presentation.studioId), eq(roomSlots.projectId, presentation.projectId), eq(roomSlots.id, slotId))).limit(1);
     if (!slot || slot.roomId !== section.roomId) return denied;
     itemName = slot.name;
+    const shown = (await shownItems(presentation.studioId, presentation.projectId)).get(slotId);
+    if (!shown) return changedMeanwhile;
+    const seen = seenSchema.safeParse((input as { seen?: unknown } | null)?.seen);
+    if (seen.success && (seen.data.variantId !== shown.variantId || seen.data.priceCents !== shown.priceCents)) return changedMeanwhile;
+    snapshot = { variantId: shown.variantId, productName: shown.product, clientPriceCents: shown.priceCents };
     if (parsed.data.decision === "approved") await db.update(slotOptions).set({ locked: true }).where(and(eq(slotOptions.studioId, presentation.studioId), eq(slotOptions.slotId, slotId), eq(slotOptions.selected, true)));
   }
 
-  await db.insert(presentationDecisions).values({ studioId: presentation.studioId, presentationId, sectionId, slotId, decision: parsed.data.decision, note: parsed.data.note || null, decidedByName: viewer.name, ...viewerIds(viewer) });
+  await db.insert(presentationDecisions).values({ studioId: presentation.studioId, presentationId, sectionId, slotId, decision: parsed.data.decision, note: parsed.data.note || null, decidedByName: viewer.name, ...snapshot, ...viewerIds(viewer) });
   await db.insert(presentationEvents).values({ studioId: presentation.studioId, presentationId, kind: parsed.data.decision, viewerName: viewer.name, ...viewerIds(viewer) });
   await notifyDesigner({ presentationId, viewerName: viewer.name, what: `${parsed.data.decision} ${itemName ? `${itemName} in ${section.title}` : section.title}`, detail: parsed.data.note || null, origin: await appOrigin() });
   return { ok: true as const };
+}
+
+const everythingSchema = z.object({
+  seen: z
+    .array(z.object({ sectionId: z.uuid(), slotId: z.uuid().nullable(), variantId: z.uuid().nullable(), priceCents: z.number().int().nullable() }))
+    .min(1)
+    .max(500),
+});
+
+// Approves everything the client's closing screen listed as waiting, in one go. Only what is still waiting and
+// still exactly as the client saw it is approved. Anything the designer changed in the meantime is left for the
+// client to look at again.
+export async function approveEverything(presentationId: string, input: unknown) {
+  const parsed = everythingSchema.safeParse(input);
+  if (!parsed.success) return fail("There is nothing waiting to approve.");
+  const access = await getViewer(presentationId);
+  if (!access) return denied;
+  const { presentation, viewer } = access;
+  if (viewer.kind === "studio") return fail("Only the client can approve or decline. You are previewing.");
+
+  const sections = await loadSections(presentation.studioId, presentation.projectId, presentation.id);
+  const waiting = tally(decisionTargets(sections)).waitingList;
+  const products = new Map<string, string>(sections.flatMap((s) => (s.kind === "items" ? s.items.map((i) => [`${s.id}:${i.slotId}`, i.product] as const) : [])));
+  const key = (t: { sectionId: string; slotId: string | null }) => `${t.sectionId}:${t.slotId ?? ""}`;
+  const seen = new Map(parsed.data.seen.map((t) => [key(t), t]));
+
+  const approve = waiting.filter((t) => {
+    const saw = seen.get(key(t));
+    return saw && saw.variantId === t.variantId && saw.priceCents === t.priceCents;
+  });
+  const skipped = parsed.data.seen.length - approve.length;
+  if (!approve.length) return { ok: true as const, approved: 0, skipped };
+
+  await db.insert(presentationDecisions).values(
+    approve.map((t) => ({
+      studioId: presentation.studioId,
+      presentationId,
+      sectionId: t.sectionId,
+      slotId: t.slotId,
+      decision: "approved" as const,
+      decidedByName: viewer.name,
+      variantId: t.slotId ? t.variantId : null,
+      productName: t.slotId ? (products.get(key(t)) ?? null) : null,
+      clientPriceCents: t.slotId ? t.priceCents : null,
+      ...viewerIds(viewer),
+    })),
+  );
+  const slots = approve.flatMap((t) => (t.slotId ? [t.slotId] : []));
+  if (slots.length) await db.update(slotOptions).set({ locked: true }).where(and(eq(slotOptions.studioId, presentation.studioId), inArray(slotOptions.slotId, slots), eq(slotOptions.selected, true)));
+  await db.insert(presentationEvents).values({ studioId: presentation.studioId, presentationId, kind: "approved", viewerName: viewer.name, ...viewerIds(viewer) });
+  await notifyDesigner({ presentationId, viewerName: viewer.name, what: `approved everything shown (${approve.length === 1 ? "1 decision" : `${approve.length} decisions`})`, detail: approve.map((t) => t.label).join("\n"), origin: await appOrigin() });
+  return { ok: true as const, approved: approve.length, skipped };
 }
