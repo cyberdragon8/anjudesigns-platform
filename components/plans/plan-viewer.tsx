@@ -1,10 +1,11 @@
 "use client";
 
 import { OrbitControls } from "@react-three/drei";
-import { Canvas, useThree } from "@react-three/fiber";
+import { Canvas, useThree, type ThreeEvent } from "@react-three/fiber";
 import { useEffect, useId, useMemo, useRef, useState } from "react";
-import { CanvasTexture, LinearFilter, Shape, type PerspectiveCamera } from "three";
+import { CanvasTexture, LinearFilter, Shape, SRGBColorSpace, TextureLoader, type PerspectiveCamera, type Texture } from "three";
 import { placeFurniture, planBounds, wallLength, wallPieces, type FurnitureItem, type PlanGeometry } from "@/lib/plans/geometry";
+import type { Piece } from "@/lib/plans/layout";
 
 export type FurnitureBlock = FurnitureItem;
 
@@ -103,10 +104,63 @@ function CameraRig({ position, fov, lookAt }: { position: [number, number, numbe
   return null;
 }
 
+// The product's own picture, laid on the top of its block. Only pictures from our own site are used, so the view
+// can still be captured for a render. A picture that fails to load simply leaves the top plain.
+function useTopImage(url: string | null) {
+  const [texture, setTexture] = useState<Texture | null>(null);
+  useEffect(() => {
+    if (!url || !url.startsWith("/")) return;
+    let live = true;
+    let loaded: Texture | null = null;
+    new TextureLoader().load(
+      url,
+      (t) => {
+        t.colorSpace = SRGBColorSpace;
+        loaded = t;
+        if (live) setTexture(t);
+        else t.dispose();
+      },
+      undefined,
+      () => undefined,
+    );
+    return () => {
+      live = false;
+      loaded?.dispose();
+      setTexture(null);
+    };
+  }, [url]);
+  return url ? texture : null;
+}
+
+// A placed product as a plain block at its true width, depth and height, in its own colour.
+function PieceBlock({ piece, onPick, picked }: { piece: Piece; onPick: (piece: Piece) => void; picked: boolean }) {
+  const top = useTopImage(piece.imageUrl);
+  const height = Math.max(10, piece.size.heightMm);
+  const colour = picked ? "#c4453f" : piece.colour;
+  return (
+    <group position={[m(piece.x), m(height) / 2, m(piece.y)]} rotation={[0, (-piece.rotation * Math.PI) / 180, 0]}>
+      <mesh
+        castShadow={!piece.flat}
+        receiveShadow
+        onClick={(e: ThreeEvent<MouseEvent>) => {
+          e.stopPropagation();
+          onPick(piece);
+        }}
+      >
+        <boxGeometry args={[m(piece.size.widthMm), m(height), m(piece.size.depthMm)]} />
+        {/* Box faces in order: right, left, top, bottom, front, back. */}
+        {[0, 1, 2, 3, 4, 5].map((face) => (
+          <meshStandardMaterial key={face} attach={`material-${face}`} color={face === 2 && top && !picked ? "#ffffff" : colour} map={face === 2 && !picked ? top : null} transparent={!piece.size.sized} opacity={piece.size.sized ? 1 : 0.6} />
+        ))}
+      </mesh>
+    </group>
+  );
+}
+
 const STEP = 0.5; // metres per step when walking
 const TURN = Math.PI / 12; // 15 degrees per turn
 
-export default function PlanViewer({ plan, furniture }: { plan: PlanGeometry; furniture: FurnitureBlock[] }) {
+export default function PlanViewer({ plan, furniture, pieces = [] }: { plan: PlanGeometry; furniture: FurnitureBlock[]; pieces?: Piece[] }) {
   const selectId = useId();
   const [inside, setInside] = useState("");
   const [labels, setLabels] = useState(true);
@@ -116,7 +170,9 @@ export default function PlanViewer({ plan, furniture }: { plan: PlanGeometry; fu
   const bounds = planBounds(plan);
   const centre = { x: m((bounds.minX + bounds.maxX) / 2), z: m((bounds.minY + bounds.maxY) / 2) };
   const span = Math.max(m(bounds.maxX - bounds.minX), m(bounds.maxY - bounds.minY), 4);
-  const spots = useMemo(() => placeFurniture(plan, furniture), [plan, furniture]);
+  // Pieces the designer placed on the plan win. A plan with none placed falls back to setting out the selections in rows.
+  const spots = useMemo(() => (pieces.length ? [] : placeFurniture(plan, furniture)), [plan, furniture, pieces.length]);
+  const [picked, setPicked] = useState<Piece | null>(null);
   const room = plan.rooms.find((r) => r.id === inside);
 
   const enter = (roomId: string) => {
@@ -221,9 +277,27 @@ export default function PlanViewer({ plan, furniture }: { plan: PlanGeometry; fu
               {labels ? <Label text={b.name} position={[0, m(b.heightMm) / 2 + (walk ? 0.2 : labelHeight * 0.8), 0]} height={walk ? 0.14 : labelHeight * 0.8} /> : null}
             </group>
           ))}
+          {pieces.map((piece) => (
+            <group key={piece.id}>
+              <PieceBlock piece={piece} picked={picked?.id === piece.id} onPick={(p) => setPicked((current) => (current?.id === p.id ? null : p))} />
+              {labels ? <Label text={piece.name} position={[m(piece.x), m(Math.max(10, piece.size.heightMm)) + (walk ? 0.2 : labelHeight * 0.8), m(piece.y)]} height={walk ? 0.14 : labelHeight * 0.8} /> : null}
+            </group>
+          ))}
           {walk ? null : <OrbitControls key="overview" target={[centre.x, 0.5, centre.z]} maxPolarAngle={Math.PI / 2.05} minDistance={2} maxDistance={span * 4} />}
         </Canvas>
       </div>
+      {pieces.length ? (
+        <p role="status" className="mt-3 min-h-6 text-sm">
+          {picked ? (
+            <>
+              <span className="font-medium">{picked.name}</span>: {picked.productName}
+              {picked.size.sized ? `, ${m(picked.size.widthMm)} m by ${m(picked.size.depthMm)} m, ${m(picked.size.heightMm)} m high` : ", no size on file"}
+            </>
+          ) : (
+            <span className="text-muted-foreground">Click a block to see which product it is.</span>
+          )}
+        </p>
+      ) : null}
       {walk ? (
         <div role="group" aria-label="Walk controls" className="mt-4 inline-flex max-w-full flex-wrap gap-1 rounded-3xl bg-card p-1.5 shadow-[var(--shadow-soft)] ring-1 ring-foreground/[0.06] sm:rounded-full">
           <button type="button" className={walkButton} onClick={() => move(0, -TURN)}>

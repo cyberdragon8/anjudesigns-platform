@@ -4,6 +4,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { z } from "zod";
 import { ProductForm, VariantPriceForm } from "@/components/catalogue/product-form";
+import { RequestSampleButton } from "@/components/finishes/sample-request-form";
 import { HelpTip } from "@/components/help-tip";
 import { PageHeader } from "@/components/shell/page-header";
 import { Panel, stackBody, stackCaption, stackCell, stackHead, stackRow, stackTable } from "@/components/ui/panel";
@@ -11,6 +12,7 @@ import { requirePermission } from "@/lib/auth/session";
 import { productTypeName } from "@/lib/catalogue/product-types";
 import { getProduct, listRules } from "@/lib/catalogue/queries";
 import { moreLikeThis } from "@/lib/catalogue/search";
+import { listProjectsForPicker } from "@/lib/finishes/queries";
 import { productImageSrc } from "@/lib/catalogue/upsert";
 import { formatTimestamp } from "@/lib/format";
 import { formatMoney, formatPercent, moneyInputValue } from "@/lib/pricing/money";
@@ -30,7 +32,7 @@ export default async function ProductPage({ params }: { params: Promise<{ produc
   const found = z.uuid().safeParse(productId).success ? await getProduct(ctx.studio.id, productId) : null;
   if (!found) notFound();
   const { product, supplier, variants, history } = found;
-  const [rules, similar] = await Promise.all([listRules(ctx.studio.id, supplier.id), moreLikeThis(ctx.studio.id, product.id, 8)]);
+  const [rules, similar, projects] = await Promise.all([listRules(ctx.studio.id, supplier.id), moreLikeThis(ctx.studio.id, product.id, 8), listProjectsForPicker(ctx.studio.id)]);
   const variantName = (id: string) => variants.find((v) => v.id === id)?.name ?? "";
 
   return (
@@ -41,6 +43,7 @@ export default async function ProductPage({ params }: { params: Promise<{ produc
       </Link>
       <div className="mt-6">
         <PageHeader title={product.name} intro={[supplier.name, product.brand, product.category].filter(Boolean).join(", ")} route="/catalogue/[productId]">
+          <RequestSampleButton source={{ productId: product.id }} description="Fabric or finish sample" title={product.name} projects={projects} />
           {product.url ? (
             <a href={product.url} target="_blank" rel="noreferrer" className="inline-flex h-10 items-center gap-1.5 rounded-full border border-input bg-card px-5 font-medium transition-colors hover:bg-muted">
               Open on Supplier Site

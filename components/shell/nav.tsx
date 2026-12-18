@@ -1,6 +1,6 @@
 "use client";
 
-import { BookOpen, Building2, Calculator, FolderKanban, HelpCircle, House, Inbox, LayoutGrid, LogOut, MessageSquare, Palette, Presentation, ShieldCheck, Sofa, Truck, Users, type LucideIcon } from "lucide-react";
+import { BookOpen, Building2, Calculator, FolderKanban, HelpCircle, House, Inbox, LayoutGrid, LogOut, MessageSquare, Palette, Presentation, ShieldCheck, Sofa, SwatchBook, Truck, Users, type LucideIcon } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { authClient } from "@/lib/auth/client";
@@ -17,6 +17,7 @@ const icons = {
   presentations: Presentation,
   catalogue: Sofa,
   suppliers: Truck,
+  finishes: SwatchBook,
   team: Building2,
   branding: Palette,
   accounting: Calculator,

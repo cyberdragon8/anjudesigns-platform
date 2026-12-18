@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Box, Camera, FileText, Footprints, Images, LayoutGrid, Presentation, Receipt, Sofa, Sparkles, Truck } from "lucide-react";
 import Link from "next/link";
 import { HelpTip } from "@/components/help-tip";
+import { ProjectFinishes } from "@/components/finishes/project-finishes";
 import { ActivityTimeline } from "@/components/projects/activity-timeline";
 import { budgetUse } from "@/components/projects/budget-bar";
 import { ImportPanel } from "@/components/projects/import-panel";
@@ -21,6 +22,7 @@ import { loadProjectFlow } from "@/lib/projects/flow";
 import { loadProject } from "@/lib/projects/load";
 import { nextStep } from "@/lib/projects/next-step";
 import { listInspiration } from "@/lib/inspiration/queries";
+import { listFinishes, listProjectFinishes } from "@/lib/finishes/queries";
 import { getLatestProposal, listDocuments, listRooms } from "@/lib/projects/queries";
 import { documentKinds, mmToMetres, stageLabel } from "@/lib/validation/projects";
 
@@ -47,6 +49,7 @@ export default async function ProjectPage({ params }: { params: Promise<{ projec
     loadProjectFlow(ctx.studio.id, project.id),
     loadProjectActivity(ctx.studio.id, project.id, { limit: 15, canSeeCosts: showCosts }),
   ]);
+  const [projectFinishes, finishLibrary] = await Promise.all([listProjectFinishes(ctx.studio.id, project.id), listFinishes(ctx.studio.id)]);
   const budget = summariseBudget({ budgetCents: project.budgetCents, gstInclusive: project.gstInclusive, targetMarginBps: project.targetMarginBps, roomBudgets: rooms.map((r) => r.budgetCents) });
 
   const base = `/projects/${project.id}`;
@@ -181,6 +184,20 @@ export default async function ProjectPage({ params }: { params: Promise<{ projec
           </div>
         </Panel>
       </div>
+
+      <Panel
+        id="finishes"
+        className="mt-6"
+        title="Finishes"
+        description={projectFinishes.length ? `${projectFinishes.length} ${projectFinishes.length === 1 ? "finish" : "finishes"} chosen, ${projectFinishes.filter((f) => f.status === "approved").length} approved.` : "Paints, tiles, floors and fabrics for each room, from your finish library."}
+        action={
+          <Link href="/finishes" className="inline-flex min-h-11 items-center font-medium underline underline-offset-4 pointer-fine:min-h-0">
+            Open Library
+          </Link>
+        }
+      >
+        <ProjectFinishes projectId={project.id} rooms={rooms.map((r) => ({ id: r.id, name: r.name }))} items={projectFinishes} library={finishLibrary.map((f) => ({ id: f.id, kind: f.kind, name: f.name, brand: f.brand, code: f.code }))} />
+      </Panel>
 
       <Panel className="mt-6" title="Documents" description="Proposals, specifications and plans read into this project." flush={documents.length > 0}>
         {documents.length > 0 ? (

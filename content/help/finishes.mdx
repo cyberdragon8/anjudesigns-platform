@@ -1,0 +1,48 @@
+The finish library holds the surfaces you specify again and again: paints, tiles, flooring, fabrics, stone, timber and wallpaper. Each one is a swatch you can add to a project room. Open **Finishes** under Sourcing in the side menu.
+
+<Flow label="From the library to the client" steps={[
+  { title: "Add a Finish", text: "A photo, a colour, or both.", icon: "palette" },
+  { title: "Choose It for a Room", text: "Say where it goes.", icon: "layout-grid" },
+  { title: "Request a Sample", text: "Track it on the board.", icon: "package" },
+  { title: "Mark It Approved", text: "Once the client agrees.", icon: "circle-check" },
+]} />
+
+## Adding a Finish
+
+<Steps>
+<Step title="Choose Add Finish">
+Pick the kind, such as Paint or Tile, and enter its name, brand and code.
+</Step>
+<Step title="Give It a Swatch">
+Upload a photo of the finish, pick its colour, or both. When there is a photo it shows first. You can also paste a picture link from the supplier's site.
+</Step>
+<Step title="Add the Details">
+Record the surface (matte, satin, honed), a price guide, the supplier and some tags, then choose **Add Finish**.
+</Step>
+</Steps>
+
+Search by name, code, colour or tag, and filter by kind and brand. Select a swatch to see its details, edit it or request a sample.
+
+<Callout type="note">
+Uploaded photos are kept privately for your studio. Only your team can see them.
+</Callout>
+
+## Finishes on a Project
+
+On the project page, the **Finishes** panel lists each room. Choose **Add a Finish** under a room, pick the finish, and say where it goes, such as Feature Wall or Floor. Finishes for the whole home go under Whole Project.
+
+<UiMock caption="A finish on a room, still waiting for the client's agreement.">
+  <MockCard title="Feature Wall" lines={["Natural White, paint, low sheen"]} />
+  <MockRow>
+    <MockButton>Mark Approved</MockButton>
+    <MockButton variant="text">Remove</MockButton>
+  </MockRow>
+</UiMock>
+
+Each finish starts as **Proposed**. Choose **Mark Approved** once the client agrees.
+
+<Callout type="tip" title="Finishes in Renders">
+A room's finishes are passed to [Room Renders](/help/renders), so the walls, floor and other surfaces are shown in them rather than plain white.
+</Callout>
+
+To keep track of physical samples, see [Tracking Samples](/help/samples).

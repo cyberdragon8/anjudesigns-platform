@@ -4,6 +4,7 @@ import { models } from "@/lib/ai/models";
 import { renderRoom, type RenderImage } from "@/lib/ai/render-room";
 import { db } from "@/lib/db";
 import { products, productVariants, renders, schemePieces, suppliers, type RenderReference } from "@/lib/db/schema";
+import { finishesForRender } from "@/lib/finishes/queries";
 import { formatDimensions } from "@/lib/format";
 import { sniffImage } from "@/lib/inspiration/image-type";
 import { getStyleProfile } from "@/lib/inspiration/queries";
@@ -42,7 +43,13 @@ export async function generateRender(studioId: string, renderId: string) {
     const room = await getRoom(studioId, render.projectId, render.roomId);
     if (!room) throw new Error("Room no longer exists");
 
-    const [roomProfile, projectProfile, schedule] = await Promise.all([getStyleProfile(studioId, render.projectId, room.id), getStyleProfile(studioId, render.projectId, null), loadSchedule(studioId, render.projectId)]);
+    const [roomProfile, projectProfile, schedule, finishes] = await Promise.all([
+      getStyleProfile(studioId, render.projectId, room.id),
+      getStyleProfile(studioId, render.projectId, null),
+      loadSchedule(studioId, render.projectId),
+      // Finishes are a style hint. A problem reading them never stops the render.
+      finishesForRender(studioId, render.projectId, room.id).catch(() => [] as string[]),
+    ]);
     // A render only ever shows real products: a scheme's pieces, or the room's selections that can still be bought.
     // With none, there is nothing real to show, so no render is made.
     const chosen = render.schemeId ? await schemeItems(studioId, render.schemeId) : selectedItems(schedule.rooms.find((r) => r.id === room.id)?.slots ?? []);
@@ -102,7 +109,7 @@ export async function generateRender(studioId: string, renderId: string) {
       return;
     }
 
-    const { prompt, parts } = buildRenderPrompt({ roomName: room.name, roomSize: formatDimensions(room.lengthMm, room.widthMm, room.heightMm), baseKind: render.baseKind, profile: (roomProfile ?? projectProfile)?.content ?? null, items, notes: render.notes });
+    const { prompt, parts } = buildRenderPrompt({ roomName: room.name, roomSize: formatDimensions(room.lengthMm, room.widthMm, room.heightMm), baseKind: render.baseKind, profile: (roomProfile ?? projectProfile)?.content ?? null, items, notes: render.notes, finishes });
 
     const images: RenderImage[] = [];
     if (render.baseKind !== "none") {
