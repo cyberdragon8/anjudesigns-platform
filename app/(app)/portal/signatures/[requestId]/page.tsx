@@ -16,7 +16,9 @@ export default async function PortalSignaturePage({ params }: { params: Promise<
   const { requestId } = await params;
   const access = await accessBySession(requestId);
   if (!access) notFound();
-  const back = ctx.role === "client" ? { href: "/portal", label: "Your Presentations" } : { href: access.request.kind === "proposal" ? `/projects/${access.request.projectId}/proposal` : `/projects/${access.request.projectId}/presentations/${access.request.targetId}`, label: "Back" };
+  const { kind, projectId, targetId } = access.request;
+  const studioBack = kind === "agreement" ? `/proposals/${targetId}` : kind === "proposal" ? `/projects/${projectId}/proposal` : `/projects/${projectId}/presentations/${targetId}`;
+  const back = ctx.role === "client" ? { href: "/portal", label: "Your Presentations" } : { href: studioBack, label: "Back" };
   return (
     <div className="mx-auto w-full max-w-3xl">
       <Link href={back.href} className="mb-6 inline-flex min-h-11 items-center text-sm text-muted-foreground underline underline-offset-4 hover:text-foreground">

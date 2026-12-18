@@ -36,7 +36,12 @@ export async function notifyStudioOfResponse(input: { request: SignatureRequest;
     if (!input.request.sentBy) return;
     const [sender] = await db.select({ email: users.email }).from(users).where(eq(users.id, input.request.sentBy)).limit(1);
     if (!sender) return;
-    const where = input.request.kind === "proposal" ? `/projects/${input.request.projectId}/proposal` : `/projects/${input.request.projectId}/presentations/${input.request.targetId}`;
+    const where =
+      input.request.kind === "agreement"
+        ? `/proposals/${input.request.targetId}`
+        : input.request.kind === "proposal"
+          ? `/projects/${input.request.projectId}/proposal`
+          : `/projects/${input.request.projectId}/presentations/${input.request.targetId}`;
     const link = `${input.origin}${where}`;
     const what = input.outcome === "signed" ? "Signed" : "Declined";
     await sendEmail({

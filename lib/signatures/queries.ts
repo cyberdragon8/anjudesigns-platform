@@ -1,11 +1,11 @@
 import "server-only";
-import { and, desc, eq, inArray } from "drizzle-orm";
+import { and, desc, eq, inArray, sql } from "drizzle-orm";
 import { can } from "@/lib/auth/permissions";
 import { getContext } from "@/lib/auth/session";
 import { db } from "@/lib/db";
 import { clients, projectMembers, projects, signatureRequests, signatures, studios, users } from "@/lib/db/schema";
 import { hashToken, looksLikeToken } from "@/lib/presentations/tokens";
-import { locksDocument, requestState } from "./document";
+import { locksDocument, requestState, type SignatureKind } from "./document";
 
 // Every query takes the studio id and filters on it, apart from the lookup by link, which finds the studio
 // from the link itself.
@@ -20,11 +20,12 @@ export type SigningViewer = { kind: "studio"; name: string } | { kind: "client";
 export type SigningAccess = { request: SignatureRequest; signature: Signature | null; viewer: SigningViewer; studioName: string; projectName: string };
 
 async function withDetails(request: SignatureRequest, viewer: SigningViewer): Promise<SigningAccess> {
-  const [[signature], [names]] = await Promise.all([
+  const [[signature], [studio], [project]] = await Promise.all([
     db.select().from(signatures).where(and(eq(signatures.studioId, request.studioId), eq(signatures.requestId, request.id))).limit(1),
-    db.select({ studioName: studios.name, projectName: projects.name }).from(projects).innerJoin(studios, eq(projects.studioId, studios.id)).where(eq(projects.id, request.projectId)).limit(1),
+    db.select({ name: studios.name }).from(studios).where(eq(studios.id, request.studioId)).limit(1),
+    request.projectId ? db.select({ name: projects.name }).from(projects).where(and(eq(projects.studioId, request.studioId), eq(projects.id, request.projectId))).limit(1) : [],
   ]);
-  return { request, signature: signature ?? null, viewer, studioName: names?.studioName ?? "Your designer", projectName: names?.projectName ?? "" };
+  return { request, signature: signature ?? null, viewer, studioName: studio?.name ?? "Your designer", projectName: project?.name ?? "" };
 }
 
 // For the signed-in signing page: a client on the request's project, or someone from the studio.
@@ -35,7 +36,7 @@ export async function accessBySession(requestId: string): Promise<SigningAccess 
   const [request] = await db.select().from(signatureRequests).where(and(eq(signatureRequests.studioId, ctx.studio.id), eq(signatureRequests.id, requestId))).limit(1);
   if (!request) return null;
   if (ctx.role !== "client" && can({ platformRole: ctx.user.platformRole, role: ctx.role }, "projects.manage")) return withDetails(request, { kind: "studio", name: ctx.user.name });
-  if (ctx.role !== "client") return null;
+  if (ctx.role !== "client" || !request.projectId) return null;
   const [member] = await db
     .select({ id: projectMembers.id })
     .from(projectMembers)
@@ -54,7 +55,7 @@ export async function accessByToken(token: string): Promise<SigningAccess | null
 }
 
 // Every request for one proposal or presentation, newest first, with its signature where there is one.
-export async function requestsFor(studioId: string, kind: "proposal" | "presentation", targetId: string) {
+export async function requestsFor(studioId: string, kind: SignatureKind, targetId: string) {
   const rows = await db
     .select({ request: signatureRequests, signature: signatures })
     .from(signatureRequests)
@@ -66,7 +67,7 @@ export async function requestsFor(studioId: string, kind: "proposal" | "presenta
 }
 
 // The most recent signed request for a document, used for the certificate page of the PDF.
-export async function latestSigned(studioId: string, kind: "proposal" | "presentation", targetId: string) {
+export async function latestSigned(studioId: string, kind: SignatureKind, targetId: string) {
   const [row] = await db
     .select({ request: signatureRequests, signature: signatures })
     .from(signatureRequests)
@@ -115,10 +116,21 @@ export async function signerChoices(studioId: string, projectId: string): Promis
 }
 
 // True while a document is out for signature or has been signed. Such a proposal cannot be edited.
-export async function signatureLocked(studioId: string, kind: "proposal" | "presentation", targetId: string): Promise<boolean> {
+export async function signatureLocked(studioId: string, kind: SignatureKind, targetId: string): Promise<boolean> {
   const rows = await db
     .select({ status: signatureRequests.status, expiresAt: signatureRequests.expiresAt })
     .from(signatureRequests)
     .where(and(eq(signatureRequests.studioId, studioId), eq(signatureRequests.kind, kind), eq(signatureRequests.targetId, targetId), inArray(signatureRequests.status, ["sent", "signed"])));
   return locksDocument(rows.map((r) => requestState(r)));
+}
+
+// Notes that the person a request was sent to has opened it. Only a request still waiting is touched, and the
+// first time is kept.
+export async function recordRequestView(requestId: string) {
+  const [row] = await db
+    .update(signatureRequests)
+    .set({ firstViewedAt: sql`coalesce(${signatureRequests.firstViewedAt}, now())`, lastViewedAt: sql`now()` })
+    .where(and(eq(signatureRequests.id, requestId), eq(signatureRequests.status, "sent")))
+    .returning({ studioId: signatureRequests.studioId, kind: signatureRequests.kind, targetId: signatureRequests.targetId, firstViewedAt: signatureRequests.firstViewedAt });
+  return row ?? null;
 }
