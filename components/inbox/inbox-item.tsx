@@ -1,10 +1,11 @@
-import { Camera, FileText, HandCoins, MessageSquare, Receipt, Ruler, Sparkles, ThumbsUp, Truck, type LucideIcon } from "lucide-react";
+import { Camera, FileText, HandCoins, Mail, MessageSquare, Receipt, Ruler, Sparkles, ThumbsUp, Truck, type LucideIcon } from "lucide-react";
 import Link from "next/link";
 import { Pill } from "@/components/ui/panel";
 import type { InboxItem, InboxKind } from "@/lib/inbox/group";
 import { cn } from "@/lib/utils";
 
 export const inboxIcons: Record<InboxKind, LucideIcon> = {
+  message: Mail,
   comment: MessageSquare,
   decision: ThumbsUp,
   supplier: Truck,
@@ -18,6 +19,7 @@ export const inboxIcons: Record<InboxKind, LucideIcon> = {
 
 /** What kind of thing an item is, read out before its title. */
 export const inboxKindLabels: Record<InboxKind, string> = {
+  message: "Message",
   comment: "Comment",
   decision: "Decision",
   supplier: "Supplier",

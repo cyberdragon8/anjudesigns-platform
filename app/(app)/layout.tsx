@@ -37,7 +37,7 @@ async function Shell({ children }: { children: ReactNode }) {
   const [ctx, jar] = await Promise.all([requireContext(), cookies()]);
   const actor = { platformRole: ctx.user.platformRole, role: ctx.role };
   const unread = await inboxCount(ctx);
-  const items: NavItem[] = [
+  const studioItems: NavItem[] = [
     { href: "/dashboard", label: "Dashboard", icon: "dashboard", group: "Work" },
     ...(unread !== null ? [{ href: "/inbox", label: "Inbox", icon: "inbox", group: "Work" } as const] : []),
     ...(can(actor, "projects.manage")
@@ -46,7 +46,6 @@ async function Shell({ children }: { children: ReactNode }) {
           { href: "/clients", label: "Clients", icon: "clients", group: "Work" } as const,
         ]
       : []),
-    ...(ctx.role === "client" ? [{ href: "/portal", label: "Presentations", icon: "presentations", group: "Work" } as const] : []),
     ...(can(actor, "suppliers.manage")
       ? [
           { href: "/catalogue", label: "Catalogue", icon: "catalogue", group: "Sourcing" } as const,
@@ -59,6 +58,14 @@ async function Shell({ children }: { children: ReactNode }) {
     { href: "/settings/security", label: "Security", icon: "security", group: "Account" },
     { href: "/help", label: "Help", icon: "help", group: "Account" },
   ];
+  // Clients get a short menu of their own: their home, their messages, help and security.
+  const clientItems: NavItem[] = [
+    { href: "/portal", label: "Home", icon: "home", group: "Your Project" },
+    { href: "/messages", label: "Messages", icon: "messages", group: "Your Project" },
+    { href: "/help", label: "Help", icon: "help", group: "Account" },
+    { href: "/settings/security", label: "Security", icon: "security", group: "Account" },
+  ];
+  const items = ctx.role === "client" ? clientItems : studioItems;
   // The command palette is for the studio. Clients never see it.
   const canSearch = can(actor, "projects.manage");
   const initials = ctx.user.name

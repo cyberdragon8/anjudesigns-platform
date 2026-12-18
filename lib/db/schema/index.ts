@@ -12,3 +12,4 @@ export * from "./accounting";
 export * from "./schemes";
 export * from "./security";
 export * from "./site-visits";
+export * from "./messages";

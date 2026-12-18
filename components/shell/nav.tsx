@@ -1,6 +1,6 @@
 "use client";
 
-import { BookOpen, Building2, Calculator, FolderKanban, HelpCircle, Inbox, LayoutGrid, LogOut, Palette, Presentation, ShieldCheck, Sofa, Truck, Users, type LucideIcon } from "lucide-react";
+import { BookOpen, Building2, Calculator, FolderKanban, HelpCircle, House, Inbox, LayoutGrid, LogOut, MessageSquare, Palette, Presentation, ShieldCheck, Sofa, Truck, Users, type LucideIcon } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { authClient } from "@/lib/auth/client";
@@ -9,6 +9,8 @@ import { cn } from "@/lib/utils";
 // Icons are named here so the server can describe the menu without sending components.
 const icons = {
   dashboard: LayoutGrid,
+  home: House,
+  messages: MessageSquare,
   inbox: Inbox,
   projects: FolderKanban,
   clients: Users,
@@ -23,7 +25,7 @@ const icons = {
   guide: BookOpen,
 } satisfies Record<string, LucideIcon>;
 
-export type NavItem = { href: string; label: string; icon: keyof typeof icons; group: "Work" | "Sourcing" | "Studio" | "Account" };
+export type NavItem = { href: string; label: string; icon: keyof typeof icons; group: "Work" | "Sourcing" | "Studio" | "Account" | "Your Project" };
 
 const isActive = (pathname: string, href: string) => pathname === href || pathname.startsWith(`${href}/`);
 
