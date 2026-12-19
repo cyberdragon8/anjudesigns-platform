@@ -42,6 +42,11 @@ export async function sendSupplierRequestEmail(input: {
   const subject = tagSubject(input.subject, code);
   const messageId = `${randomUUID()}@${inboundDomain ?? "studioanju.com.au"}`;
   const { id: providerId } = await sendEmail({
+    kind: "supplier_order",
+    studioId: studio.id,
+    project: { studioId: studio.id, projectId: request.projectId, timeline: false },
+    related: { type: "supplier_request", id: request.id },
+    triggeredBy: user.id,
     to: input.to,
     subject,
     text: input.body,

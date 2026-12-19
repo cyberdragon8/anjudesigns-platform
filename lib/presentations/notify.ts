@@ -33,7 +33,12 @@ export async function notifyClients(input: { studioId: string; studioName: strin
     const first = member.name.split(" ")[0];
     const lead = input.reminder ? `A reminder that ${input.studioName} is waiting on your feedback for "${input.presentationTitle}".` : `${input.studioName} has shared "${input.presentationTitle}" with you.`;
     try {
-      await sendEmail({
+      // The first notice is part of the service. A reminder is optional: it carries an unsubscribe link and is
+      // skipped for anyone who has turned reminders off.
+      const result = await sendEmail({
+        kind: input.reminder ? "presentation_reminder" : "presentation_ready",
+        studioId: input.studioId,
+        fromName: input.studioName,
         to: member.email,
         subject: input.reminder ? `Reminder: ${input.presentationTitle} Is Waiting for Your Feedback` : `Your Presentation Is Ready: ${input.presentationTitle}`,
         project: { studioId: input.studioId, projectId: input.projectId },
@@ -44,11 +49,18 @@ export async function notifyClients(input: { studioId: string; studioName: strin
           { eyebrow: input.studioName, preheader: lead },
         ),
       });
-      sent++;
+      if (result.ok) sent++;
     } catch (error) {
       console.error("Client notice email failed", error);
     }
-    await sendSms(member.phone, `${input.studioName}: ${input.reminder ? "a reminder that" : ""} "${input.presentationTitle}" is ready for you to view. Sign in with your email at ${link}`.replace(/\s+/g, " "));
+    await sendSms({
+      kind: input.reminder ? "presentation_reminder" : "presentation_ready",
+      studioId: input.studioId,
+      studioName: input.studioName,
+      to: member.phone,
+      content: `${input.reminder ? "A reminder that " : ""}"${input.presentationTitle}" is ready for you to view. Sign in with your email at ${link}`,
+      projectId: input.projectId,
+    });
   }
   return sent;
 }
@@ -57,7 +69,7 @@ export async function notifyClients(input: { studioId: string; studioName: strin
 export async function notifyDesigner(input: { presentationId: string; viewerName: string; what: string; detail: string | null; origin: string }) {
   try {
     const [row] = await db
-      .select({ title: presentations.title, projectId: presentations.projectId, projectName: projects.name, email: users.email, name: users.name })
+      .select({ studioId: presentations.studioId, title: presentations.title, projectId: presentations.projectId, projectName: projects.name, email: users.email, name: users.name })
       .from(presentations)
       .innerJoin(projects, eq(presentations.projectId, projects.id))
       .innerJoin(users, eq(presentations.createdBy, users.id))
@@ -66,6 +78,9 @@ export async function notifyDesigner(input: { presentationId: string; viewerName
     if (!row) return;
     const link = `${input.origin}/projects/${row.projectId}/presentations/${input.presentationId}`;
     await sendEmail({
+      kind: "client_activity_notice",
+      studioId: row.studioId,
+      related: { type: "presentation", id: input.presentationId },
       to: row.email,
       subject: `${input.viewerName} ${input.what}: ${row.title}`,
       text: `${input.viewerName} ${input.what} on "${row.title}" for ${row.projectName}.${input.detail ? `\n\n"${input.detail}"` : ""}\n\nSee all activity:\n${link}`,

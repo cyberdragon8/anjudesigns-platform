@@ -20,6 +20,9 @@ export async function notifyCardPayment(studioId: string, cardPaymentId: string)
     const what = `${row.title}${row.number ? `, ${row.number}` : ""}`;
     const xeroLine = row.xeroStatus === "recorded" ? "It has been recorded in Xero." : "It will be recorded in Xero at the next sync. Check Accounting settings if it does not appear.";
     await sendEmail({
+      kind: "card_payment_notice",
+      studioId,
+      related: { type: "card_payment", id: cardPaymentId },
       to: row.email,
       subject: `Card Payment Received: ${formatMoney(row.amountCents)} for ${row.projectName}`,
       text: `The client paid ${formatMoney(row.amountCents)} by card for ${what} on ${row.projectName}.\n\n${xeroLine}`,

@@ -28,6 +28,7 @@ describe("studio isolation", () => {
     expect(missing).toEqual([]);
   });
 
+  // email_log records platform messages too, such as a sign in code for someone who has no studio yet.
   // sign_in_events belongs to a person, like sessions. It carries their studio when they have one, so the Team
   // page can be scoped by studio, but a platform operator with no studio still signs in.
   it("requires the studio on every table except those that also record platform level events", () => {
@@ -35,7 +36,7 @@ describe("studio isolation", () => {
       const column = (getTableColumns(table) as Record<string, { notNull: boolean } | undefined>).studioId;
       return column && !column.notNull;
     });
-    expect(optional.map(getTableName).sort()).toEqual(["audit_log", "sign_in_events", "support_requests"]);
+    expect(optional.map(getTableName).sort()).toEqual(["audit_log", "email_log", "sign_in_events", "support_requests"]);
   });
 
   it("does not list a table as shared that no longer exists", () => {

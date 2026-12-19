@@ -46,6 +46,13 @@ AI calls go through the Vercel AI Gateway. On Vercel the deployment is authentic
 | `MESSAGEMEDIA_API_KEY` | Optional | SMS provider key | `lib/sms/index.ts` | Text messages are skipped. Email still goes |
 | `MESSAGEMEDIA_API_SECRET` | Optional | SMS provider secret | `lib/sms/index.ts` | Text messages are skipped. Email still goes |
 | `MESSAGEMEDIA_SENDER` | Optional | Sender name shown on texts | `lib/sms/index.ts` | The provider's default sender |
+| `PLATFORM_OPERATOR_NAME` | Set before launch | The business that runs the platform, named in the footer of platform emails to studio users (sign in codes, security notices, summaries) | `lib/email/identity.ts` | "Studio Anju" |
+| `PLATFORM_OPERATOR_ABN` | Set before launch | That business's ABN, shown in the same footer | `lib/email/identity.ts` | No ABN is shown |
+| `PLATFORM_OPERATOR_ADDRESS` | Set before launch | Its postal or street address | `lib/email/identity.ts` | No address is shown |
+| `PLATFORM_OPERATOR_EMAIL` | Set before launch | A contact email for it | `lib/email/identity.ts` | `SUPPORT_EMAIL`, else no email is shown |
+| `PLATFORM_OPERATOR_PHONE` | Optional | A contact phone for it | `lib/email/identity.ts` | No phone is shown |
+
+Unsubscribe links are signed with `BETTER_AUTH_SECRET` and point at `NEXT_PUBLIC_APP_URL` when it is set, otherwise at the `app.` host of `NEXT_PUBLIC_ROOT_DOMAIN`. Changing the secret breaks unsubscribe links in emails already sent, so keep the old links working for at least 30 days before rotating it. A studio's own footer details come from its studio details under Settings, Proposals, not from the environment.
 
 ## Card Payments
 

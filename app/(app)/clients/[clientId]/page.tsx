@@ -5,6 +5,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { z } from "zod";
 import { ClientForm } from "@/components/clients/client-form";
+import { MessagingPanel } from "@/components/clients/messaging-panel";
 import { PortalAccess, type PortalPerson } from "@/components/clients/portal-access";
 import { ProjectCard } from "@/components/projects/project-card";
 import { Breadcrumbs } from "@/components/shell/breadcrumbs";
@@ -290,6 +291,7 @@ export default async function ClientPage({ params }: { params: Promise<{ clientI
               defaults={{ name: people.length ? "" : client.name, email: people.length ? "" : (client.email ?? ""), phone: "" }}
             />
           </Panel>
+          <MessagingPanel studioId={ctx.studio.id} clientId={client.id} />
           <Panel className="rise" title="Details" bodyClassName="pt-4">
             <ClientForm clientId={client.id} initial={{ name: client.name, email: client.email ?? "", phone: client.phone ?? "", address: client.address ?? "", notes: client.notes ?? "" }} />
           </Panel>

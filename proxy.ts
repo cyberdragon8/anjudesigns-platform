@@ -25,7 +25,8 @@ const protectedPaths = [
   "/help",
 ];
 // Everything the app host serves: the signed-in areas, plus the pages people reach without signing in.
-const appPaths = ["/present", "/sign", "/sign-in", ...protectedPaths];
+// /unsubscribe is public on purpose: the link in an email must work without signing in.
+const appPaths = ["/present", "/sign", "/sign-in", "/unsubscribe", ...protectedPaths];
 const sessionCookies = ["better-auth.session_token", "__Secure-better-auth.session_token"];
 
 const under = (paths: string[], pathname: string) => paths.some((p) => pathname === p || pathname.startsWith(`${p}/`));

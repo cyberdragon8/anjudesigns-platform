@@ -40,6 +40,7 @@ export default function PrivacyPage() {
 
       <h2>How Long We Keep It</h2>
       <p>Sign-in records are kept for 12 months and then deleted.</p>
+      <p>A record of each email and text message sent to you, with whether it was delivered, is kept for 12 months and then deleted. Sign in codes and private links are never kept in that record.</p>
 
       <h2>Cookies</h2>
       <p>We use cookies to keep you signed in and to remember choices such as light or dark mode. We use privacy friendly analytics to understand how the platform is used. We do not use advertising cookies.</p>

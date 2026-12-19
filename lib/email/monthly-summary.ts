@@ -12,7 +12,6 @@ export type MonthlySummary = {
   previousLabel: string;
   lines: SummaryLine[];
   reportsUrl: string;
-  unsubscribeUrl: string;
 };
 
 const ink = "#141311";
@@ -44,19 +43,20 @@ export function monthlySummaryEmail(to: { name: string }, summary: MonthlySummar
     "",
     `See the full reports: ${summary.reportsUrl}`,
     "",
-    `You get this on the first of each month because you are a studio admin. To stop it, open this link: ${summary.unsubscribeUrl}`,
+    "You get this on the first of each month because you are a studio admin. The link to stop it is at the end of this email.",
   ].join("\n");
   const html = layout(
     `Your Studio in ${summary.monthLabel}`,
     `${para(`Hi ${escapeHtml(first)},`)}${para(escapeHtml(lead), true)}${figuresTable(summary.lines)}${button(summary.reportsUrl, "Open Reports")}${note(
-      `Money is before GST, by invoice and bill date, the same as the Finance page. You get this on the first of each month because you are a studio admin. <a href="${escapeHtml(summary.unsubscribeUrl)}" style="color:${muted}">Stop these emails</a>.`,
+      `Money is before GST, by invoice and bill date, the same as the Finance page. You get this on the first of each month because you are a studio admin. The link to stop it is at the foot of this email.`,
     )}`,
-    { eyebrow: summary.studioName, preheader: lead, reason: "You are receiving this monthly summary because you are a studio admin in Studio Anju." },
+    { eyebrow: summary.studioName, preheader: lead },
   );
   return { subject, text, html };
 }
 
-export async function sendMonthlySummary(to: { name: string; email: string }, summary: MonthlySummary) {
+/** Sends it, unless the person has turned it off. The result says which, and the Email Log keeps both. */
+export async function sendMonthlySummary(studioId: string, to: { name: string; email: string }, summary: MonthlySummary) {
   const email = monthlySummaryEmail(to, summary);
-  await sendEmail({ to: to.email, subject: email.subject, text: email.text, html: email.html });
+  return sendEmail({ kind: "monthly_summary", studioId, to: to.email, subject: email.subject, text: email.text, html: email.html });
 }

@@ -1,6 +1,7 @@
 import { and, eq, isNull, lt, sql } from "drizzle-orm";
 import { db } from "@/lib/db";
 import { presentationDecisions, presentations, signInEvents, studios } from "@/lib/db/schema";
+import { purgeOldEmailLog } from "@/lib/email/log";
 import { notifyClients } from "@/lib/presentations/notify";
 import { clearOldRateLimits } from "@/lib/security/rate-limit";
 import { signInRetentionCutoff } from "@/lib/team/rules";
@@ -17,6 +18,8 @@ export async function GET(request: Request) {
     .delete(signInEvents)
     .where(lt(signInEvents.at, signInRetentionCutoff()))
     .catch((error) => console.error("Clearing old sign-in records failed", error));
+  // The Email Log is kept for 12 months, as the privacy policy says, then deleted.
+  await purgeOldEmailLog().catch((error) => console.error("Clearing old email log entries failed", error));
 
   const due = await db
     .select({ presentation: presentations, studioName: studios.name })

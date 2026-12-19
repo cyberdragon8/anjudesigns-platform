@@ -392,7 +392,7 @@ export const helpArticles: HelpArticle[] = [
     summary: "Send and receive every project email in one place, filed by project code, with templates, signatures and AI drafts you approve.",
     category: "Projects",
     audience: "studio",
-    keywords: ["mail", "email", "inbox", "reply", "project code", "bcc", "forward", "outlook", "gmail", "template", "signature", "ai", "draft", "approve", "needs sorting", "trade", "builder", "dns", "resend", "domain", "digest", "bounce"],
+    keywords: ["mail", "email", "inbox", "reply", "project code", "bcc", "forward", "outlook", "gmail", "template", "signature", "ai", "draft", "approve", "needs sorting", "trade", "builder", "dns", "resend", "domain", "digest", "bounce", "unsubscribe", "opt out", "spam", "consent", "email log", "delivered", "footer", "abn", "stop texts", "sms", "reminder"],
   },
   {
     slug: "ordering",
@@ -516,6 +516,9 @@ export const routeHelp: Record<string, string> = {
   "/mail/contacts": "email",
   "/projects/[projectId]/mail": "email",
   "/settings/email": "email",
+  "/settings/email/log": "email",
+  "/projects/[projectId]/mail/log": "email",
+  "/unsubscribe/[token]": "email",
   "/settings/branding": "studio-branding",
   "/settings/team": "team",
   "/settings/team/[userId]": "team",

@@ -8,7 +8,7 @@ import type { Conversion } from "./conversion";
 
 // Emails for interior design agreements. A failed email never undoes the action that sent it.
 
-export async function emailAgreementRequest(input: { to: string; name: string; studioName: string; title: string; siteAddress: string; link: string; expiresAt: Date; again?: boolean }): Promise<boolean> {
+export async function emailAgreementRequest(input: { studioId: string; agreementId?: string; to: string; name: string; studioName: string; title: string; siteAddress: string; link: string; expiresAt: Date; again?: boolean }): Promise<boolean> {
   const first = input.name.split(" ")[0] || input.name;
   const what = input.siteAddress ? `your ${input.title} for ${input.siteAddress}` : `your ${input.title}`;
   const lead = `${input.studioName} has ${input.again ? "sent you a new link to" : "prepared"} ${what}.`;
@@ -16,6 +16,9 @@ export async function emailAgreementRequest(input: { to: string; name: string; s
   const until = `The link works until ${formatTimestamp(input.expiresAt)}. It is meant only for you, so please do not forward it.`;
   try {
     await sendEmail({
+      kind: "agreement_request",
+      studioId: input.studioId,
+      related: input.agreementId ? { type: "agreement", id: input.agreementId } : undefined,
       to: input.to,
       subject: `Please Sign: ${input.title}`,
       fromName: input.studioName,
@@ -34,6 +37,7 @@ export async function emailAgreementRequest(input: { to: string; name: string; s
 
 // Tells the designer who sent it that the agreement was signed or declined. When signed, it says what was set up.
 export async function notifyStudioOfAgreement(input: {
+  studioId: string;
   sentBy: string | null;
   title: string;
   clientName: string;
@@ -59,6 +63,9 @@ export async function notifyStudioOfAgreement(input: {
         ].filter(Boolean)
       : [];
     await sendEmail({
+      kind: "signing_outcome_notice",
+      studioId: input.studioId,
+      related: { type: "agreement", id: input.agreementId },
       to: sender.email,
       subject: `${what} by ${input.signerName}: ${input.title}`,
       text: `${input.signerName} ${input.outcome} the ${input.title} for ${input.clientName}.${input.reason ? `\n\n"${input.reason}"` : ""}${done.length ? `\n\n${done.join("\n")}` : ""}\n\nOpen it here:\n${link}`,

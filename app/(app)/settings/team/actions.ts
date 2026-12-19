@@ -20,6 +20,9 @@ async function sendInvite(ctx: StudioContext, to: { email: string; name: string 
   const first = to.name.split(" ")[0];
   try {
     await sendEmail({
+      kind: "team_invite",
+      studioId: ctx.studio.id,
+      triggeredBy: ctx.user.id,
       to: to.email,
       subject: `You Have Been Added to ${ctx.studio.name} on Studio Anju`,
       text: `Hi ${first},\n\n${ctx.user.name} has added you to ${ctx.studio.name} on Studio Anju.\n\nSign in with this email address:\n${link}\n\nThere is no password. We will email you a one time code.`,
