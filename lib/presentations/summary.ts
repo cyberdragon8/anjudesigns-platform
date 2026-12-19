@@ -20,6 +20,7 @@ export type Target = { screen: number; sectionId: string; slotId: string | null;
 type SectionLike =
   | { id: string; kind: "note"; title: string }
   | { id: string; kind: "tour"; title: string }
+  | { id: string; kind: "walkthrough"; title: string }
   | { id: string; kind: "moodboard"; title: string; decision: { decision: "approved" | "declined" } | null }
   | { id: string; kind: "render"; title: string; renderId: string | null; decision: { decision: "approved" | "declined" } | null }
   | { id: string; kind: "items"; title: string; items: { slotId: string; name: string; variantId: string; priceCents: number | null; decision: { decision: "approved" | "declined" } | null; change: Change | null }[] };
@@ -30,8 +31,8 @@ type SectionLike =
 export function decisionTargets(sections: SectionLike[]): Target[] {
   return sections.flatMap((s, i): Target[] => {
     const screen = i + 2;
-    // A note and the photo tour are to look at, not to approve.
-    if (s.kind === "note" || s.kind === "tour") return [];
+    // A note, the photo tour and the walkthrough are to look at, not to approve.
+    if (s.kind === "note" || s.kind === "tour" || s.kind === "walkthrough") return [];
     if (s.kind === "items") {
       return s.items.map((item) => ({
         screen,

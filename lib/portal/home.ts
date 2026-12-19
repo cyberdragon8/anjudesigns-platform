@@ -32,6 +32,8 @@ export type ClientHome = {
     timeline: Timeline;
     hero: HomePicture | null;
     presentations: HomePresentation[];
+    // The latest presentation with a Walk the Home section, and the screen it is on, for a link straight to it.
+    walk: { href: string; title: string } | null;
     renders: HomePicture[];
     // The photo tour from the newest published presentation that has one, with the pictures served through it.
     tour: TourView | null;
@@ -101,6 +103,7 @@ export async function loadClientHome(ctx: StudioContext, requestedProjectId?: st
   const rooms = new Set<string>();
   let moodboard: HomePicture | null = null;
   let tour: TourView | null = null;
+  let walk: { href: string; title: string } | null = null;
   const presentationsOut = shared.map((p, i): HomePresentation => {
     const sections = sectionsByPresentation[i];
     for (const s of sections) {
@@ -113,6 +116,8 @@ export async function loadClientHome(ctx: StudioContext, requestedProjectId?: st
         }
       }
       if (s.kind === "tour" && s.tour && !tour) tour = s.tour;
+      // Screen 1 is the opening screen, so a section's screen is its place plus 2.
+      if (s.kind === "walkthrough" && !walk && s.levels.length) walk = { href: `/present/view/${p.id}?s=${sections.indexOf(s) + 2}`, title: p.title };
       if (s.kind === "moodboard" && !moodboard && s.imageIds[0]) moodboard = { key: `${p.id}:${s.id}`, src: imageUrl(p.id, "image", s.imageIds[0]), title: s.title, room: null };
     }
     const t = tally(decisionTargets(sections));
@@ -128,6 +133,7 @@ export async function loadClientHome(ctx: StudioContext, requestedProjectId?: st
       timeline: clientTimeline(project.stage),
       hero: renders[0] ?? moodboard,
       presentations: presentationsOut,
+      walk,
       renders,
       tour,
       invoices: billed.filter(isIssued).map((i) => ({ id: i.id, title: i.title, number: i.number, status: i.status, totalCents: i.totalCents, paidCents: i.paidCents, dueDate: i.dueDate, onlineUrl: i.onlineUrl, canPayByCard: cards && canPayByCard({ status: i.status, xeroStatus: i.xeroStatus, totalCents: i.totalCents, amountPaidCents: i.paidCents }) })),

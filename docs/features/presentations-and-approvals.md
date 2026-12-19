@@ -4,7 +4,7 @@ A presentation is an ordered set of screens built from a project: notes, the moo
 
 ## What It Does
 
-- The designer builds a presentation from sections. There are four kinds: `note`, `moodboard`, `render` and `items`.
+- The designer builds a presentation from sections. The kinds are `note`, `moodboard`, `render` and `items`, plus `tour` (the photo tour, once migration 0034 has run) and `walkthrough` (Walk the Home, once migration 0035 has run, see below).
 - Publishing makes it visible to invited clients and to one time links, and emails (and texts, where a mobile is on file) every client invited to the project.
 - A client reaches a presentation in one of two ways: by signing in as an invited client, or by opening a one time link that needs no account.
 - Clients comment on any section. They approve or decline a moodboard, a render, or each item in a room. A decline is shown to the client as asking for changes.
@@ -196,3 +196,15 @@ Each decision row keeps `variant_id`, `product_name` and `client_price_cents`. `
 - [Authorisation](../architecture/authorisation.md)
 - [Data Model](../DATA-MODEL.md)
 - [Routes](../reference/routes.md)
+
+## Walk the Home
+
+A `walkthrough` section opens a read only 3D walkthrough of the project's plans, full screen, on a phone, an iPad or a computer. It uses the same `Walkthrough` component as the studio's 3D view (see [Floor Plans and 3D](floor-plans-and-3d.md)) without labels or capture.
+
+- **Database.** Migration `0035_walkthrough` adds `walkthrough` to the `section_kind` enum. `walkthroughSupported` in `lib/presentations/walkthrough.ts` checks `pg_enum`, and until the migration has run the option is not offered and nothing else changes.
+- **Adding it.** Only offered when the database supports it. `addSection` refuses it when the project has no plan with walls.
+- **What the client gets.** `loadSections` builds the levels with `loadWalkLevels(..., "client")` and the finishes with `sceneFinishes(..., "client")`: plan geometry, piece names, product names, sizes, colour words and materials, and finish names, kinds and colours. No product or option ids, no pictures, no prices, no suppliers and no trade data.
+- **Decisions.** None. Clients can comment on it like any section. `decide` refuses it.
+- **In the deck.** A card explains how to walk, and Walk the Home opens the walkthrough over the deck. While it is open the arrow keys and swipes walk instead of changing screen. Close or Escape returns to the deck.
+- **Portal.** The client home shows Walk Your Home in 3D, linking straight to the walkthrough screen of the latest published presentation that has one.
+

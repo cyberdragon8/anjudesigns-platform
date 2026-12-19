@@ -13,7 +13,7 @@ import { useMarginGuard } from "@/components/pricing/margin-guard";
 import { Button } from "@/components/ui/button";
 import { ConfirmInline } from "@/components/ui/confirm-inline";
 import { formActions, iconAction, secondAction } from "@/components/projects/workspace/ui";
-import { inviteSchema, presentationSchema, sectionKinds, sectionSchema, shareLinkSchema, type InviteInput, type PresentationInput, type SectionInput, type ShareLinkInput } from "@/lib/validation/presentations";
+import { inviteSchema, presentationSchema, sectionKinds, sectionSchema, walkthroughSectionKind, shareLinkSchema, type InviteInput, type PresentationInput, type SectionInput, type ShareLinkInput } from "@/lib/validation/presentations";
 import { formatAuMobile } from "@/lib/validation/common";
 
 const link = "text-sm font-medium underline decoration-foreground/25 underline-offset-4 transition-colors hover:decoration-foreground disabled:text-muted-foreground disabled:no-underline";
@@ -53,7 +53,7 @@ export function PresentationForm({ projectId, presentationId, initial }: { proje
   );
 }
 
-export function AddSection({ presentationId, rooms, renders, photoTour = false }: { presentationId: string; rooms: { id: string; name: string }[]; renders: { id: string; label: string }[]; photoTour?: boolean }) {
+export function AddSection({ presentationId, rooms, renders, photoTour = false, walkthrough = false }: { presentationId: string; rooms: { id: string; name: string }[]; renders: { id: string; label: string }[]; photoTour?: boolean; walkthrough?: boolean }) {
   const router = useRouter();
   const [formError, setFormError] = useState<string | null>(null);
   const form = useForm<SectionInput>({ resolver: zodResolver(sectionSchema), mode: "onTouched", defaultValues: { kind: "moodboard", title: "", body: "", roomId: "", renderId: "" } });
@@ -71,7 +71,7 @@ export function AddSection({ presentationId, rooms, renders, photoTour = false }
     <FormProvider {...form}>
       <form onSubmit={onSubmit} noValidate aria-label="Add a section" className="grid max-w-2xl gap-1">
         <div className="grid gap-x-3 gap-y-1 sm:grid-cols-2">
-          <SelectField<SectionInput> name="kind" label="What to Add" tip="presentation.section" placeholder="Choose" options={sectionKinds.filter((k) => photoTour || k.value !== "tour")} />
+          <SelectField<SectionInput> name="kind" label="What to Add" tip="presentation.section" placeholder="Choose" options={[...sectionKinds.filter((k) => photoTour || k.value !== "tour"), ...(walkthrough ? [walkthroughSectionKind] : [])]} />
           {kind === "render" ? (
             <SelectField<SectionInput> name="renderId" label="Render" placeholder={renders.length ? "Choose a render" : "No finished renders yet"} options={renders.map((r) => ({ value: r.id, label: r.label }))} />
           ) : kind === "items" ? (

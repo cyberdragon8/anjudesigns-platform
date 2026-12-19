@@ -7,7 +7,10 @@ import { loadSchedule, type ScheduleOption } from "@/lib/selection/queries";
 import { loadTourView } from "@/lib/tour/queries";
 import { photoTourReady } from "@/lib/tour/ready";
 import type { TourView } from "@/lib/tour/view";
+import { loadWalkLevels, sceneFinishes, type LevelData } from "@/lib/plans/scene-data";
+import type { SceneFinish } from "@/lib/plans/scene";
 import { changeSinceApproval, type Change, type Shown } from "./summary";
+import { WALKTHROUGH_KIND } from "./walkthrough";
 
 // Builds exactly what a viewer is shown. Trade cost, supplier names, discounts and margin are never included here,
 // so they cannot reach a client through this path.
@@ -41,7 +44,9 @@ export type Section =
   // board is the arranged moodboard for the section's room or project, when the studio has arranged one.
   | { id: string; kind: "moodboard"; title: string; body: string | null; summary: string | null; keywords: string[]; palette: { hex: string; name: string }[]; materials: string[]; imageIds: string[]; board: { doc: BoardDoc; images: Record<string, string | null> } | null; comments: Comment[]; decision: Decision | null }
   | { id: string; kind: "render"; title: string; body: string | null; renderId: string | null; hasBefore: boolean; roomName: string | null; comments: Comment[]; decision: Decision | null }
-  | { id: string; kind: "items"; title: string; body: string | null; roomName: string | null; items: ClientItem[]; totalCents: number; comments: Comment[]; decision: Decision | null };
+  | { id: string; kind: "items"; title: string; body: string | null; roomName: string | null; items: ClientItem[]; totalCents: number; comments: Comment[]; decision: Decision | null }
+  // A read only 3D walkthrough of the project's plans. Pieces carry names, sizes, colours and materials only.
+  | { id: string; kind: "walkthrough"; title: string; body: string | null; levels: LevelData[]; finishes: SceneFinish[]; comments: Comment[]; decision: null };
 
 export async function loadSections(studioId: string, projectId: string, presentationId: string): Promise<Section[]> {
   const sections = await db
@@ -67,6 +72,8 @@ export async function loadSections(studioId: string, projectId: string, presenta
     sections.some((s) => s.kind === "moodboard") ? db.select().from(moodboardLayouts).where(and(eq(moodboardLayouts.studioId, studioId), eq(moodboardLayouts.projectId, projectId))) : [],
     tourWanted ? loadTourView(studioId, projectId, (row) => `/api/present/${presentationId}/image?panorama=${row.id}&v=${row.version}`) : null,
   ]);
+  // The walkthrough, built only when the presentation has one, for a client: no product ids, pictures or prices.
+  const walk = sections.some((s) => s.kind === WALKTHROUGH_KIND) ? await Promise.all([loadWalkLevels(studioId, projectId, "client"), sceneFinishes(studioId, projectId, "client")]) : null;
 
   // Materials and colour for the selected products, for the item details a client can open.
   const chosenIds = [...new Set((schedule?.rooms ?? []).flatMap((r) => r.slots.flatMap((slot) => slot.options.filter((o) => o.selected).map((o) => o.productId))))];
@@ -151,6 +158,7 @@ export async function loadSections(studioId: string, projectId: string, presenta
       return { ...base, kind: "items", roomName: roomName(s.roomId), items, totalCents: items.reduce((sum, i) => sum + (i.totalCents ?? 0), 0), decision };
     }
     if (s.kind === "tour") return { ...base, kind: "tour", tour, decision: null };
+    if (s.kind === WALKTHROUGH_KIND) return { ...base, kind: "walkthrough", levels: walk?.[0].levels ?? [], finishes: walk?.[1] ?? [], decision: null };
     return { ...base, kind: "note", decision: null };
   });
 }

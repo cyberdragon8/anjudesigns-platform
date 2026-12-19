@@ -18,13 +18,14 @@ import { loadProject } from "@/lib/projects/load";
 import { listRooms } from "@/lib/projects/queries";
 import { listRenders } from "@/lib/renders/generate";
 import { photoTourReady } from "@/lib/tour/ready";
+import { walkthroughSupported } from "@/lib/presentations/walkthrough";
 
 // Every screen here needs the signed-in session, so it renders on the server per request.
 export const instant = false;
 
 export const metadata: Metadata = { title: "Presentation" };
 
-const kindText = { note: "Note", moodboard: "Moodboard and style", render: "Render", items: "Furniture and finishes", tour: "Photo tour" };
+const kindText = { note: "Note", moodboard: "Moodboard and style", render: "Render", items: "Furniture and finishes", tour: "Photo tour", walkthrough: "Walk the Home" };
 const eventText: Record<string, string> = { opened: "opened the presentation", commented: "left a comment", approved: "approved something", declined: "asked for changes" };
 const priced = (side: { product: string | null; priceCents: number | null }) => `${side.product ?? "an earlier choice"} at ${side.priceCents == null ? "a price to be confirmed" : formatMoney(side.priceCents)}`;
 const changeText = (c: Change) => `Approved ${priced(c.before)}. Now ${priced(c.now)}.`;
@@ -36,7 +37,7 @@ export default async function PresentationPage({ params }: { params: Promise<{ p
   const [presentation] = z.uuid().safeParse(presentationId).success ? await db.select().from(presentations).where(and(eq(presentations.studioId, ctx.studio.id), eq(presentations.id, presentationId))).limit(1) : [];
   if (!presentation || presentation.projectId !== project.id) notFound();
 
-  const [sections, rooms, renders, links, events, commentCounts, decisionCounts] = await Promise.all([
+  const [sections, rooms, renders, links, events, commentCounts, decisionCounts, canWalk] = await Promise.all([
     loadSections(ctx.studio.id, project.id, presentation.id),
     listRooms(ctx.studio.id, project.id),
     listRenders(ctx.studio.id, project.id),
@@ -45,6 +46,7 @@ export default async function PresentationPage({ params }: { params: Promise<{ p
     // Everything removing a section would take with it, so the designer is told before it goes.
     db.select({ sectionId: presentationComments.sectionId, n: count() }).from(presentationComments).where(and(eq(presentationComments.studioId, ctx.studio.id), eq(presentationComments.presentationId, presentation.id))).groupBy(presentationComments.sectionId),
     db.select({ sectionId: presentationDecisions.sectionId, n: count() }).from(presentationDecisions).where(and(eq(presentationDecisions.studioId, ctx.studio.id), eq(presentationDecisions.presentationId, presentation.id))).groupBy(presentationDecisions.sectionId),
+    walkthroughSupported(),
   ]);
   const published = presentation.status === "published";
   const roomName = (id: string) => rooms.find((r) => r.id === id)?.name ?? "Room";
@@ -73,7 +75,7 @@ export default async function PresentationPage({ params }: { params: Promise<{ p
                 id: s.id,
                 title: s.title,
                 kind: kindText[s.kind],
-                detail: s.kind === "items" ? (s.items.length === 1 ? "1 item" : `${s.items.length} items`) : s.kind === "moodboard" ? (s.imageIds.length === 1 ? "1 image" : `${s.imageIds.length} images`) : s.kind === "render" && !s.renderId ? "render no longer available" : s.kind === "tour" ? (s.tour ? (s.tour.rooms.length === 1 ? "1 room" : `${s.tour.rooms.length} rooms`) : "no finished rooms yet") : "",
+                detail: s.kind === "items" ? (s.items.length === 1 ? "1 item" : `${s.items.length} items`) : s.kind === "moodboard" ? (s.imageIds.length === 1 ? "1 image" : `${s.imageIds.length} images`) : s.kind === "render" && !s.renderId ? "render no longer available" : s.kind === "tour" ? (s.tour ? (s.tour.rooms.length === 1 ? "1 room" : `${s.tour.rooms.length} rooms`) : "no finished rooms yet") : s.kind === "walkthrough" ? (s.levels.length === 0 ? "no plan with walls yet" : s.levels.length === 1 ? "1 level" : `${s.levels.length} levels`) : "",
                 comments: s.comments.map((c) => ({ id: c.id, author: c.author, fromStudio: c.fromStudio, body: c.body, when: stamp.format(new Date(c.at)) })),
                 commentCount: commentCounts.find((c) => c.sectionId === s.id)?.n ?? 0,
                 decisionCount: decisionCounts.find((d) => d.sectionId === s.id)?.n ?? 0,
@@ -84,7 +86,7 @@ export default async function PresentationPage({ params }: { params: Promise<{ p
           )}
           <div className="rounded-b-xl border-t border-border/70 bg-background/50 px-5 pb-4 pt-4">
             <h3 className="mb-3 font-sans text-[15px] font-semibold tracking-normal">Add a Section</h3>
-            <AddSection photoTour={await photoTourReady()} presentationId={presentation.id} rooms={rooms.map((r) => ({ id: r.id, name: r.name }))} renders={renders.filter((r) => r.status === "ready").map((r) => ({ id: r.id, label: `${roomName(r.roomId)}, made ${formatTimestamp(r.createdAt)}` }))} />
+            <AddSection photoTour={await photoTourReady()} presentationId={presentation.id} walkthrough={canWalk} rooms={rooms.map((r) => ({ id: r.id, name: r.name }))} renders={renders.filter((r) => r.status === "ready").map((r) => ({ id: r.id, label: `${roomName(r.roomId)}, made ${formatTimestamp(r.createdAt)}` }))} />
           </div>
         </Panel>
 

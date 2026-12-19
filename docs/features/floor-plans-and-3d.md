@@ -186,6 +186,7 @@ Editor tools confirmed in `components/plans/plan-editor.tsx` include drawing wal
 - **Plan.** A small plan at the top right shows the rooms, walls, where the viewer stands and which way they face. Choosing a room on it goes there. The room's name shows for a moment on walking into it.
 - **Full Screen.** Fills the window with the walkthrough. Escape leaves it.
 - **Levels.** Every plan on the project with walls that is a draft or ready is a level (`loadWalkLevels` in `lib/plans/scene-data.ts`). Levels are ordered from the plan names (`levelOrder`): basement, lower ground, ground, first or upper, second, attic, then any other names, oldest first. The Level control switches between them. No database field is needed.
+- **Clients.** A Walk the Home section in a presentation shows the same walkthrough, read only, with no prices or trade data. See [Presentations and Approvals](presentations-and-approvals.md).
 - **Performance.** On touch devices the view draws at up to 1.5 times the screen's pixel density, uses a 1,024 pixel shadow map instead of 2,048, and three interior lights instead of five.
 
 Walls are split into solid blocks around their doors and windows (`wallPieces`). `buildSceneModel` turns the plan, the placed pieces and the project's finishes into a scene model in metres, and `PlanScene` draws it.

@@ -246,6 +246,13 @@
       "when": 1797691661710,
       "tag": "0034_photo_tour",
       "breakpoints": true
+    },
+    {
+      "idx": 35,
+      "version": "7",
+      "when": 1797692299390,
+      "tag": "0035_walkthrough",
+      "breakpoints": true
     }
   ]
 }
