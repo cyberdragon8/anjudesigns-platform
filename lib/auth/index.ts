@@ -3,6 +3,7 @@ import { betterAuth } from "better-auth";
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
 import { createAuthMiddleware, isAPIError } from "better-auth/api";
 import { nextCookies } from "better-auth/next-js";
+import { after } from "next/server";
 import { emailOTP } from "better-auth/plugins";
 import { db } from "@/lib/db";
 import { eq } from "drizzle-orm";
@@ -10,6 +11,7 @@ import { accounts, passkeys, rateLimits, sessions, users, verifications } from "
 import { sendPasskeyAdded } from "@/lib/email/passkey-added";
 import { sendSignInCode } from "@/lib/email/sign-in-code";
 import { allowRequest } from "@/lib/security/rate-limit";
+import { hasActiveAccess } from "./access";
 import { auditPasskey, methodForPath, recordFailedCode, recordSignIn } from "./sign-in-tracking";
 
 function baseUrl() {
@@ -44,9 +46,16 @@ export const auth = betterAuth({
   session: { expiresIn: 60 * 60 * 24 * 14, updateAge: 60 * 60 * 24 },
   // Every new session is a sign in. It is recorded with the way in, the device and the approximate place, for the
   // Team pages and each person's own Security page. Recording never blocks a sign in.
+  // Sending the code happens after the response, so a real address and an unknown one answer in the same time
+  // and the timing gives nothing away.
+  advanced: { backgroundTasks: { handler: (task) => after(task) } },
   databaseHooks: {
     session: {
       create: {
+        // No session for someone who no longer has access to any studio or project, whichever way they sign in.
+        async before(session) {
+          if (!(await hasActiveAccess({ userId: session.userId }))) return false;
+        },
         async after(session, context) {
           const headers = context?.headers ?? context?.request?.headers ?? null;
           await recordSignIn({
@@ -101,6 +110,8 @@ export const auth = betterAuth({
       storeOTP: "hashed",
       async sendVerificationOTP({ email, otp, type }) {
         if (type !== "sign-in") return;
+        // Codes go only to people with current access. Everyone else gets the same answer and no email.
+        if (!(await hasActiveAccess({ email }))) return;
         // No more than five codes to one address in fifteen minutes, wherever the requests come from.
         if (!(await allowRequest(`otp:${email.toLowerCase()}`, 5, 15 * 60))) throw new Error("Too many sign in codes requested for this address");
         await sendSignInCode(email, otp);
