@@ -6,6 +6,7 @@ import { useEffect, useId, useState } from "react";
 import { Controller, FormProvider, useForm } from "react-hook-form";
 import { EmailField } from "@/components/form/field";
 import { HelpTip } from "@/components/help-tip";
+import { Fingerprint } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { InputOTP, InputOTPGroup, InputOTPSlot } from "@/components/ui/input-otp";
 import { Label } from "@/components/ui/label";
@@ -80,30 +81,38 @@ export function SignInForm() {
   if (!email) {
     return (
       <FormProvider {...emailForm}>
-        <form onSubmit={submitEmail} noValidate className="mt-8 grid gap-6 lg:mt-0">
+        <form onSubmit={submitEmail} noValidate className="grid gap-5">
           <div>
-            <h1 className="text-4xl">Sign In to Your Project</h1>
-            <p className="mt-2 text-muted-foreground">Enter your email and we will send you a one time code. No password needed.</p>
+            <h1 className="text-[2rem] leading-tight">Sign In to Your Project</h1>
+            <p className="mt-1.5 text-sm text-muted-foreground">We will email you a one time code. No password needed.</p>
           </div>
-          <EmailField<SignInEmailInput> name="email" label="Email Address" tip="auth.email" autoComplete="email" autoFocus placeholder="name@example.com" />
-          <Button type="submit" size="lg" disabled={emailForm.formState.isSubmitting}>
-            {emailForm.formState.isSubmitting ? "Sending Code" : "Email Me a Code"}
-          </Button>
+          <div className="grid gap-3">
+            <EmailField<SignInEmailInput> name="email" label="Email Address" autoComplete="email" autoFocus placeholder="name@example.com" className="h-10" />
+            <Button type="submit" className="w-full" disabled={emailForm.formState.isSubmitting}>
+              {emailForm.formState.isSubmitting ? "Sending Code" : "Email Me a Code"}
+            </Button>
+          </div>
           {passkeys ? (
-            <div className="grid gap-2 border-t border-border pt-6">
-              <Button type="button" variant="outline" size="lg" disabled={passkeyBusy} onClick={signInWithPasskey}>
-                {passkeyBusy ? "Waiting for Your Device" : "Sign In With a Passkey"}
+            <div className="grid gap-3">
+              <div aria-hidden className="flex items-center gap-3 text-[11px] uppercase tracking-[0.1em] text-muted-foreground">
+                <span className="h-px flex-1 bg-border" />
+                or
+                <span className="h-px flex-1 bg-border" />
+              </div>
+              <Button type="button" variant="outline" className="w-full" disabled={passkeyBusy} onClick={signInWithPasskey}>
+                <Fingerprint aria-hidden className="size-4" strokeWidth={1.7} />
+                {passkeyBusy ? "Waiting for Your Device" : "Use a Passkey"}
               </Button>
               {passkeyError ? (
-                <p role="alert" className="text-sm font-medium text-destructive">
+                <p role="alert" className="text-[13px] font-medium text-destructive">
                   {passkeyError}
                 </p>
               ) : (
-                <p className="text-sm text-muted-foreground">Signed in on this device before? Use your face or fingerprint.</p>
+                <p className="text-[12px] text-muted-foreground">Face, fingerprint or device PIN, if you have signed in on this device before.</p>
               )}
             </div>
           ) : null}
-          <p className="text-sm text-muted-foreground">Your designer sends your invitation when your project begins.</p>
+          <p className="text-[13px] text-muted-foreground">Your designer sends your invitation when your project begins.</p>
         </form>
       </FormProvider>
     );
@@ -112,10 +121,10 @@ export function SignInForm() {
   const codeError = codeForm.formState.errors.code?.message;
 
   return (
-    <form onSubmit={submitCode} noValidate className="mt-8 grid gap-6 lg:mt-0">
+    <form onSubmit={submitCode} noValidate className="grid gap-5">
       <div>
-        <h1 className="text-4xl">Check Your Email</h1>
-        <p className="mt-2 text-muted-foreground">
+        <h1 className="text-[2rem] leading-tight">Check Your Email</h1>
+        <p className="mt-1.5 text-sm text-muted-foreground">
           If <span className="font-medium text-foreground">{email}</span> has an account, a 6 digit code is on its way.
         </p>
       </div>
@@ -146,7 +155,7 @@ export function SignInForm() {
             >
               <InputOTPGroup>
                 {[0, 1, 2, 3, 4, 5].map((i) => (
-                  <InputOTPSlot key={i} index={i} className="size-12 bg-card text-lg" />
+                  <InputOTPSlot key={i} index={i} className="size-11 bg-card text-lg" />
                 ))}
               </InputOTPGroup>
             </InputOTP>
@@ -158,7 +167,7 @@ export function SignInForm() {
           </p>
         ) : null}
       </div>
-      <Button type="submit" size="lg" disabled={codeForm.formState.isSubmitting}>
+      <Button type="submit" className="w-full" disabled={codeForm.formState.isSubmitting}>
         {codeForm.formState.isSubmitting ? "Signing In" : "Sign In"}
       </Button>
       {notice ? (
@@ -166,7 +175,7 @@ export function SignInForm() {
           {notice}
         </p>
       ) : null}
-      <div className="flex flex-wrap gap-x-6 gap-y-2 text-sm">
+      <div className="flex flex-wrap gap-x-6 gap-y-2 text-[13px]">
         <button
           type="button"
           disabled={wait > 0}
