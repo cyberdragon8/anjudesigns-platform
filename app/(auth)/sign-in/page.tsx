@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { cacheLife } from "next/cache";
 import { Logo } from "@/components/brand/logo";
-import { ArrowLeft, ArrowUpRight } from "lucide-react";
+import { ArrowUpRight, ChevronDown, LifeBuoy } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 import { Suspense } from "react";
@@ -28,10 +28,10 @@ export default function SignInPage() {
         <Image src="/brand/sign-in-waverley.jpg" alt="" fill priority sizes="(min-width: 1024px) 62vw, 100vw" className="object-cover object-[50%_40%]" />
         <div className="absolute inset-0 bg-[linear-gradient(180deg,rgb(20_19_17/0.55)_0%,rgb(20_19_17/0.05)_35%,rgb(20_19_17/0.15)_60%,rgb(20_19_17/0.8)_100%)]" />
         <div className="relative flex h-full flex-col justify-between p-5 sm:p-10 lg:p-12">
-          <div className="self-start">
-            <Logo tone="light" className="h-8 lg:h-10" />
+          <a href="https://studioanju.com.au" aria-label="Studio Anju, back to the website" className="group self-start rounded-sm focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#f4f2ee]">
+            <Logo tone="light" className="h-8 transition-opacity group-hover:opacity-85 lg:h-10" />
             <p className="mt-2 pl-0.5 text-[10px] font-medium uppercase tracking-[0.2em] text-[#f4f2ee]/80 lg:text-[11px] lg:tracking-[0.22em]">Client Portal</p>
-          </div>
+          </a>
           <div>
             <p className="hidden max-w-lg font-heading leading-[1.05] sm:block sm:text-5xl lg:text-6xl lg:leading-[1.02]">
               Your project, <em>in one place.</em>
@@ -41,15 +41,6 @@ export default function SignInPage() {
         </div>
       </aside>
       <section className="flex flex-col px-6 py-3 sm:px-10 lg:min-h-0 lg:overflow-y-auto lg:px-10 lg:py-7 [@media(max-height:860px)]:lg:py-4 [@media(max-height:740px)]:lg:py-3">
-        <nav aria-label="Studio" className="mx-auto flex w-full max-w-[24rem] items-center justify-between text-[12px] text-muted-foreground">
-          <a href="https://studioanju.com.au" className="inline-flex items-center gap-1.5 hover:text-foreground">
-            <ArrowLeft aria-hidden className="size-3.5" strokeWidth={1.7} />
-            studioanju.com.au
-          </a>
-          <a href="https://studioanju.com.au/contact" className="hover:text-foreground">
-            Need Help?
-          </a>
-        </nav>
         <div className="flex flex-1 items-center py-6 lg:py-6 [@media(max-height:860px)]:py-4">
           <div className="rise mx-auto w-full max-w-[24rem]">
             <SignInForm />
@@ -67,6 +58,30 @@ export default function SignInPage() {
             </div>
           </div>
         </div>
+        <details className="group mx-auto mb-3 w-full max-w-[24rem] text-[12px]">
+          <summary className="inline-flex cursor-pointer list-none items-center gap-1.5 rounded-sm text-muted-foreground hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring [&::-webkit-details-marker]:hidden">
+            <LifeBuoy aria-hidden className="size-3.5" strokeWidth={1.7} />
+            Trouble signing in?
+            <ChevronDown aria-hidden className="size-3.5 transition-transform group-open:rotate-180" strokeWidth={1.7} />
+          </summary>
+          <ul className="mt-2 grid gap-1.5 rounded-md border border-border px-3.5 py-3 text-muted-foreground">
+            <li>
+              <span className="text-foreground">Code not arrived?</span> Check your spam or junk folder. It can take a minute.
+            </li>
+            <li>
+              <span className="text-foreground">Code expired?</span> Codes last 10 minutes and only the newest one works.
+            </li>
+            <li>
+              <span className="text-foreground">Changed email?</span> Ask your designer to update it.
+            </li>
+            <li>
+              <span className="text-foreground">Still stuck?</span>{" "}
+              <a href="mailto:hello@studioanju.com.au" className="text-foreground underline-offset-4 hover:underline">
+                hello@studioanju.com.au
+              </a>
+            </li>
+          </ul>
+        </details>
         <footer className="mx-auto grid w-full max-w-[24rem] gap-0.5 border-t border-border pt-3 text-[11px] text-muted-foreground">
           <p>
             &copy; <CopyrightYear /> Studio Anju. All rights reserved.
