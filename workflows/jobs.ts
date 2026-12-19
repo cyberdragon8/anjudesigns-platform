@@ -1,3 +1,4 @@
+import { getStepMetadata } from "workflow";
 import { buildScheme, planBatch, type PieceNeed } from "@/lib/schemes/propose";
 import { renderScheme } from "@/lib/schemes/render";
 import { describeMissingLooks } from "@/lib/catalogue/looks";
@@ -7,6 +8,7 @@ import { runExtraction } from "@/lib/documents/extraction";
 import { listPendingItems } from "@/lib/inspiration/analysis";
 import { runPlanExtraction } from "@/lib/plans/queries";
 import { generateRender } from "@/lib/renders/generate";
+import { generatePanorama, pendingTourRooms } from "@/lib/tour/generate";
 import { draftVisit, listUntranscribed, transcribeItem } from "@/lib/site-visits/process";
 
 // Background jobs as durable workflows. Each one survives a restart and is tracked, unlike work that
@@ -37,6 +39,34 @@ async function renderStep(studioId: string, renderId: string) {
 export async function renderWorkflow(studioId: string, renderId: string) {
   "use workflow";
   await renderStep(studioId, renderId);
+}
+
+async function pendingTourRoomsStep(studioId: string, tourId: string, only: string[] | null) {
+  "use step";
+  const pending = await pendingTourRooms(studioId, tourId);
+  return only ? pending.filter((id) => only.includes(id)) : pending;
+}
+async function panoramaStep(studioId: string, tourRoomId: string) {
+  "use step";
+  // Outside the job system (when it could not be reached and the work runs straight after the page responds) there
+  // are no retries, so the first attempt is also the last.
+  let last = true;
+  try {
+    const { attempt, maxAttempts } = getStepMetadata();
+    last = attempt >= maxAttempts;
+  } catch {
+    last = true;
+  }
+  await generatePanorama(studioId, tourRoomId, last);
+}
+// Each room's picture takes about a minute. A failure is usually the image service being busy, so it is tried twice more.
+panoramaStep.maxRetries = 2;
+// Makes the 360 degree picture of each waiting room of a photo tour, one room per step, three at a time.
+export async function photoTourWorkflow(studioId: string, tourId: string, only: string[] | null) {
+  "use workflow";
+  const ids = await pendingTourRoomsStep(studioId, tourId, only);
+  for (let i = 0; i < ids.length; i += 3) await Promise.all(ids.slice(i, i + 3).map((id) => panoramaStep(studioId, id)));
+  return { rooms: ids.length };
 }
 
 async function pendingImagesStep(studioId: string, projectId: string) {

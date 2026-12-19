@@ -19,6 +19,12 @@ export const models = {
   transcription: "openai/gpt-4o-transcribe",
   // Photoreal room renders from a starting image plus product reference images.
   render: "google/gemini-3-pro-image",
+  // Photo tour: a photoreal 360 degree picture of a room from a plain 360 degree view of the 3D model plus product
+  // pictures. Chosen after side by side trials on the live gateway list (December 2026) against Gemini 3.1 Flash Image,
+  // GPT Image 2 and Seedream 5.5: it was the only one that kept every wall, doorway and window in place, followed
+  // placed furniture once the picture is centred on it, and stayed photoreal across the whole 360 degrees. Asked for at
+  // its 4K size, which comes back about 5800 by 2900 for a 2:1 input. See docs/features/photo-tour.md.
+  panorama: "google/gemini-3-pro-image",
   // Turning a meeting's transcript and notes into a summary, decisions, proposed brief changes and tasks.
   // The recording itself is transcribed with the transcription model above, one part at a time.
   meetingNotes: "anthropic/claude-sonnet-5.5",

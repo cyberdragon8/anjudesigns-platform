@@ -14,11 +14,12 @@ export const sectionKinds = [
   { value: "render", label: "A Render" },
   { value: "items", label: "Furniture and Finishes for a Room" },
   { value: "note", label: "A Note From You" },
+  { value: "tour", label: "Photo Tour of the Home" },
 ] as const;
 
 export const sectionSchema = z
   .object({
-    kind: z.enum(["note", "moodboard", "render", "items"], "Choose what to add"),
+    kind: z.enum(["note", "moodboard", "render", "items", "tour"], "Choose what to add"),
     title: z.string().trim().max(120, "Keep the heading under 120 characters"),
     body: text(3000),
     // "" means the whole project (moodboard only).

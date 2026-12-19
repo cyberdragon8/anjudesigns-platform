@@ -31,3 +31,4 @@ export * from "./cashflow";
 export * from "./setups";
 export * from "./learn";
 export * from "./knowledge";
+export * from "./tours";

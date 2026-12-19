@@ -1,9 +1,12 @@
 import "server-only";
 import { and, asc, desc, eq, inArray } from "drizzle-orm";
 import { db } from "@/lib/db";
-import { inspirationItems, moodboardLayouts, presentationComments, presentationDecisions, presentationSections, products, renders, rooms, styleProfiles } from "@/lib/db/schema";
+import { inspirationItems, moodboardLayouts, photoTourRooms, photoTours, presentationComments, presentationDecisions, presentationSections, products, renders, rooms, styleProfiles } from "@/lib/db/schema";
 import { fitToAspect, type BoardDoc } from "@/lib/moodboards/layout";
 import { loadSchedule, type ScheduleOption } from "@/lib/selection/queries";
+import { loadTourView } from "@/lib/tour/queries";
+import { photoTourReady } from "@/lib/tour/ready";
+import type { TourView } from "@/lib/tour/view";
 import { changeSinceApproval, type Change, type Shown } from "./summary";
 
 // Builds exactly what a viewer is shown. Trade cost, supplier names, discounts and margin are never included here,
@@ -32,6 +35,9 @@ export type Comment = { id: string; author: string; fromStudio: boolean; body: s
 
 export type Section =
   | { id: string; kind: "note"; title: string; body: string | null; comments: Comment[]; decision: null }
+  // The project's photo tour: a 360 degree picture of each finished room, served through the presentation's own
+  // image route. Null when no room is finished.
+  | { id: string; kind: "tour"; title: string; body: string | null; tour: TourView | null; comments: Comment[]; decision: null }
   // board is the arranged moodboard for the section's room or project, when the studio has arranged one.
   | { id: string; kind: "moodboard"; title: string; body: string | null; summary: string | null; keywords: string[]; palette: { hex: string; name: string }[]; materials: string[]; imageIds: string[]; board: { doc: BoardDoc; images: Record<string, string | null> } | null; comments: Comment[]; decision: Decision | null }
   | { id: string; kind: "render"; title: string; body: string | null; renderId: string | null; hasBefore: boolean; roomName: string | null; comments: Comment[]; decision: Decision | null }
@@ -45,7 +51,8 @@ export async function loadSections(studioId: string, projectId: string, presenta
     .orderBy(asc(presentationSections.sortOrder));
   if (!sections.length) return [];
 
-  const [roomRows, profiles, images, renderRows, comments, decisions, schedule, layouts] = await Promise.all([
+  const tourWanted = sections.some((s) => s.kind === "tour") && (await photoTourReady());
+  const [roomRows, profiles, images, renderRows, comments, decisions, schedule, layouts, tour] = await Promise.all([
     db.select({ id: rooms.id, name: rooms.name }).from(rooms).where(and(eq(rooms.studioId, studioId), eq(rooms.projectId, projectId))),
     db.select().from(styleProfiles).where(and(eq(styleProfiles.studioId, studioId), eq(styleProfiles.projectId, projectId))),
     db
@@ -58,6 +65,7 @@ export async function loadSections(studioId: string, projectId: string, presenta
     db.select().from(presentationDecisions).where(and(eq(presentationDecisions.studioId, studioId), eq(presentationDecisions.presentationId, presentationId))).orderBy(asc(presentationDecisions.createdAt)),
     sections.some((s) => s.kind === "items") ? loadSchedule(studioId, projectId) : null,
     sections.some((s) => s.kind === "moodboard") ? db.select().from(moodboardLayouts).where(and(eq(moodboardLayouts.studioId, studioId), eq(moodboardLayouts.projectId, projectId))) : [],
+    tourWanted ? loadTourView(studioId, projectId, (row) => `/api/present/${presentationId}/image?panorama=${row.id}&v=${row.version}`) : null,
   ]);
 
   // Materials and colour for the selected products, for the item details a client can open.
@@ -142,6 +150,7 @@ export async function loadSections(studioId: string, projectId: string, presenta
       });
       return { ...base, kind: "items", roomName: roomName(s.roomId), items, totalCents: items.reduce((sum, i) => sum + (i.totalCents ?? 0), 0), decision };
     }
+    if (s.kind === "tour") return { ...base, kind: "tour", tour, decision: null };
     return { ...base, kind: "note", decision: null };
   });
 }
@@ -167,7 +176,24 @@ export async function shownItems(studioId: string, projectId: string): Promise<M
 }
 
 // Used by the image route: is this stored image part of what the presentation shows?
-export async function imageBelongs(studioId: string, projectId: string, presentationId: string, kind: "render" | "before" | "inspiration" | "product", id: string): Promise<{ pathname: string; contentType: string } | null> {
+export async function imageBelongs(studioId: string, projectId: string, presentationId: string, kind: "render" | "before" | "inspiration" | "product" | "panorama", id: string): Promise<{ pathname: string; contentType: string } | null> {
+  if (kind === "panorama") {
+    // A room of the project's photo tour, when the presentation includes the tour.
+    if (!(await photoTourReady())) return null;
+    const [section] = await db
+      .select({ id: presentationSections.id })
+      .from(presentationSections)
+      .where(and(eq(presentationSections.studioId, studioId), eq(presentationSections.presentationId, presentationId), eq(presentationSections.kind, "tour")))
+      .limit(1);
+    if (!section) return null;
+    const [row] = await db
+      .select({ pathname: photoTourRooms.resultPathname })
+      .from(photoTourRooms)
+      .innerJoin(photoTours, eq(photoTourRooms.tourId, photoTours.id))
+      .where(and(eq(photoTourRooms.studioId, studioId), eq(photoTourRooms.id, id), eq(photoTours.projectId, projectId)))
+      .limit(1);
+    return row?.pathname ? { pathname: row.pathname, contentType: "image/jpeg" } : null;
+  }
   const sections = await db
     .select({ kind: presentationSections.kind, renderId: presentationSections.renderId, roomId: presentationSections.roomId })
     .from(presentationSections)

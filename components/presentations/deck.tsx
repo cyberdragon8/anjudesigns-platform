@@ -17,6 +17,7 @@ import { formatMoney } from "@/lib/pricing/money";
 import { RENDER_CAPTION } from "@/lib/renders/prompt";
 import { cn } from "@/lib/utils";
 import { commentSchema } from "@/lib/validation/presentations";
+import { TourViewerLoader } from "@/components/tour/tour-viewer-loader";
 import { BeforeAfter } from "./before-after";
 import { Lightbox, useFocusReturn } from "./lightbox";
 import { FollowBar, JoinCard, PresenterBar, useLivePoll, type LiveProps } from "./live";
@@ -313,6 +314,20 @@ function Slide({ section, props, onDone, onZoom, onOpenItem }: { section: Sectio
         </>
       ) : null}
 
+      {section.kind === "tour" ? (
+        section.tour ? (
+          // Dragging looks around the room, so it must not also turn the page.
+          <figure className="-mx-5 mt-10 sm:mx-0" onTouchStart={(e) => e.stopPropagation()} onTouchEnd={(e) => e.stopPropagation()}>
+            <div className="h-[72vh] min-h-80">
+              <TourViewerLoader view={section.tour} height="fill" className="sm:rounded-2xl" />
+            </div>
+            <figcaption className="mt-3 px-5 text-sm text-muted-foreground sm:px-0">{RENDER_CAPTION}</figcaption>
+          </figure>
+        ) : (
+          <p className="mt-8 text-muted-foreground">The tour of your home is not ready yet.</p>
+        )
+      ) : null}
+
       {section.kind === "render" ? (
         section.renderId ? (
           <figure className="-mx-5 mt-10 sm:mx-0">
@@ -475,8 +490,10 @@ function Contents({ props, index, onJump, onClose }: { props: Props; index: numb
         ? `/api/present/${props.presentationId}/image?image=${s.imageIds[0]}`
         : s.kind === "items"
           ? (s.items.find((i) => i.imageUrl)?.imageUrl ?? null)
-          : null;
-  const screens = [{ title: "Opening", kind: "Welcome", src: null as string | null }, ...props.sections.map((s) => ({ title: s.title, kind: { note: "Note", moodboard: "Style", render: "Render", items: "Furniture" }[s.kind], src: thumb(s) })), { title: "Summary", kind: "Where things stand", src: null }];
+          : s.kind === "tour"
+            ? (s.tour?.rooms[0]?.src ?? null)
+            : null;
+  const screens = [{ title: "Opening", kind: "Welcome", src: null as string | null }, ...props.sections.map((s) => ({ title: s.title, kind: { note: "Note", moodboard: "Style", render: "Render", items: "Furniture", tour: "Photo Tour" }[s.kind], src: thumb(s) })), { title: "Summary", kind: "Where things stand", src: null }];
   return (
     <div role="dialog" aria-modal="true" aria-labelledby={headingId} className="fixed inset-0 z-40 overflow-y-auto bg-background/97 backdrop-blur-md" onTouchStart={(e) => e.stopPropagation()} onTouchEnd={(e) => e.stopPropagation()}>
       <div className="sticky top-0 z-10 flex items-center justify-between gap-4 border-b border-foreground/[0.06] bg-background/90 px-5 py-3 backdrop-blur-md sm:px-10">

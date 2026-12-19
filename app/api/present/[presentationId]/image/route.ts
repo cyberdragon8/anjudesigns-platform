@@ -7,8 +7,8 @@ import { imageBelongs } from "@/lib/presentations/content";
 export async function GET(request: Request, { params }: { params: Promise<{ presentationId: string }> }) {
   const { presentationId } = await params;
   const query = new URL(request.url).searchParams;
-  const kind = query.get("render") ? "render" : query.get("before") ? "before" : query.get("product") ? "product" : "inspiration";
-  const id = query.get("render") ?? query.get("before") ?? query.get("product") ?? query.get("image") ?? "";
+  const kind = query.get("render") ? "render" : query.get("before") ? "before" : query.get("product") ? "product" : query.get("panorama") ? "panorama" : "inspiration";
+  const id = query.get("render") ?? query.get("before") ?? query.get("product") ?? query.get("panorama") ?? query.get("image") ?? "";
   if (!z.uuid().safeParse(id).success) return new Response("Not found", { status: 404 });
 
   const access = await getViewer(presentationId);
