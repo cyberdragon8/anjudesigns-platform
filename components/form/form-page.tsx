@@ -178,6 +178,14 @@ function SectionHeading({ title, description }: { title: string; description?: s
   );
 }
 
+/**
+ * Two short fields side by side, such as Phone and Account Number, in the settings layout. Each takes half the row
+ * and keeps to its own size within it. On a phone they stack.
+ */
+export function FieldPair({ children, className }: { children: ReactNode; className?: string }) {
+  return <div className={cn("grid w-full basis-full gap-x-5 sm:grid-cols-2", className)}>{children}</div>;
+}
+
 /** A field that takes the full width of its section. */
 export function Wide({ children, className }: { children: ReactNode; className?: string }) {
   const { layout } = useContext(FormPageContext);
@@ -240,6 +248,7 @@ export function FormActions({
 
   return (
     <div
+      data-slot="save-bar"
       className={cn(
         "flex flex-wrap items-center justify-end gap-x-3 gap-y-2",
         !sticky && "border-t border-border/70 pt-4",

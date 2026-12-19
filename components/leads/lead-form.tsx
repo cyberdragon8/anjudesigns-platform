@@ -34,7 +34,7 @@ function Fields({ compact }: { compact?: boolean }) {
         <Wide>
           <TextField<LeadInput> name="rooms" label="Rooms" size="lg" maxLength={1500} autoComplete="off" hint="Separate rooms with commas, like Living Room, Dining Room, Main Bedroom" />
         </Wide>
-        <TextField<LeadInput> name="budget" label="Budget Estimate (AUD)" inputMode="decimal" before="$" hint="Their rough budget, including GST" />
+        <TextField<LeadInput> name="budget" label="Budget Estimate (AUD)" inputMode="decimal" before="$" format="dollars" hint="Their rough budget, including GST" />
         <Wide>
           <TextAreaField<LeadInput> name="notes" label="Notes" rows={compact ? 5 : 6} className="min-h-32" count={6000} hint="What they want, timing, anything from the first call. Used to draft the proposal" />
         </Wide>

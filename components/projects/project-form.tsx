@@ -163,7 +163,7 @@ export function ProjectForm({
         <div id="details-budget" className={anchor}>
         <FormSection title="Budget and Pricing" data-guide="pricing.policy">
           <div className="grid content-start gap-1 pb-4">
-            <TextField<ProjectInput> name="budget" label="Client Budget (AUD)" tip="project.budget" inputMode="decimal" before="$" placeholder="85000" hint={budgetHint} />
+            <TextField<ProjectInput> name="budget" label="Client Budget (AUD)" tip="project.budget" inputMode="decimal" before="$" format="dollars" placeholder="85000" hint={budgetHint} />
             <CheckboxField<ProjectInput> name="gstInclusive" label="This Budget Includes GST" tip="project.gst" />
           </div>
           <TextField<ProjectInput>

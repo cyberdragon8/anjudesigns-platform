@@ -7,7 +7,7 @@ import { useForm } from "react-hook-form";
 import { toast } from "sonner";
 import { saveSupplier } from "@/app/(app)/suppliers/actions";
 import { applyServerErrors, EmailField, genericFailure, PhoneField, SwitchField, TextAreaField, TextField } from "@/components/form/field";
-import { FormActions, FormPage, FormSection } from "@/components/form/form-page";
+import { FieldPair, FormActions, FormPage, FormSection } from "@/components/form/form-page";
 import { supplierSchema, type SupplierInput } from "@/lib/validation/catalogue";
 import { formatAuPhone } from "@/lib/validation/common";
 
@@ -52,10 +52,14 @@ export function SupplierForm({ supplierId, initial }: { supplierId: string | nul
         <TextField<SupplierInput> name="freightNote" label="Freight and Delivery" size="lg" maxLength={300} placeholder="Free delivery over $2,000 in Brisbane metro" autoComplete="off" />
       </FormSection>
       <FormSection title="Contact" description="Where stock checks and orders go.">
-        <TextField<SupplierInput> name="contactName" label="Contact Name" size="md" maxLength={120} autoComplete="off" />
-        <PhoneField<SupplierInput> name="phone" label="Phone" size="sm" />
-        <EmailField<SupplierInput> name="orderEmail" label="Email for Orders" tip="supplier.orderEmail" size="md" />
-        <TextField<SupplierInput> name="accountNumber" label="Trade Account Number" size="sm" maxLength={80} autoComplete="off" />
+        <FieldPair>
+          <TextField<SupplierInput> name="contactName" label="Contact Name" size="md" maxLength={120} autoComplete="off" />
+          <EmailField<SupplierInput> name="orderEmail" label="Email for Orders" tip="supplier.orderEmail" size="md" />
+        </FieldPair>
+        <FieldPair>
+          <PhoneField<SupplierInput> name="phone" label="Phone" size="sm" />
+          <TextField<SupplierInput> name="accountNumber" label="Trade Account Number" size="sm" maxLength={80} autoComplete="off" />
+        </FieldPair>
       </FormSection>
       <FormSection title="Notes" description="Only your studio sees these." columns={1}>
         <TextAreaField<SupplierInput> name="notes" label="Notes" rows={3} count={4000} />

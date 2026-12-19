@@ -4,13 +4,12 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { ArrowDown, ArrowUp, Check, Hammer, Plus, Sofa, Sparkles, X, type LucideIcon } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useId, useState, type ReactNode } from "react";
-import { get, useFieldArray, useForm, useFormContext, useFormState, useWatch, type DefaultValues, type FieldValues, type Path, type UseFormReturn } from "react-hook-form";
+import { get, useFieldArray, useForm, useFormContext, useFormState, useWatch, type DefaultValues, type FieldValues, type Path, type PathValue, type UseFormReturn } from "react-hook-form";
 import { toast } from "sonner";
 import { saveFeesSection, savePaymentSection, saveSendingSection, saveStudioSection, saveTermChoices, saveTypesSection } from "@/app/(app)/settings/proposals/actions";
-import { applyServerErrors, EmailField, genericFailure, PhoneField, SelectField, TextAreaField, TextField } from "@/components/form/field";
+import { applyServerErrors, controlClass, EmailField, FieldColumn, FieldRows, FieldShell, genericFailure, PhoneField, SelectField, SwitchField, TextAreaField, TextField } from "@/components/form/field";
 import { FormActions, FormPage } from "@/components/form/form-page";
 import { Button } from "@/components/ui/button";
-import { Label } from "@/components/ui/label";
 import { formatMoney, parseMoney } from "@/lib/pricing/money";
 import { termChoices } from "@/lib/proposals/choices";
 import { defaultProposalSettings } from "@/lib/proposals/defaults";
@@ -19,6 +18,7 @@ import { fromList } from "@/lib/proposals/lists";
 import { fillPlaceholders, parseBlocks } from "@/lib/proposals/render";
 import { proposalTypeLabels, proposalTypes, type FeeMethod, type ProposalType } from "@/lib/proposals/types";
 import { cn } from "@/lib/utils";
+import { tidyMoney, tidyPercent, tidyWhole } from "@/lib/forms/format";
 import { formatAbn, formatAuPhone } from "@/lib/validation/common";
 import {
   choicesSchema,
@@ -91,14 +91,16 @@ function Section<T extends FieldValues>({ label, form, action, done, next, child
   );
 }
 
-// A compact card of fields under a small heading, the same as every settings card: one line under the heading,
-// then fields in two equal columns that line up, 16px apart.
+// A card of settings under a small heading: one line under the heading, then one setting to a row, its name and
+// hint on the left and the field at its own width on the right, a hairline between rows.
 function Group({ title, text, children }: { title: string; text?: string; children: ReactNode }) {
   return (
-    <fieldset className="min-w-0 rounded-2xl bg-card px-5 pt-5 pb-3 shadow-[var(--shadow-soft)] ring-1 ring-foreground/[0.06] sm:px-6">
+    <fieldset className="min-w-0 rounded-2xl bg-card px-5 pt-5 pb-4 shadow-[var(--shadow-soft)] ring-1 ring-foreground/[0.06] sm:px-6">
       <legend className="float-left w-full font-sans text-base font-semibold leading-6">{title}</legend>
       {text ? <p className="clear-both mt-0.5 text-sm leading-5 text-muted-foreground">{text}</p> : null}
-      <div className="clear-both grid gap-x-4 gap-y-1 pt-4 sm:grid-cols-2">{children}</div>
+      <div className="clear-both pt-4">
+        <FieldRows>{children}</FieldRows>
+      </div>
     </fieldset>
   );
 }
@@ -107,23 +109,26 @@ function Group({ title, text, children }: { title: string; text?: string; childr
 function ReadsAs({ before, value, after, empty }: { before: string; value: string | undefined; after: string; empty: string }) {
   const text = value?.trim();
   return (
-    <p className="rounded-xl bg-background/60 px-4 py-3 text-sm leading-relaxed text-muted-foreground ring-1 ring-foreground/[0.06] sm:col-span-2">
-      <span className="mb-0.5 block text-xs font-medium text-foreground/70">How the Client Reads It</span>
-      {before} <mark className="rounded-sm bg-ochre/15 px-1 font-medium text-foreground">{text || empty}</mark> {after}
-    </p>
+    <FieldColumn>
+      <p className="rounded-xl bg-background/60 px-4 py-3 text-sm leading-relaxed text-muted-foreground ring-1 ring-foreground/[0.06]">
+        <span className="mb-0.5 block text-xs font-medium text-foreground/70">How the Client Reads It</span>
+        {before} <mark className="rounded-sm bg-ochre/15 px-1 font-medium text-foreground">{text || empty}</mark> {after}
+      </p>
+    </FieldColumn>
   );
 }
 
-// A text box with its unit shown inside it, such as $ before an amount or days after a number.
-function UnitField<T extends FieldValues>({ name, label, hint, prefix, suffix, inputMode = "decimal", className }: { name: Path<T>; label: string; hint?: string; prefix?: string; suffix?: string; inputMode?: "decimal" | "numeric"; className?: string }) {
-  const { register, formState } = useFormContext<T>();
+// A text box with its unit shown inside it, such as $ before an amount or days after a number. It shares the frame
+// of every other field, so it lines up with them and is sized for its number and unit.
+function UnitField<T extends FieldValues>({ name, label, hint, prefix, suffix, inputMode = "decimal" }: { name: Path<T>; label: string; hint?: string; prefix?: string; suffix?: string; inputMode?: "decimal" | "numeric" }) {
+  const { register, formState, setValue } = useFormContext<T>();
   const id = useId();
   const error = (get(formState.errors, name) as { message?: string } | undefined)?.message;
+  const field = register(name);
+  // Amounts and counts are tidied when the field is left, the same as every other field.
+  const format = prefix === "$" ? tidyMoney : suffix?.startsWith("%") ? tidyPercent : inputMode === "numeric" ? tidyWhole : undefined;
   return (
-    <div className={cn("grid content-start", className)}>
-      <div className="flex min-h-6 items-center">
-        <Label htmlFor={id}>{label}</Label>
-      </div>
+    <FieldShell id={id} label={label} hint={hint} error={error} size={(suffix?.length ?? 0) > 4 ? "sm" : "xs"}>
       <div className="relative">
         {prefix ? <span className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-sm text-muted-foreground">{prefix}</span> : null}
         <input
@@ -133,48 +138,27 @@ function UnitField<T extends FieldValues>({ name, label, hint, prefix, suffix, i
           aria-invalid={error ? true : undefined}
           aria-describedby={error ? `${id}-error` : hint ? `${id}-hint` : undefined}
           className={cn(
-            "h-11 w-full rounded-md border border-input bg-card text-base outline-none transition-colors focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 aria-invalid:border-destructive md:text-sm",
+            controlClass,
+            "w-full rounded-md border border-input outline-none transition-colors focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 aria-invalid:border-destructive",
             prefix ? "pl-8" : "pl-3.5",
-            suffix ? "pr-20" : "pr-3.5",
+            suffix ? (suffix.length > 4 ? "pr-28" : "pr-12") : "pr-3.5",
           )}
-          {...register(name)}
+          {...field}
+          onBlur={(e) => {
+            const tidied = format ? format(e.target.value) : e.target.value;
+            if (tidied !== e.target.value) setValue(name, tidied as PathValue<T, Path<T>>, { shouldDirty: true });
+            return field.onBlur(e);
+          }}
         />
-        {suffix ? <span className="pointer-events-none absolute right-3.5 top-1/2 -translate-y-1/2 text-sm text-muted-foreground">{suffix}</span> : null}
+        {suffix ? <span className="pointer-events-none absolute right-3.5 top-1/2 -translate-y-1/2 whitespace-nowrap text-sm text-muted-foreground">{suffix}</span> : null}
       </div>
-      <div className="min-h-4 pt-1 text-[13px] leading-4">
-        {error ? (
-          <p id={`${id}-error`} role="alert" className="font-medium text-destructive">
-            {error}
-          </p>
-        ) : hint ? (
-          <p id={`${id}-hint`} className="text-muted-foreground">
-            {hint}
-          </p>
-        ) : null}
-      </div>
-    </div>
+    </FieldShell>
   );
 }
 
-// A yes or no question with a switch.
+// A yes or no question with a switch: its name and hint in the label column, the switch beside them.
 function Toggle<T extends FieldValues>({ name, label, hint }: { name: Path<T>; label: string; hint?: string }) {
-  const { register } = useFormContext<T>();
-  const id = useId();
-  return (
-    <label htmlFor={id} className="flex min-h-11 cursor-pointer items-center justify-between gap-4 py-1.5 sm:col-span-2">
-      <span className="min-w-0">
-        <span className="block text-sm font-medium">{label}</span>
-        {hint ? <span className="block text-[13px] leading-snug text-muted-foreground">{hint}</span> : null}
-      </span>
-      <input
-        id={id}
-        type="checkbox"
-        role="switch"
-        className="relative h-6 w-11 shrink-0 cursor-pointer appearance-none rounded-full bg-foreground/15 transition-colors before:absolute before:left-0.5 before:top-0.5 before:size-5 before:rounded-full before:bg-white before:shadow before:transition-transform checked:bg-[var(--success)] checked:before:translate-x-5 focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
-        {...register(name)}
-      />
-    </label>
-  );
+  return <SwitchField<T> name={name} label={label} description={hint} />;
 }
 
 // ----- Your Studio -----
@@ -185,23 +169,17 @@ export function StudioSection({ initial, logoUrl, next }: { initial: StudioSecti
   return (
     <Section label="Studio details" form={form} action={saveStudioSection} done="Studio details saved" next={next}>
       <Group title="How Your Studio Appears" text="You are the Designer on every proposal. These sit at the foot of each page.">
-        <div className="sm:col-span-2">
-          <TextField<StudioSectionInput> name="legalName" label="Business Name on Proposals" maxLength={200} autoComplete="organization" hint="Your registered business name" />
-        </div>
-        <TextField<StudioSectionInput> name="abn" label="ABN" inputMode="numeric" maxLength={14} autoComplete="off" hint="Optional, 11 digits" />
-        <PhoneField<StudioSectionInput> name="phone" label="Phone" autoComplete="tel" />
-        <div className="sm:col-span-2">
-          <TextField<StudioSectionInput> name="address" label="Studio Address" maxLength={300} autoComplete="street-address" />
-        </div>
-        <EmailField<StudioSectionInput> name="email" label="Email" autoComplete="email" />
-        <TextField<StudioSectionInput> name="website" label="Website" inputMode="url" autoComplete="url" hint="Shown at the foot of every page" />
-        <div className="sm:col-span-2">
-          <TextField<StudioSectionInput> name="signatories" label="Who Signs for the Studio" maxLength={600} autoComplete="off" hint="One or more names, separated by commas" />
-        </div>
+        <TextField<StudioSectionInput> name="legalName" label="Business Name on Proposals" size="lg" maxLength={200} autoComplete="organization" hint="Your registered business name" />
+        <TextField<StudioSectionInput> name="abn" label="ABN" size="sm" format="abn" maxLength={14} autoComplete="off" placeholder="51 824 753 556" hint="Optional, 11 digits" />
+        <PhoneField<StudioSectionInput> name="phone" label="Phone" size="sm" autoComplete="tel" placeholder="07 3123 4567" />
+        <TextField<StudioSectionInput> name="address" label="Studio Address" size="lg" maxLength={300} autoComplete="street-address" />
+        <EmailField<StudioSectionInput> name="email" label="Email" size="md" autoComplete="email" />
+        <TextField<StudioSectionInput> name="website" label="Website" size="lg" inputMode="url" autoComplete="url" placeholder="yourstudio.com.au" hint="Shown at the foot of every page" />
+        <TextField<StudioSectionInput> name="signatories" label="Who Signs for the Studio" size="lg" maxLength={600} autoComplete="off" hint="One or more names, separated by commas" />
         <StudioReadsAs />
       </Group>
       <Group title="Logo" text="Your logo sits at the top of every proposal.">
-        <div className="flex flex-wrap items-center gap-4 sm:col-span-2">
+        <FieldColumn className="flex flex-wrap items-center gap-4">
           <div className="flex h-20 w-48 items-center justify-center rounded-xl bg-white p-3 ring-1 ring-foreground/[0.08]">
             {logoUrl ? (
               // eslint-disable-next-line @next/next/no-img-element -- the studio's own logo
@@ -213,7 +191,7 @@ export function StudioSection({ initial, logoUrl, next }: { initial: StudioSecti
           <a href="/settings/branding" className="text-sm underline underline-offset-4">
             Change It in Branding
           </a>
-        </div>
+        </FieldColumn>
       </Group>
     </Section>
   );
@@ -248,9 +226,11 @@ function FeeExample() {
   };
   const fee = suggestFee({ rules, type: "furniture_styling", roomCount: 6, budgetCents: 120_000_00 });
   return (
-    <p role="status" className="rounded-xl bg-sage/10 px-4 py-3 text-[15px] leading-relaxed ring-1 ring-sage/25 sm:col-span-2">
-      A 6 room Furniture and Styling project with a $120,000 budget suggests a fee of <span className="font-semibold">{formatMoney(fee.cents)}</span> before GST. You can always change it on the proposal.
-    </p>
+    <FieldColumn>
+      <p role="status" className="rounded-xl bg-sage/10 px-4 py-3 text-[15px] leading-relaxed ring-1 ring-sage/25">
+        A 6 room Furniture and Styling project with a $120,000 budget suggests a fee of <span className="font-semibold">{formatMoney(fee.cents)}</span> before GST. You can always change it on the proposal.
+      </p>
+    </FieldColumn>
   );
 }
 
@@ -261,7 +241,7 @@ export function FeesSection({ initial, financeDeposit, next }: { initial: FeesSe
   return (
     <Section label="Fees" form={form} action={saveFeesSection} done="Fees saved" next={next}>
       <Group title="Suggested Design Fee" text="Each new proposal starts with a suggested fee worked out this way.">
-        <div role="radiogroup" aria-label="Work out the fee from" className="mb-4 grid gap-2 sm:col-span-2 sm:grid-cols-3">
+        <div role="radiogroup" aria-label="Work out the fee from" className="grid gap-2 sm:grid-cols-3">
           {methods.map((m) => (
             <label key={m.value} className={cn("flex cursor-pointer gap-3 rounded-xl p-3.5 ring-1 transition-colors", method === m.value ? "bg-background ring-2 ring-foreground" : "ring-foreground/10 hover:ring-foreground/25")}>
               <input type="radio" name={name} value={m.value} checked={method === m.value} onChange={() => form.setValue("feeMethod", m.value, { shouldDirty: true })} className="mt-1 size-4 accent-[var(--foreground)]" />
@@ -501,7 +481,6 @@ export function SendingSection({ initial, studioName, next }: { initial: Sending
           ]}
           hint="You can choose another time when sending"
         />
-        <div />
         <Toggle<SendingSectionInput> name="reminders" label="Send a Reminder" hint="One email with a fresh link before it runs out, if not signed" />
         {reminders ? (
           <SelectField<SendingSectionInput>
@@ -513,17 +492,15 @@ export function SendingSection({ initial, studioName, next }: { initial: Sending
         ) : null}
       </Group>
       <Group title="Email Message" text="Added to the email with each proposal. Leave empty for the standard email.">
-        <div className="sm:col-span-2">
-          <TextAreaField<SendingSectionInput> name="message" label="Your Message" rows={4} maxLength={1500} hint="Such as a thank you for the meeting" />
-        </div>
-        <div className="rounded-xl bg-background/60 p-4 text-sm leading-relaxed ring-1 ring-foreground/[0.06] sm:col-span-2">
+        <TextAreaField<SendingSectionInput> name="message" label="Your Message" size="lg" rows={4} maxLength={1500} hint="Such as a thank you for the meeting" />
+        <FieldColumn className="rounded-xl bg-background/60 p-4 text-sm leading-relaxed ring-1 ring-foreground/[0.06]">
           <p className="mb-1 text-xs font-medium text-foreground/70">How the Email Reads</p>
           <p>Hi Alex,</p>
           <p className="mt-2">{studioName} has prepared your Interior Design Agreement for 12 Sample Street.</p>
           {message?.trim() ? <p className="mt-2 whitespace-pre-wrap">{message.trim()}</p> : null}
           <p className="mt-2 text-muted-foreground">Read it through on any device. When you are ready, tick to accept the terms, type your name and press Sign and Accept.</p>
           <p className="mt-3 inline-block rounded-full bg-foreground px-4 py-1.5 text-background">Read and Sign</p>
-        </div>
+        </FieldColumn>
       </Group>
     </Section>
   );

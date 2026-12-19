@@ -7,7 +7,7 @@ import { useForm } from "react-hook-form";
 import { toast } from "sonner";
 import { saveClient } from "@/app/(app)/clients/actions";
 import { applyServerErrors, EmailField, genericFailure, PhoneField, TextAreaField, TextField } from "@/components/form/field";
-import { FormActions, FormPage, FormSection } from "@/components/form/form-page";
+import { FieldPair, FormActions, FormPage, FormSection } from "@/components/form/form-page";
 import { clientSchema, type ClientInput } from "@/lib/validation/projects";
 import { formatAuPhone } from "@/lib/validation/common";
 
@@ -36,8 +36,10 @@ export function ClientForm({ clientId, initial }: { clientId: string | null; ini
   return (
     <FormPage form={form} onSubmit={onSubmit} onCancel={clientId ? undefined : () => router.push("/clients")} label={clientId ? "Client details" : "New client"} embedded layout="settings">
       <FormSection title="Contact" description="Who the client is and how to reach them.">
-        <TextField<ClientInput> name="name" label="Client Name" size="md" maxLength={120} autoComplete="off" />
-        <EmailField<ClientInput> name="email" label="Email Address" tip="client.email" size="md" />
+        <FieldPair>
+          <TextField<ClientInput> name="name" label="Client Name" size="md" maxLength={120} autoComplete="off" />
+          <EmailField<ClientInput> name="email" label="Email Address" tip="client.email" size="md" />
+        </FieldPair>
         <PhoneField<ClientInput> name="phone" label="Phone" size="sm" placeholder="0412 345 678" />
         <TextField<ClientInput> name="address" label="Address" size="lg" maxLength={300} autoComplete="off" placeholder="Street, suburb, state and postcode" />
       </FormSection>

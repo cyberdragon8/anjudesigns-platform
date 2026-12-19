@@ -59,7 +59,7 @@ export const FieldSectionContext = createContext<{ title?: string }>({});
 
 /**
  * How the fields inside lay themselves out.
- * `rows`: each field is a row, with its label and hint in a 14rem column on the left and the field at its own width
+ * `rows`: each field is a row, with its label and hint in a 16rem column on the left and the field at its own width
  * on the right, a hairline between rows. For long settings forms. On narrow screens the label and hint sit above.
  * `hints: "tip"`: a field's hint is a small question mark beside its label instead of a line under the field, so
  * every row of a short form lines up.
@@ -77,7 +77,7 @@ export function FieldLayoutProvider({ rows, flow, hints, children }: FieldLayout
  * The grid for fields laid out as rows: one column, a hairline between rows and 16px above and below each.
  * FormSection uses it in the rows layout. Use it around a form's fields when the form has no sections.
  */
-export const rowsGrid = "@container grid min-w-0 divide-y divide-border/60 [&>*]:py-4 [&>*:first-child]:pt-0 [&>*:last-child]:pb-0";
+export const rowsGrid = "@container grid w-full min-w-0 grid-cols-1 [&>*]:col-span-full! divide-y divide-border/60 [&>*]:py-4 [&>*:first-child]:pt-0 [&>*:last-child]:pb-0 [&>:has(>[data-slot=save-bar])]:border-t-0";
 export function FieldRows({ children, className }: { children: ReactNode; className?: string }) {
   return (
     <FieldLayoutProvider rows>
@@ -92,7 +92,7 @@ export function FieldRows({ children, className }: { children: ReactNode; classN
  */
 export function FieldColumn({ children, className }: { children: ReactNode; className?: string }) {
   const { rows } = useContext(FieldLayoutContext);
-  return <div className={cn("min-w-0 max-w-[34rem]", rows && "@xl:ml-[calc(14rem+2rem)]", className)}>{children}</div>;
+  return <div className={cn("min-w-0 max-w-[34rem]", rows && "@xl:ml-[calc(16rem+2rem)]", className)}>{children}</div>;
 }
 
 // A help tip with words of its own, for a hint shown as a question mark rather than a line under the field.
@@ -182,7 +182,7 @@ export function FieldShell({
 
   if (rows) {
     return (
-      <div className="grid min-w-0 @xl:grid-cols-[14rem_minmax(0,1fr)] @xl:gap-x-8">
+      <div className="grid min-w-0 @xl:grid-cols-[16rem_minmax(0,1fr)] @xl:gap-x-8">
         <div className="grid min-w-0 content-start gap-0.5 pb-1.5 @xl:pb-0 @xl:pt-2">
           {labelRow}
           {hintText}
@@ -200,13 +200,15 @@ export function FieldShell({
   }
 
   return (
-    <div className={cn("grid min-w-0 content-start pb-1", flow && (size === "full" ? "w-full basis-full" : "w-full sm:w-auto"))}>
+    <div className={cn("grid min-w-0 grid-cols-[minmax(0,1fr)] content-start pb-1", flow && (size === "full" ? "w-full basis-full" : "w-full sm:w-auto"))}>
       {labelRow}
-      <div className="grid min-w-0">
+      <div className="grid min-w-0 grid-cols-[minmax(0,1fr)]">
         {control}
         {/* Space for the message is always reserved. Otherwise a message appearing as someone clicks a button
             moves the button out from under the pointer and the click is lost. */}
-        <div className={cn("flex min-h-4 min-w-0 items-start justify-between gap-3 pt-1 text-[13px] leading-4", !flow && fieldWidth[size === "xs" || size === "sm" ? "md" : size], flow && !error && "sm:w-0 sm:min-w-full", flow && error && "max-w-[22rem]")}>
+        <div className={cn("flex min-h-4 min-w-0 items-start justify-between gap-3 pt-1 text-[13px] leading-4", !flow && fieldWidth[size === "xs" || size === "sm" ? "md" : size], flow && "sm:w-0 sm:min-w-full")}>
+          {/* In the settings layout the line is held to the field's own width, so a message wraps under the field and
+              never widens it or pushes the field beside it. */}
           {errorText ?? (hint && !asTip ? hintText : <span>{asTip ? hintText : null}</span>)}
           {aside}
         </div>
@@ -491,7 +493,7 @@ export function CheckboxField<T extends FieldValues>({ name, label, tip }: { nam
   const id = useId();
   return (
     // In the rows layout a tick sits in the field column, in line with the fields above and below it.
-    <div className={cn("flex min-h-6 items-center gap-2", rows && "@xl:ml-[calc(14rem+2rem)]", flow && "w-full basis-full pb-4")}>
+    <div className={cn("flex min-h-6 items-center gap-2", rows && "@xl:ml-[calc(16rem+2rem)]", flow && "w-full basis-full pb-4")}>
       <input id={id} type="checkbox" className="size-4 accent-[var(--foreground)]" {...register(name)} />
       <Label htmlFor={id}>{label}</Label>
       {tip ? <HelpTip tip={tip} /> : null}
@@ -507,26 +509,47 @@ export function SwitchField<T extends FieldValues>({ name, label, description, t
   const { register } = useFormContext<T>();
   const { rows, flow } = useContext(FieldLayoutContext);
   const id = useId();
+  const toggle = (
+    <input
+      id={id}
+      type="checkbox"
+      role="switch"
+      aria-describedby={description ? `${id}-description` : undefined}
+      className="relative h-6 w-11 shrink-0 cursor-pointer appearance-none rounded-full bg-foreground/15 transition-colors before:absolute before:left-0.5 before:top-0.5 before:size-5 before:rounded-full before:bg-white before:shadow before:transition-transform checked:bg-[var(--success)] checked:before:translate-x-5 focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
+      {...register(name)}
+    />
+  );
+  const name_ = (
+    <>
+      <Label htmlFor={id} className={cn("cursor-pointer", !rows && "whitespace-nowrap")}>
+        {label}
+      </Label>
+      {tip ? <HelpTip tip={tip} /> : null}
+    </>
+  );
+  const words = description ? (
+    <p id={`${id}-description`} className="text-[13px] leading-snug text-muted-foreground">
+      {description}
+    </p>
+  ) : null;
+  if (rows) {
+    // As a row: the name and explanation in the label column, the switch in the field column.
+    return (
+      <div className="grid min-w-0 gap-y-1.5 @xl:grid-cols-[16rem_minmax(0,1fr)] @xl:gap-x-8">
+        <div className="grid min-w-0 content-start gap-0.5">
+          <div className="flex min-h-6 items-center gap-1.5">{name_}</div>
+          {words}
+        </div>
+        <div className="@xl:pt-0.5">{toggle}</div>
+      </div>
+    );
+  }
   return (
-    <div className={cn("flex min-w-0 items-start gap-3 pb-4", rows && "@xl:ml-[calc(14rem+2rem)]", flow && "w-full basis-full")}>
-      <input
-        id={id}
-        type="checkbox"
-        role="switch"
-        aria-describedby={description ? `${id}-description` : undefined}
-        className="relative h-6 w-11 shrink-0 cursor-pointer appearance-none rounded-full bg-foreground/15 transition-colors before:absolute before:left-0.5 before:top-0.5 before:size-5 before:rounded-full before:bg-white before:shadow before:transition-transform checked:bg-[var(--success)] checked:before:translate-x-5 focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
-        {...register(name)}
-      />
+    <div className={cn("flex min-w-0 items-start gap-3 pb-4", flow && "w-full basis-full")}>
+      {toggle}
       <div className="flex min-h-6 min-w-0 flex-wrap items-center gap-x-2 gap-y-0.5">
-        <Label htmlFor={id} className="cursor-pointer whitespace-nowrap">
-          {label}
-        </Label>
-        {tip ? <HelpTip tip={tip} /> : null}
-        {description ? (
-          <p id={`${id}-description`} className="text-[13px] leading-snug text-muted-foreground">
-            {description}
-          </p>
-        ) : null}
+        {name_}
+        {words}
       </div>
     </div>
   );

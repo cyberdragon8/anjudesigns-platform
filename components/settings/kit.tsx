@@ -136,7 +136,7 @@ export function SaveBar({ label, error, valid = true }: { label: string; error?:
   }
   const status = isSubmitting ? "Saving" : isDirty ? "Unsaved Changes" : saved ? "Saved" : "No Changes";
   return (
-    <div className="sticky bottom-0 z-10 -mx-5 -mb-5 mt-auto flex flex-wrap items-center justify-end gap-x-4 gap-y-2 rounded-b-2xl border-t border-border/70 bg-card/95 px-5 py-2.5 pb-[max(0.625rem,env(safe-area-inset-bottom))] backdrop-blur supports-[backdrop-filter]:bg-card/85 sm:-mx-6 sm:px-6">
+    <div data-slot="save-bar" className="sticky bottom-0 z-10 -mx-5 -mb-5 mt-auto flex flex-wrap items-center justify-end gap-x-4 gap-y-2 rounded-b-2xl border-t border-border/70 bg-card/95 px-5 py-2.5 pb-[max(0.625rem,env(safe-area-inset-bottom))] backdrop-blur supports-[backdrop-filter]:bg-card/85 sm:-mx-6 sm:px-6">
       <div className="mr-auto flex min-w-0 flex-wrap items-center gap-3 text-sm">
         {error ? (
           <p role="alert" className="font-medium text-destructive">

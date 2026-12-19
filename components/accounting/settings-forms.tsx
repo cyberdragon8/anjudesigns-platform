@@ -6,7 +6,7 @@ import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { toast } from "sonner";
 import { checkXeroNow, disconnectXero, saveCardAccount, saveFinanceSettings, saveMapping } from "@/app/(app)/settings/accounting/actions";
-import { applyServerErrors, CheckboxField, FormError, genericFailure, SelectField, TextField } from "@/components/form/field";
+import { applyServerErrors, CheckboxField, FormError, genericFailure, rowsGrid, SelectField, TextField } from "@/components/form/field";
 import { FormPage } from "@/components/form/form-page";
 import { cardForm, SaveBar } from "@/components/settings/kit";
 
@@ -102,7 +102,7 @@ export function MappingForm({ choices, initial }: { choices: XeroChoices; initia
   });
 
   return (
-    <FormPage form={form} onSubmit={submit} label="Accounts and tax" embedded className={cardForm} bodyClassName="grid gap-x-5 gap-y-1 sm:grid-cols-2">
+    <FormPage form={form} onSubmit={submit} label="Accounts and tax" embedded layout="rows" className={cardForm} bodyClassName={rowsGrid}>
         <SelectField<MappingInput> name="salesAccountCode" label="Account for Client Invoices" tip="xero.sales_account" placeholder="Choose an account" options={choices.revenueAccounts} />
         <SelectField<MappingInput> name="salesTaxType" label="Tax Rate for Client Invoices" placeholder="Choose a tax rate" options={choices.salesTaxes} />
         <SelectField<MappingInput> name="purchasesAccountCode" label="Account for Supplier Bills" tip="xero.purchases_account" placeholder="Choose an account" options={choices.costAccounts} />
@@ -110,10 +110,10 @@ export function MappingForm({ choices, initial }: { choices: XeroChoices; initia
         <SelectField<MappingInput> name="bankAccountId" label="Bank Account for Paying Suppliers" tip="xero.bank_account" placeholder="Not chosen" allowEmpty options={choices.bankAccounts} hint="Needed only to pay bills in a batch." />
         <SelectField<MappingInput> name="trackingCategoryName" label="Tracking Category for Projects" tip="xero.tracking" placeholder="Do not track by project" allowEmpty options={choices.trackingCategories} />
         <SelectField<MappingInput> name="brandingThemeId" label="Invoice Design" placeholder="Xero's default" allowEmpty options={choices.brandingThemes} />
-        <div className="self-center sm:col-span-2">
+        <div>
           <CheckboxField<MappingInput> name="approveInvoices" label="Approve Client Invoices as They Are Sent" tip="xero.approve_invoices" />
         </div>
-        <div className="sm:col-span-2">
+        <div>
           <SaveBar label="Save Accounting Settings" error={formError} />
         </div>
     </FormPage>
@@ -138,7 +138,7 @@ export function CardAccountForm({ options, initial }: { options: { value: string
     router.refresh();
   });
   return (
-    <FormPage form={form} onSubmit={submit} label="Card payments account" embedded className={cardForm} bodyClassName="grid gap-3">
+    <FormPage form={form} onSubmit={submit} label="Card payments account" embedded layout="rows" className={cardForm} bodyClassName={rowsGrid}>
         <SelectField<CardAccountInput>
           name="cardAccountId"
           label="Card Payments Account"
@@ -169,8 +169,8 @@ export function FinanceSettingsForm({ initial }: { initial: FinanceSettingsInput
     router.refresh();
   });
   return (
-    <FormPage form={form} onSubmit={submit} label="Finance settings" embedded className={cardForm} bodyClassName="grid gap-x-5 gap-y-1 sm:grid-cols-2">
-        <div className="self-center sm:col-span-2">
+    <FormPage form={form} onSubmit={submit} label="Finance settings" embedded layout="rows" className={cardForm} bodyClassName={rowsGrid}>
+        <div>
           <CheckboxField<FinanceSettingsInput> name="gstRegistered" label="Registered for GST" />
         </div>
         <SelectField<FinanceSettingsInput>
@@ -183,9 +183,9 @@ export function FinanceSettingsForm({ initial }: { initial: FinanceSettingsInput
           ]}
         />
         <SelectField<FinanceSettingsInput> name="financialYearStartMonth" label="Financial Year Starts" placeholder="Choose a month" options={monthOptions} hint="July for most Australian businesses." />
-        <TextField<FinanceSettingsInput> name="paymentTermsDays" label="Payment Terms" inputMode="numeric" after="days" hint="Sets the due date on new client invoices." />
-        <TextField<FinanceSettingsInput> name="depositPercent" label="Client Deposit" inputMode="decimal" after="%" hint="Suggested on a new deposit invoice." />
-        <div className="sm:col-span-2">
+        <TextField<FinanceSettingsInput> name="paymentTermsDays" label="Payment Terms" size="xs" inputMode="numeric" after="days" hint="Sets the due date on new client invoices." />
+        <TextField<FinanceSettingsInput> name="depositPercent" label="Client Deposit" size="xs" inputMode="decimal" after="%" hint="Suggested on a new deposit invoice." />
+        <div>
           <SaveBar label="Save Finance Settings" error={formError} />
         </div>
     </FormPage>

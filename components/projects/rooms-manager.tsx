@@ -53,7 +53,7 @@ function RoomForm({ projectId, roomId, initial, onDone }: { projectId: string; r
           <TextField<RoomInput> name="length" label="Length (m)" tip="room.dimensions" inputMode="decimal" autoComplete="off" />
           <TextField<RoomInput> name="width" label="Width (m)" inputMode="decimal" autoComplete="off" />
           <TextField<RoomInput> name="height" label="Ceiling Height (m)" inputMode="decimal" autoComplete="off" />
-          <TextField<RoomInput> name="budget" label="Room Budget (AUD)" tip="room.budget" inputMode="decimal" autoComplete="off" />
+          <TextField<RoomInput> name="budget" label="Room Budget (AUD)" tip="room.budget" inputMode="decimal" before="$" format="dollars" autoComplete="off" />
         </div>
         <TextAreaField<RoomInput> name="notes" label="Notes" rows={2} />
         <FormError message={formError} />
