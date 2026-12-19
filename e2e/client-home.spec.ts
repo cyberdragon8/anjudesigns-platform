@@ -30,7 +30,7 @@ test("client home: the client sees their project, messages the studio, the studi
   await expect(page).toHaveURL(/\/inbox\?type=message$/);
 
   // A project with a published presentation, shared with an invited client.
-  await page.goto("/projects/new");
+  await page.goto("/projects/new?start=scratch");
   const create = page.locator("form", { has: page.getByRole("button", { name: "Create Project" }) }).filter(shown);
   await create.getByLabel("Project Name").fill("Client Home Check");
   await create.getByRole("button", { name: "Create Project" }).click();
@@ -66,7 +66,7 @@ test("client home: the client sees their project, messages the studio, the studi
   const clientContext = await browser.newContext();
   const client = await clientContext.newPage();
   await clientSignIn(client);
-  for (const name of ["Home", "Messages", "Help", "Security"]) await expect(link(client, name)).toBeVisible();
+  for (const name of ["Home", "Messages", "Help"]) await expect(link(client, name)).toBeVisible();
   for (const name of ["Dashboard", "Presentations", "Projects", "Inbox"]) await expect(link(client, name)).toHaveCount(0);
   await expect(client.getByRole("heading", { name: "Client Home Check" }).filter(shown)).toBeVisible();
 

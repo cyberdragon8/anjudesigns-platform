@@ -12,7 +12,7 @@ const form = (page: Page, name: string) => page.getByRole("form", { name }).filt
 const figure = (page: Page, label: string) => page.locator("dl > div", { hasText: label }).locator("dd").filter(shown).first();
 
 async function createProject(page: Page, name: string, budget?: string) {
-  await page.goto("/projects/new");
+  await page.goto("/projects/new?start=scratch");
   const create = page.locator("form", { has: page.getByRole("button", { name: "Create Project" }) }).filter(shown);
   await create.getByLabel("Project Name").fill(name);
   if (budget) await create.getByLabel("Client Budget (AUD)").fill(budget);
@@ -159,7 +159,11 @@ test("meeting notes: type notes, accept a brief change and a task, then summaris
 
 test("weekly summary email can be turned off and on under Notifications", async ({ page }) => {
   await signIn(page, people.pmDesigner.email);
-  await page.getByRole("navigation", { name: "Main" }).filter(shown).getByRole("link", { name: "Notifications" }).click();
+  // Notifications is in the account menu under the person's name.
+  const account = page.getByRole("button", { name: /^Account menu for / }).filter(shown);
+  if (await account.count()) await account.first().click();
+  else await page.getByRole("button", { name: "Menu" }).filter(shown).click();
+  await page.getByRole("link", { name: "Notifications", exact: true }).filter(shown).click();
   await page.waitForURL(/\/settings\/notifications$/);
   await expect(text(page, /the active projects you created/)).toBeVisible();
   const toggle = page.getByRole("switch", { name: "Email me the weekly project summary" }).filter(shown);

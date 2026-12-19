@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Fragment } from "react";
+import { PlanningStatus } from "@/components/planning/planning-status";
 import { ActivityTimeline } from "@/components/projects/activity-timeline";
 import { KeyNumbers, NextStepPanel, StageBar, WaitingPanel, type KeyNumber, type OverviewSection } from "@/components/projects/overview";
 import { SetupChecklist } from "@/components/projects/setup-checklist";
@@ -76,7 +77,7 @@ export default async function ProjectOverviewPage({ params }: { params: Promise<
   const sections: OverviewSection[] = [
     { key: "stage", node: <StageBar phase={phaseFor(project.stage, facts.deliveries.complete)} dates={dates} changeHref={`${base}/settings`} /> },
     // Where the project's status line (On Track or At Risk) and its next deadlines go.
-    { key: "status", node: null },
+    { key: "status", node: <PlanningStatus studioId={ctx.studio.id} projectId={project.id} /> },
     { key: "next", node: <NextStepPanel step={overviewNextStep(facts)} /> },
     { key: "setup", node: checklist && !checklist.allDone ? <SetupChecklist projectId={project.id} items={checklist.items} done={checklist.done} /> : null },
     {

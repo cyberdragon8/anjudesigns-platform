@@ -66,7 +66,7 @@ test("reports: an admin opens the overview and each report tab, switches the per
   test.setTimeout(300_000);
   await signIn(page, people.pm.email);
 
-  // The side menu lists Reports under Studio. Phones and upright tablets reach it through the Menu button.
+  // The side menu lists Reports under Money. Phones and upright tablets reach it through the Menu button.
   if (test.info().project.name === "desktop") {
     await page.getByRole("navigation", { name: "Main" }).filter(shown).getByRole("link", { name: "Reports", exact: true }).click();
     await page.waitForURL(/\/reports$/);

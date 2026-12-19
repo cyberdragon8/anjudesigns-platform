@@ -139,3 +139,16 @@ export const taskTemplates = pgTable(
   },
   (t) => [index("task_templates_studio_idx").on(t.studioId, t.name)],
 );
+
+// The studio's planning defaults. One row per studio, made the first time it is saved. Until then the defaults
+// below apply. defaultLeadTimeDays is used for an item whose supplier has no lead time of its own.
+export const planningSettings = pgTable("planning_settings", {
+  studioId: uuid("studio_id")
+    .primaryKey()
+    .references(() => studios.id, { onDelete: "cascade" }),
+  defaultLeadTimeDays: integer("default_lead_time_days").notNull().default(56),
+  // The template the studio starts projects from and plans signed projects with. Empty means the Standard Residential Project.
+  defaultTemplateId: uuid("default_template_id").references(() => taskTemplates.id, { onDelete: "set null" }),
+  updatedBy: text("updated_by").references(() => users.id, { onDelete: "set null" }),
+  updatedAt: stamp("updated_at").notNull().defaultNow(),
+});

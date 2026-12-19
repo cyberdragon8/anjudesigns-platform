@@ -7,12 +7,16 @@ import { useEffect, useRef } from "react";
 import { Logo } from "@/components/brand/logo";
 import { cn } from "@/lib/utils";
 import { ThemeToggle } from "./theme-toggle";
-import { isActive, NavCount, navIcons, SignOutButton, type NavItem } from "./nav";
+import { isActive, NavCount, navIcons, SignOutButton, type AccountLink, type NavItem } from "./nav";
+
+const accountIcons: Record<string, NavItem["icon"]> = { "/settings/security": "security", "/settings/notifications": "notifications", "/settings/clipper": "clipper" };
 
 // The menu on phones and upright tablets. A button in the top bar opens a full screen panel with every
 // section, who is signed in and Sign Out. It is a native dialog, so focus stays inside it while it is open
 // and the back gesture or Escape closes it.
-export function MobileMenu({ items, userName, roleLabel, studioName }: { items: NavItem[]; userName: string; roleLabel: string; studioName: string }) {
+export function MobileMenu({ items: menuItems, accountLinks = [], userName, roleLabel, studioName }: { items: NavItem[]; accountLinks?: AccountLink[]; userName: string; roleLabel: string; studioName: string }) {
+  // There is no account menu on a phone, so the person's own settings are listed under Account with Help.
+  const items: NavItem[] = [...menuItems, ...accountLinks.map((l) => ({ href: l.href, label: l.label, icon: accountIcons[l.href] ?? "security", group: "Account" as const }))];
   const dialog = useRef<HTMLDialogElement>(null);
   const pathname = usePathname();
   const close = () => dialog.current?.close();
@@ -41,13 +45,13 @@ export function MobileMenu({ items, userName, roleLabel, studioName }: { items: 
         <div className="relative min-h-0 flex-1">
           <nav aria-label="Main" className="h-full overflow-y-auto px-5 pb-10 pt-3">
             {[...new Set(items.map((i) => i.group))].map((group) => (
-              <div key={group} className="mb-4">
+              <div key={group} data-guide={group === "Planning" ? "planning.group" : `nav.${group.toLowerCase().replace(/\s+/g, "-")}`} className="mb-4">
                 <p className="mb-1 px-3 text-[0.68rem] font-semibold uppercase tracking-[0.18em] text-sidebar-foreground/45">{group}</p>
                 <ul className="grid gap-1">
                   {items
                     .filter((i) => i.group === group)
                     .map((item) => {
-                      const active = isActive(pathname, item.href);
+                      const active = isActive(pathname, item.href, item.also);
                       const Icon = navIcons[item.icon];
                       return (
                         <li key={item.href}>

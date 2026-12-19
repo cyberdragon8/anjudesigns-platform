@@ -1,20 +1,22 @@
 "use client";
 
-import { Bell, ChevronsUpDown, HelpCircle, ShieldCheck } from "lucide-react";
+import { Bell, ChevronsUpDown, HelpCircle, Scissors, ShieldCheck, type LucideIcon } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { cn } from "@/lib/utils";
-import { SignOutButton } from "./nav";
+import { SignOutButton, type AccountLink } from "./nav";
 import { ThemeToggle } from "./theme-toggle";
 
-type Props = { userName: string; email: string; initials: string; roleLabel: string; studioName: string; collapsed: boolean };
+type Props = { userName: string; email: string; initials: string; roleLabel: string; studioName: string; collapsed: boolean; links?: AccountLink[] };
+
+const linkIcons: Record<string, LucideIcon> = { "/settings/security": ShieldCheck, "/settings/notifications": Bell, "/settings/clipper": Scissors };
 
 /**
- * Who is signed in, as one quiet row at the foot of the side menu. It opens a small menu with security, help,
- * the theme and Sign Out, so the menu itself stays clean.
+ * Who is signed in, as one quiet row at the foot of the side menu. It opens a small menu with the person's own
+ * settings (My Security, Notifications, Web Clipper), help, the theme and Sign Out, so the menu itself stays clean.
  */
-export function AccountMenu({ userName, email, initials, roleLabel, studioName, collapsed }: Props) {
+export function AccountMenu({ userName, email, initials, roleLabel, studioName, collapsed, links = [{ href: "/settings/security", label: "My Security" }] }: Props) {
   const [open, setOpen] = useState(false);
   const close = () => setOpen(false);
   const item = "flex h-10 items-center gap-3 rounded-md px-2.5 text-[14px] text-foreground/85 transition-colors hover:bg-muted hover:text-foreground pointer-coarse:h-11";
@@ -57,14 +59,15 @@ export function AccountMenu({ userName, email, initials, roleLabel, studioName, 
           </div>
         </div>
         <div className="border-t border-border/70 py-1.5">
-          <Link href="/settings/security" onClick={close} className={item}>
-            <ShieldCheck aria-hidden className="size-4 text-muted-foreground" strokeWidth={1.7} />
-            Security and Sign-In
-          </Link>
-          <Link href="/settings/notifications" onClick={close} className={item}>
-            <Bell aria-hidden className="size-4 text-muted-foreground" strokeWidth={1.7} />
-            Notifications
-          </Link>
+          {links.map((l) => {
+            const Icon = linkIcons[l.href] ?? ShieldCheck;
+            return (
+              <Link key={l.href} href={l.href} onClick={close} className={item}>
+                <Icon aria-hidden className="size-4 text-muted-foreground" strokeWidth={1.7} />
+                {l.label}
+              </Link>
+            );
+          })}
           <Link href="/help" onClick={close} className={item}>
             <HelpCircle aria-hidden className="size-4 text-muted-foreground" strokeWidth={1.7} />
             Help Centre

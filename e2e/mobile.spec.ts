@@ -52,7 +52,7 @@ test("every main screen fits and is comfortable to use by touch", async ({ page 
   await button(page, "Menu").click();
   const menu = page.getByRole("dialog", { name: "Menu" });
   await expect(menu).toBeVisible();
-  for (const name of ["Dashboard", "Projects", "Clients", "Catalogue", "Suppliers", "Team", "Branding", "Accounting", "Security", "Help"]) await expect(menu.getByRole("link", { name, exact: true })).toBeVisible();
+  for (const name of ["Dashboard", "Projects", "Clients", "Tasks", "Catalogue", "Suppliers", "Finance", "Settings", "My Security", "Help"]) await expect(menu.getByRole("link", { name, exact: true })).toBeVisible();
   await expect(menu.getByText("Parker Manager")).toBeVisible();
   await expect(menu.getByRole("button", { name: "Sign Out" })).toBeVisible();
   if (process.env.MOBILE_SHOTS) await page.screenshot({ path: `${process.env.MOBILE_SHOTS}/${tag}-menu.png` });
@@ -78,7 +78,7 @@ test("every main screen fits and is comfortable to use by touch", async ({ page 
   await page.waitForURL(/\/catalogue\/[0-9a-f-]{36}$/);
   const productUrl = new URL(page.url()).pathname;
 
-  await page.goto("/projects/new");
+  await page.goto("/projects/new?start=scratch");
   const create = page.locator("form", { has: page.getByRole("button", { name: "Create Project" }) }).filter(shown);
   await create.getByLabel("Project Name").fill(`Touch Project With a Fairly Long Name ${tag}`);
   await create.getByLabel("Client", { exact: true }).selectOption({ label: "Add a New Client" });
@@ -138,7 +138,7 @@ test("every main screen fits and is comfortable to use by touch", async ({ page 
   const deck = `/present/view/${builder.split("/").pop()}`;
 
   const paths = [
-    "/dashboard", "/projects", "/projects/new", project, `${project}/rooms`, `${project}/messages`, `${project}/documents`, `${project}/finishes`, `${project}/edit`, `${project}/schedule`, `${project}/inspiration`, `${project}/moodboard`, `${project}/plans`, plan, `${plan}/view`,
+    "/dashboard", "/projects", "/projects/new", "/projects/new?start=scratch", project, `${project}/rooms`, `${project}/messages`, `${project}/documents`, `${project}/finishes`, `${project}/edit`, `${project}/schedule`, `${project}/inspiration`, `${project}/moodboard`, `${project}/plans`, plan, `${plan}/view`,
     `${project}/renders`, schemes, scheme, `${project}/presentations`, builder, deck, `${project}/orders`, `${project}/money`, `${project}/proposal`,
     "/clients", "/clients/new", "/catalogue", "/catalogue/new", "/catalogue/import", productUrl, "/suppliers", "/suppliers/new", supplierUrl,
     "/settings/team", "/settings/branding", "/settings/accounting", "/settings/security", "/help", "/help/connecting-xero", "/help/trade-pricing", "/help/support",

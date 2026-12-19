@@ -222,10 +222,24 @@ test("tasks: a template, the list, a task, the board by keyboard, the timeline, 
   await page.waitForURL(/\/settings\/project-templates\/[0-9a-f-]{36}$/);
   await settled(page);
   const editor = form(page, "Project template");
-  await expect(editor.getByLabel("Template Name")).toHaveValue(templateName);
-  await editor.getByLabel("Template Name").fill("");
+  await expect(editor.getByRole("heading", { level: 1 })).toHaveText(templateName);
+  await expect(editor.getByRole("status")).toHaveText("No Changes");
+  // The tabs have their own addresses, and Settings holds the name.
+  await editor.getByRole("button", { name: "Settings", exact: true }).click();
+  await expect(page).toHaveURL(/\?tab=settings$/);
+  await editor.getByLabel("Name", { exact: true }).fill("");
+  await expect(editor.getByRole("status")).toHaveText("Unsaved Changes");
   await editor.getByRole("button", { name: "Save Template" }).click();
-  await expect(editor.getByText("Give the template a name")).toBeVisible();
+  await expect(editor.getByText("Give the template a name").first()).toBeVisible();
+  await editor.getByRole("button", { name: "Undo Changes" }).click();
+  await expect(editor.getByRole("status")).toHaveText("No Changes");
+  // Timeline: the phases down the side, and a phase's tasks beside them, added with Enter.
+  await editor.getByRole("button", { name: "Timeline", exact: true }).click();
+  await expect(editor.getByRole("region", { name: "Template timeline" })).toBeVisible();
+  await editor.getByLabel(/^New task for /).first().fill("Confirm the access route");
+  await editor.getByLabel(/^New task for /).first().press("Enter");
+  await editor.getByRole("button", { name: "Save Template" }).click();
+  await expect(editor.getByRole("status")).toHaveText("Saved");
 
   // The calendar shows the task on the day it is due, as a link to the task.
   await page.goto(`${projectUrl}/calendar?month=2031-03&view=agenda`);

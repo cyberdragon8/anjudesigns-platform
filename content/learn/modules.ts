@@ -187,7 +187,7 @@ export const modules: LessonModule[] = [
       { slug: "send", title: "Send an Order", route: "/projects/[projectId]/orders", target: "orders.new", caption: "Check a draft order, then email it to the supplier.", help: "ordering", capture: still("Hero project orders, create control in view", { scroll: "top" }) },
       { slug: "calendar", title: "The Calendar", route: "/calendar", target: "calendar.view", caption: "The calendar shows what will arrive, and when.", help: "delivery-calendar", capture: still("Studio calendar with deliveries") },
       { slug: "arriving", title: "What Is Arriving", route: "/arriving", target: "arriving.list", caption: "Tick off each item when it arrives, and note any damage.", help: "receiving", capture: still("Arriving list") },
-      { slug: "mail", title: "Supplier Mail", route: "/mail", target: "mail.list", caption: "Supplier replies land in Mail, sorted by project.", help: "email", capture: still("Mail with conversations") },
+      { slug: "mail", title: "Supplier Mail", route: "/inbox/email", target: "mail.list", caption: "Supplier replies land in the Email tab of the Inbox, sorted by project.", help: "email", capture: still("Mail with conversations") },
     ],
   }),
   mod({

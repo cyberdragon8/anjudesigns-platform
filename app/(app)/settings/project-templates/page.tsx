@@ -1,11 +1,13 @@
 import { LayoutTemplate } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
+import { PlanningDefaultsForm } from "@/components/planning/planning-defaults-form";
 import { SectionHeader } from "@/components/shell/page-header";
 import { RemoveTemplate } from "@/components/tasks/template-editor";
 import { EmptyState, Panel, PanelList, PanelRow } from "@/components/ui/panel";
 import { requirePermission } from "@/lib/auth/session";
 import { formatTimestamp } from "@/lib/format";
+import { defaultTemplateIdFor, getPlanningSettings } from "@/lib/planning/server";
 import { templateSummary } from "@/lib/tasks/templates";
 import { listTemplates } from "@/lib/tasks/templates-server";
 
@@ -17,7 +19,8 @@ export const metadata: Metadata = { title: "Project Templates" };
 // The studio's project templates. Studio admins look after them. Anyone who runs projects can apply one.
 export default async function ProjectTemplatesPage() {
   const ctx = await requirePermission("studio.manage_team");
-  const templates = await listTemplates(ctx.studio.id);
+  const [templates, planning] = await Promise.all([listTemplates(ctx.studio.id), getPlanningSettings(ctx.studio.id)]);
+  const defaultId = await defaultTemplateIdFor(ctx.studio.id, templates);
   return (
     <>
       <SectionHeader title="Project Templates" intro="Phases and tasks to start a project from, with due dates set from its start day." route="/settings/project-templates">
@@ -37,6 +40,7 @@ export default async function ProjectTemplatesPage() {
                       {t.name}
                     </Link>
                     {t.standard ? <span className="text-sm text-muted-foreground">Included With Studio Anju</span> : null}
+                    {t.id === defaultId ? <span className="text-sm font-medium text-foreground/80">Default</span> : null}
                   </span>
                   {t.description ? <span className="block text-sm text-muted-foreground">{t.description}</span> : null}
                   <span className="block text-sm text-muted-foreground">
@@ -66,6 +70,10 @@ export default async function ProjectTemplatesPage() {
           Build one here, or open a project you were happy with and choose Save This Project&rsquo;s Tasks as a Template on its Tasks tab.
         </EmptyState>
       )}
+
+      <Panel className="rise mt-6" title="Planning Defaults" description="Order by dates count back from each project's installation day by the supplier's lead time. Items from a supplier with no lead time use this one.">
+        <PlanningDefaultsForm leadTimeDays={planning.defaultLeadTimeDays} />
+      </Panel>
     </>
   );
 }

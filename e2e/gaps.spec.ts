@@ -23,7 +23,8 @@ async function codeSignIn(page: Page, email: string) {
 test("team: add a designer, change role, safeguards, and removal signs them out", async ({ page, browser }) => {
   test.setTimeout(240_000);
   await signIn(page, people.pm.email);
-  await page.getByRole("link", { name: "Team", exact: true }).filter(shown).click();
+  await page.getByRole("link", { name: "Settings", exact: true }).filter(shown).click();
+  await page.getByRole("link", { name: /^Team/ }).filter(shown).click();
   const members = page.getByRole("list", { name: "Team members" }).filter(shown);
   await expect(members).toContainText("Parker Manager (You)");
   // A row opens its details under it. Your own role cannot be changed there.
@@ -61,8 +62,8 @@ test("team: add a designer, change role, safeguards, and removal signs them out"
   await open(newbie.name);
   await page.getByLabel(`Role for ${newbie.name}`).filter(shown).selectOption("studio_admin");
   await expect(text(page, "Role changed")).toBeVisible();
-  await theirs.reload();
-  await expect(theirs.getByRole("link", { name: "Team", exact: true }).filter(shown)).toBeVisible();
+  await theirs.goto("/settings");
+  await expect(theirs.getByRole("link", { name: /^Team/ }).filter(shown)).toBeVisible();
   await page.getByLabel(`Role for ${newbie.name}`).filter(shown).selectOption("designer");
   await expect(text(page, "Role changed")).toBeVisible();
 
@@ -116,7 +117,7 @@ test("client pricing: markup, discount and an exact price on one item", async ({
   await button(page, "Add Product").click();
   await page.waitForURL(/\/catalogue\/[0-9a-f-]{36}$/);
 
-  await page.goto("/projects/new");
+  await page.goto("/projects/new?start=scratch");
   const create = page.locator("form", { has: page.getByRole("button", { name: "Create Project" }) }).filter(shown);
   await create.getByLabel("Project Name").fill("Pricing Policy Check");
   await create.getByRole("button", { name: "Create Project" }).click();
@@ -192,7 +193,7 @@ test("client pricing: markup, discount and an exact price on one item", async ({
 
 test("client pricing: a designer cannot change the policy", async ({ page }) => {
   await signIn(page, people.pmDesigner.email);
-  await page.goto("/projects/new");
+  await page.goto("/projects/new?start=scratch");
   await expect(page.getByLabel("Client Prices Are").filter(shown)).toHaveAttribute("aria-disabled", "true");
 });
 
@@ -213,7 +214,7 @@ test("renders: one item can be changed in a finished render, and furniture can b
   await button(page, "Add Product").click();
   await page.waitForURL(/\/catalogue\/[0-9a-f-]{36}$/);
 
-  await page.goto("/projects/new");
+  await page.goto("/projects/new?start=scratch");
   const create = page.locator("form", { has: page.getByRole("button", { name: "Create Project" }) }).filter(shown);
   await create.getByLabel("Project Name").fill("Render Change Check");
   await create.getByRole("button", { name: "Create Project" }).click();
