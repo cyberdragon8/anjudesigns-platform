@@ -2,14 +2,42 @@
 
 import { createContext, useContext, useId, type ReactNode } from "react";
 import { get, useFormContext, useWatch, type FieldValues, type Path, type PathValue } from "react-hook-form";
+import { CircleAlert, CircleHelp } from "lucide-react";
 import { HelpTip } from "@/components/help-tip";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Textarea } from "@/components/ui/textarea";
+import { formatInputMode, tidy, type FieldFormat } from "@/lib/forms/format";
 import { sameLabel, splitLabelUnit } from "@/lib/forms/label-unit";
 import type { TipKey } from "@/lib/help/tips";
 import { formatAuMobile, formatAuPhone } from "@/lib/validation/common";
 import { cn } from "@/lib/utils";
+
+/**
+ * How wide a field is, by what goes in it, so no box runs much longer than its longest likely answer.
+ * xs 8rem: codes, numbers, percentages, days. sm 14rem: phone numbers, ABNs, dates, amounts. md 22rem: names,
+ * emails, choices. lg 34rem: addresses, web links, long names. full 48rem: longer text only.
+ */
+export type FieldSize = "xs" | "sm" | "md" | "lg" | "full";
+export const fieldWidth: Record<FieldSize, string> = {
+  xs: "max-w-32",
+  sm: "max-w-56",
+  md: "max-w-[22rem]",
+  lg: "max-w-[34rem]",
+  full: "max-w-[48rem]",
+};
+// The same widths as a fixed width, for fields that flow along a row and wrap (the settings layout). Full width on a phone.
+const flowWidth: Record<FieldSize, string> = {
+  xs: "w-32",
+  sm: "w-56 max-w-full",
+  md: "w-full max-w-full sm:w-[22rem]",
+  lg: "w-full max-w-full sm:w-[34rem]",
+  full: "max-w-[48rem]",
+};
+
+/** The look every field control shares: 40px high (44px on touch screens), 15px text. */
+export const controlClass = "h-10 bg-card text-[15px] md:text-[15px] pointer-coarse:h-11";
 
 type BaseProps<T extends FieldValues> = {
   name: Path<T>;
@@ -22,24 +50,179 @@ type BaseProps<T extends FieldValues> = {
    * hidden this way without being asked.
    */
   hideLabel?: boolean;
+  /** The field's width. Each kind of field has a sensible one already, see FieldSize. */
+  size?: FieldSize;
 };
 
 /** The title of the section a field sits in, so a field that would only repeat it can hide its own label. */
 export const FieldSectionContext = createContext<{ title?: string }>({});
 
-// Label, optional help tip, the control, then either a hint or the validation message. The spacing is shared by
-// every form: about 6px from label to field, then a line kept for the hint or message, so fields in a section sit
-// about 20px apart with no other gap between them.
-function FieldFrame({
+/**
+ * How the fields inside lay themselves out.
+ * `rows`: each field is a row, with its label and hint in a 14rem column on the left and the field at its own width
+ * on the right, a hairline between rows. For long settings forms. On narrow screens the label and hint sit above.
+ * `hints: "tip"`: a field's hint is a small question mark beside its label instead of a line under the field, so
+ * every row of a short form lines up.
+ */
+export type FieldLayout = { rows?: boolean; flow?: boolean; hints?: "below" | "tip" };
+export const FieldLayoutContext = createContext<FieldLayout>({});
+
+/** Lays out the fields inside it, for a form that does not use FormPage's `layout`. */
+export function FieldLayoutProvider({ rows, flow, hints, children }: FieldLayout & { children: ReactNode }) {
+  const outer = useContext(FieldLayoutContext);
+  return <FieldLayoutContext.Provider value={{ rows: rows ?? outer.rows, flow: flow ?? outer.flow, hints: hints ?? outer.hints }}>{children}</FieldLayoutContext.Provider>;
+}
+
+/**
+ * The grid for fields laid out as rows: one column, a hairline between rows and 16px above and below each.
+ * FormSection uses it in the rows layout. Use it around a form's fields when the form has no sections.
+ */
+export const rowsGrid = "@container grid min-w-0 divide-y divide-border/60 [&>*]:py-4 [&>*:first-child]:pt-0 [&>*:last-child]:pb-0";
+export function FieldRows({ children, className }: { children: ReactNode; className?: string }) {
+  return (
+    <FieldLayoutProvider rows>
+      <div className={cn(rowsGrid, className)}>{children}</div>
+    </FieldLayoutProvider>
+  );
+}
+
+/**
+ * Something that belongs to the field column of a rows layout but is not a field, such as a preview of how a client
+ * reads a setting. It lines up with the fields and is no wider than the widest of them.
+ */
+export function FieldColumn({ children, className }: { children: ReactNode; className?: string }) {
+  const { rows } = useContext(FieldLayoutContext);
+  return <div className={cn("min-w-0 max-w-[34rem]", rows && "@xl:ml-[calc(14rem+2rem)]", className)}>{children}</div>;
+}
+
+// A help tip with words of its own, for a hint shown as a question mark rather than a line under the field.
+export function HintTip({ text, label = "About this field" }: { text: string; label?: string }) {
+  return (
+    <Popover>
+      <PopoverTrigger
+        openOnHover
+        delay={150}
+        aria-label={label}
+        className="relative inline-flex size-6 items-center justify-center rounded-full text-muted-foreground hover:text-foreground pointer-coarse:after:absolute pointer-coarse:after:-inset-2 pointer-coarse:after:content-['']"
+      >
+        <CircleHelp className="size-4" aria-hidden />
+      </PopoverTrigger>
+      <PopoverContent side="top" className="w-64 p-3 text-[13px] leading-snug">
+        {text}
+      </PopoverContent>
+    </Popover>
+  );
+}
+
+/**
+ * The frame every field shares: its label (with a help tip), the control, and a line under the control for its
+ * message. `size` sets the control's width. In the rows layout the label and the hint sit in a column on the left.
+ * Exported for fields with their own control, such as a number with a unit in proposal settings.
+ */
+export function FieldShell({
   id,
   label,
+  labelHidden,
   tip,
   hint,
   error,
   aside,
   hideLabel,
-  unit,
+  size = "md",
   children,
+}: {
+  id: string;
+  /** The words shown. */
+  label: ReactNode;
+  /** Words read to screen readers after the label only, such as a unit in brackets. */
+  labelHidden?: string;
+  tip?: TipKey;
+  hint?: string;
+  error?: string;
+  aside?: ReactNode;
+  hideLabel?: boolean;
+  size?: FieldSize;
+  children: ReactNode;
+}) {
+  const { rows, flow, hints } = useContext(FieldLayoutContext);
+  const asTip = !rows && hints === "tip" && Boolean(hint);
+  // Labels stay on one line. A label too long for its field is cut short with its full words on hover.
+  const labelText = (
+    <Label htmlFor={id} className={cn("min-w-0", hideLabel && "sr-only")}>
+      <span className="truncate" title={typeof label === "string" ? label : undefined}>
+        {label}
+      </span>
+      {labelHidden ? <span className="sr-only">{labelHidden}</span> : null}
+    </Label>
+  );
+  // A fixed height keeps fields in a row lined up whether or not they have a help tip. The label sits about 6px
+  // above the field. Buttons lined up beside a field are moved down by this height (mt-6).
+  const labelRow =
+    hideLabel && !tip && !asTip ? (
+      labelText
+    ) : (
+      <div className="flex min-h-6 min-w-0 items-center gap-1.5 whitespace-nowrap">
+        {labelText}
+        {tip ? <HelpTip tip={tip} /> : null}
+        {asTip ? <HintTip text={hint!} /> : null}
+      </div>
+    );
+  const hintText = hint ? (
+    <p id={`${id}-hint`} title={hint} className={cn("min-w-0 text-[13px] leading-4 text-muted-foreground", asTip ? "sr-only" : rows ? "leading-snug" : "truncate")}>
+      {hint}
+    </p>
+  ) : null;
+  const errorText = error ? (
+    <p id={`${id}-error`} role="alert" className="flex min-w-0 items-start gap-1 text-[13px] font-medium leading-4 text-clay">
+      <CircleAlert aria-hidden className="mt-px size-3.5 shrink-0" strokeWidth={2} />
+      <span>{error}</span>
+    </p>
+  ) : null;
+  const control = <div className={cn("min-w-0", flow && size !== "full" ? flowWidth[size] : cn("w-full", fieldWidth[size]))}>{children}</div>;
+
+  if (rows) {
+    return (
+      <div className="grid min-w-0 @xl:grid-cols-[14rem_minmax(0,1fr)] @xl:gap-x-8">
+        <div className="grid min-w-0 content-start gap-0.5 pb-1.5 @xl:pb-0 @xl:pt-2">
+          {labelRow}
+          {hintText}
+        </div>
+        <div className="min-w-0">
+          {control}
+          {/* Space for the message is always reserved, so a message appearing never moves a button out from under the pointer. */}
+          <div className={cn("flex min-h-4 items-start justify-between gap-3 pt-1 text-[13px] leading-4", fieldWidth[size])}>
+            {errorText ?? <span />}
+            {aside}
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className={cn("grid min-w-0 content-start pb-1", flow && (size === "full" ? "w-full basis-full" : "w-full sm:w-auto"))}>
+      {labelRow}
+      <div className="grid min-w-0">
+        {control}
+        {/* Space for the message is always reserved. Otherwise a message appearing as someone clicks a button
+            moves the button out from under the pointer and the click is lost. */}
+        <div className={cn("flex min-h-4 min-w-0 items-start justify-between gap-3 pt-1 text-[13px] leading-4", !flow && fieldWidth[size === "xs" || size === "sm" ? "md" : size], flow && !error && "sm:w-0 sm:min-w-full", flow && error && "max-w-[22rem]")}>
+          {errorText ?? (hint && !asTip ? hintText : <span>{asTip ? hintText : null}</span>)}
+          {aside}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// Label, optional help tip, the control, then either a hint or the validation message. The spacing is shared by
+// every form: about 6px from label to field, then a line kept for the hint or message, so fields in a section sit
+// about 20px apart with no other gap between them.
+function FieldFrame({
+  label,
+  hideLabel,
+  unit,
+  ...rest
 }: {
   id: string;
   label: string;
@@ -48,6 +231,7 @@ function FieldFrame({
   error?: string;
   aside?: ReactNode;
   hideLabel?: boolean;
+  size?: FieldSize;
   /** The unit shown inside the field. A unit in brackets at the end of the label is then read to screen readers only. */
   unit?: { before?: string; after?: string };
   children: ReactNode;
@@ -55,43 +239,27 @@ function FieldFrame({
   const section = useContext(FieldSectionContext);
   const { visible, hidden } = splitLabelUnit(label, unit ?? {});
   const quiet = hideLabel || (section.title !== undefined && sameLabel(label, section.title));
-  return (
-    <div className="grid min-w-0 content-start pb-1.5">
-      {quiet && !tip ? (
-        <Label htmlFor={id} className="sr-only">
-          {label}
-        </Label>
-      ) : (
-        // A fixed height keeps fields in a row lined up whether or not they have a help tip.
-        // A fixed height keeps fields in a row lined up whether or not they have a help tip. The label sits about
-        // 6px above the field. Buttons lined up beside a field are moved down by this height (mt-6).
-        <div className="flex min-h-6 items-center gap-1.5">
-          <Label htmlFor={id} className={quiet ? "sr-only" : undefined}>
-            {visible}
-            {hidden ? <span className="sr-only">{hidden}</span> : null}
-          </Label>
-          {tip ? <HelpTip tip={tip} /> : null}
-        </div>
-      )}
-      {children}
-      {/* Space for the message is always reserved. Otherwise a message appearing as someone clicks a button
-          moves the button out from under the pointer and the click is lost. */}
-      <div className="flex min-h-4 items-start justify-between gap-3 pt-1 text-[13px] leading-4">
-        {error ? (
-          <p id={`${id}-error`} role="alert" className="text-[13px] font-medium text-destructive">
-            {error}
-          </p>
-        ) : hint ? (
-          <p id={`${id}-hint`} className="text-[13px] text-muted-foreground">
-            {hint}
-          </p>
-        ) : (
-          <span />
-        )}
-        {aside}
-      </div>
-    </div>
-  );
+  return <FieldShell {...rest} label={quiet ? label : visible} labelHidden={quiet ? undefined : hidden} hideLabel={quiet} />;
+}
+
+/** How a single line field is tidied when it does not say: by its unit or type. */
+function defaultFormat(props: { type?: string; inputMode?: string }, unit: { before?: string; after?: string }): FieldFormat | undefined {
+  if (props.type === "email") return "email";
+  if (props.type === "url" || props.inputMode === "url") return "url";
+  if (unit.before === "$") return "money";
+  if (unit.after === "%") return "percent";
+  if (unit.after && /^(days?|weeks?|months?|rounds?)$/i.test(unit.after)) return "whole";
+  return undefined;
+}
+
+/** The width a single line field gets when it does not say: by the kind of thing typed in it. */
+function defaultSize(props: { type?: string; inputMode?: string }, unit: { before?: string; after?: string }): FieldSize {
+  if (props.type === "url" || props.inputMode === "url") return "lg";
+  if (props.type === "email" || props.inputMode === "email") return "md";
+  if (props.type === "tel" || props.inputMode === "tel" || props.type === "date") return "sm";
+  if (unit.before) return "sm";
+  if (props.inputMode === "numeric" || props.inputMode === "decimal" || props.type === "number" || unit.after) return "xs";
+  return "md";
 }
 
 function useField<T extends FieldValues>(name: Path<T>, hint?: string) {
@@ -109,24 +277,55 @@ function useField<T extends FieldValues>(name: Path<T>, hint?: string) {
 
 /**
  * A single line of text. `before` and `after` show a unit inside the field, such as $ in front of an amount or %,
- * days or mm after a number, and size the field to suit a short number.
+ * days or mm after a number. The field's width follows what is typed in it, see FieldSize, unless `size` is given.
  */
-export function TextField<T extends FieldValues>({ name, label, tip, hint, hideLabel, className, before, after, ...props }: BaseProps<T> & { before?: string; after?: string } & Omit<React.ComponentProps<"input">, "name">) {
+export function TextField<T extends FieldValues>({
+  name,
+  label,
+  tip,
+  hint,
+  hideLabel,
+  size,
+  format: formatAsked,
+  className,
+  before,
+  after,
+  ...props
+}: BaseProps<T> & {
+  before?: string;
+  after?: string;
+  /** How the value is tidied when the field is left, such as money to 2,500.00. Most fields work it out from their unit or type. */
+  format?: FieldFormat | "none";
+} & Omit<React.ComponentProps<"input">, "name" | "size">) {
   const { register, error, id, aria } = useField<T>(name, hint);
+  const { setValue } = useFormContext<T>();
+  const format = formatAsked === "none" ? undefined : (formatAsked ?? defaultFormat(props, { before, after }));
+  const registered = register(name);
+  const field = format
+    ? {
+        ...registered,
+        onBlur: (e: React.FocusEvent<HTMLInputElement>) => {
+          const tidied = tidy[format](e.target.value);
+          if (tidied !== e.target.value) setValue(name, tidied as PathValue<T, Path<T>>, { shouldDirty: true });
+          return registered.onBlur(e);
+        },
+      }
+    : registered;
+  if (format && !props.inputMode) props.inputMode = formatInputMode[format];
   // Studio records are never filled from the browser's saved details unless a field asks for it. Numbers and links
   // get a length limit when the field gives none. Longer text is limited by its own rule, which says how long it may be.
   const mode = props.inputMode;
   const limit = mode === "decimal" || mode === "numeric" ? 20 : mode === "url" || props.type === "url" ? 2000 : undefined;
   return (
-    <FieldFrame id={id} label={label} tip={tip} hint={hint} error={error} hideLabel={hideLabel} unit={{ before, after }}>
+    <FieldFrame id={id} label={label} tip={tip} hint={hint} error={error} hideLabel={hideLabel} unit={{ before, after }} size={size ?? defaultSize(props, { before, after })}>
       {before || after ? (
-        <div className="relative max-w-56">
+        <div className="relative">
           {before ? (
             <span aria-hidden className="pointer-events-none absolute inset-y-0 left-3.5 flex items-center text-sm text-muted-foreground">
               {before}
             </span>
           ) : null}
-          <Input autoComplete="off" maxLength={limit} {...props} {...aria} className={cn("bg-card", before && "pl-8", after && (after.length > 2 ? "pr-14" : "pr-9"), className)} {...register(name)} />
+          <Input autoComplete="off" maxLength={limit} {...props} {...aria} className={cn(controlClass, before && "pl-8", after && (after.length > 2 ? "pr-14" : "pr-9"), className)} {...field} />
           {after ? (
             <span aria-hidden className="pointer-events-none absolute inset-y-0 right-3.5 flex items-center text-sm text-muted-foreground">
               {after}
@@ -134,7 +333,7 @@ export function TextField<T extends FieldValues>({ name, label, tip, hint, hideL
           ) : null}
         </div>
       ) : (
-        <Input autoComplete="off" maxLength={limit} {...props} {...aria} className={cn("bg-card", className)} {...register(name)} />
+        <Input autoComplete="off" maxLength={limit} {...props} {...aria} className={cn(controlClass, className)} {...field} />
       )}
     </FieldFrame>
   );
@@ -150,7 +349,7 @@ const shortcut = "rounded-md px-1.5 text-[13px] text-muted-foreground underline-
  * A date, with Today and Clear under the field. The shortcuts are named by their words alone, so finding the field
  * by its label never finds them as well.
  */
-export function DateField<T extends FieldValues>({ name, label, tip, hint, hideLabel, className, ...props }: BaseProps<T> & Omit<React.ComponentProps<"input">, "name" | "type">) {
+export function DateField<T extends FieldValues>({ name, label, tip, hint, hideLabel, size = "sm", className, ...props }: BaseProps<T> & Omit<React.ComponentProps<"input">, "name" | "type" | "size">) {
   const { register, error, id, aria } = useField<T>(name, hint);
   const { setValue } = useFormContext<T>();
   const value = useWatch<T>({ name }) as string | undefined;
@@ -163,6 +362,7 @@ export function DateField<T extends FieldValues>({ name, label, tip, hint, hideL
       hint={hint}
       error={error}
       hideLabel={hideLabel}
+      size={size}
       aside={
         <span className="flex shrink-0 items-center gap-1">
           <button type="button" className={shortcut} onClick={() => set(today())}>
@@ -176,7 +376,7 @@ export function DateField<T extends FieldValues>({ name, label, tip, hint, hideL
         </span>
       }
     >
-      <Input type="date" {...props} {...aria} className={cn("bg-card", className)} {...register(name)} />
+      <Input type="date" {...props} {...aria} className={cn(controlClass, className)} {...register(name)} />
     </FieldFrame>
   );
 }
@@ -185,7 +385,7 @@ export function DateField<T extends FieldValues>({ name, label, tip, hint, hideL
  * An email address. Other people's details are never offered from the browser's saved details, so autoComplete is
  * off unless the field is for the person's own address, as on the sign in page.
  */
-export function EmailField<T extends FieldValues>(props: BaseProps<T> & Omit<React.ComponentProps<"input">, "name" | "type">) {
+export function EmailField<T extends FieldValues>(props: BaseProps<T> & Omit<React.ComponentProps<"input">, "name" | "type" | "size">) {
   return <TextField<T> type="email" inputMode="email" autoComplete="off" autoCapitalize="none" autoCorrect="off" spellCheck={false} maxLength={254} {...props} />;
 }
 
@@ -193,13 +393,13 @@ export function EmailField<T extends FieldValues>(props: BaseProps<T> & Omit<Rea
  * An Australian phone number. `kind="mobile"` is for numbers that are sent text messages. On leaving the field a
  * valid number is tidied to the way people read it, such as 0412 345 678. It is stored as +61412345678.
  */
-export function PhoneField<T extends FieldValues>({ name, label, tip, hint, hideLabel, className, kind = "phone", ...props }: BaseProps<T> & { kind?: "phone" | "mobile" } & Omit<React.ComponentProps<"input">, "name" | "type">) {
+export function PhoneField<T extends FieldValues>({ name, label, tip, hint, hideLabel, size = "sm", className, kind = "phone", ...props }: BaseProps<T> & { kind?: "phone" | "mobile" } & Omit<React.ComponentProps<"input">, "name" | "type" | "size">) {
   const { register, error, id, aria } = useField<T>(name, hint);
   const { setValue } = useFormContext<T>();
   const field = register(name);
   const tidy = kind === "mobile" ? formatAuMobile : formatAuPhone;
   return (
-    <FieldFrame id={id} label={label} tip={tip} hint={hint} error={error} hideLabel={hideLabel}>
+    <FieldFrame id={id} label={label} tip={tip} hint={hint} error={error} hideLabel={hideLabel} size={size}>
       <Input
         type="tel"
         inputMode="tel"
@@ -207,7 +407,7 @@ export function PhoneField<T extends FieldValues>({ name, label, tip, hint, hide
         maxLength={20}
         {...props}
         {...aria}
-        className={cn("bg-card", className)}
+        className={cn(controlClass, className)}
         {...field}
         onBlur={(e) => {
           const tidied = tidy(e.target.value);
@@ -220,11 +420,11 @@ export function PhoneField<T extends FieldValues>({ name, label, tip, hint, hide
 }
 
 /** Longer text. `count` shows how much of the limit is used, and turns red past it. */
-export function TextAreaField<T extends FieldValues>({ name, label, tip, hint, hideLabel, className, count, ...props }: BaseProps<T> & { count?: number } & Omit<React.ComponentProps<"textarea">, "name">) {
+export function TextAreaField<T extends FieldValues>({ name, label, tip, hint, hideLabel, size = "full", className, count, ...props }: BaseProps<T> & { count?: number } & Omit<React.ComponentProps<"textarea">, "name">) {
   const { register, error, id, aria } = useField<T>(name, hint);
   return (
-    <FieldFrame id={id} label={label} tip={tip} hint={hint} error={error} hideLabel={hideLabel} aside={count ? <CharacterCount<T> name={name} max={count} /> : undefined}>
-      <Textarea {...props} {...aria} className={cn("bg-card", className)} {...register(name)} />
+    <FieldFrame id={id} label={label} tip={tip} hint={hint} error={error} hideLabel={hideLabel} size={size} aside={count ? <CharacterCount<T> name={name} max={count} /> : undefined}>
+      <Textarea {...props} {...aria} className={cn("bg-card text-[15px] md:text-[15px]", className)} {...register(name)} />
     </FieldFrame>
   );
 }
@@ -235,6 +435,7 @@ export function SelectField<T extends FieldValues>({
   tip,
   hint,
   hideLabel,
+  size = "md",
   placeholder,
   options,
   allowEmpty,
@@ -242,13 +443,13 @@ export function SelectField<T extends FieldValues>({
 }: BaseProps<T> & { placeholder: string; options: readonly { value: string; label: string }[]; allowEmpty?: boolean; disabled?: boolean }) {
   const { register, error, id, aria } = useField<T>(name, hint);
   return (
-    <FieldFrame id={id} label={label} tip={tip} hint={hint} error={error} hideLabel={hideLabel}>
+    <FieldFrame id={id} label={label} tip={tip} hint={hint} error={error} hideLabel={hideLabel} size={size}>
       <select
         {...aria}
         // A locked choice stays readable and is still submitted, so it uses pointer and focus blocking, not the disabled attribute.
         aria-disabled={disabled || undefined}
         tabIndex={disabled ? -1 : undefined}
-        className={cn("h-11 w-full rounded-md border border-input bg-card px-3.5 text-sm aria-invalid:border-destructive", disabled && "pointer-events-none text-muted-foreground")}
+        className={cn("h-10 w-full rounded-md border border-input bg-card px-3.5 text-[15px] aria-invalid:border-destructive pointer-coarse:h-11", disabled && "pointer-events-none text-muted-foreground")}
         {...register(name)}
       >
         <option value="" disabled={!allowEmpty}>
@@ -286,9 +487,11 @@ export function applyServerErrors<T extends FieldValues>(
 
 export function CheckboxField<T extends FieldValues>({ name, label, tip }: { name: Path<T>; label: string; tip?: TipKey }) {
   const { register } = useFormContext<T>();
+  const { rows, flow } = useContext(FieldLayoutContext);
   const id = useId();
   return (
-    <div className="flex items-center gap-2">
+    // In the rows layout a tick sits in the field column, in line with the fields above and below it.
+    <div className={cn("flex min-h-6 items-center gap-2", rows && "@xl:ml-[calc(14rem+2rem)]", flow && "w-full basis-full pb-4")}>
       <input id={id} type="checkbox" className="size-4 accent-[var(--foreground)]" {...register(name)} />
       <Label htmlFor={id}>{label}</Label>
       {tip ? <HelpTip tip={tip} /> : null}
@@ -297,39 +500,34 @@ export function CheckboxField<T extends FieldValues>({ name, label, tip }: { nam
 }
 
 /**
- * An on or off setting, with a one line explanation under its name and the switch on the right, the same as the
- * switches in proposal settings. It is a checkbox with the switch role, so it is ticked and read like a CheckboxField.
+ * An on or off setting: the switch, then its name, then a one line explanation, all on the left of the row. It is a
+ * checkbox with the switch role, so it is ticked and read like a CheckboxField.
  */
 export function SwitchField<T extends FieldValues>({ name, label, description, tip }: { name: Path<T>; label: string; description?: string; tip?: TipKey }) {
   const { register } = useFormContext<T>();
+  const { rows, flow } = useContext(FieldLayoutContext);
   const id = useId();
   return (
-    <div className="flex min-w-0 max-w-xl items-start justify-between gap-6 pb-4">
-      <div className="grid min-w-0 gap-0.5">
-        <div className="flex min-h-6 items-center gap-1.5">
-          <Label htmlFor={id} className="cursor-pointer">
-            {label}
-          </Label>
-          {tip ? (
-            <span className="-my-0.5 flex">
-              <HelpTip tip={tip} />
-            </span>
-          ) : null}
-        </div>
+    <div className={cn("flex min-w-0 items-start gap-3 pb-4", rows && "@xl:ml-[calc(14rem+2rem)]", flow && "w-full basis-full")}>
+      <input
+        id={id}
+        type="checkbox"
+        role="switch"
+        aria-describedby={description ? `${id}-description` : undefined}
+        className="relative h-6 w-11 shrink-0 cursor-pointer appearance-none rounded-full bg-foreground/15 transition-colors before:absolute before:left-0.5 before:top-0.5 before:size-5 before:rounded-full before:bg-white before:shadow before:transition-transform checked:bg-[var(--success)] checked:before:translate-x-5 focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
+        {...register(name)}
+      />
+      <div className="flex min-h-6 min-w-0 flex-wrap items-center gap-x-2 gap-y-0.5">
+        <Label htmlFor={id} className="cursor-pointer whitespace-nowrap">
+          {label}
+        </Label>
+        {tip ? <HelpTip tip={tip} /> : null}
         {description ? (
           <p id={`${id}-description`} className="text-[13px] leading-snug text-muted-foreground">
             {description}
           </p>
         ) : null}
       </div>
-      <input
-        id={id}
-        type="checkbox"
-        role="switch"
-        aria-describedby={description ? `${id}-description` : undefined}
-        className="relative mt-0.5 h-6 w-11 shrink-0 cursor-pointer appearance-none rounded-full bg-foreground/15 transition-colors before:absolute before:left-0.5 before:top-0.5 before:size-5 before:rounded-full before:bg-white before:shadow before:transition-transform checked:bg-[var(--success)] checked:before:translate-x-5 focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
-        {...register(name)}
-      />
     </div>
   );
 }

@@ -52,6 +52,15 @@ Anything used for text messages must use `auMobile`. Today that is the Mobile fo
 
 A list of addresses (mail To, Cc and Bcc) is checked by `addressListError` in `lib/validation/mail.ts`. Each entry is a bare address or `Name <address>`, split by commas or semicolons. The message names the entry that is wrong, for example "sam@example is not an email address like name@example.com". At most 50 addresses in one field.
 
+### Sizes, Layouts and Tidying (Form Layout)
+
+- Every field takes `size`: `xs` 8rem (codes, numbers, percentages, days), `sm` 14rem (phone, ABN, dates, money, postcode), `md` 22rem (names, emails, choices), `lg` 34rem (addresses, web links, long names), `full` 48rem (longer text only). Without `size` a field picks one from its type and unit: email md, phone sm, link lg, number or unit xs, money sm, date sm, choice md, longer text full, anything else md.
+- Controls are 40px high (44px on touch screens) with 15px text. Labels are 14px, on one line, cut short with their full words on hover. Hints are one 13px line. Errors are clay with an icon, under the field.
+- `FormPage layout="settings"`: each section's title (16px) and a one line description sit in a 14rem column from 1024px up, and the fields flow beside it at their own widths, wrapping as they need. A description longer than one line becomes a help tip on wide screens. Switches sit at the left: switch, name, then a one line explanation.
+- `FormPage layout="rows"`: one field to a row, its label and hint in a 14rem column and the field on the right. `FieldRows` does the same for a form without sections, and `FieldColumn` lines up a preview with the fields.
+- `FormPage hints="tip"` (or `FieldLayoutProvider`): each hint becomes a question mark beside its label, so the rows of a short form line up.
+- `TextField format` tidies a value when the field is left, from `lib/forms/format.ts`: `email` (trimmed, lower case), `money` (commas and two decimals, a typed $ is fine), `url` (adds https://), `abn` (51 824 753 556), `postcode`, `whole`, `percent` (drops %). Fields pick one from their type or unit: email, links, $ amounts, % and day counts. `format="none"` turns it off. The zod schema still checks the result, in the browser on leaving the field and on submit, and again on the server. `tests/form-format.test.ts` checks every form uses zodResolver with its shared schema and shows or sets every field the schema has.
+
 ## Page Layout
 
 Full page forms and edit screens share one layout, from `components/form/form-page.tsx`, so they all feel the same.

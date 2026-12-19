@@ -25,7 +25,7 @@ test("ordering: stock check, supplier reply by webhook, purchase order and track
   await supplier.getByLabel("Supplier Name").fill("Order Test Supplier");
   await supplier.getByLabel("Trade Discount (%)").fill("40");
   await supplier.getByLabel("Contact Name").fill("Jordan Lee");
-  await supplier.getByLabel("Your Trade Account Number").fill("T-1042");
+  await supplier.getByLabel("Trade Account Number").fill("T-1042");
   await button(page, "Add Supplier").click();
   await page.waitForURL(/\/suppliers\/[0-9a-f-]{36}$/);
   await page.goto(`/catalogue/new?supplier=${page.url().split("/").pop()}`);

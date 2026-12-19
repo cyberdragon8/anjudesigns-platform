@@ -7,7 +7,7 @@ import { useForm } from "react-hook-form";
 import { toast } from "sonner";
 import { saveSupplier } from "@/app/(app)/suppliers/actions";
 import { applyServerErrors, EmailField, genericFailure, PhoneField, SwitchField, TextAreaField, TextField } from "@/components/form/field";
-import { FormActions, FormPage, FormSection, Wide } from "@/components/form/form-page";
+import { FormActions, FormPage, FormSection } from "@/components/form/form-page";
 import { supplierSchema, type SupplierInput } from "@/lib/validation/catalogue";
 import { formatAuPhone } from "@/lib/validation/common";
 
@@ -39,30 +39,26 @@ export function SupplierForm({ supplierId, initial }: { supplierId: string | nul
   });
 
   return (
-    <FormPage form={form} onSubmit={onSubmit} onCancel={supplierId ? undefined : () => router.push("/suppliers")} label="Supplier details" embedded layout="settings" className="@container">
-      <FormSection title="Supplier" description="Who they are, and whether you are buying from them now.">
-        <TextField<SupplierInput> name="name" label="Supplier Name" maxLength={120} autoComplete="off" />
-        <TextField<SupplierInput> name="website" label="Website" type="url" inputMode="url" placeholder="https://" autoComplete="off" />
-        <Wide>
-          <SwitchField<SupplierInput> name="active" label="Use This Supplier" tip="supplier.active" description="When off, their products are not suggested and their imports are paused. Nothing is deleted." />
-        </Wide>
+    <FormPage form={form} onSubmit={onSubmit} onCancel={supplierId ? undefined : () => router.push("/suppliers")} label="Supplier details" embedded layout="settings">
+      <FormSection title="Supplier" description="Who they are and if you use them.">
+        <TextField<SupplierInput> name="name" label="Supplier Name" size="md" maxLength={120} autoComplete="off" />
+        <TextField<SupplierInput> name="website" label="Website" type="url" inputMode="url" placeholder="maker.com.au" autoComplete="off" />
+        <SwitchField<SupplierInput> name="active" label="Use This Supplier" tip="supplier.active" description="Off pauses suggestions and imports." />
       </FormSection>
       <FormSection title="Terms" description="What you pay and how long things take. Used to price every product from this supplier.">
         {/* The unit in brackets is read to screen readers only, as the field already shows it. */}
-        <TextField<SupplierInput> name="defaultDiscount" label="Trade Discount (%)" tip="supplier.discount" inputMode="decimal" after="%" hint="Off the retail price" />
-        <TextField<SupplierInput> name="leadTimeDays" label="Usual Lead Time (Days)" tip="supplier.leadTime" inputMode="numeric" after="days" />
-        <Wide>
-          <TextField<SupplierInput> name="freightNote" label="Freight and Delivery" maxLength={300} hint="For example, free delivery over $2,000 in Brisbane metro" autoComplete="off" />
-        </Wide>
+        <TextField<SupplierInput> name="defaultDiscount" label="Trade Discount (%)" tip="supplier.discount" size="xs" inputMode="decimal" after="%" hint="Off retail" />
+        <TextField<SupplierInput> name="leadTimeDays" label="Usual Lead Time (Days)" tip="supplier.leadTime" size="xs" inputMode="numeric" after="days" />
+        <TextField<SupplierInput> name="freightNote" label="Freight and Delivery" size="lg" maxLength={300} placeholder="Free delivery over $2,000 in Brisbane metro" autoComplete="off" />
       </FormSection>
-      <FormSection title="Contact" description="Where stock checks and orders are sent.">
-        <TextField<SupplierInput> name="contactName" label="Contact Name" maxLength={120} autoComplete="off" />
-        <PhoneField<SupplierInput> name="phone" label="Phone" />
-        <EmailField<SupplierInput> name="orderEmail" label="Email for Orders" tip="supplier.orderEmail" />
-        <TextField<SupplierInput> name="accountNumber" label="Your Trade Account Number" maxLength={80} autoComplete="off" />
+      <FormSection title="Contact" description="Where stock checks and orders go.">
+        <TextField<SupplierInput> name="contactName" label="Contact Name" size="md" maxLength={120} autoComplete="off" />
+        <PhoneField<SupplierInput> name="phone" label="Phone" size="sm" />
+        <EmailField<SupplierInput> name="orderEmail" label="Email for Orders" tip="supplier.orderEmail" size="md" />
+        <TextField<SupplierInput> name="accountNumber" label="Trade Account Number" size="sm" maxLength={80} autoComplete="off" />
       </FormSection>
-      <FormSection title="Notes" description="Anything worth remembering about this supplier." columns={1}>
-        <TextAreaField<SupplierInput> name="notes" label="Notes" rows={3} count={4000} hint="Only your studio can see these notes" />
+      <FormSection title="Notes" description="Only your studio sees these." columns={1}>
+        <TextAreaField<SupplierInput> name="notes" label="Notes" rows={3} count={4000} />
       </FormSection>
       <FormActions submitLabel={supplierId ? "Save Supplier" : "Add Supplier"} error={formError} requireChanges={supplierId !== null} back={supplierId ? { href: "/suppliers", label: "Back to Suppliers" } : undefined} />
     </FormPage>
