@@ -33,7 +33,7 @@ export default async function RequestPage({ params }: { params: Promise<{ projec
     <>
       <SectionHeader back={{ href: `/projects/${project.id}/orders`, label: "Back to Ordering" }} title={isOrder ? `Order ${request.poNumber ?? ""}` : "Stock Check"} intro={`${supplier.name}. ${requestStatusLabels[request.status]}${request.sentAt ? `, ${formatTimestamp(request.sentAt)}` : ""}.`} route="/projects/[projectId]/orders/[requestId]">
         {isOrder ? (
-          <a href={`/api/orders/${request.id}/pdf`} className="inline-flex h-9 items-center rounded-full bg-foreground px-4 font-medium text-background transition-opacity hover:opacity-90">
+          <a href={`/api/orders/${request.id}/pdf`} className="inline-flex h-9 items-center rounded-full bg-foreground px-4 font-medium text-background transition-opacity hover:opacity-90 pointer-coarse:h-11">
             Download Purchase Order
           </a>
         ) : null}
@@ -41,7 +41,7 @@ export default async function RequestPage({ params }: { params: Promise<{ projec
 
       {draft ? (
         <>
-          <p className="rise mb-6 rounded-2xl border-l-4 border-brand bg-card px-6 py-5 shadow-[var(--shadow-soft)] ring-1 ring-foreground/[0.06]">
+          <p className="rise mb-4 rounded-xl border-l-4 border-brand bg-card px-4 py-3 text-sm shadow-[var(--shadow-soft)] ring-1 ring-foreground/[0.06]">
             <span className="font-semibold">Nothing has been sent yet.</span> Read the email, change anything you like, then send it. {isOrder ? "Sending places the order with the supplier." : ""}
           </p>
           <Panel as="div" className="rise">
@@ -50,19 +50,19 @@ export default async function RequestPage({ params }: { params: Promise<{ projec
         </>
       ) : null}
 
-      <Panel className={draft ? "mt-6" : "rise"} title="Items" flush>
+      <Panel className={draft ? "mt-4" : "rise"} title="Items" flush>
         <PanelList>
           {lines.map((line) => (
-            <PanelRow key={line.id} className="grid justify-stretch gap-3 py-5">
-              <div className="flex flex-wrap items-baseline justify-between gap-3">
-                <p>
+            <PanelRow key={line.id} className="grid justify-stretch gap-x-6 gap-y-2 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)] lg:items-center">
+              <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-0.5">
+                <p className="min-w-0">
                   <span className="font-medium">{line.productName}</span>
-                  <span className="text-muted-foreground">
-                    , {line.itemName} for {line.roomName}
+                  <span className="block text-[13px] text-muted-foreground">
+                    {line.itemName} for {line.roomName}
                     {line.sku ? `, code ${line.sku}` : ""}
                   </span>
                 </p>
-                <p>
+                <p className="whitespace-nowrap tabular-nums">
                   {line.quantity} × {line.unitCostCents == null ? "price not known" : formatMoney(line.unitCostCents)}
                 </p>
               </div>
@@ -77,13 +77,13 @@ export default async function RequestPage({ params }: { params: Promise<{ projec
             </PanelRow>
           ))}
         </PanelList>
-        <p className="rounded-b-2xl border-t border-border/70 bg-background/40 px-6 py-4 text-sm text-muted-foreground sm:px-8">
+        <p className="rounded-b-[0.875rem] border-t border-border/70 bg-background/40 px-5 py-3 text-sm text-muted-foreground">
           About {formatMoney(orderTotal(lines))} at trade, including GST. {isOrder ? "" : "The stock check email does not show your prices."}
         </p>
       </Panel>
 
       {isOrder && !draft ? (
-        <p className="mt-4 text-sm text-muted-foreground">
+        <p className="mt-3 text-sm text-muted-foreground">
           Tick items off as they arrive, set delivery dates and raise claims on the{" "}
           <Link href={`/projects/${project.id}/receiving`} className="text-foreground underline underline-offset-4">
             Receiving page
@@ -96,21 +96,21 @@ export default async function RequestPage({ params }: { params: Promise<{ projec
 
       {draft ? null : (
         <>
-          <Panel className="mt-6" title="Messages">
-            <ol aria-label="Messages with the supplier" className="grid max-w-3xl gap-4">
+          <Panel className="mt-4" title="Messages">
+            <ol aria-label="Messages with the supplier" className="grid max-w-3xl gap-3">
               {messages.map((m) => (
-                <li key={m.id} className={`rounded-xl border-l-4 px-5 py-4 ${m.direction === "in" ? "border-brand bg-brand/[0.04]" : "border-foreground/15 bg-background/60"}`}>
-                  <p className="text-sm">
+                <li key={m.id} className={`rounded-lg border-l-4 px-4 py-3 ${m.direction === "in" ? "border-brand bg-brand/[0.04]" : "border-foreground/15 bg-background/60"}`}>
+                  <p className="text-[13px]">
                     <span className="font-semibold">{m.direction === "in" ? `From ${m.fromAddress}` : `You, to ${m.toAddress}`}</span>
                     <span className="text-muted-foreground">, {stamp.format(m.createdAt)}</span>
                   </p>
-                  <p className="text-sm text-muted-foreground">{m.subject}</p>
+                  <p className="text-[13px] text-muted-foreground">{m.subject}</p>
                   <p className="mt-1 whitespace-pre-line">{m.bodyText}</p>
                 </li>
               ))}
             </ol>
           </Panel>
-          <Panel className="mt-6">
+          <Panel className="mt-4">
             <RequestActions requestId={request.id} projectId={project.id} closed={request.status === "closed"} canOrder={!isOrder && request.status !== "closed" && lines.some((l) => l.status === "available")} />
           </Panel>
         </>

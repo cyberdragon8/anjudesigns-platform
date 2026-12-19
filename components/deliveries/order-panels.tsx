@@ -14,7 +14,6 @@ import { todayInBrisbane } from "@/lib/xero/drafts";
 
 export const depositTone: Record<DepositState, "warn" | "good" | "brand" | "neutral"> = { deposit_due: "warn", deposit_paid: "brand", balance_due: "warn", paid_in_full: "good" };
 
-const figure = "min-w-0 rounded-xl bg-background/70 px-4 py-3 ring-1 ring-foreground/[0.06]";
 
 export async function OrderPanels({ studioId, request, lines, supplierId }: { studioId: string; request: { id: string; projectId: string; kind: string; status: string }; lines: { slotId: string | null; quantity: number }[]; supplierId: string }) {
   if (request.kind !== "order") return null;
@@ -35,26 +34,26 @@ export async function OrderPanels({ studioId, request, lines, supplierId }: { st
     <>
       {/* Before sending: has the client paid their share? After sending, only the record of an override is kept on show. */}
       {draft || override ? (
-        <section aria-label="Client payment" className="mt-6">
+        <section aria-label="Client payment" className="mt-4">
           <Panel as="div" title="Client Payment" description={`The agreement asks for ${formatPercent(client.shareBps)} of the fit-out cost before orders are placed.`}>
             <p className="max-w-3xl">
               The client has paid <span className="font-semibold">{formatMoney(share.receivedCents)}</span>. Their share of everything ordered so far, with this order, is <span className="font-semibold">{formatMoney(share.requiredCents)}</span>.
             </p>
             {share.ok ? (
-              <p className="mt-3 max-w-3xl text-[var(--success)]">The client has paid enough for this order to be placed.</p>
+              <p className="mt-2 max-w-3xl text-[var(--success)]">The client has paid enough for this order to be placed.</p>
             ) : override ? (
-              <p className="mt-3 max-w-3xl rounded-xl bg-background/70 px-4 py-3 ring-1 ring-foreground/[0.06]">
+              <p className="mt-2 max-w-3xl rounded-lg bg-background/70 px-3.5 py-2.5 ring-1 ring-foreground/[0.06]">
                 <span className="font-semibold">Ordering before payment was allowed{override.byName ? ` by ${override.byName}` : ""}</span> on {formatTimestamp(override.createdAt)}, when {formatMoney(override.receivedCents)} of {formatMoney(override.requiredCents)} had been paid. Reason: {override.reason}
               </p>
             ) : (
               <>
-                <p role="status" className="mt-3 max-w-3xl rounded-xl border-l-4 border-destructive bg-destructive/[0.05] px-4 py-3">
+                <p role="status" className="mt-2 max-w-3xl rounded-lg border-l-4 border-destructive bg-destructive/[0.05] px-3.5 py-2.5">
                   <span className="font-semibold">The client is {formatMoney(share.shortfallCents)} short of their share.</span> Raise or chase their invoice first. Once ordered, items cannot be returned. To send this order anyway, record why below.{" "}
                   <Link href={`/projects/${request.projectId}/money`} className="underline underline-offset-4">
                     Open Invoices and Bills
                   </Link>
                 </p>
-                <div className="mt-5">
+                <div className="mt-3">
                   <OverrideForm requestId={request.id} />
                 </div>
               </>
@@ -63,25 +62,25 @@ export async function OrderPanels({ studioId, request, lines, supplierId }: { st
         </section>
       ) : null}
 
-      <section aria-label="Supplier payments" className="mt-6">
+      <section aria-label="Supplier payments" className="mt-4">
         <Panel
           as="div"
           title="Supplier Payments"
-          description="What this supplier needs paid, at trade cost including GST. Custom and made to order pieces usually need a deposit when ordered and the balance before they ship."
+          description="What this supplier needs paid, at trade cost including GST. Custom pieces usually need a deposit when ordered and the balance before they ship."
           action={draft ? undefined : <Pill tone={depositTone[position.state]}>{depositStateLabels[position.state]}</Pill>}
         >
-          <dl className="mb-6 grid grid-cols-2 gap-3 lg:grid-cols-4">
+          <dl className="mb-4 grid grid-cols-2 gap-x-6 gap-y-3 border-b border-border/70 pb-4 sm:flex sm:flex-wrap sm:gap-x-10">
             {[
               { label: "Order Total", value: formatMoney(position.totalCents) },
               { label: "Deposit Required", value: formatMoney(position.requiredCents) },
               { label: "Paid So Far", value: formatMoney(position.paidCents) },
               { label: "Still to Pay", value: formatMoney(position.depositOwingCents + position.balanceOwingCents), sub: order.balanceDue ? `Balance due ${formatDate(order.balanceDue)}` : `Balance due ${balanceDueWhenLabels[order.terms.balanceDueWhen].toLowerCase()}` },
             ].map((f) => (
-              <div key={f.label} className={figure}>
-                <dt className="text-sm text-muted-foreground">{f.label}</dt>
-                <dd className="mt-1">
-                  <span className="block font-heading text-[1.5rem] leading-none">{f.value}</span>
-                  {f.sub ? <span className="mt-1.5 block text-xs text-muted-foreground">{f.sub}</span> : null}
+              <div key={f.label} className="min-w-0">
+                <dt className="text-[13px] text-muted-foreground">{f.label}</dt>
+                <dd className="mt-0.5">
+                  <span className="block text-lg font-medium leading-tight">{f.value}</span>
+                  {f.sub ? <span className="mt-0.5 block text-xs text-muted-foreground">{f.sub}</span> : null}
                 </dd>
               </div>
             ))}

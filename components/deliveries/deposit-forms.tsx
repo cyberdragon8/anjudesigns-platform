@@ -32,8 +32,8 @@ export function DepositForm({ requestId, initial, customPercent, bills }: { requ
   });
   return (
     <FormProvider {...form}>
-      <form onSubmit={submit} noValidate aria-label="Supplier deposit" className="grid max-w-3xl gap-x-4 gap-y-2 sm:grid-cols-2">
-        <div className="flex flex-wrap items-center gap-x-4 gap-y-2 sm:col-span-2">
+      <form onSubmit={submit} noValidate aria-label="Supplier deposit" className="grid gap-x-3 gap-y-0.5 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="mb-1 flex flex-wrap items-center gap-x-4 gap-y-2 sm:col-span-2 lg:col-span-4">
           <CheckboxField<DepositInput> name="customOrder" label="Custom or Made to Order" />
           <button
             type="button"
@@ -57,6 +57,7 @@ export function DepositForm({ requestId, initial, customPercent, bills }: { requ
           ]}
         />
         {kind === "amount" ? <TextField<DepositInput> name="depositAmount" label="Deposit Amount (AUD)" inputMode="decimal" autoComplete="off" /> : <TextField<DepositInput> name="depositPercent" label="Deposit Percentage" inputMode="decimal" autoComplete="off" hint="Enter 0 when the supplier asks for no deposit" />}
+        <div aria-hidden className="hidden lg:col-span-2 lg:block" />
 
         <TextField<DepositInput> name="depositPaid" label="Deposit Paid (AUD)" inputMode="decimal" autoComplete="off" hint="Leave empty until it is paid" />
         <TextField<DepositInput> name="depositPaidOn" label="Date Deposit Paid" type="date" />
@@ -73,15 +74,16 @@ export function DepositForm({ requestId, initial, customPercent, bills }: { requ
           ]}
         />
         <TextField<DepositInput> name="balanceDueDate" label="Balance Due Date" type="date" hint="Leave empty to follow the ship or delivery date" />
+        <div aria-hidden className="hidden lg:col-span-2 lg:block" />
         <TextField<DepositInput> name="balancePaid" label="Balance Paid (AUD)" inputMode="decimal" autoComplete="off" hint="Leave empty until it is paid" />
         <TextField<DepositInput> name="balancePaidOn" label="Date Balance Paid" type="date" />
         <div className="sm:col-span-2">
           <TextField<DepositInput> name="balanceReference" label="Balance Payment Reference" maxLength={100} autoComplete="off" />
         </div>
-        <div className="sm:col-span-2">
+        <div className="sm:col-span-2 lg:col-span-4">
           <FormError message={formError} />
         </div>
-        <div className="sm:col-span-2">
+        <div className="sm:col-span-2 lg:col-span-4">
           <Button type="submit" variant="outline" disabled={form.formState.isSubmitting || !form.formState.isDirty}>
             {form.formState.isSubmitting ? "Saving" : "Save Supplier Payments"}
           </Button>
@@ -109,7 +111,7 @@ export function OverrideForm({ requestId }: { requestId: string }) {
   });
   return (
     <FormProvider {...form}>
-      <form onSubmit={submit} noValidate aria-label="Order before payment" className="grid max-w-2xl gap-2">
+      <form onSubmit={submit} noValidate aria-label="Order before payment" className="grid max-w-2xl gap-1">
         <TextAreaField<OverrideInput> name="reason" label="Reason for Ordering Before Payment" rows={2} hint="Kept with your name and the date" />
         <FormError message={formError} />
         <div>
