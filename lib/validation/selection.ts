@@ -9,6 +9,9 @@ export const slotSchema = z.object({
   // Optional exact client price for one, including GST.
   clientPrice: moneyText,
 });
+// How many of one item, when it is changed on its own from the schedule table.
+export const quantitySchema = z.number().int().min(1).max(200);
+
 export type SlotInput = z.infer<typeof slotSchema>;
 
 export const suggestedSlotsSchema = z

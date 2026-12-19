@@ -16,7 +16,7 @@ import { getProject, getRoom } from "@/lib/projects/queries";
 import { parseMoney } from "@/lib/pricing/money";
 import { againstBudget } from "@/lib/selection/figures";
 import { findCandidates, getSlot, loadSchedule } from "@/lib/selection/queries";
-import { catalogueSearchSchema, minFitSchema, slotSchema, suggestedSlotsSchema } from "@/lib/validation/selection";
+import { catalogueSearchSchema, minFitSchema, quantitySchema, slotSchema, suggestedSlotsSchema } from "@/lib/validation/selection";
 import { blank } from "@/lib/validation/projects";
 
 const invalid = (error: z.ZodError) => ({ ok: false as const, fieldErrors: z.flattenError(error).fieldErrors as Record<string, string[] | undefined> });
@@ -61,6 +61,17 @@ export async function saveSlot(projectId: string, roomId: string, slotId: string
   const [created] = await db.insert(roomSlots).values({ studioId: s.ctx.studio.id, projectId, roomId, sortOrder: (last ?? -1) + 1, ...values }).returning({ id: roomSlots.id });
   await log(s.ctx, "schedule.item_added", projectId, { name: values.name });
   return { ok: true as const, id: created.id };
+}
+
+// Changes how many of an item are needed, straight from the schedule table.
+export async function setSlotQuantity(projectId: string, slotId: string, quantity: number) {
+  const parsed = quantitySchema.safeParse(quantity);
+  if (!parsed.success) return fail("Enter a quantity between 1 and 200");
+  const s = await slotScope(projectId, slotId);
+  if (!s) return missing;
+  await db.update(roomSlots).set({ quantity: parsed.data }).where(and(eq(roomSlots.studioId, s.ctx.studio.id), eq(roomSlots.projectId, projectId), eq(roomSlots.id, slotId)));
+  await log(s.ctx, "schedule.quantity_changed", projectId, { slot: s.slot.name, from: s.slot.quantity, to: parsed.data });
+  return { ok: true as const };
 }
 
 export async function deleteSlot(projectId: string, slotId: string) {

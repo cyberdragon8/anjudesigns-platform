@@ -246,6 +246,13 @@ export function describeActivity(entry: ActivityEntry, ctx: ActivityContext): Ac
       text = `${who} removed ${name ?? "an item"} from the selections`;
       break;
     }
+    case "schedule.quantity_changed": {
+      const slot = str(meta.slot);
+      const qty = num(meta.to);
+      text = `${who} changed the quantity of ${slot ?? "an item"}${qty != null ? ` to ${qty}` : ""}`;
+      to(`${base}/schedule`, "View Selections");
+      break;
+    }
     case "schedule.options_found": {
       const count = num(meta.count);
       const slot = str(meta.slot);

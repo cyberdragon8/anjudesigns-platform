@@ -83,6 +83,9 @@ test("sourcing: fit check, find similar, favourites, room templates, price alert
   await expect(options).toContainText("Selected");
   // No access sizes yet, so there is no fit warning.
   await expect(text(page, "Will Not Fit")).toHaveCount(0);
+  // The options are in a drawer over the schedule. Close it to reach the project's tabs.
+  await page.keyboard.press("Escape");
+  await expect(options).toHaveCount(0);
 
   // ----- Fit Check -----
   await openProjectMore(page, "Fit Check");
@@ -181,7 +184,8 @@ test("sourcing: fit check, find similar, favourites, room templates, price alert
 
   // ----- Room templates: save a room, then apply it to a room in another project -----
   await page.goto(`/projects/${projectId}/schedule`);
-  await button(page, "Save Living Room as a Template").click();
+  await button(page, "Living Room actions").click();
+  await page.getByRole("menuitem", { name: "Save as a Template" }).click();
   const save = form(page, "Save as a template");
   await save.getByLabel("Template Name").fill("");
   await save.getByRole("button", { name: "Save Template" }).click();
