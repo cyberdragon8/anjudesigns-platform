@@ -540,18 +540,3 @@ export function TopBarSearchButton() {
     </button>
   );
 }
-
-/** The small Ask button at the top of the page on wider screens. Opens the same panel. */
-export function HeaderAskButton({ className }: { className?: string }) {
-  return (
-    <button
-      type="button"
-      onClick={openPalette}
-      aria-haspopup="dialog"
-      className={cn("inline-flex h-8 items-center gap-1.5 rounded-md border border-border bg-card px-2.5 text-sm text-muted-foreground transition-colors hover:bg-muted hover:text-foreground", className)}
-    >
-      <MessageSquareText aria-hidden className="size-4" strokeWidth={1.7} />
-      Ask
-    </button>
-  );
-}

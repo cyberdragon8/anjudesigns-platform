@@ -188,7 +188,7 @@ export default async function ProposalPage({ params, searchParams }: { params: P
                 <div className="mt-5">
                   <Link href={`/projects/${signedProject.project.id}`} className="inline-flex h-10 items-center gap-2 rounded-md bg-primary px-5 text-sm font-medium text-primary-foreground pointer-coarse:h-11">
                     Open the Project
-                    <ArrowUpRight aria-hidden className="size-4" />
+                    <ArrowUpRight data-icon="inline-end" aria-hidden className="size-4" />
                   </Link>
                 </div>
               </Panel>

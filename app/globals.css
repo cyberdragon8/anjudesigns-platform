@@ -360,7 +360,9 @@
   a[class~="bg-primary"]:active,
   [data-slot="button"][class~="bg-primary"]:active { transform: translateY(0); }
   a[class~="bg-primary"] > svg:first-child,
-  [data-slot="button"][class~="bg-primary"] > svg:first-child {
+  [data-slot="button"][class~="bg-primary"] > svg:first-child,
+  a[class~="bg-primary"] > svg[data-icon="inline-end"],
+  [data-slot="button"][class~="bg-primary"] > svg[data-icon="inline-end"] {
     box-sizing: border-box;
     width: 1.375rem;
     height: 1.375rem;
@@ -370,6 +372,17 @@
     background: var(--brand);
     color: #fff;
     stroke-width: 2.4;
+  }
+  /* An icon after the words, such as the arrow on Next: its tile keeps a clear gap from the text and the button's
+     right edge is trimmed to match the left edge of a button with a leading tile. A leading icon is unchanged. */
+  a[class~="bg-primary"]:has(> svg[data-icon="inline-end"]),
+  [data-slot="button"][class~="bg-primary"]:has(> svg[data-icon="inline-end"]) {
+    column-gap: 0.625rem;
+    padding-right: 0.75rem;
+  }
+  a[class~="bg-primary"] > svg[data-icon="inline-end"],
+  [data-slot="button"][class~="bg-primary"] > svg[data-icon="inline-end"] {
+    margin-left: 0;
   }
   .dark a[class~="bg-primary"],
   .dark [data-slot="button"][class~="bg-primary"] {

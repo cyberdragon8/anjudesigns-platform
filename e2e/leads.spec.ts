@@ -56,8 +56,11 @@ async function newLead(page: Page, lead: { name: string; email: string; address:
   await details.getByLabel("Email Address").fill(lead.email);
   await details.getByLabel("Suburb or Address").fill(lead.address);
   await step(page, "Project");
-  await details.getByLabel("Room List").fill(lead.rooms);
-  await details.getByLabel("Budget Estimate (AUD)").fill(lead.budget);
+  for (const room of lead.rooms.split(",").map((r) => r.trim())) {
+    await details.getByLabel("Add a Room").fill(room);
+    await details.getByLabel("Add a Room").press("Enter");
+  }
+  await details.getByLabel("Estimate").fill(lead.budget);
   await details.getByLabel("Notes").fill(lead.notes);
   await button(page, "Save Lead").click();
   await page.waitForURL(/\/leads\/[0-9a-f-]{36}\/proposal/);
@@ -78,8 +81,7 @@ async function draftProposal(page: Page, type: string) {
 async function send(page: Page) {
   await step(page, "Send");
   const sending = form(page, "Send for signature");
-  await sending.getByLabel("Link Expires After").selectOption("14");
-  await sending.getByRole("button", { name: "Send for Signature" }).click();
+  await sending.getByRole("button", { name: "Send to Sign" }).click();
   await expect(text(page, "Sent for signature")).toBeVisible();
 }
 
@@ -111,8 +113,8 @@ test("leads: a lead's agreement is drafted, edited, sent, signed from the emaile
   await expect(details.getByLabel("How They Found You")).toHaveValue("instagram");
   await expect(preview).toContainText(signer.name);
   await step(page, "Project");
-  await expect(details.getByLabel("Room List")).toHaveValue("Living Room, Dining Room, Main Bedroom");
-  await expect(details.getByLabel("Budget Estimate (AUD)")).toHaveValue("45000");
+  for (const room of ["Living Room", "Dining Room", "Main Bedroom"]) await expect(details.getByRole("button", { name: room, exact: true, pressed: true })).toBeVisible();
+  await expect(details.getByLabel("Estimate")).toHaveValue("45000");
   await expect(preview).toContainText("including the Living Room, Dining Room and Main Bedroom");
   await button(page, "Save Lead").click();
   await page.waitForURL(/\/leads\/[0-9a-f-]{36}\/proposal/);
@@ -132,6 +134,7 @@ test("leads: a lead's agreement is drafted, edited, sent, signed from the emaile
 
   // Edit a section and the fee. The preview follows as you type.
   await builder.getByLabel("Section 1 Heading").fill("Design Development and Concept");
+  await builder.getByRole("button", { name: "Edit" }).click();
   await builder.getByLabel("Design Fee Before GST (AUD)").fill("6500");
   await expect(preview).toContainText("Design Development and Concept");
   await expect(preview).toContainText("$6,500 + GST ($7,150 inclusive of GST)");
@@ -148,8 +151,7 @@ test("leads: a lead's agreement is drafted, edited, sent, signed from the emaile
   // Send it. The proposal locks and the lead moves to Proposal Sent.
   await step(page, "Send");
   const sending = form(page, "Send for signature");
-  await expect(sending.getByLabel("Who Signs")).toHaveValue(signer.name);
-  await expect(sending.getByLabel("Their Email")).toHaveValue(signer.email);
+  await expect(sending).toContainText(`Goes to ${signer.name} at ${signer.email}`);
   await send(page);
   const requests = page.getByRole("list", { name: "Signing requests" }).filter(shown);
   await expect(requests).toContainText(signer.name);

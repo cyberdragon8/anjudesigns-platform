@@ -3,7 +3,7 @@ import { cookies } from "next/headers";
 import Link from "next/link";
 import { Logo } from "@/components/brand/logo";
 import { Suspense, type ReactNode } from "react";
-import { CommandPalette, HeaderAskButton, TopBarSearchButton } from "@/components/shell/command-palette";
+import { CommandPalette, TopBarSearchButton } from "@/components/shell/command-palette";
 import { MobileMenu } from "@/components/shell/mobile-menu";
 import { AppFooter } from "@/components/shell/app-footer";
 import { type NavItem } from "@/components/shell/nav";
@@ -136,7 +136,6 @@ async function Shell({ children }: { children: ReactNode }) {
       </header>
 
       <main className="relative flex min-w-0 flex-1 flex-col px-5 pt-8 sm:px-10 sm:pt-12 xl:px-14 print:p-0">
-        {canSearch ? <HeaderAskButton className="absolute right-5 top-3 max-lg:hidden sm:right-10 xl:right-14 print:hidden" /> : null}
         <div className="mx-auto w-full max-w-6xl flex-1">{children}</div>
         <AppFooter className="mx-auto mb-8 mt-20 w-full max-w-6xl print:hidden" />
       </main>

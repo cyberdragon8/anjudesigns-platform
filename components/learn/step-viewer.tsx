@@ -192,17 +192,17 @@ export function StepViewer({
             {next ? (
               <Link href={next} className={cn(buttonVariants({ size: "lg" }))}>
                 Next
-                <ArrowRight aria-hidden className="size-5" />
+                <ArrowRight data-icon="inline-end" aria-hidden className="size-5" />
               </Link>
             ) : nextModule && !refresher ? (
               <Link href={`/learn/${nextModule.id}`} className={buttonVariants({ size: "lg" })}>
                 {nextModule.title}
-                <ArrowRight aria-hidden className="size-5" />
+                <ArrowRight data-icon="inline-end" aria-hidden className="size-5" />
               </Link>
             ) : (
               <Link href="/learn" className={buttonVariants({ size: "lg" })}>
                 Finish
-                <ArrowRight aria-hidden className="size-5" />
+                <ArrowRight data-icon="inline-end" aria-hidden className="size-5" />
               </Link>
             )}
           </div>
