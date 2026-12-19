@@ -1,6 +1,6 @@
 import { useId } from "react";
 
-const field = "h-11 w-full rounded-xl border border-input bg-card px-3.5 text-sm";
+const field = "h-11 w-full rounded-md border border-input bg-card px-3.5 text-sm";
 const labelClass = "text-sm font-medium";
 
 export type SimilarFilterValues = { type?: string; supplier?: string; min?: string; max?: string; wmin?: string; wmax?: string; dmin?: string; dmax?: string; hmin?: string; hmax?: string; stock?: string };

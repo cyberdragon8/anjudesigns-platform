@@ -93,7 +93,7 @@ export function Sidebar({
             aria-label={collapsed ? "Open the side menu" : "Collapse the side menu"}
             aria-expanded={!collapsed}
             title={collapsed ? "Open the side menu" : "Collapse the side menu"}
-            className="flex size-9 pointer-coarse:size-11 shrink-0 items-center justify-center rounded-lg text-sidebar-foreground/55 transition-colors hover:bg-sidebar-accent hover:text-sidebar-foreground"
+            className="flex size-9 pointer-coarse:size-11 shrink-0 items-center justify-center rounded-md text-sidebar-foreground/55 transition-colors hover:bg-sidebar-accent hover:text-sidebar-foreground"
           >
             {collapsed ? <PanelLeftOpen aria-hidden className="size-[18px]" strokeWidth={1.6} /> : <PanelLeftClose aria-hidden className="size-[18px]" strokeWidth={1.6} />}
           </button>
@@ -141,7 +141,7 @@ export function Sidebar({
                             aria-current={active ? "page" : undefined}
                             title={collapsed ? item.label : undefined}
                             className={cn(
-                              "group flex items-center rounded-xl text-[14px] transition-colors",
+                              "group flex items-center rounded-md text-[14px] transition-colors",
                               collapsed ? "mx-auto size-11 justify-center" : "gap-3 px-2.5 py-2 pointer-coarse:min-h-11 [@media(max-height:820px)]:py-1.5",
                               active ? "bg-sidebar-accent font-medium text-sidebar-accent-foreground" : "text-sidebar-foreground/70 hover:bg-sidebar-accent/60 hover:text-sidebar-foreground",
                             )}

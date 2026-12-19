@@ -248,7 +248,7 @@ export function ProjectTabs({ base, groups }: { base: string; groups: ProjectGro
                     data-panel
                     onKeyDown={onPanelKey}
                     className={cn(
-                      "absolute top-full z-30 rounded-xl border border-border bg-popover p-1.5 text-popover-foreground shadow-lg",
+                      "absolute top-full z-30 rounded-lg border border-border bg-popover p-1.5 text-popover-foreground shadow-lg",
                       wide ? "w-[40rem] max-w-[calc(100vw-22rem)]" : "w-[21rem]",
                       index >= groups.length - 2 && index > 1 ? "right-0" : "left-0",
                     )}
@@ -263,7 +263,7 @@ export function ProjectTabs({ base, groups }: { base: string; groups: ProjectGro
                               scroll={false}
                               aria-current={current(tab)}
                               onClick={close}
-                              className={cn("flex min-h-12 items-center gap-2 rounded-lg px-2.5 py-1.5 transition-colors hover:bg-muted", focusRing, here && "bg-muted")}
+                              className={cn("flex min-h-12 items-center gap-2 rounded-md px-2.5 py-1.5 transition-colors hover:bg-muted", focusRing, here && "bg-muted")}
                             >
                               <span className="min-w-0 flex-1">
                                 <span className="flex items-baseline gap-1.5 text-[14px] font-medium text-foreground">
@@ -355,7 +355,7 @@ export function ProjectTabs({ base, groups }: { base: string; groups: ProjectGro
                           scroll={false}
                           aria-current={current(tab)}
                           onClick={() => sheet.current?.close()}
-                          className={cn("flex min-h-13 items-center gap-2 rounded-lg px-2 py-1.5", focusRing, here && "bg-muted")}
+                          className={cn("flex min-h-13 items-center gap-2 rounded-md px-2 py-1.5", focusRing, here && "bg-muted")}
                         >
                           <span className="min-w-0 flex-1">
                             <span className="flex items-baseline gap-1.5 text-[16px] font-medium">

@@ -154,7 +154,7 @@ function AlertItem({ alert, showProject }: { alert: AlertCard; showProject: bool
 /** Price and stock alerts as rows in one panel, each with Accept New Price, Swap for a Substitute and Dismiss. */
 export function AlertList({ alerts, showProject, label }: { alerts: AlertCard[]; showProject: boolean; label: string }) {
   return (
-    <ul aria-label={label} className="divide-y divide-border/70 rounded-[0.875rem] bg-card shadow-[var(--shadow-soft)] ring-1 ring-foreground/[0.06]">
+    <ul aria-label={label} className="divide-y divide-border/70 rounded-xl bg-card shadow-[var(--shadow-soft)] ring-1 ring-foreground/[0.06]">
       {alerts.map((alert) => (
         <AlertItem key={alert.id} alert={alert} showProject={showProject} />
       ))}

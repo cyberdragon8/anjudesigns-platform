@@ -8,7 +8,7 @@ import { PendingLine, PendingNote, useFilterNavigation } from "@/components/ui/f
 import { kindLabels, mailKinds } from "@/lib/mail/labels";
 
 const RESET = ["thread", "compose"] as const;
-const selectClass = "h-11 rounded-xl border border-input bg-card px-3.5 text-sm";
+const selectClass = "h-11 rounded-md border border-input bg-card px-3.5 text-sm";
 
 /** Search and filters for the mail list. Each change is kept in the address, so a view can be shared or reloaded. */
 export function MailFilters({ projects, fixedProject }: { projects: { id: string; name: string; code: string | null }[]; fixedProject: boolean }) {
@@ -81,7 +81,7 @@ export function MailFilters({ projects, fixedProject }: { projects: { id: string
             </option>
           ))}
         </select>
-        <label htmlFor={ids.mine} className="inline-flex h-11 items-center gap-2 rounded-xl px-2 text-sm">
+        <label htmlFor={ids.mine} className="inline-flex h-11 items-center gap-2 rounded-md px-2 text-sm">
           <input id={ids.mine} type="checkbox" className="size-4 accent-[var(--foreground)]" checked={value("mine") === "1"} onChange={(e) => go({ mine: e.target.checked ? "1" : null })} />
           Assigned to Me
         </label>

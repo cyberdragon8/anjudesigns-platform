@@ -32,7 +32,7 @@ export function ThemeToggle({ compact, labels = false, surface = "sidebar", clas
         title={`Theme: ${options[index]?.label ?? "System"}. Switch to ${next.label}`}
         aria-label={`Theme: ${options[index]?.label ?? "System"}. Switch to ${next.label}`}
         onClick={() => setTheme(next.value)}
-        className={cn("flex size-10 items-center justify-center rounded-xl text-sidebar-foreground/60 transition-colors hover:bg-sidebar-accent hover:text-sidebar-foreground", className)}
+        className={cn("flex size-10 items-center justify-center rounded-md text-sidebar-foreground/60 transition-colors hover:bg-sidebar-accent hover:text-sidebar-foreground", className)}
       >
         <Icon aria-hidden className="size-[18px]" strokeWidth={1.6} />
       </button>
@@ -40,7 +40,7 @@ export function ThemeToggle({ compact, labels = false, surface = "sidebar", clas
   }
 
   return (
-    <div role="radiogroup" aria-label="Theme" className={cn("grid grid-cols-3 gap-1 rounded-full p-1", surface === "card" ? "bg-muted" : "bg-sidebar-accent", className)}>
+    <div role="radiogroup" aria-label="Theme" className={cn("grid grid-cols-3 gap-1 rounded-lg p-1", surface === "card" ? "bg-muted" : "bg-sidebar-accent", className)}>
       {options.map(({ value, label, icon: Icon }) => {
         const on = current === value;
         return (
@@ -52,7 +52,7 @@ export function ThemeToggle({ compact, labels = false, surface = "sidebar", clas
             title={label}
             onClick={() => setTheme(value)}
             className={cn(
-              "flex h-8 items-center justify-center gap-1.5 rounded-full text-xs font-medium transition-colors pointer-coarse:h-11",
+              "flex h-8 items-center justify-center gap-1.5 rounded-md text-xs font-medium transition-colors pointer-coarse:h-11",
               surface === "card"
                 ? on
                   ? "bg-card text-foreground shadow-sm"

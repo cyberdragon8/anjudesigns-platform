@@ -81,7 +81,7 @@ export default async function ProposalPage({ params }: { params: Promise<{ proje
               <>
                 <DocumentView document={{ kind: "proposal", title: proposal.content.title, sections: proposal.content.sections }} />
                 <div className="mt-5 flex flex-wrap items-center gap-x-5 gap-y-3 border-t border-border/70 pt-4">
-                  <a href={`/api/projects/${project.id}/proposals/${proposal.id}/pdf`} className="inline-flex h-10 items-center rounded-full border border-input bg-background px-5 text-sm font-medium transition-colors hover:bg-muted pointer-coarse:h-11">
+                  <a href={`/api/projects/${project.id}/proposals/${proposal.id}/pdf`} className="inline-flex h-10 items-center rounded-md border border-input bg-background px-5 text-sm font-medium transition-colors hover:bg-muted pointer-coarse:h-11">
                     Download PDF
                   </a>
                   <p className="text-sm text-muted-foreground">Locked while it is out for signature or signed.</p>
@@ -95,7 +95,7 @@ export default async function ProposalPage({ params }: { params: Promise<{ proje
           <div className="mt-4">
             <SignaturePanel studioId={ctx.studio.id} projectId={project.id} kind="proposal" targetId={proposal.id} />
           </div>
-          <details className="group mt-4 rounded-[0.875rem] bg-card px-5 py-3 shadow-[var(--shadow-soft)] ring-1 ring-foreground/[0.06]">
+          <details className="group mt-4 rounded-xl bg-card px-5 py-3 shadow-[var(--shadow-soft)] ring-1 ring-foreground/[0.06]">
             <summary className="cursor-pointer font-heading text-[1.25rem] leading-tight underline-offset-4 hover:underline">Write a New Version</summary>
             <p className="mb-4 mt-2 max-w-2xl text-sm text-muted-foreground">This writes a fresh draft from the current project details. The page then shows the new version.</p>
             <ProposalStart projectId={project.id} isNewVersion />

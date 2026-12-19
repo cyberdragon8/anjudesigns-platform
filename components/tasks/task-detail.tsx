@@ -120,7 +120,7 @@ export function Checklist({ taskId, subtasks }: { taskId: string; subtasks: { id
                   <input type="checkbox" checked={s.done} disabled={pending === s.id} className="size-5 shrink-0 accent-[var(--foreground)]" onChange={() => act(s.id, () => setSubtaskDone(s.id, !s.done))} />
                   <span className={s.done ? "break-words text-muted-foreground line-through" : "break-words"}>{s.title}</span>
                 </label>
-                <button type="button" disabled={pending === s.id} className="inline-flex size-11 shrink-0 items-center justify-center rounded-full text-muted-foreground hover:bg-muted hover:text-foreground pointer-fine:size-8" onClick={() => act(s.id, () => deleteSubtask(s.id))}>
+                <button type="button" disabled={pending === s.id} className="inline-flex size-11 shrink-0 items-center justify-center rounded-md text-muted-foreground hover:bg-muted hover:text-foreground pointer-fine:size-8" onClick={() => act(s.id, () => deleteSubtask(s.id))}>
                   <X aria-hidden className="size-4" />
                   <span className="sr-only">Remove the step {s.title}</span>
                 </button>
@@ -177,13 +177,13 @@ export function TaskLinks({ taskId, links, options }: { taskId: string; links: L
         <ul aria-label="Linked records" className="flex flex-wrap gap-2">
           {links.map((link) => (
             <li key={link.id} className="inline-flex items-center gap-1 rounded-xl bg-background/70 py-0.5 pr-1 pl-2 ring-1 ring-foreground/10">
-              <Link href={link.href} className="inline-flex min-h-11 items-center gap-2 rounded-full px-1.5 underline-offset-4 hover:underline pointer-fine:min-h-8">
+              <Link href={link.href} className="inline-flex min-h-11 items-center gap-2 rounded-md px-1.5 underline-offset-4 hover:underline pointer-fine:min-h-8">
                 <span className="text-sm text-muted-foreground">{linkTypeLabels[link.type]}</span>
                 <span className="text-sm font-medium break-words">{link.label}</span>
               </Link>
               <button
                 type="button"
-                className="inline-flex size-11 shrink-0 items-center justify-center rounded-full text-muted-foreground hover:bg-muted hover:text-foreground pointer-fine:size-7"
+                className="inline-flex size-11 shrink-0 items-center justify-center rounded-md text-muted-foreground hover:bg-muted hover:text-foreground pointer-fine:size-7"
                 onClick={async () => {
                   const result = await removeTaskLink(link.id).catch(() => null);
                   if (!result || !result.ok) return setError(failureText(result));
@@ -320,7 +320,7 @@ export function TaskFiles({ taskId, projectId, uploadPrefix, files }: { taskId: 
       <div className="grid gap-1.5">
         <label className="grid gap-1 text-sm font-medium">
           Attach a File
-          <input ref={input} type="file" disabled={busy} accept={Object.keys(taskFileTypes).join(",")} className="block w-full text-sm file:mr-3 file:h-11 file:cursor-pointer file:rounded-full file:border-0 file:bg-muted file:px-4 file:text-sm file:font-medium pointer-fine:file:h-10" aria-describedby="task-file-hint" onChange={(e) => e.target.files?.[0] && attach(e.target.files[0])} />
+          <input ref={input} type="file" disabled={busy} accept={Object.keys(taskFileTypes).join(",")} className="block w-full text-sm file:mr-3 file:h-11 file:cursor-pointer file:rounded-md file:border-0 file:bg-muted file:px-4 file:text-sm file:font-medium pointer-fine:file:h-10" aria-describedby="task-file-hint" onChange={(e) => e.target.files?.[0] && attach(e.target.files[0])} />
         </label>
         <p id="task-file-hint" className="text-[13px] text-muted-foreground">
           {busy ? "Uploading" : "PDF, Word or text up to 25 MB, or a JPEG, PNG or WebP image up to 15 MB. Only your studio can open it."}
@@ -395,7 +395,7 @@ export function TaskComments({ taskId, comments, team, userId, canDeleteAny }: {
         <label htmlFor={id} className="text-sm font-medium">
           New Comment
         </label>
-        <textarea id={id} value={body} rows={3} maxLength={4000} className="min-h-24 w-full rounded-xl border border-input bg-card px-3.5 py-2.5 text-sm aria-invalid:border-destructive" aria-invalid={error ? true : undefined} aria-describedby={error ? `${id}-error` : `${id}-hint`} onChange={(e) => { setBody(e.target.value); setError(null); }} />
+        <textarea id={id} value={body} rows={3} maxLength={4000} className="min-h-24 w-full rounded-md border border-input bg-card px-3.5 py-2.5 text-sm aria-invalid:border-destructive" aria-invalid={error ? true : undefined} aria-describedby={error ? `${id}-error` : `${id}-hint`} onChange={(e) => { setBody(e.target.value); setError(null); }} />
         <p id={`${id}-hint`} className="text-[13px] text-muted-foreground">
           Type @ and a team member&rsquo;s name, or choose them below, and the comment goes to their inbox.
         </p>

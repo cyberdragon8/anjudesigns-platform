@@ -18,7 +18,7 @@ export function PeriodSwitcher({ period, extra, basePath = "/finance", className
                   href={href(choice.key)}
                   aria-current={active ? "page" : undefined}
                   className={cn(
-                    "inline-flex h-10 items-center rounded-full px-4 text-sm font-medium transition-colors pointer-coarse:h-11",
+                    "inline-flex h-10 items-center rounded-md px-4 text-sm font-medium transition-colors pointer-coarse:h-11",
                     active ? "bg-foreground text-background" : "ring-1 ring-inset ring-foreground/15 hover:ring-foreground/35",
                   )}
                 >
@@ -34,13 +34,13 @@ export function PeriodSwitcher({ period, extra, basePath = "/finance", className
         {extra ? Object.entries(extra).map(([name, value]) => <input key={name} type="hidden" name={name} value={value} />) : null}
         <label className="grid gap-1 text-sm">
           <span className="text-muted-foreground">From</span>
-          <input type="date" name="from" required defaultValue={period.from} className="h-10 rounded-xl bg-background px-3 ring-1 ring-foreground/15 pointer-coarse:h-11" />
+          <input type="date" name="from" required defaultValue={period.from} className="h-10 rounded-md bg-background px-3 ring-1 ring-foreground/15 pointer-coarse:h-11" />
         </label>
         <label className="grid gap-1 text-sm">
           <span className="text-muted-foreground">To</span>
-          <input type="date" name="to" required defaultValue={period.to} className="h-10 rounded-xl bg-background px-3 ring-1 ring-foreground/15 pointer-coarse:h-11" />
+          <input type="date" name="to" required defaultValue={period.to} className="h-10 rounded-md bg-background px-3 ring-1 ring-foreground/15 pointer-coarse:h-11" />
         </label>
-        <button type="submit" className={cn("inline-flex h-10 items-center rounded-full px-4 text-sm font-medium pointer-coarse:h-11", period.key === "custom" ? "bg-foreground text-background" : "ring-1 ring-inset ring-foreground/15 hover:ring-foreground/35")}>
+        <button type="submit" className={cn("inline-flex h-10 items-center rounded-md px-4 text-sm font-medium pointer-coarse:h-11", period.key === "custom" ? "bg-foreground text-background" : "ring-1 ring-inset ring-foreground/15 hover:ring-foreground/35")}>
           Show Period
         </button>
       </form>

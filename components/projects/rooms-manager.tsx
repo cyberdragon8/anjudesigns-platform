@@ -134,7 +134,7 @@ export function RoomsManager({ projectId, rooms }: { projectId: string; rooms: R
                     <div className="col-span-2 flex items-center gap-1 sm:col-span-1 sm:justify-end">
                       {confirming === room.id ? (
                         <>
-                          <button type="button" className="inline-flex h-9 items-center rounded-full bg-destructive px-3.5 text-sm font-medium whitespace-nowrap text-white transition-opacity hover:opacity-90 pointer-coarse:h-11 dark:text-[#1c1a18]" onClick={() => remove(room.id)}>
+                          <button type="button" className="inline-flex h-9 items-center rounded-md bg-destructive px-3.5 text-sm font-medium whitespace-nowrap text-white transition-opacity hover:opacity-90 pointer-coarse:h-11 dark:text-[#1c1a18]" onClick={() => remove(room.id)}>
                             Confirm Remove
                           </button>
                           <button type="button" className={secondAction} onClick={() => setConfirming(null)}>

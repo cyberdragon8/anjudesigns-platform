@@ -42,7 +42,7 @@ export function CsvImport({ suppliers, defaultSupplierId, template }: { supplier
     <div className="grid max-w-3xl gap-5">
       <div className="grid gap-1.5">
         <Label htmlFor={supplierField}>Supplier</Label>
-        <select id={supplierField} value={supplierId} onChange={(e) => { setSupplierId(e.target.value); setPreview(null); }} className="h-11 w-full rounded-xl border border-input bg-card px-3.5 text-sm">
+        <select id={supplierField} value={supplierId} onChange={(e) => { setSupplierId(e.target.value); setPreview(null); }} className="h-11 w-full rounded-md border border-input bg-card px-3.5 text-sm">
           <option value="" disabled>
             Choose a supplier
           </option>
@@ -64,7 +64,7 @@ export function CsvImport({ suppliers, defaultSupplierId, template }: { supplier
           accept=".csv,text/csv"
           aria-invalid={fileError ? true : undefined}
           aria-describedby={`${fileField}-msg`}
-          className="block w-full rounded-xl border border-dashed border-foreground/20 bg-background/60 p-3 text-sm file:mr-4 file:rounded-full file:border-0 file:bg-primary file:px-4 file:py-2 file:text-sm file:font-medium file:text-primary-foreground aria-invalid:border-destructive"
+          className="block w-full rounded-xl border border-dashed border-foreground/20 bg-background/60 p-3 text-sm file:mr-4 file:rounded-md file:border-0 file:bg-primary file:px-4 file:py-2 file:text-sm file:font-medium file:text-primary-foreground aria-invalid:border-destructive"
           onChange={async (e) => {
             const file = e.target.files?.[0];
             setPreview(null);

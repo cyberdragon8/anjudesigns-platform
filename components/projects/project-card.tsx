@@ -19,7 +19,7 @@ export function ProjectCard({ p }: { p: ProjectCardData }) {
             <span className="font-heading text-6xl italic text-foreground/25">{p.name.slice(0, 1)}</span>
           </div>
         )}
-        <span className={cn("absolute left-4 top-4 rounded-full px-3 py-1 text-xs font-medium shadow-sm", accentSolid[stageAccent[p.stage] ?? "slate"])}>{stageLabel(p.stage)}</span>
+        <span className={cn("absolute left-4 top-4 rounded-md px-3 py-1 text-xs font-medium shadow-sm", accentSolid[stageAccent[p.stage] ?? "slate"])}>{stageLabel(p.stage)}</span>
       </div>
       <div className="p-5">
         <p className="font-heading text-2xl leading-tight">{p.name}</p>

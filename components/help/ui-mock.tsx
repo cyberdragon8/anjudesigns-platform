@@ -29,7 +29,7 @@ function Highlight({ on, label, children }: { on?: boolean | string; label?: str
   const text = typeof on === "string" ? on : label;
   return (
     <span className="relative inline-flex items-center gap-1.5">
-      <span className="rounded-full ring-2 ring-brand ring-offset-2 ring-offset-background">{children}</span>
+      <span className="rounded-md ring-2 ring-brand ring-offset-2 ring-offset-background">{children}</span>
       <MousePointerClick className="size-4 text-brand" strokeWidth={1.8} />
       {text ? <span className="text-xs font-semibold text-brand">{text}</span> : null}
     </span>
@@ -44,7 +44,7 @@ export function MockButton({ children, variant = "outline", highlight }: { child
   };
   return (
     <Highlight on={highlight}>
-      <span className={cn("inline-flex h-8 items-center whitespace-nowrap rounded-full px-3.5 text-[13px] font-medium", styles[variant])}>{children}</span>
+      <span className={cn("inline-flex h-8 items-center whitespace-nowrap rounded-md px-3.5 text-[13px] font-medium", styles[variant])}>{children}</span>
     </Highlight>
   );
 }
@@ -100,7 +100,7 @@ export function MockField({ label, value, highlight }: { label: string; value?: 
   return (
     <div className="min-w-0 flex-1">
       <div className="text-xs font-medium text-foreground/80">{label}</div>
-      <div className={cn("mt-1 flex h-8 items-center truncate rounded-lg bg-card px-2.5 text-[13px] text-muted-foreground ring-1 ring-input", highlight && "ring-2 ring-brand")}>{value ?? ""}</div>
+      <div className={cn("mt-1 flex h-8 items-center truncate rounded-md bg-card px-2.5 text-[13px] text-muted-foreground ring-1 ring-input", highlight && "ring-2 ring-brand")}>{value ?? ""}</div>
     </div>
   );
 }

@@ -22,8 +22,8 @@ function href(basePath: string, query: CalendarQuery, change: Partial<CalendarQu
   return `${basePath}?${params}`;
 }
 
-const navButton = "inline-flex size-11 items-center justify-center rounded-full ring-1 ring-inset ring-foreground/15 transition-colors hover:ring-foreground/35 pointer-fine:size-9";
-const select = "h-11 w-full rounded-xl border border-input bg-card px-3 text-sm pointer-fine:h-9";
+const navButton = "inline-flex size-11 items-center justify-center rounded-md ring-1 ring-inset ring-foreground/15 transition-colors hover:ring-foreground/35 pointer-fine:size-9";
+const select = "h-11 w-full rounded-md border border-input bg-card px-3 text-sm pointer-fine:h-9";
 
 /** Month name with back and forward, the Month and Agenda switch, and the filters. */
 export function CalendarToolbar({ basePath, query, thisMonth, projects }: { basePath: string; query: CalendarQuery; thisMonth: string; projects?: { id: string; name: string }[] }) {
@@ -49,9 +49,9 @@ export function CalendarToolbar({ basePath, query, thisMonth, projects }: { base
           )}
         </div>
         {/* A phone always gets the agenda list, so the switch is only offered on wider screens. */}
-        <div role="group" aria-label="Calendar view" className="hidden rounded-full bg-muted p-1 text-sm sm:inline-flex">
+        <div role="group" aria-label="Calendar view" className="hidden rounded-lg bg-muted p-1 text-sm sm:inline-flex">
           {(["month", "agenda"] as const).map((view) => (
-            <Link key={view} href={href(basePath, query, { view })} aria-current={query.view === view ? "true" : undefined} className={cn("inline-flex h-8 items-center rounded-full px-3.5 font-medium transition-colors pointer-coarse:h-11", query.view === view ? "bg-card text-foreground shadow-[var(--shadow-soft)]" : "text-muted-foreground hover:text-foreground")}>
+            <Link key={view} href={href(basePath, query, { view })} aria-current={query.view === view ? "true" : undefined} className={cn("inline-flex h-8 items-center rounded-md px-3.5 font-medium transition-colors pointer-coarse:h-11", query.view === view ? "bg-card text-foreground shadow-[var(--shadow-soft)]" : "text-muted-foreground hover:text-foreground")}>
               {view === "month" ? "Month" : "Agenda"}
             </Link>
           ))}
@@ -85,7 +85,7 @@ export function CalendarToolbar({ basePath, query, thisMonth, projects }: { base
             ))}
           </select>
         </label>
-        <button type="submit" className="inline-flex h-11 items-center rounded-full px-4 text-sm font-medium ring-1 ring-inset ring-foreground/15 transition-colors hover:ring-foreground/35 pointer-fine:h-9">
+        <button type="submit" className="inline-flex h-11 items-center rounded-md px-4 text-sm font-medium ring-1 ring-inset ring-foreground/15 transition-colors hover:ring-foreground/35 pointer-fine:h-9">
           Apply Filters
         </button>
         {query.project || query.type ? (
@@ -119,7 +119,7 @@ function MonthGrid({ month, entries, today, agendaHref }: { month: string; entri
   const byDate = new Map<string, CalendarEntry[]>();
   for (const e of entries) byDate.set(e.date, [...(byDate.get(e.date) ?? []), e]);
   return (
-    <div className="overflow-hidden rounded-[0.875rem] bg-card shadow-[var(--shadow-soft)] ring-1 ring-foreground/[0.06]">
+    <div className="overflow-hidden rounded-xl bg-card shadow-[var(--shadow-soft)] ring-1 ring-foreground/[0.06]">
       <table className="w-full table-fixed border-collapse">
         <caption className="sr-only">{monthLabel(month)}</caption>
         <thead>
@@ -206,7 +206,7 @@ export function AgendaList({ entries, today, showProject, emptyText }: { entries
   return (
     <ol aria-label="Agenda" className="grid gap-3">
       {days.map((day) => (
-        <li key={day.date} id={`day-${day.date}`} className="scroll-mt-40 overflow-hidden rounded-[0.875rem] bg-card shadow-[var(--shadow-soft)] ring-1 ring-foreground/[0.06]">
+        <li key={day.date} id={`day-${day.date}`} className="scroll-mt-40 overflow-hidden rounded-xl bg-card shadow-[var(--shadow-soft)] ring-1 ring-foreground/[0.06]">
           <h3 className="flex flex-wrap items-baseline gap-x-3 border-b border-border/70 px-5 py-2 font-sans text-sm font-semibold tracking-normal">
             {dayLabel(day.date)}
             {day.date === today ? <span className="text-sm font-medium text-brand">Today</span> : null}

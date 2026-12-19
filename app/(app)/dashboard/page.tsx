@@ -96,7 +96,7 @@ export default async function DashboardPage() {
         </div>
         <div className="flex flex-wrap items-center gap-3 text-sm">
           {isStudio ? (
-            <Link href="/projects/new" className="inline-flex h-10 items-center gap-2 rounded-full bg-primary px-5 font-medium text-primary-foreground shadow-sm transition-colors hover:bg-primary/85 pointer-coarse:h-11">
+            <Link href="/projects/new" className="inline-flex h-10 items-center gap-2 rounded-md bg-primary px-5 font-medium text-primary-foreground shadow-sm transition-colors hover:bg-primary/85 pointer-coarse:h-11">
               <Plus aria-hidden className="size-4" />
               New Project
             </Link>
@@ -308,7 +308,7 @@ export default async function DashboardPage() {
                       )}
                     </span>
                     <span className="flex min-w-0 flex-col justify-center py-1 pr-1">
-                      <span className={cn("self-start rounded-full px-2.5 py-0.5 text-[11px] font-medium", accentSolid[stageAccent[p.stage] ?? "slate"])}>{stageLabel(p.stage)}</span>
+                      <span className={cn("self-start rounded-md px-2.5 py-0.5 text-[11px] font-medium", accentSolid[stageAccent[p.stage] ?? "slate"])}>{stageLabel(p.stage)}</span>
                       <span className="mt-1.5 truncate font-heading text-[1.3rem] leading-tight">{p.name}</span>
                       <span className="mt-0.5 truncate text-sm text-muted-foreground">
                         {[p.clientName, `${p.rooms} ${p.rooms === 1 ? "room" : "rooms"}`, p.budgetCents != null ? `${formatMoney(p.budgetCents)} budget` : null].filter(Boolean).join(", ")}

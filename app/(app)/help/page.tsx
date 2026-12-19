@@ -30,7 +30,7 @@ export default async function HelpPage() {
   return (
     <>
       <PageHeader title="Help Centre" intro="Guides for every part of Studio Anju. Look for the question mark beside any field for a quick tip." route="/help-index">
-        <Link href="/help/support" className="inline-flex h-10 items-center rounded-full bg-primary px-5 font-medium text-primary-foreground shadow-sm transition-colors hover:bg-primary/85">
+        <Link href="/help/support" className="inline-flex h-10 items-center rounded-md bg-primary px-5 font-medium text-primary-foreground shadow-sm transition-colors hover:bg-primary/85">
           Contact Support
         </Link>
       </PageHeader>

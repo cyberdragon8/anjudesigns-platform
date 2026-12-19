@@ -107,7 +107,7 @@ export function ProposalEditor({ projectId, proposalId, initial }: { projectId: 
           {isDirty ? (
             <p className="text-sm text-muted-foreground">You have unsaved changes. Save before downloading the PDF.</p>
           ) : (
-            <a href={`/api/projects/${projectId}/proposals/${proposalId}/pdf`} className="inline-flex h-9 items-center rounded-full px-4 text-sm font-medium ring-1 ring-inset ring-foreground/15 transition-colors hover:ring-foreground/35 pointer-coarse:h-11">
+            <a href={`/api/projects/${projectId}/proposals/${proposalId}/pdf`} className="inline-flex h-9 items-center rounded-md px-4 text-sm font-medium ring-1 ring-inset ring-foreground/15 transition-colors hover:ring-foreground/35 pointer-coarse:h-11">
               Download PDF
             </a>
           )}

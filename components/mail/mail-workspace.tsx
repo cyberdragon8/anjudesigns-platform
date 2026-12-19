@@ -57,7 +57,7 @@ export async function MailWorkspace({ ctx, basePath, params, fixedProjectId, new
   return (
     <div className="grid gap-5">
       <div className={cn("rise flex flex-wrap items-center gap-3", reading && "max-lg:hidden")}>
-        <Link href={href({ compose: "new", thread: undefined, to: newEmailTo })} className="inline-flex h-11 items-center gap-2 rounded-full bg-primary px-5 text-sm font-medium text-primary-foreground pointer-fine:h-10">
+        <Link href={href({ compose: "new", thread: undefined, to: newEmailTo })} className="inline-flex h-11 items-center gap-2 rounded-md bg-primary px-5 text-sm font-medium text-primary-foreground pointer-fine:h-10">
           <PenLine aria-hidden className="size-4" strokeWidth={1.8} />
           New Email
         </Link>
@@ -69,7 +69,7 @@ export async function MailWorkspace({ ctx, basePath, params, fixedProjectId, new
       {/* Views as a row of choices below the widest screens, and down the side on them. */}
       <nav aria-label="Mail views" className={cn("rise -mx-1 flex gap-1.5 overflow-x-auto px-1 pb-1 xl:hidden", reading && "max-lg:hidden")}>
         {mailViews.map((v) => (
-          <Link key={v.key} href={href({ view: v.key })} aria-current={v.key === view ? "page" : undefined} className={cn("inline-flex h-10 shrink-0 items-center gap-2 rounded-full px-4 text-sm ring-1 ring-foreground/10 pointer-coarse:h-11", v.key === view ? "bg-foreground text-background" : "bg-card hover:ring-foreground/25")}>
+          <Link key={v.key} href={href({ view: v.key })} aria-current={v.key === view ? "page" : undefined} className={cn("inline-flex h-10 shrink-0 items-center gap-2 rounded-md px-4 text-sm ring-1 ring-foreground/10 pointer-coarse:h-11", v.key === view ? "bg-foreground text-background" : "bg-card hover:ring-foreground/25")}>
             {v.label}
             <span className={cn("text-xs tabular-nums", v.key === view ? "text-background/70" : "text-muted-foreground")}>{counts[v.key]}</span>
           </Link>
@@ -79,7 +79,7 @@ export async function MailWorkspace({ ctx, basePath, params, fixedProjectId, new
       <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,19rem)_minmax(0,1fr)] xl:grid-cols-[12.5rem_minmax(0,20rem)_minmax(0,1fr)]">
         <nav aria-label="Mail views" className="rise hidden rounded-2xl bg-card p-2 shadow-[var(--shadow-soft)] ring-1 ring-foreground/[0.06] xl:sticky xl:top-6 xl:block">
           {mailViews.map((v) => (
-            <Link key={v.key} href={href({ view: v.key })} aria-current={v.key === view ? "page" : undefined} className={cn("flex h-10 items-center justify-between gap-3 rounded-lg px-3 text-[14px] transition-colors", v.key === view ? "bg-foreground text-background" : "text-foreground/80 hover:bg-muted")}>
+            <Link key={v.key} href={href({ view: v.key })} aria-current={v.key === view ? "page" : undefined} className={cn("flex h-10 items-center justify-between gap-3 rounded-md px-3 text-[14px] transition-colors", v.key === view ? "bg-foreground text-background" : "text-foreground/80 hover:bg-muted")}>
               {v.label}
               <span className={cn("text-xs tabular-nums", v.key === view ? "text-background/70" : "text-muted-foreground")}>{counts[v.key]}</span>
             </Link>
@@ -372,14 +372,14 @@ function MessageBody({ message: m, flags, latestIn }: { message: MessageRow; fla
           {m.attachments.map((a) => (
             <li key={a.id}>
               {a.blobPath ? (
-                <a href={`/api/mail/attachments/${a.id}`} className="inline-flex min-h-9 items-center gap-1.5 rounded-full bg-muted px-3 py-1 text-xs font-medium hover:bg-muted/70 pointer-coarse:min-h-11">
+                <a href={`/api/mail/attachments/${a.id}`} className="inline-flex min-h-9 items-center gap-1.5 rounded-md bg-muted px-3 py-1 text-xs font-medium hover:bg-muted/70 pointer-coarse:min-h-11">
                   <FileText aria-hidden className="size-3.5" strokeWidth={1.7} />
                   {a.filename}
                   <span className="text-muted-foreground">{formatFileSize(a.sizeBytes)}</span>
                   {a.documentId ? <span className="text-muted-foreground">, in project documents</span> : null}
                 </a>
               ) : (
-                <span className="inline-flex min-h-9 items-center gap-1.5 rounded-full bg-muted px-3 py-1 text-xs">
+                <span className="inline-flex min-h-9 items-center gap-1.5 rounded-md bg-muted px-3 py-1 text-xs">
                   <FileText aria-hidden className="size-3.5" strokeWidth={1.7} />
                   {a.filename}
                 </span>

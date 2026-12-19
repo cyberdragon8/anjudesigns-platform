@@ -14,7 +14,7 @@ import type { Suggestion } from "@/lib/search/suggest";
 import { cn } from "@/lib/utils";
 import { rememberView, useCatalogueBrowser } from "./browser";
 
-const control = "h-11 w-full rounded-xl border border-input bg-card px-3.5 text-sm";
+const control = "h-11 w-full rounded-md border border-input bg-card px-3.5 text-sm";
 const small = "text-xs font-medium text-muted-foreground";
 const TYPING_DELAY_MS = 300;
 
@@ -180,7 +180,7 @@ export function CatalogueFilters({
                 type="button"
                 aria-label="Clear the words"
                 onClick={() => clearKeys(["q"])}
-                className="absolute right-1 top-[22px] inline-flex size-10 -translate-y-1/2 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+                className="absolute right-1 top-[22px] inline-flex size-10 -translate-y-1/2 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
               >
                 <X aria-hidden className="size-4" />
               </button>
@@ -366,7 +366,7 @@ export function CatalogueFilters({
               type="button"
               onClick={() => clearKeys(chip.keys)}
               aria-label={`Remove ${chip.label}`}
-              className="inline-flex h-10 items-center gap-1.5 rounded-full bg-muted pl-3.5 pr-2.5 text-sm transition-colors hover:bg-foreground hover:text-background pointer-coarse:h-11"
+              className="inline-flex h-10 items-center gap-1.5 rounded-md bg-muted pl-3.5 pr-2.5 text-sm transition-colors hover:bg-foreground hover:text-background pointer-coarse:h-11"
             >
               {chip.label}
               <X aria-hidden className="size-3.5" />

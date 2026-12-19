@@ -446,7 +446,7 @@ export function BoardEditor({ projectId, roomId, initial, saved, images, tray, p
       </div>
 
       <aside aria-label="Board settings and things to add" className="grid content-start gap-5">
-        <section className="rounded-[0.875rem] bg-card p-4 shadow-[var(--shadow-soft)] ring-1 ring-foreground/[0.06]">
+        <section className="rounded-xl bg-card p-4 shadow-[var(--shadow-soft)] ring-1 ring-foreground/[0.06]">
           <h2 className="text-lg">Board</h2>
           <fieldset className="mt-3">
             <legend className="text-sm font-medium">Shape</legend>
@@ -475,14 +475,14 @@ export function BoardEditor({ projectId, roomId, initial, saved, images, tray, p
               ))}
             </div>
           </fieldset>
-          <a href={pdfHref} download className="mt-5 inline-flex h-11 items-center gap-2 rounded-full bg-primary px-5 text-sm font-medium text-primary-foreground pointer-fine:h-10">
+          <a href={pdfHref} download className="mt-5 inline-flex h-11 items-center gap-2 rounded-md bg-primary px-5 text-sm font-medium text-primary-foreground pointer-fine:h-10">
             <Download aria-hidden className="size-4" />
             Download PDF
           </a>
         </section>
 
         {one && (one.kind === "text" || one.kind === "swatch") ? (
-          <section className="rounded-[0.875rem] bg-card p-4 shadow-[var(--shadow-soft)] ring-1 ring-foreground/[0.06]">
+          <section className="rounded-xl bg-card p-4 shadow-[var(--shadow-soft)] ring-1 ring-foreground/[0.06]">
             <h2 className="text-lg">{one.kind === "text" ? "Text" : "Colour"}</h2>
             <label className="mt-3 grid gap-1.5 text-sm font-medium">
               {one.kind === "text" ? "Words" : "Colour Name"}
@@ -503,7 +503,7 @@ export function BoardEditor({ projectId, roomId, initial, saved, images, tray, p
           </section>
         ) : null}
 
-        <section className="rounded-[0.875rem] bg-card p-4 shadow-[var(--shadow-soft)] ring-1 ring-foreground/[0.06]">
+        <section className="rounded-xl bg-card p-4 shadow-[var(--shadow-soft)] ring-1 ring-foreground/[0.06]">
           <h2 className="text-lg">Add to the Board</h2>
           {full ? <p className="mt-2 text-sm text-muted-foreground">The board is full. Remove something to add more.</p> : null}
           <div role="tablist" aria-label="What to add" className="mt-2 flex flex-wrap gap-x-4 border-b border-border/70">
@@ -553,7 +553,7 @@ export function BoardEditor({ projectId, roomId, initial, saved, images, tray, p
                 <ul className="grid gap-2">
                   {tray.products.map((p) => (
                     <li key={p.id}>
-                      <button type="button" disabled={full} onClick={() => addPicture("product", p.id)} className="flex min-h-11 w-full items-center gap-3 rounded-xl p-1.5 text-left text-sm ring-1 ring-foreground/10 hover:ring-foreground/40 disabled:opacity-50">
+                      <button type="button" disabled={full} onClick={() => addPicture("product", p.id)} className="flex min-h-11 w-full items-center gap-3 rounded-md p-1.5 text-left text-sm ring-1 ring-foreground/10 hover:ring-foreground/40 disabled:opacity-50">
                         <span className="size-12 shrink-0 overflow-hidden rounded-lg bg-white ring-1 ring-foreground/10">
                           {/* eslint-disable-next-line @next/next/no-img-element -- product pictures come from our route or the supplier */}
                           {p.image ? <img src={p.image} alt="" loading="lazy" className="size-full object-contain" /> : null}
@@ -579,7 +579,7 @@ export function BoardEditor({ projectId, roomId, initial, saved, images, tray, p
                 <ul className="grid grid-cols-2 gap-2">
                   {tray.palette.map((c) => (
                     <li key={c.hex + c.name}>
-                      <button type="button" disabled={full} onClick={() => add({ id: newId(), kind: "swatch", refId: null, w: 120, h: 140, rotation: 0, colour: c.hex, text: c.name })} className="flex min-h-11 w-full items-center gap-2 rounded-xl p-1.5 text-left text-sm ring-1 ring-foreground/10 hover:ring-foreground/40 disabled:opacity-50">
+                      <button type="button" disabled={full} onClick={() => add({ id: newId(), kind: "swatch", refId: null, w: 120, h: 140, rotation: 0, colour: c.hex, text: c.name })} className="flex min-h-11 w-full items-center gap-2 rounded-md p-1.5 text-left text-sm ring-1 ring-foreground/10 hover:ring-foreground/40 disabled:opacity-50">
                         <span aria-hidden className="size-8 shrink-0 rounded-lg ring-1 ring-inset ring-foreground/10" style={{ backgroundColor: c.hex }} />
                         <span className="min-w-0 truncate">{c.name || c.hex}</span>
                       </button>

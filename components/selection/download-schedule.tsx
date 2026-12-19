@@ -43,7 +43,7 @@ export function DownloadSchedule({ projectId, room, canSeeCosts, size = "default
         <ul className="grid gap-1">
           {copies.map((c) => (
             <li key={c.copy}>
-              <a href={c.href} download className="grid min-h-11 gap-0.5 rounded-lg px-2 py-2 hover:bg-muted focus-visible:bg-muted focus-visible:outline-none">
+              <a href={c.href} download className="grid min-h-11 gap-0.5 rounded-md px-2 py-2 hover:bg-muted focus-visible:bg-muted focus-visible:outline-none">
                 <span className="text-sm font-medium">{c.name}</span>
                 <span className="text-[13px] leading-snug text-muted-foreground">{c.text}</span>
               </a>
@@ -51,7 +51,7 @@ export function DownloadSchedule({ projectId, room, canSeeCosts, size = "default
           ))}
           {room ? null : (
             <li>
-              <a href={`/api/projects/${projectId}/schedule-xlsx${type === "all" ? "" : `?type=${type}`}`} download className="grid min-h-11 gap-0.5 rounded-lg px-2 py-2 hover:bg-muted focus-visible:bg-muted focus-visible:outline-none">
+              <a href={`/api/projects/${projectId}/schedule-xlsx${type === "all" ? "" : `?type=${type}`}`} download className="grid min-h-11 gap-0.5 rounded-md px-2 py-2 hover:bg-muted focus-visible:bg-muted focus-visible:outline-none">
                 <span className="text-sm font-medium">Excel Workbook</span>
                 <span className="text-[13px] leading-snug text-muted-foreground">A summary sheet and one sheet for each room, with supplier names and every specification field{canSeeCosts ? ", trade cost and margin" : ""}. For the studio. Give clients the Client Copy.</span>
               </a>
@@ -63,7 +63,7 @@ export function DownloadSchedule({ projectId, room, canSeeCosts, size = "default
           <legend className="sr-only">Options</legend>
           <label className="grid gap-1 px-2 pb-1 text-[13px]">
             <span className="font-medium">Schedule</span>
-            <select value={type} onChange={(e) => setType(e.target.value as ScheduleType | "all")} className="h-9 rounded-lg border border-input bg-card px-2 text-sm outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 pointer-coarse:h-11">
+            <select value={type} onChange={(e) => setType(e.target.value as ScheduleType | "all")} className="h-9 rounded-md border border-input bg-card px-2 text-sm outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 pointer-coarse:h-11">
               <option value="all">All Schedules</option>
               {scheduleTypes.map((t) => (
                 <option key={t} value={t}>

@@ -33,7 +33,7 @@ export default async function DocumentPage({ params }: { params: Promise<{ proje
       <SectionHeader back={{ href: `/projects/${project.id}/documents`, label: "Back to Documents" }} title="Review Imported Document" intro={doc.filename} route="/projects/[projectId]/documents/[documentId]" />
 
       {doc.status === "extracting" ? (
-        <div role="status" className="rise max-w-2xl rounded-[0.875rem] bg-card p-5 shadow-[var(--shadow-soft)] ring-1 ring-foreground/[0.06]">
+        <div role="status" className="rise max-w-2xl rounded-xl bg-card p-5 shadow-[var(--shadow-soft)] ring-1 ring-foreground/[0.06]">
           <ExtractionWatcher />
           <h2 className="text-xl">Reading Your Document</h2>
           <p className="mt-1.5 text-sm leading-relaxed text-muted-foreground">This usually takes under a minute. The page updates by itself, and you can leave and come back.</p>
@@ -44,7 +44,7 @@ export default async function DocumentPage({ params }: { params: Promise<{ proje
       ) : null}
 
       {doc.status === "failed" || (doc.status === "draft" && !extracted?.success) ? (
-        <div role="alert" className="rise max-w-2xl rounded-[0.875rem] bg-card p-5 shadow-[var(--shadow-soft)] ring-1 ring-destructive/20">
+        <div role="alert" className="rise max-w-2xl rounded-xl bg-card p-5 shadow-[var(--shadow-soft)] ring-1 ring-destructive/20">
           <h2 className="text-xl">This Document Could Not Be Read</h2>
           <p className="mt-1.5 text-sm">{doc.error ?? "The draft came back in a form we could not use."}</p>
           <div className="mt-4 flex flex-wrap items-center gap-4 text-sm">
@@ -55,7 +55,7 @@ export default async function DocumentPage({ params }: { params: Promise<{ proje
       ) : null}
 
       {doc.status === "accepted" ? (
-        <div className="rise max-w-2xl rounded-[0.875rem] bg-card p-5 shadow-[var(--shadow-soft)] ring-1 ring-foreground/[0.06]">
+        <div className="rise max-w-2xl rounded-xl bg-card p-5 shadow-[var(--shadow-soft)] ring-1 ring-foreground/[0.06]">
           <h2 className="text-xl">Already Applied</h2>
           <p className="mb-3 mt-1.5 text-sm text-muted-foreground">The details from this document have been applied to the project.</p>
           {back}

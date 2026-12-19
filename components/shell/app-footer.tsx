@@ -82,7 +82,7 @@ export async function AppFooter({ audience = "app", className }: { audience?: "a
           {audience === "app" ? (
             <Link
               href="/help/support"
-              className="inline-flex h-8 items-center justify-self-start rounded-full px-3.5 text-[13px] font-medium text-foreground ring-1 ring-inset ring-foreground/15 transition-colors hover:bg-card hover:ring-foreground/30 max-sm:order-last max-sm:mt-2 sm:justify-self-end lg:ml-3 pointer-coarse:h-11 pointer-coarse:px-4"
+              className="inline-flex h-8 items-center justify-self-start rounded-md px-3.5 text-[13px] font-medium text-foreground ring-1 ring-inset ring-foreground/15 transition-colors hover:bg-card hover:ring-foreground/30 max-sm:order-last max-sm:mt-2 sm:justify-self-end lg:ml-3 pointer-coarse:h-11 pointer-coarse:px-4"
             >
               Contact Support
             </Link>

@@ -25,7 +25,7 @@ export function MarkSeenButton({ disabled }: { disabled?: boolean }) {
           router.refresh();
         })
       }
-      className="inline-flex h-11 items-center gap-2 rounded-full bg-card px-5 font-medium text-foreground shadow-[0_1px_2px_rgb(20_19_17/0.06)] ring-1 ring-foreground/12 transition-colors hover:ring-foreground/30 disabled:opacity-50 pointer-fine:h-10"
+      className="inline-flex h-11 items-center gap-2 rounded-md bg-card px-5 font-medium text-foreground shadow-[0_1px_2px_rgb(20_19_17/0.06)] ring-1 ring-foreground/12 transition-colors hover:ring-foreground/30 disabled:opacity-50 pointer-fine:h-10"
     >
       <CheckCheck aria-hidden className="size-4" />
       {pending ? "Marking..." : "Mark All as Seen"}

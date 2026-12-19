@@ -34,7 +34,7 @@ export default async function ArrivingPage() {
   return (
     <>
       <PageHeader title="Arriving" intro="Everything on order that has not arrived yet, across every project. Open a project to tick goods off as they come in." route="/arriving">
-        <Link href="/calendar" className="inline-flex h-11 items-center rounded-full bg-foreground px-5 font-medium text-background transition-opacity hover:opacity-90 pointer-fine:h-10">
+        <Link href="/calendar" className="inline-flex h-11 items-center rounded-md bg-foreground px-5 font-medium text-background transition-opacity hover:opacity-90 pointer-fine:h-10">
           Open the Calendar
         </Link>
       </PageHeader>
@@ -62,7 +62,7 @@ export default async function ArrivingPage() {
                     </span>
                     <span className="flex flex-wrap items-center gap-3">
                       <LineState line={line} today={today} />
-                      <Link href={`/projects/${line.projectId}/receiving`} aria-label={`Receive ${line.productName} for ${line.projectName}`} className="inline-flex h-11 items-center rounded-full px-5 text-sm font-medium ring-1 ring-inset ring-foreground/15 transition-colors hover:ring-foreground/35 pointer-fine:h-10">
+                      <Link href={`/projects/${line.projectId}/receiving`} aria-label={`Receive ${line.productName} for ${line.projectName}`} className="inline-flex h-11 items-center rounded-md px-5 text-sm font-medium ring-1 ring-inset ring-foreground/15 transition-colors hover:ring-foreground/35 pointer-fine:h-10">
                         Receive
                       </Link>
                     </span>

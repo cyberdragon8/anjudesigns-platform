@@ -83,7 +83,7 @@ export default async function MoodboardPage({ params, searchParams }: { params: 
       </section>
 
       {sources.summary ? (
-        <section className="rise mt-6 grid gap-5 rounded-[0.875rem] bg-card p-5 shadow-[var(--shadow-soft)] ring-1 ring-foreground/[0.06] lg:grid-cols-[1.5fr_1fr] lg:gap-8" aria-label="Style summary">
+        <section className="rise mt-6 grid gap-5 rounded-xl bg-card p-5 shadow-[var(--shadow-soft)] ring-1 ring-foreground/[0.06] lg:grid-cols-[1.5fr_1fr] lg:gap-8" aria-label="Style summary">
           <div>
             <p className="eyebrow mb-1.5">Design Direction</p>
             <p className="max-w-2xl text-[15px] leading-relaxed">{sources.summary}</p>

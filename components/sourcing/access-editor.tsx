@@ -153,7 +153,7 @@ function Photos({ projectId, uploadPrefix, point }: { projectId: string; uploadP
       ))}
       {point.photos.length < MAX_ACCESS_PHOTOS ? (
         <span>
-          <label htmlFor={id} className="inline-flex h-10 cursor-pointer items-center rounded-full px-4 text-sm font-medium ring-1 ring-inset ring-foreground/15 transition-colors hover:ring-foreground/35 pointer-coarse:h-11">
+          <label htmlFor={id} className="inline-flex h-10 cursor-pointer items-center rounded-md px-4 text-sm font-medium ring-1 ring-inset ring-foreground/15 transition-colors hover:ring-foreground/35 pointer-coarse:h-11">
             {busy ? "Uploading" : "Add a Photo"}
             <span className="sr-only"> of {point.label}</span>
           </label>

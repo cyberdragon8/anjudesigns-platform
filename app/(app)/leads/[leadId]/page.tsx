@@ -145,16 +145,16 @@ export default async function LeadPage({ params }: { params: Promise<{ leadId: s
           </div>
           <div className="flex flex-wrap items-center gap-2.5 text-sm">
             {project ? (
-              <Link href={`/projects/${project.project.id}`} className="inline-flex h-10 items-center gap-2 rounded-full bg-primary px-5 font-medium text-primary-foreground pointer-coarse:h-11">
+              <Link href={`/projects/${project.project.id}`} className="inline-flex h-10 items-center gap-2 rounded-md bg-primary px-5 font-medium text-primary-foreground pointer-coarse:h-11">
                 Open the Project
                 <ArrowUpRight aria-hidden className="size-4" />
               </Link>
             ) : latest ? (
-              <Link href={`/proposals/${latest.agreement.id}`} className="inline-flex h-10 items-center gap-2 rounded-full bg-primary px-5 font-medium text-primary-foreground pointer-coarse:h-11">
+              <Link href={`/proposals/${latest.agreement.id}`} className="inline-flex h-10 items-center gap-2 rounded-md bg-primary px-5 font-medium text-primary-foreground pointer-coarse:h-11">
                 Open the Proposal
               </Link>
             ) : canPropose ? (
-              <a href="#write-proposal" className="inline-flex h-10 items-center gap-2 rounded-full bg-primary px-5 font-medium text-primary-foreground pointer-coarse:h-11">
+              <a href="#write-proposal" className="inline-flex h-10 items-center gap-2 rounded-md bg-primary px-5 font-medium text-primary-foreground pointer-coarse:h-11">
                 Write a Proposal
               </a>
             ) : null}
@@ -198,7 +198,7 @@ export default async function LeadPage({ params }: { params: Promise<{ leadId: s
                 {rows.map(({ agreement, state, detail }) => (
                   <PanelRow key={agreement.id} className="items-start">
                     <span className="flex min-w-0 items-start gap-3">
-                      <span aria-hidden className="mt-0.5 flex size-9 shrink-0 items-center justify-center rounded-xl bg-background text-brand ring-1 ring-foreground/[0.06]">
+                      <span aria-hidden className="mt-0.5 flex size-9 shrink-0 items-center justify-center rounded-md bg-background text-brand ring-1 ring-foreground/[0.06]">
                         <FileText className="size-4" strokeWidth={1.7} />
                       </span>
                       <span className="min-w-0">

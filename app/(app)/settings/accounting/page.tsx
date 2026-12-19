@@ -97,7 +97,7 @@ export default async function AccountingPage({ searchParams }: { searchParams: P
   return (
     <>
       <PageHeader title="Accounting" intro="Connect your Xero organisation so client invoices and supplier bills are sent there, and payments show here." route="/settings/accounting">
-        <Link href="/finance" className="inline-flex h-11 items-center rounded-full px-4 ring-1 ring-foreground/10 transition-colors hover:bg-card pointer-fine:h-10">
+        <Link href="/finance" className="inline-flex h-11 items-center rounded-md px-4 ring-1 ring-foreground/10 transition-colors hover:bg-card pointer-fine:h-10">
           Open Finance
         </Link>
       </PageHeader>

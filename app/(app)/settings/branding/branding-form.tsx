@@ -46,7 +46,7 @@ export function BrandingForm({ initial, studioName }: { initial: BrandingInput; 
           <p className="mt-2 text-sm" style={{ color: isHex(accent) ? accent : undefined }}>
             Prepared by {studioName}
           </p>
-          <span className="mt-8 inline-block rounded-full px-5 py-2.5 text-sm font-medium text-white" style={{ backgroundColor: isHex(primary) ? primary : "#1a1714" }}>
+          <span className="mt-8 inline-block rounded-md px-5 py-2.5 text-sm font-medium text-white" style={{ backgroundColor: isHex(primary) ? primary : "#1a1714" }}>
             Approve This Room
           </span>
         </div>

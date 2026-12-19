@@ -31,7 +31,7 @@ export function SummaryEmailSwitch({ initialOn }: { initialOn: boolean }) {
           router.refresh();
         })
       }
-      className="inline-flex min-h-11 items-center gap-3 rounded-full py-1 pl-1 pr-4 text-sm font-medium ring-1 ring-inset ring-foreground/15 transition-colors hover:ring-foreground/35 disabled:opacity-60"
+      className="inline-flex min-h-11 items-center gap-3 rounded-md py-1 pl-1 pr-4 text-sm font-medium ring-1 ring-inset ring-foreground/15 transition-colors hover:ring-foreground/35 disabled:opacity-60"
     >
       <span aria-hidden className={cn("relative h-6 w-10 rounded-full transition-colors", on ? "bg-foreground" : "bg-foreground/20")}>
         <span className={cn("absolute top-1 size-4 rounded-full bg-card shadow-sm transition-[left]", on ? "left-5" : "left-1")} />

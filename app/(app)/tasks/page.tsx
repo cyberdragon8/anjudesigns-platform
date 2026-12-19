@@ -33,7 +33,7 @@ export default async function TasksPage({ searchParams }: PageProps<"/tasks">) {
   const projects = await projectChoices(ctx.studio.id);
 
   const tab = (href: string, label: string, current: boolean) => (
-    <Link href={href} aria-current={current ? "page" : undefined} className={cn("inline-flex h-11 items-center rounded-full px-5 font-medium transition-colors pointer-fine:h-9", current ? "bg-card text-foreground shadow-[var(--shadow-soft)]" : "text-muted-foreground hover:text-foreground")}>
+    <Link href={href} aria-current={current ? "page" : undefined} className={cn("inline-flex h-11 items-center rounded-md px-5 font-medium transition-colors pointer-fine:h-9", current ? "bg-card text-foreground shadow-[var(--shadow-soft)]" : "text-muted-foreground hover:text-foreground")}>
       {label}
     </Link>
   );
@@ -45,7 +45,7 @@ export default async function TasksPage({ searchParams }: PageProps<"/tasks">) {
       <NeedsAttention ctx={ctx} now={now} className="rise mb-10" />
 
       {seesStudio ? (
-        <nav aria-label="Whose tasks" className="rise mb-6 inline-flex rounded-full bg-muted p-1 text-sm">
+        <nav aria-label="Whose tasks" className="rise mb-6 inline-flex rounded-lg bg-muted p-1 text-sm">
           {tab("/tasks", "My Tasks", !studio)}
           {tab("/tasks?view=studio", "Studio Tasks", studio)}
         </nav>

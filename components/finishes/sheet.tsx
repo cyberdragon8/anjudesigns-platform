@@ -43,7 +43,7 @@ export function Sheet({ open, onClose, eyebrow, title, children }: { open: boole
         // A click on the dimmed backdrop closes the sheet.
         if (e.target === e.currentTarget) e.currentTarget.close();
       }}
-      className="m-0 ml-auto h-dvh max-h-none w-full max-w-xl bg-background p-0 text-foreground shadow-2xl backdrop:bg-foreground/35 open:flex open:flex-col sm:rounded-l-[1.75rem]"
+      className="m-0 ml-auto h-dvh max-h-none w-full max-w-xl bg-background p-0 text-foreground shadow-2xl backdrop:bg-foreground/35 open:flex open:flex-col sm:rounded-l-2xl"
     >
       {open ? (
         <>
@@ -54,7 +54,7 @@ export function Sheet({ open, onClose, eyebrow, title, children }: { open: boole
                 {title}
               </h2>
             </div>
-            <button type="button" onClick={() => dialog.current?.close()} className="-mr-2 inline-flex size-11 shrink-0 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-muted hover:text-foreground">
+            <button type="button" onClick={() => dialog.current?.close()} className="-mr-2 inline-flex size-11 shrink-0 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-muted hover:text-foreground">
               <X aria-hidden className="size-5" />
               <span className="sr-only">Close</span>
             </button>

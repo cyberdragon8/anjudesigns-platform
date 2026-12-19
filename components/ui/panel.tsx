@@ -135,7 +135,7 @@ export function Pill({ children, tone = "neutral" }: { children: ReactNode; tone
     ...accentSoft,
     teal: "bg-teal/12 text-teal",
   };
-  return <span data-slot="pill" data-tone={tone} className={cn("inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-medium whitespace-nowrap", tones[tone])}>{children}</span>;
+  return <span data-slot="pill" data-tone={tone} className={cn("inline-flex items-center rounded-md px-2.5 py-0.5 text-xs font-medium whitespace-nowrap", tones[tone])}>{children}</span>;
 }
 
 /**
@@ -152,11 +152,11 @@ export const stackCaption = `${stackCell} max-sm:before:mb-1 max-sm:before:block
 
 /** Shared looks for destructive buttons: an outlined red first step and a solid red confirm. */
 export const dangerOutline =
-  "inline-flex h-10 items-center gap-2 rounded-full px-5 text-sm font-medium text-destructive ring-1 ring-inset ring-destructive/40 transition-colors hover:bg-destructive/10 pointer-coarse:h-11";
+  "inline-flex h-10 items-center gap-2 rounded-md px-5 text-sm font-medium text-destructive ring-1 ring-inset ring-destructive/40 transition-colors hover:bg-destructive/10 pointer-coarse:h-11";
 export const dangerSolid =
-  "inline-flex h-10 items-center gap-2 rounded-full bg-destructive px-5 text-sm font-medium text-white shadow-[0_8px_20px_-10px_rgb(163_38_28/0.6)] transition-opacity hover:opacity-90 disabled:opacity-50 pointer-coarse:h-11 dark:text-[#1c1a18]";
+  "inline-flex h-10 items-center gap-2 rounded-md bg-destructive px-5 text-sm font-medium text-white shadow-[0_8px_20px_-10px_rgb(163_38_28/0.6)] transition-opacity hover:opacity-90 disabled:opacity-50 pointer-coarse:h-11 dark:text-[#1c1a18]";
 export const quietButton =
-  "inline-flex h-10 items-center rounded-full px-5 text-sm font-medium ring-1 ring-inset ring-foreground/15 transition-colors hover:ring-foreground/35 pointer-coarse:h-11";
+  "inline-flex h-10 items-center rounded-md px-5 text-sm font-medium ring-1 ring-inset ring-foreground/15 transition-colors hover:ring-foreground/35 pointer-coarse:h-11";
 
 /**
  * The place for actions that cannot be undone, set apart in red so nobody wanders into them.

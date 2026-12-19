@@ -25,7 +25,7 @@ function Unavailable() {
           <Logo className="mb-12 h-8 lg:hidden" />
           <h1 className="text-[2.75rem] leading-[1.02] sm:text-5xl">This Presentation Is Not Available</h1>
           <p className="mt-5 text-lg leading-relaxed text-foreground/80">It may have been withdrawn, or your access may have ended. If you were sent a link, open it on the device you first used. Otherwise sign in, or ask your designer for a new link.</p>
-          <a href="/sign-in" className="mt-10 inline-flex h-12 items-center rounded-full bg-foreground px-7 text-[15px] font-medium text-background transition-opacity hover:opacity-90">
+          <a href="/sign-in" className="mt-10 inline-flex h-12 items-center rounded-md bg-foreground px-7 text-[15px] font-medium text-background transition-opacity hover:opacity-90">
             Sign In
           </a>
         </div>

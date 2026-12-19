@@ -334,7 +334,7 @@ export function PlanEditor({
     <div className="grid items-start gap-5 xl:grid-cols-[minmax(0,1fr)_20rem]">
       <div className="min-w-0">
         <div className="mb-3 flex flex-wrap items-center gap-x-4 gap-y-2">
-          <div role="group" aria-label="Editing mode" className="flex flex-wrap gap-1 rounded-full bg-muted/70 p-0.5">
+          <div role="group" aria-label="Editing mode" className="flex flex-wrap gap-1 rounded-md bg-muted/70 p-0.5">
             <Button type="button" className="pointer-coarse:h-11" variant={mode === "plan" ? "default" : "ghost"} aria-pressed={mode === "plan"}
               onClick={() => {
                 setMode("plan");
@@ -605,7 +605,7 @@ export function PlanEditor({
         ) : null}
       </div>
 
-      <aside aria-label="Plan details" className="grid content-start gap-4 rounded-[0.875rem] bg-card p-4 shadow-[var(--shadow-soft)] ring-1 ring-foreground/[0.06] sm:p-5">
+      <aside aria-label="Plan details" className="grid content-start gap-4 rounded-xl bg-card p-4 shadow-[var(--shadow-soft)] ring-1 ring-foreground/[0.06] sm:p-5">
         {!selection && mode === "furniture" ? (
           <section aria-label="Furniture to place" className="grid gap-4">
             <div>
@@ -777,7 +777,7 @@ export function PlanEditor({
                 </label>
                 <HelpTip tip="plan.roomLink" />
               </div>
-              <select id={`${nameId}-link`} value={selectedRoom.roomId ?? ""} className="h-11 w-full rounded-xl border border-input bg-card px-3.5 text-sm" onChange={(e) => updateRoom(selectedRoom.id, { roomId: e.target.value || null })}>
+              <select id={`${nameId}-link`} value={selectedRoom.roomId ?? ""} className="h-11 w-full rounded-md border border-input bg-card px-3.5 text-sm" onChange={(e) => updateRoom(selectedRoom.id, { roomId: e.target.value || null })}>
                 <option value="">Not Linked</option>
                 {projectRooms.map((r) => (
                   <option key={r.id} value={r.id}>

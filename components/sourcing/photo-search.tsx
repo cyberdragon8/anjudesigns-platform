@@ -154,7 +154,7 @@ export function PhotoSearch({
             type="file"
             accept="image/jpeg,image/png,image/webp"
             disabled={busy}
-            className="block w-full text-sm file:mr-3 file:h-11 file:cursor-pointer file:rounded-full file:border-0 file:bg-foreground file:px-5 file:text-sm file:font-medium file:text-background"
+            className="block w-full text-sm file:mr-3 file:h-11 file:cursor-pointer file:rounded-md file:border-0 file:bg-foreground file:px-5 file:text-sm file:font-medium file:text-background"
             onChange={(e) => {
               const file = e.target.files?.[0];
               if (file) void search(file);

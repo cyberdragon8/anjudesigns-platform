@@ -116,7 +116,7 @@ export function LinkTrade({ projectId, trades }: { projectId: string; trades: { 
         <label htmlFor={id} className="text-sm font-medium">
           Add Someone From Your Trades
         </label>
-        <select id={id} className="h-11 w-full rounded-xl border border-input bg-card px-3.5 text-sm" value={choice} onChange={(e) => setChoice(e.target.value)}>
+        <select id={id} className="h-11 w-full rounded-md border border-input bg-card px-3.5 text-sm" value={choice} onChange={(e) => setChoice(e.target.value)}>
           <option value="">Choose a Contact</option>
           {trades.map((t) => (
             <option key={t.id} value={t.id}>

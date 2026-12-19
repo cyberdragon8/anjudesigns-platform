@@ -67,7 +67,7 @@ export function SaveTemplate({ source, suggestedName, label, control }: { source
               Saved with {saved.items === 1 ? "1 item" : `${saved.items} items`}. Apply it to a room in any project from Room Templates.
             </p>
             <div className="flex flex-wrap gap-3">
-              <Link href={`/catalogue/templates/${saved.id}`} className="inline-flex h-11 items-center rounded-full bg-primary px-5 text-sm font-medium text-primary-foreground">
+              <Link href={`/catalogue/templates/${saved.id}`} className="inline-flex h-11 items-center rounded-md bg-primary px-5 text-sm font-medium text-primary-foreground">
                 Open the Template
               </Link>
               <Button type="button" variant="outline" size="lg" className="h-11" onClick={() => setOpen(false)}>

@@ -212,7 +212,7 @@ export default async function ProjectTimePage({ params }: { params: Promise<{ pr
           ) : (
             <p className="px-5 py-3 text-sm text-muted-foreground">No revision rounds yet.</p>
           )}
-          <div className="rounded-b-[0.875rem] border-t border-border/70 bg-background/40 px-5 pb-2 pt-4">
+          <div className="rounded-b-xl border-t border-border/70 bg-background/40 px-5 pb-2 pt-4">
             <RevisionRoundForm projectId={project.id} today={today} />
           </div>
         </Panel>

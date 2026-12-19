@@ -21,7 +21,7 @@ const layoutIcons: Record<Layout, typeof Table2> = { schedule: Table2, cards: La
 const layoutHelp: Record<Layout, string> = { schedule: "Schedule: the full table", cards: "Cards: large pictures", list: "List: compact rows with the fields you pick", financial: "Financial: cost, margin and budget" };
 
 const control =
-  "inline-flex h-9 items-center gap-1.5 rounded-lg px-2.5 text-sm font-medium text-foreground/85 outline-none transition-colors hover:bg-foreground/[0.05] hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50 aria-expanded:bg-foreground/[0.07] pointer-coarse:h-11 [&_svg]:size-4 [&_svg]:text-muted-foreground";
+  "inline-flex h-9 items-center gap-1.5 rounded-md px-2.5 text-sm font-medium text-foreground/85 outline-none transition-colors hover:bg-foreground/[0.05] hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50 aria-expanded:bg-foreground/[0.07] pointer-coarse:h-11 [&_svg]:size-4 [&_svg]:text-muted-foreground";
 const check = "flex min-h-8 cursor-pointer items-center gap-2.5 rounded-md px-2 text-sm hover:bg-muted pointer-coarse:min-h-11";
 const box = "size-4 shrink-0 accent-[var(--foreground)]";
 

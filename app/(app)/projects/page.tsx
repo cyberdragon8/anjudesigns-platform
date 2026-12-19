@@ -36,7 +36,7 @@ export default async function ProjectsPage({ searchParams }: PageProps<"/project
   return (
     <>
       <PageHeader title="Projects" intro="Every job your studio is working on, newest activity first." route="/projects">
-        <Link href="/projects/new" className="inline-flex h-10 items-center gap-2 rounded-full bg-primary px-5 font-medium text-primary-foreground">
+        <Link href="/projects/new" className="inline-flex h-10 items-center gap-2 rounded-md bg-primary px-5 font-medium text-primary-foreground">
           <Plus aria-hidden className="size-4" />
           New Project
         </Link>
@@ -49,7 +49,7 @@ export default async function ProjectsPage({ searchParams }: PageProps<"/project
               href={f.key ? `/projects?designer=${f.key}` : "/projects"}
               aria-current={picked === f.key ? "page" : undefined}
               className={cn(
-                "inline-flex h-9 items-center gap-2 rounded-full px-4 text-sm font-medium ring-1 ring-inset transition-colors pointer-coarse:h-11",
+                "inline-flex h-9 items-center gap-2 rounded-md px-4 text-sm font-medium ring-1 ring-inset transition-colors pointer-coarse:h-11",
                 picked === f.key ? "bg-foreground text-background ring-foreground" : "ring-foreground/15 hover:bg-muted",
               )}
             >
@@ -65,7 +65,7 @@ export default async function ProjectsPage({ searchParams }: PageProps<"/project
           icon={FolderKanban}
           title="Start Your First Project"
           action={
-            <Link href="/projects/new" className="inline-flex h-10 items-center gap-2 rounded-full bg-primary px-5 font-medium text-primary-foreground">
+            <Link href="/projects/new" className="inline-flex h-10 items-center gap-2 rounded-md bg-primary px-5 font-medium text-primary-foreground">
               <Plus aria-hidden className="size-4" />
               New Project
             </Link>

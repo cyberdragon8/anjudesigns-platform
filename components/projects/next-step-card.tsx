@@ -5,13 +5,13 @@ import type { NextStep } from "@/lib/projects/next-step";
 // One clear suggestion for what to do next on a project, with a button straight to it.
 export function NextStepCard({ step }: { step: NextStep }) {
   return (
-    <section aria-label="Next step" className="rise mt-5 flex flex-wrap items-center justify-between gap-x-6 gap-y-3 rounded-[0.875rem] bg-card px-5 py-4 shadow-[var(--shadow-soft)] ring-1 ring-brand/25">
+    <section aria-label="Next step" className="rise mt-5 flex flex-wrap items-center justify-between gap-x-6 gap-y-3 rounded-xl bg-card px-5 py-4 shadow-[var(--shadow-soft)] ring-1 ring-brand/25">
       <div className="min-w-0 max-w-2xl">
         <p className="eyebrow mb-1">Next Step</p>
         <h2 className="text-[1.25rem] leading-tight">{step.title}</h2>
         <p className="mt-1 text-sm leading-relaxed text-muted-foreground">{step.text}</p>
       </div>
-      <Link href={step.href} className="inline-flex h-11 shrink-0 items-center gap-2 rounded-full bg-foreground px-5 text-sm font-medium text-background transition-opacity hover:opacity-90 pointer-fine:h-10">
+      <Link href={step.href} className="inline-flex h-11 shrink-0 items-center gap-2 rounded-md bg-foreground px-5 text-sm font-medium text-background transition-opacity hover:opacity-90 pointer-fine:h-10">
         {step.action}
         <ArrowRight aria-hidden className="size-4" strokeWidth={1.8} />
       </Link>

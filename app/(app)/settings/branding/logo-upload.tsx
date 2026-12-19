@@ -28,7 +28,7 @@ export function LogoUpload({ which, label }: { which: "light" | "dark"; label: s
         disabled={busy}
         aria-invalid={error ? true : undefined}
         aria-describedby={`${id}-msg`}
-        className="block w-full rounded-xl border border-dashed border-foreground/20 bg-background/60 p-2 text-sm file:mr-3 file:rounded-full file:border-0 file:bg-primary file:px-4 file:py-1.5 file:text-sm file:font-medium file:text-primary-foreground aria-invalid:border-destructive"
+        className="block w-full rounded-xl border border-dashed border-foreground/20 bg-background/60 p-2 text-sm file:mr-3 file:rounded-md file:border-0 file:bg-primary file:px-4 file:py-1.5 file:text-sm file:font-medium file:text-primary-foreground aria-invalid:border-destructive"
         onChange={async (e) => {
           const file = e.target.files?.[0];
           e.target.value = "";

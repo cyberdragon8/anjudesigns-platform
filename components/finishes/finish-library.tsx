@@ -17,7 +17,7 @@ import { SampleRequestForm } from "./sample-request-form";
 import { Sheet } from "./sheet";
 import { Swatch } from "./swatch";
 
-const control = "h-11 w-full rounded-xl border border-input bg-card px-3.5 text-sm";
+const control = "h-11 w-full rounded-md border border-input bg-card px-3.5 text-sm";
 
 type Open = { mode: "add" } | { mode: "view" | "edit" | "sample"; id: string } | null;
 
@@ -180,7 +180,7 @@ export function FinishLibrary({ finishes, suppliers, projects }: { finishes: Fin
       <Sheet open={Boolean(current) && open?.mode !== "add"} onClose={close} eyebrow={current ? current.kindLabel : undefined} title={current ? (open?.mode === "edit" ? `Edit ${current.name}` : open?.mode === "sample" ? `Sample of ${current.name}` : finishTitle(current)) : ""}>
         {current && open?.mode === "view" ? (
           <div className="grid gap-6">
-            <div className="overflow-hidden rounded-[1.5rem] shadow-[var(--shadow-soft)] ring-1 ring-foreground/[0.06]">
+            <div className="overflow-hidden rounded-2xl shadow-[var(--shadow-soft)] ring-1 ring-foreground/[0.06]">
               <Swatch colourHex={current.colourHex} imageSrc={current.imageSrc} label={current.kindLabel} className="aspect-[4/3]" />
             </div>
             {current.imageSrc && current.colourHex ? (

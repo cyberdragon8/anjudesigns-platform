@@ -22,7 +22,7 @@ import { cn } from "@/lib/utils";
 
 const fieldLabel = "text-sm font-medium";
 const quiet = "inline-flex items-center gap-1.5 text-sm text-muted-foreground underline-offset-4 hover:text-foreground hover:underline pointer-coarse:min-h-11";
-const selectClass = "h-11 w-full rounded-xl border border-input bg-card px-3.5 text-sm";
+const selectClass = "h-11 w-full rounded-md border border-input bg-card px-3.5 text-sm";
 const allowedTypes = ["application/pdf", "image/jpeg", "image/png", "image/gif", "image/webp", "image/heic", "application/vnd.openxmlformats-officedocument.wordprocessingml.document", "application/msword", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", "application/vnd.ms-excel", "text/csv", "text/plain"];
 const MAX_UPLOAD = 10 * 1024 * 1024;
 
@@ -420,10 +420,10 @@ export function Composer({ kit, initial, onClose, compact }: { kit: ComposeKit; 
         {uploads.length || documentIds.length || attachSchedule ? (
           <ul aria-label="Attachments" className="flex flex-wrap gap-2">
             {uploads.map((u) => (
-              <li key={u.pathname} className="inline-flex items-center gap-1.5 rounded-full bg-muted px-3 py-1 text-xs">
+              <li key={u.pathname} className="inline-flex items-center gap-1.5 rounded-md bg-muted px-3 py-1 text-xs">
                 <FileText aria-hidden className="size-3.5" strokeWidth={1.7} />
                 {u.filename}
-                <button type="button" aria-label={`Remove ${u.filename}`} className="-mr-1 rounded-full p-1 hover:bg-foreground/10 pointer-coarse:p-2.5" onClick={() => setUploads((list) => list.filter((x) => x.pathname !== u.pathname))}>
+                <button type="button" aria-label={`Remove ${u.filename}`} className="-mr-1 rounded-sm p-1 hover:bg-foreground/10 pointer-coarse:p-2.5" onClick={() => setUploads((list) => list.filter((x) => x.pathname !== u.pathname))}>
                   <X aria-hidden className="size-3" />
                 </button>
               </li>
@@ -431,17 +431,17 @@ export function Composer({ kit, initial, onClose, compact }: { kit: ComposeKit; 
             {documentIds.map((id) => {
               const doc = current?.documents.find((d) => d.id === id);
               return (
-                <li key={id} className="inline-flex items-center gap-1.5 rounded-full bg-muted px-3 py-1 text-xs">
+                <li key={id} className="inline-flex items-center gap-1.5 rounded-md bg-muted px-3 py-1 text-xs">
                   <FileText aria-hidden className="size-3.5" strokeWidth={1.7} />
                   {doc?.filename ?? "Document"}
-                  <button type="button" aria-label={`Remove ${doc?.filename ?? "document"}`} className="-mr-1 rounded-full p-1 hover:bg-foreground/10 pointer-coarse:p-2.5" onClick={() => setDocumentIds((list) => list.filter((x) => x !== id))}>
+                  <button type="button" aria-label={`Remove ${doc?.filename ?? "document"}`} className="-mr-1 rounded-sm p-1 hover:bg-foreground/10 pointer-coarse:p-2.5" onClick={() => setDocumentIds((list) => list.filter((x) => x !== id))}>
                     <X aria-hidden className="size-3" />
                   </button>
                 </li>
               );
             })}
             {attachSchedule ? (
-              <li className="inline-flex items-center gap-1.5 rounded-full bg-muted px-3 py-1 text-xs">
+              <li className="inline-flex items-center gap-1.5 rounded-md bg-muted px-3 py-1 text-xs">
                 <FileText aria-hidden className="size-3.5" strokeWidth={1.7} />
                 Client Schedule PDF
               </li>

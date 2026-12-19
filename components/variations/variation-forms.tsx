@@ -20,7 +20,7 @@ import type { ScheduleChoice } from "@/lib/variations/choices";
 import { budgetEffect, lineKinds, marginEffect, signedMoney, variationTotals, type LineKind } from "@/lib/variations/totals";
 
 const link = "inline-flex items-center text-sm underline underline-offset-4 pointer-coarse:min-h-11 disabled:text-muted-foreground disabled:no-underline";
-const chip = "inline-flex h-9 items-center rounded-full border border-input bg-card px-4 text-sm font-medium transition-colors hover:border-foreground pointer-coarse:h-11";
+const chip = "inline-flex h-9 items-center rounded-md border border-input bg-card px-4 text-sm font-medium transition-colors hover:border-foreground pointer-coarse:h-11";
 type Result = { ok: true } | { ok: false; formError?: string; fieldErrors?: Record<string, string[] | undefined> };
 
 export type BudgetFacts = { budgetCents: number | null; gstInclusive: boolean; selectedCents: number };
@@ -157,7 +157,7 @@ export function VariationForm({
                   <label htmlFor={pick} className="text-[13px] font-medium">
                     Add From the Schedule
                   </label>
-                  <select id={pick} value={chosen} onChange={(e) => setChosen(e.target.value)} className="h-11 w-full rounded-xl border border-input bg-card px-3.5 text-sm">
+                  <select id={pick} value={chosen} onChange={(e) => setChosen(e.target.value)} className="h-11 w-full rounded-md border border-input bg-card px-3.5 text-sm">
                     <option value="">Choose an item</option>
                     <optgroup label="Take Off (Credit)">
                       {free
@@ -429,7 +429,7 @@ export function VariationPrompt({ projectId, slotId, itemName, toOptionId, onPro
       <p className="font-medium">This item was approved. Raise a Variation?</p>
       <p className="text-sm text-muted-foreground">The client approved what is selected for {itemName}. A variation shows them the change and its price, and the schedule changes once they approve it.</p>
       <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
-        <Link href={href} className="inline-flex h-10 items-center rounded-full bg-foreground px-5 text-sm font-medium text-background transition-opacity hover:opacity-90 pointer-coarse:h-11">
+        <Link href={href} className="inline-flex h-10 items-center rounded-md bg-foreground px-5 text-sm font-medium text-background transition-opacity hover:opacity-90 pointer-coarse:h-11">
           Raise a Variation
         </Link>
         <button type="button" className={link} onClick={onProceed}>

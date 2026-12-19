@@ -32,7 +32,7 @@ export default async function InspirationItemPage({ params }: { params: Promise<
       <SectionHeader back={{ href: back, label: "Back to Inspiration" }} title={item.title ?? sourceLabels[item.source]} intro={`${sourceLabels[item.source]}, added ${formatTimestamp(item.createdAt)}`} route="/projects/[projectId]/inspiration/[itemId]" />
       <div className="grid items-start gap-5 lg:grid-cols-[1.25fr_1fr] lg:gap-6">
         <figure className="rise">
-          <div className="overflow-hidden rounded-[0.875rem] bg-card shadow-[var(--shadow-soft)] ring-1 ring-foreground/[0.06]">
+          <div className="overflow-hidden rounded-xl bg-card shadow-[var(--shadow-soft)] ring-1 ring-foreground/[0.06]">
             <StoredImage itemId={item.id} alt={a?.description ?? item.title ?? "Inspiration image"} className="block max-h-[80vh] w-full object-contain" />
           </div>
           {item.sourceUrl && host ? (

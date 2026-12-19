@@ -37,7 +37,7 @@ function DueBackField({ sample, onSaved }: { sample: SampleCard; onSaved: () => 
         id={id}
         type="date"
         defaultValue={sample.dueBackOn ?? ""}
-        className="h-11 w-full rounded-xl border border-input bg-card px-3 text-sm"
+        className="h-11 w-full rounded-md border border-input bg-card px-3 text-sm"
         onChange={async (e) => {
           const result = await setSampleDueBack(sample.id, e.target.value).catch(() => null);
           if (!result?.ok) return void toast.error(result?.formError ?? "That date did not save. Try again.");

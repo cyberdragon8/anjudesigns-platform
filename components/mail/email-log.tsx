@@ -13,7 +13,7 @@ import { hasRemoteImages, sanitizeEmailHtml } from "@/lib/mail/sanitize";
 // Used for the whole studio under Settings, Email, and for one project from its Mail page.
 
 const PAGE = 50;
-const field = "h-11 min-w-0 rounded-xl border border-input bg-card px-3 text-sm outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50";
+const field = "h-11 min-w-0 rounded-md border border-input bg-card px-3 text-sm outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50";
 const label = "grid gap-1.5 text-sm font-medium";
 
 const tone = (status: string) => (isLogStatus(status) ? logStatusTone[status] : "neutral");
@@ -79,7 +79,7 @@ export async function EmailLog({ studioId, basePath, params, fixedProjectId, pro
             <input type="date" name="to" defaultValue={params.to ?? ""} className={field} />
           </label>
           <div className="flex flex-wrap items-end gap-3">
-            <button type="submit" className="inline-flex h-11 items-center rounded-full bg-primary px-6 text-sm font-medium text-primary-foreground">
+            <button type="submit" className="inline-flex h-11 items-center rounded-md bg-primary px-6 text-sm font-medium text-primary-foreground">
               Search
             </button>
             {filtered ? (
@@ -95,7 +95,7 @@ export async function EmailLog({ studioId, basePath, params, fixedProjectId, pro
         className="rise mt-8"
         title={`${total} ${total === 1 ? "Message" : "Messages"}`}
         action={
-          <a href={`/api/email-log/export?${exportQuery.toString()}`} className="inline-flex h-10 items-center gap-2 rounded-full bg-card px-5 text-sm font-medium ring-1 ring-foreground/12 hover:ring-foreground/30 pointer-coarse:h-11">
+          <a href={`/api/email-log/export?${exportQuery.toString()}`} className="inline-flex h-10 items-center gap-2 rounded-md bg-card px-5 text-sm font-medium ring-1 ring-foreground/12 hover:ring-foreground/30 pointer-coarse:h-11">
             <Download aria-hidden className="size-4" strokeWidth={1.7} />
             Download CSV
           </a>
@@ -178,7 +178,7 @@ export async function EmailLog({ studioId, basePath, params, fixedProjectId, pro
                 <p className="eyebrow mb-2">{kindName(open.kind)}</p>
                 <h2 className="text-3xl leading-tight">{open.subject}</h2>
               </div>
-              <Link href={closeHref} scroll={false} className="inline-flex size-11 shrink-0 items-center justify-center rounded-full ring-1 ring-foreground/12 hover:ring-foreground/30" aria-label="Close">
+              <Link href={closeHref} scroll={false} className="inline-flex size-11 shrink-0 items-center justify-center rounded-md ring-1 ring-foreground/12 hover:ring-foreground/30" aria-label="Close">
                 <X aria-hidden className="size-4" />
               </Link>
             </div>

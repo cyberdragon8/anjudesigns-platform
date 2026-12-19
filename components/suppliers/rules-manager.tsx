@@ -29,8 +29,8 @@ function example(bps: number) {
 const th = "bg-muted/40 px-3 py-2.5 text-left text-[0.68rem] font-semibold uppercase tracking-[0.12em] whitespace-nowrap text-muted-foreground";
 const td = "border-b border-border/70 px-3 py-2.5 align-middle";
 const iconButton =
-  "flex size-8 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-muted hover:text-foreground disabled:opacity-40 pointer-coarse:size-11";
-const textButton = "inline-flex h-8 items-center rounded-full px-3 text-[13px] font-medium transition-colors pointer-coarse:h-11";
+  "flex size-8 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-muted hover:text-foreground disabled:opacity-40 pointer-coarse:size-11";
+const textButton = "inline-flex h-8 items-center rounded-md px-3 text-[13px] font-medium transition-colors pointer-coarse:h-11";
 
 function IconAction({ label, tip, onClick, children, href }: { label: string; tip: string; onClick?: () => void; children: React.ReactNode; href?: string }) {
   return (
@@ -73,7 +73,7 @@ function EditRule({ supplierId, rule, onDone }: { supplierId: string; rule: Rule
     });
   };
 
-  const field = "h-9 w-full rounded-lg border border-input bg-card px-2.5 text-sm aria-invalid:border-destructive";
+  const field = "h-9 w-full rounded-md border border-input bg-card px-2.5 text-sm aria-invalid:border-destructive";
   const message = Object.values(errors).find(Boolean) ?? formError;
   return (
     <form

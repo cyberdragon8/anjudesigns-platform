@@ -10,7 +10,7 @@ import { monthlyEmailOn, readUnsubscribeToken, setMonthlyEmail } from "@/lib/rep
 function page(title: string, body: string, status = 200) {
   const html = `<!doctype html><html lang="en-AU"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>${escapeHtml(title)}</title></head>
 <body style="margin:0;background:#f4f2ee;font-family:'Helvetica Neue',Helvetica,Arial,sans-serif;color:#141311">
-<main style="max-width:30rem;margin:12vh auto;padding:2.25rem;background:#fff;border-radius:1.25rem;box-shadow:0 1px 2px rgb(0 0 0/0.04),0 12px 32px -16px rgb(0 0 0/0.18)">
+<main style="max-width:30rem;margin:12vh auto;padding:2.25rem;background:#fff;border-radius:12px;box-shadow:0 1px 2px rgb(0 0 0/0.04),0 12px 32px -16px rgb(0 0 0/0.18)">
 <p style="margin:0 0 0.75rem;font-size:0.72rem;font-weight:600;letter-spacing:0.16em;text-transform:uppercase;color:#615c54">Studio Anju</p>
 <h1 style="margin:0 0 0.75rem;font-family:Georgia,'Times New Roman',serif;font-weight:400;font-size:1.9rem;line-height:1.15">${escapeHtml(title)}</h1>
 ${body}
@@ -40,7 +40,7 @@ export async function GET(request: Request) {
     "Stop the Monthly Summary?",
     `${p("You will no longer get last month's figures by email on the first of each month. You can turn it back on from the Reports page at any time.")}
 <form method="post"><input type="hidden" name="token" value="${escapeHtml(token ?? "")}">
-<button type="submit" style="display:inline-flex;align-items:center;min-height:2.75rem;padding:0 1.5rem;border:0;border-radius:999px;background:#141311;color:#fff;font:600 0.9rem 'Helvetica Neue',Helvetica,Arial,sans-serif;cursor:pointer">Stop These Emails</button></form>`,
+<button type="submit" style="display:inline-flex;align-items:center;min-height:2.75rem;padding:0 1.5rem;border:0;border-radius:6px;background:#141311;color:#fff;font:600 0.9rem 'Helvetica Neue',Helvetica,Arial,sans-serif;cursor:pointer">Stop These Emails</button></form>`,
   );
 }
 
