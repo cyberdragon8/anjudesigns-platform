@@ -1,4 +1,5 @@
 import { Pencil } from "lucide-react";
+import type { Metadata } from "next";
 import Link from "next/link";
 import { DesignerPicker } from "@/components/projects/workspace/designer-picker";
 import { OnOverview, ProjectCrumbs, ProjectTabs, ProjectTitle, type ProjectTab } from "@/components/projects/workspace/project-chrome";
@@ -6,6 +7,8 @@ import { HelpLink } from "@/components/shell/page-header";
 import { can } from "@/lib/auth/permissions";
 import { formatDate } from "@/lib/format";
 import { unreadProjectMailCount } from "@/lib/mail/queries";
+import { projectTitles } from "@/lib/metadata";
+import { projectNameForTitle } from "@/lib/metadata/records";
 import { unreadText } from "@/lib/messages/unread";
 import { formatMoney } from "@/lib/pricing/money";
 import { listDesigners } from "@/lib/projects/designers";
@@ -18,6 +21,14 @@ import { stageLabel } from "@/lib/validation/projects";
 
 // Every screen here needs the signed-in session, so it renders on the server per request.
 export const instant = false;
+
+// Every page of a project is titled with the project's name first, such as "Project Name: Selections". The
+// project is read once for the request and shared with the page. When there is no project to name, each page
+// keeps its plain title.
+export async function generateMetadata({ params }: LayoutProps<"/projects/[projectId]">): Promise<Metadata> {
+  const name = await projectNameForTitle(params);
+  return name ? projectTitles(name) : {};
+}
 
 const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
 

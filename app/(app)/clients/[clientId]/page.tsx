@@ -19,7 +19,8 @@ import { leadStatusAccent, leadStatusLabels, proposalState, proposalStateDetail,
 import { leadsForClient } from "@/lib/leads/queries";
 import { formatMoney } from "@/lib/pricing/money";
 import { projectCovers } from "@/lib/projects/covers";
-import { getClient, listProjects } from "@/lib/projects/queries";
+import { findClient, recordTitle } from "@/lib/metadata/records";
+import { listProjects } from "@/lib/projects/queries";
 import { latestRequestByAgreement, listAgreements, requestsForAgreements } from "@/lib/proposals/queries";
 import { proposalTypeLabels } from "@/lib/proposals/types";
 import { cn } from "@/lib/utils";
@@ -27,12 +28,14 @@ import { cn } from "@/lib/utils";
 // Every screen here needs the signed-in session, so it renders on the server per request.
 export const instant = false;
 
-export const metadata: Metadata = { title: "Client" };
+export async function generateMetadata({ params }: { params: Promise<{ clientId: string }> }): Promise<Metadata> {
+  return recordTitle("projects.manage", (await params).clientId, findClient, (client) => client.name, "Client");
+}
 
 export default async function ClientPage({ params }: { params: Promise<{ clientId: string }> }) {
   const ctx = await requirePermission("projects.manage");
   const { clientId } = await params;
-  const client = z.uuid().safeParse(clientId).success ? await getClient(ctx.studio.id, clientId) : null;
+  const client = z.uuid().safeParse(clientId).success ? await findClient(ctx.studio.id, clientId) : null;
   if (!client) notFound();
   const showMoney = can({ platformRole: ctx.user.platformRole, role: ctx.role }, "projects.view_costs");
   const projects = (await listProjects(ctx.studio.id)).filter((p) => p.project.clientId === client.id);

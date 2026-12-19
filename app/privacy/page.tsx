@@ -1,8 +1,9 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { LegalPage } from "@/components/legal/legal-page";
+import { publicPage } from "@/lib/metadata";
 
-export const metadata: Metadata = { title: "Privacy Policy" };
+export const metadata: Metadata = publicPage({ title: "Privacy Policy", description: "How Studio Anju collects, uses, stores and protects personal information, under the Australian Privacy Principles.", path: "/privacy" });
 
 export default function PrivacyPage() {
   return (

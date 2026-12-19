@@ -1,6 +1,7 @@
 import { eq } from "drizzle-orm";
 import { Logo } from "@/components/brand/logo";
 import type { Metadata } from "next";
+import { privateLinkPage, SITE_NAME } from "@/lib/metadata";
 import { Suspense } from "react";
 import { Deck } from "@/components/presentations/deck";
 import { db } from "@/lib/db";
@@ -10,7 +11,7 @@ import { loadSections } from "@/lib/presentations/content";
 import { screenFromParam } from "@/lib/presentations/summary";
 
 export const instant = false;
-export const metadata: Metadata = { title: "Presentation", robots: { index: false, follow: false }, referrer: "no-referrer", appleWebApp: { capable: true, title: "Studio Anju", statusBarStyle: "default" } };
+export const metadata: Metadata = privateLinkPage("Presentation", { appleWebApp: { capable: true, title: SITE_NAME, statusBarStyle: "default" } });
 
 function Unavailable() {
   return (

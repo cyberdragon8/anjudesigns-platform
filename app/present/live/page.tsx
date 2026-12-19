@@ -1,10 +1,11 @@
 import type { Metadata } from "next";
+import { privateLinkPage } from "@/lib/metadata";
 import { Suspense } from "react";
 import { PresentShell } from "@/components/presentations/present-shell";
 import { JoinForm } from "./join-form";
 
 export const instant = false;
-export const metadata: Metadata = { title: "Follow a Live Presentation", robots: { index: false, follow: false }, referrer: "no-referrer" };
+export const metadata: Metadata = privateLinkPage("Follow a Live Presentation");
 
 type PageProps = { searchParams: Promise<{ code?: string | string[] }> };
 

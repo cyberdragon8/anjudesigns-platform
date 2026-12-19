@@ -12,7 +12,8 @@ import { DangerZone, EmptyState, Panel, PanelList, PanelRow, Pill } from "@/comp
 import { requirePermission } from "@/lib/auth/session";
 import { formatDateTime, formatTimestamp } from "@/lib/format";
 import { leadSourceLabel, leadStatusAccent, leadStatusLabels, proposalState, proposalStateDetail, proposalStateLabels, proposalStateTones } from "@/lib/leads/pipeline";
-import { activityLine, getLead, leadActivity, leadStatusOf } from "@/lib/leads/queries";
+import { activityLine, leadActivity, leadStatusOf } from "@/lib/leads/queries";
+import { findLead, recordTitle } from "@/lib/metadata/records";
 import { formatMoney, moneyInputValue } from "@/lib/pricing/money";
 import { getProject } from "@/lib/projects/queries";
 import { latestRequestByAgreement, listAgreements, requestsForAgreements } from "@/lib/proposals/queries";
@@ -23,7 +24,9 @@ import { cn } from "@/lib/utils";
 // Every screen here needs the signed-in session, so it renders on the server per request.
 export const instant = false;
 
-export const metadata: Metadata = { title: "Lead" };
+export async function generateMetadata({ params }: { params: Promise<{ leadId: string }> }): Promise<Metadata> {
+  return recordTitle("projects.manage", (await params).leadId, findLead, (lead) => lead.clientName, "Lead");
+}
 
 const initialsOf = (name: string) =>
   name
@@ -37,7 +40,7 @@ const initialsOf = (name: string) =>
 export default async function LeadPage({ params }: { params: Promise<{ leadId: string }> }) {
   const ctx = await requirePermission("projects.manage");
   const { leadId } = await params;
-  const lead = z.uuid().safeParse(leadId).success ? await getLead(ctx.studio.id, leadId) : null;
+  const lead = z.uuid().safeParse(leadId).success ? await findLead(ctx.studio.id, leadId) : null;
   if (!lead) notFound();
   const status = leadStatusOf(lead);
   const proposals = await listAgreements(ctx.studio.id, { leadIds: [lead.id] });

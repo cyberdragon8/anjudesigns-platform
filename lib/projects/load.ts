@@ -6,7 +6,7 @@ import { requirePermission } from "@/lib/auth/session";
 import { getProject } from "./queries";
 
 // The project layout and the page inside it both load the project on the same request, so it is read once.
-const findProject = cache((studioId: string, projectId: string) => getProject(studioId, projectId));
+export const findProject = cache((studioId: string, projectId: string) => getProject(studioId, projectId));
 
 // Loads a project for the signed-in studio, or shows Not Found. Used by every project page.
 export async function loadProject(params: Promise<{ projectId: string }>) {

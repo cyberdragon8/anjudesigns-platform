@@ -1,5 +1,6 @@
 import { and, desc, eq } from "drizzle-orm";
 import type { Metadata } from "next";
+import { privateLinkPage, SITE_NAME } from "@/lib/metadata";
 import QRCode from "qrcode";
 import { Suspense } from "react";
 import { Deck } from "@/components/presentations/deck";
@@ -13,7 +14,7 @@ import { followerCount, loadLive } from "@/lib/presentations/live-server";
 import { appOrigin } from "@/lib/presentations/notify";
 
 export const instant = false;
-export const metadata: Metadata = { title: "Live Presentation", robots: { index: false, follow: false }, referrer: "no-referrer", appleWebApp: { capable: true, title: "Studio Anju", statusBarStyle: "default" } };
+export const metadata: Metadata = privateLinkPage("Live Presentation", { appleWebApp: { capable: true, title: SITE_NAME, statusBarStyle: "default" } });
 
 type PageProps = { params: Promise<{ sessionId: string }> };
 

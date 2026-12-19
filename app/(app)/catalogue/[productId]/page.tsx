@@ -13,11 +13,12 @@ import { CollectionPicker, FavouriteButton } from "@/components/sourcing/favouri
 import { Panel, stackBody, stackCaption, stackCell, stackHead, stackRow, stackTable } from "@/components/ui/panel";
 import { requirePermission } from "@/lib/auth/session";
 import { productTypeName } from "@/lib/catalogue/product-types";
-import { getProduct, listRules } from "@/lib/catalogue/queries";
+import { listRules } from "@/lib/catalogue/queries";
 import { moreLikeThis } from "@/lib/catalogue/search";
 import { listProjectsForPicker } from "@/lib/finishes/queries";
 import { collectionsOf, isFavourite, listCollections } from "@/lib/sourcing/queries";
 import { productImageSrc } from "@/lib/catalogue/upsert";
+import { findProduct, recordTitle } from "@/lib/metadata/records";
 import { formatTimestamp } from "@/lib/format";
 import { formatMoney, formatPercent, moneyInputValue } from "@/lib/pricing/money";
 import { basisLabels, marginAtRetail, tradeCost } from "@/lib/pricing/trade";
@@ -26,14 +27,16 @@ import { cn } from "@/lib/utils";
 // Every screen here needs the signed-in session, so it renders on the server per request.
 export const instant = false;
 
-export const metadata: Metadata = { title: "Product" };
+export async function generateMetadata({ params }: { params: Promise<{ productId: string }> }): Promise<Metadata> {
+  return recordTitle("suppliers.manage", (await params).productId, findProduct, (found) => found.product.name, "Product");
+}
 
 const sourceText = { manual: "entered by hand", csv: "from a price list", scrape: "from the supplier's website" };
 
 export default async function ProductPage({ params }: { params: Promise<{ productId: string }> }) {
   const ctx = await requirePermission("suppliers.manage");
   const { productId } = await params;
-  const found = z.uuid().safeParse(productId).success ? await getProduct(ctx.studio.id, productId) : null;
+  const found = z.uuid().safeParse(productId).success ? await findProduct(ctx.studio.id, productId) : null;
   if (!found) notFound();
   const { product, supplier, variants, history } = found;
   const [rules, similar, projects, starred, collections, memberOf] = await Promise.all([
