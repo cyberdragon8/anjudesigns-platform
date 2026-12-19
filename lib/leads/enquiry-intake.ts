@@ -1,13 +1,12 @@
 import "server-only";
 import { and, eq } from "drizzle-orm";
-import { z } from "zod";
 import { db } from "@/lib/db";
 import { audit } from "@/lib/db/audit";
-import { auditLog, leads, memberships, studioProposalSettings, studios, users } from "@/lib/db/schema";
+import { auditLog, leads, memberships, studioMailSettings, studioProposalSettings, studios, users } from "@/lib/db/schema";
 import { sendEnquiryAcknowledgement, sendEnquiryNotice } from "@/lib/email/enquiry";
 import { recordConsent } from "@/lib/email/preferences";
 import { contactConsentLabel, marketingConsentLabel, type Enquiry } from "@/lib/validation/enquiry";
-import { ENQUIRY_ACTION, enquiryLeadValues, enquiryMeta, enquiryOriginFrom, pickEnquiryStudio, type EnquiryOrigin } from "./enquiry";
+import { ENQUIRY_ACTION, enquiryLeadValues, enquiryMeta, enquiryOriginFrom, enquiryReplyTo, pickEnquiryStudio, studioSiteUrl, type EnquiryOrigin } from "./enquiry";
 
 // The database side of the website enquiry intake. Every statement names the studio.
 
@@ -66,7 +65,11 @@ export async function recordEnquiryConsent(studioId: string, enquiry: Pick<Enqui
   await recordConsent({ studioId, address: enquiry.email, ...enquiryConsent(enquiry) }).catch((error: Error) => console.error("Recording where consent came from failed", error.message));
 }
 
-/** Notes the enquirer's consent, emails every studio admin about the new lead, and thanks the person who enquired. Never throws. */
+/**
+ * Notes the enquirer's consent, emails every studio admin about the new lead with a link to it, and thanks the
+ * person who enquired in the studio's name. The lead itself, and the item in the studio's inbox (which is read
+ * from the lead), are already saved by then. Never throws.
+ */
 export async function notifyEnquiry(input: { studio: EnquiryStudio; enquiry: Enquiry; leadId: string; origin: string }): Promise<void> {
   const { studio, enquiry } = input;
   await recordEnquiryConsent(studio.id, enquiry);
@@ -77,15 +80,31 @@ export async function notifyEnquiry(input: { studio: EnquiryStudio; enquiry: Enq
         .from(memberships)
         .innerJoin(users, eq(memberships.userId, users.id))
         .where(and(eq(memberships.studioId, studio.id), eq(memberships.role, "studio_admin"))),
-      db.select({ studio: studioProposalSettings.studio }).from(studioProposalSettings).where(eq(studioProposalSettings.studioId, studio.id)).limit(1),
+      db
+        .select({ party: studioProposalSettings.studio, sendingAddress: studioMailSettings.fromAddress })
+        .from(studios)
+        .leftJoin(studioProposalSettings, eq(studioProposalSettings.studioId, studios.id))
+        .leftJoin(studioMailSettings, eq(studioMailSettings.studioId, studios.id))
+        .where(eq(studios.id, studio.id))
+        .limit(1),
     ]);
     const link = `${input.origin}/leads/${input.leadId}`;
-    // Replies to the thank you go to the studio's own address, when it has saved one.
-    const studioEmail = settings?.studio?.email?.trim() ?? "";
-    const replyTo = z.email().safeParse(studioEmail).success ? studioEmail : null;
+    // Replies to the thank you go to the studio: its own email when saved, else its sending address, else the
+    // platform's contact address. With none of them, the thank you still goes.
+    const party = settings?.party ?? null;
+    const replyTo = enquiryReplyTo({ studioEmail: party?.email, sendingAddress: settings?.sendingAddress, platformEmail: process.env.PLATFORM_OPERATOR_EMAIL || process.env.SUPPORT_EMAIL });
     await Promise.all([
       ...admins.map((admin) => sendEnquiryNotice({ studioId: studio.id, leadId: input.leadId, to: admin.email, adminName: admin.name, studioName: studio.name, enquiry, link })),
-      sendEnquiryAcknowledgement({ studioId: studio.id, leadId: input.leadId, to: enquiry.email, name: enquiry.fullName, studioName: studio.name, replyTo }),
+      sendEnquiryAcknowledgement({
+        studioId: studio.id,
+        leadId: input.leadId,
+        to: enquiry.email,
+        studioName: studio.name,
+        enquiry,
+        replyTo: replyTo?.address ?? null,
+        contact: { phone: party?.phone?.trim() || null, email: replyTo?.address ?? null },
+        projectsUrl: `${studioSiteUrl()}/projects`,
+      }),
     ]);
   } catch (error) {
     console.error("Enquiry emails failed", error);

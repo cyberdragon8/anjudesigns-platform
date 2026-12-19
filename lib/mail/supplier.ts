@@ -3,7 +3,8 @@ import { randomUUID } from "node:crypto";
 import { and, eq } from "drizzle-orm";
 import { db } from "@/lib/db";
 import { emailMessages, mailAttachments, mailMessages, mailThreads } from "@/lib/db/schema";
-import { escapeHtml, sendEmail } from "@/lib/email";
+import { sendEmail } from "@/lib/email";
+import { supplierOrderEmail } from "@/lib/email/templates";
 import { replyAddress } from "@/lib/orders/compose";
 import { tagSubject } from "./codes";
 import { createThread } from "./send";
@@ -50,7 +51,7 @@ export async function sendSupplierRequestEmail(input: {
     to: input.to,
     subject,
     text: input.body,
-    html: `<div style="font-family:Helvetica,Arial,sans-serif;font-size:15px;line-height:1.6;color:#1a1714;white-space:pre-line">${escapeHtml(input.body)}</div>`,
+    html: supplierOrderEmail({ subject, body: input.body }).html,
     replyTo: replyAddress(request.replyToken, inboundDomain, user.email),
     from: identity.from,
     fromName: identity.fromName,

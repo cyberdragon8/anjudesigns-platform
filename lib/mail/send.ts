@@ -4,6 +4,7 @@ import { and, asc, eq, inArray } from "drizzle-orm";
 import { db } from "@/lib/db";
 import { emailMessages, mailAttachments, mailMessages, mailSignatures, mailThreads, projects, studioBranding, studios, users } from "@/lib/db/schema";
 import { sendEmail } from "@/lib/email";
+import { personalEmail } from "@/lib/email/templates";
 import { formatDateTime } from "@/lib/format";
 import { readPrivateFile } from "@/lib/storage";
 import { parseMailbox, threadAddress } from "./address";
@@ -83,7 +84,7 @@ function quoteOf(previous: Message | undefined) {
   const escape = (v: string) => v.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
   return {
     text: `${lead}\n${body.map((l) => `> ${l}`).join("\n")}`,
-    html: `<p style="margin:24px 0 6px;color:#6f6a62;font-size:13px">${escape(lead)}</p><blockquote style="margin:0;padding:0 0 0 12px;border-left:3px solid #ddd6ca;color:#5f5a52;white-space:pre-line">${escape(body.join("\n"))}</blockquote>`,
+    html: `<p class="sa-muted" style="margin:24px 0 6px;color:#6f6a62;font-size:13px">${escape(lead)}</p><blockquote class="sa-muted sa-rule" style="margin:0;padding:0 0 0 12px;border-left:2px solid #ddd6ca;color:#5f5a52;white-space:pre-line">${escape(body.join("\n"))}</blockquote>`,
   };
 }
 
@@ -119,7 +120,7 @@ export async function deliverMessage(studioId: string, messageId: string, actor:
   const subject = tagSubject(message.subject, code);
   const body = message.bodyText.trim();
   const text = [body, signature?.text, quote.text].filter(Boolean).join("\n\n");
-  const html = `<div style="font-family:Helvetica,Arial,sans-serif;font-size:15px;line-height:1.6;color:#1a1714">${textToHtml(body)}${signature?.html ?? ""}${quote.html}</div>`;
+  const html = personalEmail({ bodyHtml: `${textToHtml(body)}${signature?.html ?? ""}${quote.html}`, bodyText: body, subject });
   const ownId = `${randomUUID()}@${book?.domain ?? "studioanju.com.au"}`;
   const headers: Record<string, string> = { "Message-ID": `<${ownId}>` };
   if (ids.length) {

@@ -597,6 +597,7 @@ export const routeHelp: Record<string, string> = {
   "/projects/[projectId]/mail": "email",
   "/settings/email": "email",
   "/settings/email/log": "email",
+  "/settings/email/previews": "email",
   "/projects/[projectId]/mail/log": "email",
   "/unsubscribe/[token]": "email",
   "/settings/branding": "studio-branding",

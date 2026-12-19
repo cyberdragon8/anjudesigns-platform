@@ -5,7 +5,8 @@ import { requirePermission } from "@/lib/auth/session";
 import { db } from "@/lib/db";
 import { audit } from "@/lib/db/audit";
 import { supportRequests } from "@/lib/db/schema";
-import { escapeHtml, layout, quote, sendEmail } from "@/lib/email";
+import { sendEmail } from "@/lib/email";
+import { supportRequestEmail } from "@/lib/email/templates";
 import { allowRequest } from "@/lib/security/rate-limit";
 import { supportRequestSchema, supportTopics } from "@/lib/validation/support";
 
@@ -27,7 +28,6 @@ export async function submitSupportRequest(input: unknown) {
   const inbox = process.env.SUPPORT_EMAIL;
   if (inbox) {
     const topicLabel = supportTopics.find((t) => t.value === topic)?.label ?? topic;
-    const details = `From: ${ctx.user.name} <${ctx.user.email}>\nStudio: ${ctx.studio.name}\nTopic: ${topicLabel}\nPage: ${pageUrl ?? "Not recorded"}\nReference: ${row.id}`;
     try {
       await sendEmail({
         kind: "support_request",
@@ -36,9 +36,7 @@ export async function submitSupportRequest(input: unknown) {
         related: { type: "support_request", id: row.id },
         to: inbox,
         replyTo: ctx.user.email,
-        subject: `Support Request: ${subject}`,
-        text: `${details}\n\n${message}`,
-        html: layout(subject, `<p style="white-space:pre-line;font-size:13px;color:#6f6a62;margin:0">${escapeHtml(details)}</p>${quote(message)}`, { eyebrow: "Support Request" }),
+        ...supportRequestEmail({ subject, fromName: ctx.user.name, fromEmail: ctx.user.email, studioName: ctx.studio.name, topic: topicLabel, page: pageUrl ?? null, reference: row.id, message }),
       });
     } catch (error) {
       console.error("Support email failed", error);

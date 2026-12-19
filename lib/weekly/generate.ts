@@ -3,12 +3,12 @@ import { and, eq, inArray, ne } from "drizzle-orm";
 import { writeWeeklySummary } from "@/lib/ai/weekly-summary";
 import { db } from "@/lib/db";
 import { memberships, projects, users, weeklySummaries, weeklySummaryPreferences } from "@/lib/db/schema";
-import { escapeHtml, layout, note, para, sendEmail } from "@/lib/email";
+import { sendEmail } from "@/lib/email";
+import { weeklyEmail } from "@/lib/email/templates";
 import { setPreference, subscribedTo } from "@/lib/email/preferences";
 import { projectOwner } from "@/lib/projects/owner";
 import type { WeeklyContent, WeeklyFacts } from "./facts";
 import { gatherWeeklyFacts, saveWeeklySummary } from "./queries";
-import { weekLabel } from "./week";
 
 // Produces and stores weekly summaries, and sends the Monday email. Used by the Monday workflow and by
 // Summarise This Week on a project. Every read and write is limited to one studio.
@@ -44,58 +44,8 @@ export async function listSummaryRecipients(weekStart: string) {
 
 const origin = () => `https://app.${process.env.NEXT_PUBLIC_ROOT_DOMAIN ?? "studioanju.com.au"}`;
 
-type EmailProject = { id: string; name: string; facts: WeeklyFacts; content: WeeklyContent };
-
-/** The email's text and HTML for a set of project summaries. Pure, so it can be checked without sending. */
-export function weeklyEmail(input: { firstName: string; weekStart: string; projects: EmailProject[]; origin: string }) {
-  const label = weekLabel(input.weekStart);
-  const needing = input.projects.filter((p) => p.facts.stuck.length).length;
-  const lead = needing
-    ? `Here is where your projects got to in the week of ${label}. ${needing === 1 ? "One project has" : `${needing} projects have`} something waiting.`
-    : `Here is where your projects got to in the week of ${label}. Nothing is stuck.`;
-  // Projects with something stuck come first.
-  const ordered = [...input.projects].sort((a, b) => b.facts.stuck.length - a.facts.stuck.length || a.name.localeCompare(b.name));
-
-  const text = [
-    `Hi ${input.firstName},`,
-    lead,
-    ...ordered.map((p) =>
-      [
-        `${p.name}`,
-        p.content.headline,
-        `What moved: ${p.content.moved}`,
-        `What is stuck: ${p.content.stuck}`,
-        "Chase next:",
-        ...p.content.chase.map((c, i) => `${i + 1}. ${c.text} ${input.origin}${p.facts.chase.find((f) => f.id === c.id)?.href ?? `/projects/${p.id}`}`),
-        `Open the project: ${input.origin}/projects/${p.id}`,
-      ].join("\n"),
-    ),
-    `To stop this email, use the link at the end, or turn it off under Notifications: ${input.origin}/settings/notifications`,
-  ].join("\n\n");
-
-  const block = (p: EmailProject) => {
-    const chase = p.content.chase
-      .map((c) => {
-        const href = `${input.origin}${p.facts.chase.find((f) => f.id === c.id)?.href ?? `/projects/${p.id}`}`;
-        return `<li style="margin:0 0 6px"><a href="${escapeHtml(href)}" style="color:#141311">${escapeHtml(c.text)}</a></li>`;
-      })
-      .join("");
-    return `<div style="margin:28px 0 0;padding:22px 0 0;border-top:1px solid #eee9e0">
-<p style="margin:0 0 4px;font-family:Georgia,'Times New Roman',serif;font-size:22px;line-height:1.25;color:#141311"><a href="${escapeHtml(`${input.origin}/projects/${p.id}`)}" style="color:#141311;text-decoration:none">${escapeHtml(p.name)}</a></p>
-<p style="margin:0 0 14px;font-weight:600;color:#141311">${escapeHtml(p.content.headline)}</p>
-<p style="margin:0 0 10px"><strong>What Moved</strong><br>${escapeHtml(p.content.moved)}</p>
-<p style="margin:0 0 10px"><strong>What Is Stuck</strong><br>${escapeHtml(p.content.stuck)}</p>
-<p style="margin:0 0 6px"><strong>Chase Next</strong></p>
-<ol style="margin:0;padding-left:20px">${chase}</ol>
-</div>`;
-  };
-  const html = layout(
-    "Your Projects This Week",
-    `${para(`Hi ${escapeHtml(input.firstName)},`)}${para(escapeHtml(lead), true)}${ordered.map(block).join("")}${note(`The figures come from your studio's records. The wording is written from those figures. To stop this email, use the link below or turn it off under <a href="${escapeHtml(`${input.origin}/settings/notifications`)}" style="color:#6f6a62">Notifications</a>.`)}`,
-    { eyebrow: `Week of ${label}`, preheader: lead },
-  );
-  return { subject: `Your Projects This Week: ${label}`, text, html };
-}
+/** The Monday email, built in lib/email/templates. */
+export { weeklyEmail };
 
 /**
  * Sends one person their summary email for a week, once. Studio admins get every active project. Designers get

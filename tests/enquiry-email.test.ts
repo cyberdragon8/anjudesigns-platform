@@ -13,10 +13,7 @@ vi.mock("server-only", () => ({}));
 vi.mock("@/lib/db", () => ({ db: {} }));
 vi.mock("@/lib/db/audit", () => ({ audit: vi.fn() }));
 vi.mock("@/lib/email/preferences", () => ({ recordConsent: mocks.recordConsent }));
-vi.mock("@/lib/email/index", async () => {
-  const esc = (v: string) => v;
-  return { sendEmail: mocks.sendEmail, escapeHtml: esc, para: esc, note: esc, quote: esc, button: (href: string, label: string) => `${label}: ${href}`, layout: (title: string, body: string) => `${title}\n${body}` };
-});
+vi.mock("@/lib/email/index", () => ({ sendEmail: mocks.sendEmail }));
 
 import { sendEnquiryAcknowledgement, sendEnquiryNotice } from "@/lib/email/enquiry";
 import { getKind } from "@/lib/email/kinds";
@@ -39,7 +36,7 @@ describe("enquiry emails", () => {
   });
 
   it("thanks the enquirer through the shared sender, with no footer or reason of its own", async () => {
-    expect(await sendEnquiryAcknowledgement({ studioId, leadId, to: enquiry.email, name: enquiry.fullName, studioName: "Harbour Interiors", replyTo: "hello@harbour.example" })).toBe(true);
+    expect(await sendEnquiryAcknowledgement({ studioId, leadId, to: enquiry.email, enquiry, studioName: "Harbour Interiors", replyTo: "hello@harbour.example", projectsUrl: "https://studioanju.com.au/projects" })).toBe(true);
     const sent = mocks.sendEmail.mock.calls[0][0];
     expect(sent).toMatchObject({ kind: "enquiry_acknowledgement", studioId, to: "rowan@example.com", fromName: "Harbour Interiors", replyTo: "hello@harbour.example", related: { type: "lead", id: leadId } });
     expect(sent.reason).toBeUndefined();
@@ -57,10 +54,18 @@ describe("enquiry emails", () => {
     expect(sent.text).not.toMatch(/You (are receiving|received) this/);
   });
 
+  it("still thanks the enquirer when the studio has no reply address, without promising a reply to this email", async () => {
+    expect(await sendEnquiryAcknowledgement({ studioId, leadId, to: enquiry.email, enquiry, studioName: "Harbour Interiors", replyTo: null, projectsUrl: "https://studioanju.com.au/projects" })).toBe(true);
+    const sent = mocks.sendEmail.mock.calls[0][0];
+    expect(sent.replyTo).toBeUndefined();
+    expect(sent.text).not.toContain("reply to this email");
+    expect(sent.text).toContain("We will be in touch shortly.");
+  });
+
   it("reports a failed send without throwing", async () => {
     mocks.sendEmail.mockRejectedValueOnce(new Error("provider down"));
     const quiet = vi.spyOn(console, "error").mockImplementation(() => {});
-    expect(await sendEnquiryAcknowledgement({ studioId, leadId, to: enquiry.email, name: enquiry.fullName, studioName: "Harbour Interiors" })).toBe(false);
+    expect(await sendEnquiryAcknowledgement({ studioId, leadId, to: enquiry.email, enquiry, studioName: "Harbour Interiors", projectsUrl: "https://studioanju.com.au/projects" })).toBe(false);
     quiet.mockRestore();
   });
 });

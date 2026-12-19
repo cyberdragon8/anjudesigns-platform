@@ -4,8 +4,8 @@ import { can } from "@/lib/auth/permissions";
 import type { StudioContext } from "@/lib/auth/session";
 import { db } from "@/lib/db";
 import { memberships, presentations, projectMembers, projectMessages, projects, users } from "@/lib/db/schema";
-import { button, escapeHtml, layout, note, para, quote, sendEmail } from "@/lib/email";
-import { oneLine } from "@/lib/inbox/group";
+import { sendEmail } from "@/lib/email";
+import { clientMessageNoticeEmail, portalMessageEmail } from "@/lib/email/templates";
 import { listMembers } from "@/lib/presentations/notify";
 import type { MessageSide } from "./unread";
 
@@ -146,16 +146,13 @@ export async function projectDesigners(studioId: string, projectId: string): Pro
 /** Emails the project's designers that a client has written. A failed email never undoes the message. */
 export async function emailDesigners(input: { studioId: string; studioName: string; projectId: string; projectName: string; clientName: string; body: string; origin: string }) {
   const link = `${input.origin}/projects/${input.projectId}/messages`;
-  const preview = oneLine(input.body, 90);
   for (const designer of await projectDesigners(input.studioId, input.projectId)) {
     try {
       await sendEmail({
         kind: "client_message_notice",
         studioId: input.studioId,
         to: designer.email,
-        subject: `New Message From ${input.clientName}: ${input.projectName}`,
-        text: `${input.clientName} sent a message about ${input.projectName}.\n\n"${input.body}"\n\nReply in Studio Anju:\n${link}`,
-        html: layout(`New Message From ${input.clientName}`, `${para(`About ${escapeHtml(input.projectName)}.`, true)}${quote(input.body)}${button(link, "Reply to Message")}`, { eyebrow: "Client Message", preheader: preview }),
+        ...clientMessageNoticeEmail({ clientName: input.clientName, projectName: input.projectName, body: input.body, link }),
       });
     } catch (error) {
       console.error("Message notice to designer failed", error);
@@ -167,21 +164,14 @@ export async function emailDesigners(input: { studioId: string; studioName: stri
 export async function emailClients(input: { studioId: string; studioName: string; projectId: string; projectName: string; authorName: string; body: string; origin: string }) {
   const link = `${input.origin}/messages?project=${input.projectId}`;
   for (const member of await listMembers(input.studioId, input.projectId)) {
-    const first = member.name.split(" ")[0];
     try {
       await sendEmail({
         kind: "portal_message",
         studioId: input.studioId,
         fromName: input.studioName,
         to: member.email,
-        subject: `New Message From ${input.studioName}`,
         project: { studioId: input.studioId, projectId: input.projectId },
-        text: `Hi ${first},\n\n${input.authorName} from ${input.studioName} sent you a message about ${input.projectName}.\n\n"${input.body}"\n\nRead it and reply:\n${link}\n\nSign in with this email address. There is no password. We will email you a one time code.`,
-        html: layout(
-          `New Message From ${input.studioName}`,
-          `${para(`Hi ${escapeHtml(first)},`)}${para(`${escapeHtml(input.authorName)} sent you a message about ${escapeHtml(input.projectName)}.`, true)}${quote(input.body)}${button(link, "Read and Reply")}${note("Sign in with this email address. There is no password. We will email you a one time code.")}`,
-          { eyebrow: input.studioName, preheader: oneLine(input.body, 90) },
-        ),
+        ...portalMessageEmail({ name: member.name, studioName: input.studioName, authorName: input.authorName, projectName: input.projectName, body: input.body, link }),
       });
     } catch (error) {
       console.error("Message notice to client failed", error);

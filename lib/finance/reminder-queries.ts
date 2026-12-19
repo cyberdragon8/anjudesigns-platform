@@ -3,7 +3,8 @@ import { and, desc, eq, gte, inArray, max, or } from "drizzle-orm";
 import { db } from "@/lib/db";
 import { audit } from "@/lib/db/audit";
 import { cardPayments, clients, invoiceReminders, invoices, payments, projects, reminderHolds, studioReminderSettings, studios } from "@/lib/db/schema";
-import { escapeHtml, button, layout, note, para, sendEmail } from "@/lib/email";
+import { sendEmail } from "@/lib/email";
+import { paymentReminderHtml } from "@/lib/email/templates";
 import { skipLabels, type SkipReason } from "@/lib/email/rules";
 import { overdueFrom, type InboxItem } from "@/lib/inbox/group";
 import { cardPaymentsEnabled } from "@/lib/payments/stripe";
@@ -127,18 +128,6 @@ export function reminderEmailFor(candidate: ReminderCandidate, step: ReminderSte
   return composeReminder({ step, values, invoice: { title: candidate.invoice.title, number: candidate.invoice.number, totalCents: candidate.invoice.totalCents, amountPaidCents: candidate.invoice.amountPaidCents, dueDate: candidate.invoice.dueDate }, projectName: candidate.projectName, payLink, onlineUrl: candidate.invoice.onlineUrl, bankDetails: settings.bankDetails });
 }
 
-function reminderHtml(email: ReminderEmail, studioName: string) {
-  const rows = email.summary.map((s) => `<tr><td style="padding:6px 16px 6px 0;color:#6f6a62;white-space:nowrap">${escapeHtml(s.label)}</td><td style="padding:6px 0;font-weight:600;color:#141311">${escapeHtml(s.value)}</td></tr>`).join("");
-  const body = [
-    ...email.paragraphs.map((p) => para(escapeHtml(p).replace(/\n/g, "<br>"))),
-    `<table role="presentation" cellpadding="0" cellspacing="0" style="margin:8px 0 4px;font-size:14px;line-height:1.5">${rows}</table>`,
-    email.payLink ? button(email.payLink, "Pay by Card") : "",
-    email.onlineUrl ? para(`<a href="${escapeHtml(email.onlineUrl)}" style="color:#141311;font-weight:600">View the Invoice Online</a>`) : "",
-    email.bankDetails ? note(`<strong style="color:#141311">Pay by Bank Transfer</strong><br>${escapeHtml(email.bankDetails).replace(/\n/g, "<br>")}`) : "",
-  ].join("");
-  return layout(email.subject, body, { eyebrow: studioName, preheader: email.summary.find((s) => s.label === "Amount Owing")?.value });
-}
-
 /**
  * The one place a reminder reaches sendEmail. A payment reminder is an optional message, so it goes to exactly one
  * person, the client, with their own unsubscribe link, and sendEmail holds it back when they have unsubscribed or
@@ -149,7 +138,7 @@ function reminderHtml(email: ReminderEmail, studioName: string) {
  * client's reminder was held back, and a copy that fails never changes what is recorded for the client.
  */
 export async function deliverReminder(input: { studioId: string; invoiceId: string; projectId: string; final: boolean; to: string; copyTo: string[]; studioName: string; email: ReminderEmail }): Promise<{ ok: boolean; skipped?: SkipReason }> {
-  const html = reminderHtml(input.email, input.studioName);
+  const html = paymentReminderHtml(input.email);
   const client = input.to.trim().toLowerCase();
   const copies = [...new Set(input.copyTo.map((address) => address.trim().toLowerCase()).filter((address) => address && address !== client))];
   const result = await sendEmail({

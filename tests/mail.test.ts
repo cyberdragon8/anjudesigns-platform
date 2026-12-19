@@ -241,7 +241,7 @@ describe("html sanitising", () => {
 
   it("converts between text and html", () => {
     expect(htmlToText("<p>Hello&nbsp;there</p><p>Second &amp; last</p>")).toBe("Hello there\nSecond & last");
-    expect(textToHtml("Hi <you>\n\nSee https://example.com/a.")).toBe('<p style="margin:0 0 14px">Hi &lt;you&gt;</p><p style="margin:0 0 14px">See <a href="https://example.com/a" style="color:#1a1714">https://example.com/a</a>.</p>');
+    expect(textToHtml("Hi <you>\n\nSee https://example.com/a.")).toBe('<p style="margin:0 0 14px">Hi &lt;you&gt;</p><p style="margin:0 0 14px">See <a href="https://example.com/a" class="sa-ink" style="color:#1a1714">https://example.com/a</a>.</p>');
   });
 });
 

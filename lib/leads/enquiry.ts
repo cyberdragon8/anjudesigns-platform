@@ -136,3 +136,23 @@ export function enquiryOriginFrom(meta: Record<string, unknown> | null | undefin
     marketingConsent: m.marketingConsent === true,
   };
 }
+
+const looksLikeEmail = (value: string | null | undefined) => /^[^\s@<>",]+@[^\s@<>",]+\.[^\s@<>",]+$/.test((value ?? "").trim());
+
+/**
+ * Where a reply to the enquiry acknowledgement goes, and which address that is: the studio's own email from its
+ * proposal settings (the details it shows clients), else the studio's own sending address from Email settings,
+ * else the platform's contact address. Null when none is set, in which case the email still goes and a reply goes
+ * to the platform's from address.
+ */
+export function enquiryReplyTo(input: { studioEmail?: string | null; sendingAddress?: string | null; platformEmail?: string | null }): { address: string; source: "studio" | "sending_address" | "platform" } | null {
+  if (looksLikeEmail(input.studioEmail)) return { address: input.studioEmail!.trim(), source: "studio" };
+  if (looksLikeEmail(input.sendingAddress)) return { address: input.sendingAddress!.trim(), source: "sending_address" };
+  if (looksLikeEmail(input.platformEmail)) return { address: input.platformEmail!.trim(), source: "platform" };
+  return null;
+}
+
+/** The studio's public website, where the acknowledgement points people at its projects. */
+export function studioSiteUrl(rootDomain = process.env.NEXT_PUBLIC_ROOT_DOMAIN): string {
+  return `https://${(rootDomain || "studioanju.com.au").replace(/^https?:\/\//, "").replace(/\/+$/, "")}`;
+}
