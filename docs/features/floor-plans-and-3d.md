@@ -57,6 +57,8 @@ flowchart TD
 | `lib/plans/layout.ts` | Pure layout rules: piece sizes, overlap test, wall clash, walkways, colours for 3D |
 | `lib/plans/placements.ts` | `layoutForPlan`, the tray of placeable products and the pieces already placed |
 | `lib/plans/furniture.ts` | `furnitureForPlan`, selected products that can be drawn |
+| `lib/plans/scene.ts` | `buildSceneModel`, the pure 3D scene model in metres, shared by every 3D view |
+| `components/plans/plan-scene.tsx` | `PlanScene`, the scene drawn from that model, with no camera of its own, so any canvas can use it |
 | `components/plans/` | `plan-editor.tsx`, `plan-viewer.tsx`, `plan-viewer-loader.tsx`, `plan-forms.tsx` |
 | `components/renders/capture-view.tsx` | Captures the 3D view and starts a render |
 | `app/api/plans/[planId]/source/route.ts` | Serves the uploaded file |
