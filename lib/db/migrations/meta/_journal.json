@@ -225,6 +225,13 @@
       "when": 1797689996374,
       "tag": "0031_glamorous_hardball",
       "breakpoints": true
+    },
+    {
+      "idx": 32,
+      "version": "7",
+      "when": 1797690277392,
+      "tag": "0032_lethal_barracuda",
+      "breakpoints": true
     }
   ]
 }
