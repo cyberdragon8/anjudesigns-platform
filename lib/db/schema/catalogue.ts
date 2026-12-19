@@ -115,6 +115,9 @@ export const products = pgTable(
     unique("products_supplier_external").on(t.supplierId, t.externalId),
     index("products_studio_idx").on(t.studioId, t.name),
     index("products_type_idx").on(t.studioId, t.productType),
+    // The catalogue sorts and filters by when a product was added and last changed.
+    index("products_studio_created_idx").on(t.studioId, t.createdAt),
+    index("products_studio_updated_idx").on(t.studioId, t.updatedAt),
   ],
 );
 
@@ -137,7 +140,12 @@ export const productVariants = pgTable(
     available: boolean("available").notNull().default(true),
     updatedAt: stamp("updated_at").notNull().defaultNow(),
   },
-  (t) => [unique("variants_product_external").on(t.productId, t.externalId), index("variants_sku_idx").on(t.studioId, t.sku)],
+  (t) => [
+    unique("variants_product_external").on(t.productId, t.externalId),
+    index("variants_sku_idx").on(t.studioId, t.sku),
+    // A product's latest price change, for the catalogue's Updated date and sort.
+    index("variants_product_updated_idx").on(t.productId, t.updatedAt),
+  ],
 );
 
 export const priceSnapshots = pgTable(
