@@ -84,7 +84,7 @@ export function SignInForm() {
         <form onSubmit={submitEmail} noValidate className="grid gap-4 [&_label]:text-[13px] [&_p[role=alert]]:text-[12px] [@media(max-height:860px)]:gap-3">
           <div>
             <h1 className="text-[1.6rem] leading-tight">Sign In to Your Project</h1>
-            <p className="mt-1 text-[13px] text-muted-foreground">We will email you a one time code. No password needed.</p>
+            <p className="mt-1 text-[13px] text-muted-foreground">A one time code by email. No password needed.</p>
           </div>
           <div className="grid gap-3">
             <EmailField<SignInEmailInput> name="email" label="Email Address" autoComplete="email" autoFocus placeholder="name@example.com" className="h-10" />
@@ -92,7 +92,7 @@ export function SignInForm() {
               <Mail aria-hidden className="size-4" strokeWidth={1.7} />
               {emailForm.formState.isSubmitting ? "Sending Code" : "Email Me a Code"}
             </Button>
-            <p className="-mt-1 text-[11px] text-muted-foreground">We email you a 6 digit code to enter here. Works on any device.</p>
+            <p className="-mt-1 text-[11px] text-muted-foreground">A 6 digit code to your inbox. Works on any device.</p>
           </div>
           {passkeys ? (
             <div className="grid gap-3">
@@ -110,7 +110,7 @@ export function SignInForm() {
                   {passkeyError}
                 </p>
               ) : (
-                <p className="-mt-1 text-[11px] text-muted-foreground">Face ID, Touch ID or your device PIN. Add one under Security.</p>
+                <p className="-mt-1 text-[11px] text-muted-foreground">Face ID, Touch ID or your device PIN.</p>
               )}
             </div>
           ) : null}
