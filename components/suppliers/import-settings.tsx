@@ -7,7 +7,7 @@ import { useForm } from "react-hook-form";
 import { toast } from "sonner";
 import { removeCredentials, saveCredentials, saveScrapeConfig, startImport } from "@/app/(app)/suppliers/actions";
 import { applyServerErrors, CheckboxField, FormError, genericFailure, SelectField, TextAreaField, TextField } from "@/components/form/field";
-import { FormPage } from "@/components/form/form-page";
+import { FormPage, SaveButton } from "@/components/form/form-page";
 import { Button } from "@/components/ui/button";
 import { credentialsSchema, scheduleLabels, scrapeConfigSchema, tierLabels, type CredentialsInput, type ScrapeConfigInput } from "@/lib/validation/catalogue";
 
@@ -43,9 +43,7 @@ export function ImportSettingsForm({ supplierId, initial, proxyAvailable }: { su
         </div>
         <FormError message={formError} />
         <div>
-          <Button type="submit" disabled={form.formState.isSubmitting || !form.formState.isDirty}>
-            {form.formState.isSubmitting ? "Saving" : "Save Import Settings"}
-          </Button>
+          <SaveButton label="Save Import Settings" />
         </div>
     </FormPage>
   );

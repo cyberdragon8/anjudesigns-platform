@@ -83,7 +83,7 @@ function LinkTab({ projectId, rooms, roomId, onDone }: Props & { onDone: () => v
       <FormProvider {...form}>
         <form onSubmit={find} noValidate aria-label="Add from a link" className="grid gap-x-3 gap-y-1 sm:grid-cols-[1fr_auto] sm:items-start">
           <TextField<LinkInput> name="url" label="Web Page Link" tip="inspiration.link" type="url" inputMode="url" placeholder="https://" autoComplete="off" />
-          <Button type="submit" disabled={form.formState.isSubmitting} className="h-10 sm:mt-7 pointer-coarse:h-11">
+          <Button type="submit" disabled={form.formState.isSubmitting} className="h-10 sm:mt-6.5 pointer-coarse:h-11">
             {form.formState.isSubmitting ? "Looking" : "Find Images"}
           </Button>
         </form>

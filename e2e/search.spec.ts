@@ -18,7 +18,7 @@ test("search: Cmd K finds a project and a product, and Quick View adds a product
   // A supplier and one product.
   await page.goto("/suppliers/new");
   await form(page, "Supplier details").getByLabel("Supplier Name").fill(`Search Supplier ${tag}`);
-  await form(page, "Supplier details").getByLabel("Trade Discount Off Retail (%)").fill("30");
+  await form(page, "Supplier details").getByLabel("Trade Discount (%)").fill("30");
   await button(page, "Add Supplier").click();
   await page.waitForURL(/\/suppliers\/[0-9a-f-]{36}$/);
   const supplierId = page.url().split("/").pop()!;

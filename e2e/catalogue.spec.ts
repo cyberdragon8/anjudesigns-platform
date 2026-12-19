@@ -18,7 +18,7 @@ async function addSupplier(page: Page, name: string, discount: string) {
   await page.goto("/suppliers/new");
   const f = form(page, "Supplier details");
   await f.getByLabel("Supplier Name").fill(name);
-  await f.getByLabel("Trade Discount Off Retail (%)").fill(discount);
+  await f.getByLabel("Trade Discount (%)").fill(discount);
   await f.getByRole("button", { name: "Add Supplier" }).click();
   await page.waitForURL(/\/suppliers\/[0-9a-f-]{36}$/);
   return page.url();
@@ -28,7 +28,7 @@ test("suppliers: validation, discount rules, import settings and trade login", a
   await signIn(page, people.pm.email);
   await page.goto("/suppliers/new");
   const f = form(page, "Supplier details");
-  await f.getByLabel("Trade Discount Off Retail (%)").fill("140");
+  await f.getByLabel("Trade Discount (%)").fill("140");
   await f.getByLabel("Website").fill("maker");
   await f.getByLabel("Email for Orders").fill("orders@");
   await f.getByLabel("Usual Lead Time (Days)").fill("-3");

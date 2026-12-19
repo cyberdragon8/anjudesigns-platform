@@ -26,7 +26,7 @@ test("clipper: add from a link, refresh from the supplier page, and clip with a 
   await page.goto("/suppliers/new");
   await form(page, "Supplier details").getByLabel("Supplier Name").fill("Clipper Fieldwork");
   await form(page, "Supplier details").getByLabel("Website").fill(baseURL!);
-  await form(page, "Supplier details").getByLabel("Trade Discount Off Retail (%)").fill("30");
+  await form(page, "Supplier details").getByLabel("Trade Discount (%)").fill("30");
   await button(page, "Add Supplier").click();
   await page.waitForURL(/\/suppliers\/[0-9a-f-]{36}$/);
 

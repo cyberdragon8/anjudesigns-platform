@@ -124,7 +124,7 @@ export function ItemForm({ roomId, item, onDone, className }: { roomId: string; 
               <div>
                 <TextField<SlotInput> name="docCode" label="Document Code" maxLength={20} autoComplete="off" placeholder={suggestion ?? undefined} hint={duplicate ? undefined : `The next free code is ${suggestion}`} />
                 {duplicate ? (
-                  <p role="status" className="-mt-[1.125rem] text-[13px] font-medium text-destructive">
+                  <p role="status" className="-mt-4 text-[13px] font-medium text-destructive">
                     {normaliseCode(code)} is already on another item
                   </p>
                 ) : null}

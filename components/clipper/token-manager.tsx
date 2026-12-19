@@ -90,7 +90,7 @@ export function TokenManager({ tokens }: { tokens: TokenRow[] }) {
       <FormProvider {...form}>
         <form onSubmit={onSubmit} noValidate aria-label="Create a token" className="grid gap-3 sm:grid-cols-[minmax(0,22rem)_auto] sm:items-start">
           <TextField<TokenNameInput> name="name" label="Token Name" maxLength={60} placeholder="For example, Work Laptop" autoComplete="off" />
-          <Button type="submit" disabled={form.formState.isSubmitting} className="sm:mt-[1.875rem]">
+          <Button type="submit" disabled={form.formState.isSubmitting} className="sm:mt-[1.625rem]">
             {form.formState.isSubmitting ? "Creating" : "Create Token"}
           </Button>
           <div className="sm:col-span-2">

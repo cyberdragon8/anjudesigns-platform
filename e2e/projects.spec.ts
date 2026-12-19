@@ -250,7 +250,9 @@ test.describe("projects", () => {
 
     const editor = page.getByRole("form", { name: "Edit proposal" }).filter({ visible: true });
     await expect(editor.getByLabel("Proposal Title").filter({ visible: true })).toHaveValue("Interior Design Proposal: Proposal Check");
-    await expect(editor.getByRole("button", { name: "Save Proposal" }).filter({ visible: true })).toBeDisabled();
+    // Nothing to save yet: the bar says so in words, with no Save button.
+    await expect(editor.getByRole("status").filter({ hasText: "No Changes" })).toBeVisible();
+    await expect(editor.getByRole("button", { name: "Save Proposal" })).toHaveCount(0);
 
     await editor.getByLabel("Section Heading").filter({ visible: true }).first().fill("");
     await editor.getByLabel("Proposal Title").filter({ visible: true }).fill("Proposal for the Lee Residence");

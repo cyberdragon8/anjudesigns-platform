@@ -129,7 +129,7 @@ export const tips = {
     article: "suppliers",
   },
   "supplier.active": {
-    text: "Untick to stop suggesting this supplier's products and pause their imports, without deleting anything.",
+    text: "Turn off to stop suggesting this supplier's products and pause their imports, without deleting anything.",
     article: "suppliers",
   },
   "supplier.rule": {

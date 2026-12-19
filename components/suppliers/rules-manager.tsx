@@ -264,7 +264,7 @@ export function RulesManager({ supplierId, rules, defaultBps }: { supplierId: st
           <form onSubmit={onSubmit} noValidate aria-label="Add a discount rule" className="grid gap-x-3 bg-muted/20 px-4 pb-2 pt-3.5 @xl:grid-cols-[10rem_minmax(0,1fr)_8rem_auto] @xl:items-start">
             <SelectField<RuleInput> name="matchType" label="Applies To" tip="supplier.rule" placeholder="Choose" options={[{ value: "brand", label: "A Brand" }, { value: "category", label: "A Category" }]} />
             <TextField<RuleInput> name="matchValue" label="Brand or Category Name" maxLength={80} placeholder="For example, Lighting" autoComplete="off" />
-            <TextField<RuleInput> name="discount" label="Discount (%)" inputMode="decimal" autoComplete="off" />
+            <TextField<RuleInput> name="discount" label="Discount (%)" inputMode="decimal" after="%" autoComplete="off" />
             {/* Framed like a field: a label sized gap above, so the button sits on the same line as the inputs. */}
             <div className="grid gap-1">
               <span aria-hidden className="hidden min-h-6 @xl:block" />

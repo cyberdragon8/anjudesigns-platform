@@ -56,7 +56,7 @@ test("sourcing: fit check, find similar, favourites, room templates, price alert
   // A supplier at 40% off retail with four products that have sizes.
   await page.goto("/suppliers/new");
   await form(page, "Supplier details").getByLabel("Supplier Name").fill("Sourcing Supplier");
-  await form(page, "Supplier details").getByLabel("Trade Discount Off Retail (%)").fill("40");
+  await form(page, "Supplier details").getByLabel("Trade Discount (%)").fill("40");
   await button(page, "Add Supplier").click();
   await page.waitForURL(/\/suppliers\/[0-9a-f-]{36}$/);
   const supplierId = page.url().split("/").pop()!;

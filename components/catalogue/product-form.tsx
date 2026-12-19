@@ -92,9 +92,9 @@ export function VariantPriceForm({ productId, variantId, label, initial }: { pro
   return (
     <FormProvider {...form}>
       <form onSubmit={onSubmit} noValidate aria-label={`Prices for ${label}`} className="grid gap-4 @lg:grid-cols-[1fr_1fr_auto] @lg:items-start">
-        <TextField<VariantPriceInput> name="retail" label="Retail Price (AUD)" inputMode="decimal" autoComplete="off" />
-        <TextField<VariantPriceInput> name="trade" label="Trade Price (AUD)" tip="product.trade" inputMode="decimal" autoComplete="off" hint="Leave empty to use discount rules" />
-        <Button type="submit" variant="outline" disabled={form.formState.isSubmitting || !form.formState.isDirty} className="@lg:mt-[1.875rem]">
+        <TextField<VariantPriceInput> name="retail" label="Retail Price (AUD)" inputMode="decimal" before="$" autoComplete="off" />
+        <TextField<VariantPriceInput> name="trade" label="Trade Price (AUD)" tip="product.trade" inputMode="decimal" before="$" autoComplete="off" hint="Leave empty to use discount rules" />
+        <Button type="submit" variant="outline" disabled={form.formState.isSubmitting || !form.formState.isDirty} className="@lg:mt-[1.625rem]">
           {form.formState.isSubmitting ? "Saving" : "Save Prices"}
         </Button>
         <div className="@lg:col-span-3">

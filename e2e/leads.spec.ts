@@ -37,7 +37,8 @@ async function studioDetails(page: Page) {
   await details.getByLabel("Who Signs for the Studio").fill("Parker Manager");
   // A new studio is guided through setup, so the button may read Save and Continue.
   const save = details.getByRole("button", { name: /^Save (Changes|and Continue)$/ });
-  if (await save.isEnabled()) {
+  // With nothing changed there is no Save button, only No Changes.
+  if ((await save.count()) && (await save.isEnabled())) {
     await save.click();
     await expect(text(page, "Studio details saved")).toBeVisible();
   }

@@ -119,7 +119,7 @@ function UnitField<T extends FieldValues>({ name, label, hint, prefix, suffix, i
   const id = useId();
   const error = (get(formState.errors, name) as { message?: string } | undefined)?.message;
   return (
-    <div className={cn("grid gap-1", className)}>
+    <div className={cn("grid content-start", className)}>
       <div className="flex min-h-6 items-center">
         <Label htmlFor={id}>{label}</Label>
       </div>
@@ -140,7 +140,7 @@ function UnitField<T extends FieldValues>({ name, label, hint, prefix, suffix, i
         />
         {suffix ? <span className="pointer-events-none absolute right-3.5 top-1/2 -translate-y-1/2 text-sm text-muted-foreground">{suffix}</span> : null}
       </div>
-      <div className="min-h-[1.125rem] text-[13px]">
+      <div className="min-h-4 pt-1 text-[13px] leading-4">
         {error ? (
           <p id={`${id}-error`} role="alert" className="font-medium text-destructive">
             {error}
@@ -305,7 +305,7 @@ export function PaymentSection({ initial, next }: { initial: PaymentSectionInput
   return (
     <Section label="Payment and delivery" form={form} action={savePaymentSection} done="Payment and delivery saved" next={next}>
       <Group title="Invoices">
-        <UnitField<PaymentSectionInput> name="paymentDays" label="Days to Pay an Invoice" inputMode="numeric" suffix="days" />
+        <UnitField<PaymentSectionInput> name="paymentDays" label="Invoices Due Within" inputMode="numeric" suffix="days" />
         <div />
         <Toggle<PaymentSectionInput> name="chargeInterest" label="Charge Interest on Late Payments" hint="Only after a written reminder, and never on an amount in dispute." />
         {interest ? <UnitField<PaymentSectionInput> name="interestRate" label="Interest Rate" suffix="% a year" /> : null}
@@ -370,7 +370,7 @@ function TypeEditor({ type }: { type: ProposalType }) {
             <div className="min-w-0 flex-1">
               <TextField<TypesSectionInput> name={`${type}.scope.${i}.heading`} label={`Part ${i + 1} of the Scope`} maxLength={120} autoComplete="off" />
             </div>
-            <div className="mt-7 flex gap-1.5">
+            <div className="mt-6 flex gap-1.5">
               <button type="button" className={iconButton} disabled={i === 0} onClick={() => parts.move(i, i - 1)} aria-label={`Move part ${i + 1} up`}>
                 <ArrowUp aria-hidden className="size-4" />
               </button>

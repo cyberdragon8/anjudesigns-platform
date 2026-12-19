@@ -62,7 +62,7 @@ test("cash flow, reminders and margin guardrails work together on one project", 
   // ----- A supplier at 10% off, one product at $1,100, a client with an email, and a project that selects it.
   await page.goto("/suppliers/new");
   await form(page, "Supplier details").getByLabel("Supplier Name").fill(`Cash Flow Supplier ${stamp}`);
-  await form(page, "Supplier details").getByLabel("Trade Discount Off Retail (%)").fill("10");
+  await form(page, "Supplier details").getByLabel("Trade Discount (%)").fill("10");
   await button(page, "Add Supplier").click();
   await page.waitForURL(/\/suppliers\/[0-9a-f-]{36}$/);
   await page.goto(`/catalogue/new?supplier=${page.url().split("/").pop()}`);

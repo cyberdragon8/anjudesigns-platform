@@ -114,7 +114,7 @@ function MakingCost({ item }: { item: ItemView }) {
         <div className="min-w-56 flex-1">
           <TextField<MakingCostInput> name="makingCost" label="Assembly or Making Cost Each (AUD)" inputMode="decimal" autoComplete="off" hint="What the maker charges for one finished item, including GST" />
         </div>
-        <Button type="submit" variant="outline" className="mt-7 h-11" disabled={form.formState.isSubmitting || !form.formState.isDirty}>
+        <Button type="submit" variant="outline" className="mt-6 h-11" disabled={form.formState.isSubmitting || !form.formState.isDirty}>
           Save
         </Button>
       </form>

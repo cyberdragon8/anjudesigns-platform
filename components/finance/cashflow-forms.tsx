@@ -108,7 +108,7 @@ export function ProjectPlanForm({ projectId, projectName, initial, hasDesignFee 
       <form onSubmit={submit} noValidate aria-label={`Expected dates for ${projectName}`} className="grid gap-x-4 gap-y-1 sm:grid-cols-[repeat(auto-fit,minmax(13rem,1fr))] sm:items-start">
         <TextField<ProjectPlanInput> name="stillToInvoiceDate" label="Expect Payment For the Rest" type="date" hint="For selections and variations not yet invoiced" />
         {hasDesignFee ? <TextField<ProjectPlanInput> name="designFeeBalanceDate" label="Expect the Design Fee Balance" type="date" hint="Empty uses the date in the agreement" /> : null}
-        <div className="grid gap-3 sm:pt-7">
+        <div className="grid gap-3 sm:pt-6">
           {hasDesignFee ? <CheckboxField<ProjectPlanInput> name="designFeeSettled" label="Design Fee Is Invoiced Elsewhere" /> : null}
           <FormError message={formError} />
           <div>
