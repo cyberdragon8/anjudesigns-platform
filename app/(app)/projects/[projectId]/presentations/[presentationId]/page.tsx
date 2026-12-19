@@ -17,13 +17,14 @@ import { formatMoney } from "@/lib/pricing/money";
 import { loadProject } from "@/lib/projects/load";
 import { listRooms } from "@/lib/projects/queries";
 import { listRenders } from "@/lib/renders/generate";
+import { photoTourReady } from "@/lib/tour/ready";
 
 // Every screen here needs the signed-in session, so it renders on the server per request.
 export const instant = false;
 
 export const metadata: Metadata = { title: "Presentation" };
 
-const kindText = { note: "Note", moodboard: "Moodboard and style", render: "Render", items: "Furniture and finishes" };
+const kindText = { note: "Note", moodboard: "Moodboard and style", render: "Render", items: "Furniture and finishes", tour: "Photo tour" };
 const eventText: Record<string, string> = { opened: "opened the presentation", commented: "left a comment", approved: "approved something", declined: "asked for changes" };
 const priced = (side: { product: string | null; priceCents: number | null }) => `${side.product ?? "an earlier choice"} at ${side.priceCents == null ? "a price to be confirmed" : formatMoney(side.priceCents)}`;
 const changeText = (c: Change) => `Approved ${priced(c.before)}. Now ${priced(c.now)}.`;
@@ -72,7 +73,7 @@ export default async function PresentationPage({ params }: { params: Promise<{ p
                 id: s.id,
                 title: s.title,
                 kind: kindText[s.kind],
-                detail: s.kind === "items" ? (s.items.length === 1 ? "1 item" : `${s.items.length} items`) : s.kind === "moodboard" ? (s.imageIds.length === 1 ? "1 image" : `${s.imageIds.length} images`) : s.kind === "render" && !s.renderId ? "render no longer available" : "",
+                detail: s.kind === "items" ? (s.items.length === 1 ? "1 item" : `${s.items.length} items`) : s.kind === "moodboard" ? (s.imageIds.length === 1 ? "1 image" : `${s.imageIds.length} images`) : s.kind === "render" && !s.renderId ? "render no longer available" : s.kind === "tour" ? (s.tour ? (s.tour.rooms.length === 1 ? "1 room" : `${s.tour.rooms.length} rooms`) : "no finished rooms yet") : "",
                 comments: s.comments.map((c) => ({ id: c.id, author: c.author, fromStudio: c.fromStudio, body: c.body, when: stamp.format(new Date(c.at)) })),
                 commentCount: commentCounts.find((c) => c.sectionId === s.id)?.n ?? 0,
                 decisionCount: decisionCounts.find((d) => d.sectionId === s.id)?.n ?? 0,
@@ -83,7 +84,7 @@ export default async function PresentationPage({ params }: { params: Promise<{ p
           )}
           <div className="rounded-b-xl border-t border-border/70 bg-background/50 px-5 pb-4 pt-4">
             <h3 className="mb-3 font-sans text-[15px] font-semibold tracking-normal">Add a Section</h3>
-            <AddSection presentationId={presentation.id} rooms={rooms.map((r) => ({ id: r.id, name: r.name }))} renders={renders.filter((r) => r.status === "ready").map((r) => ({ id: r.id, label: `${roomName(r.roomId)}, made ${formatTimestamp(r.createdAt)}` }))} />
+            <AddSection photoTour={await photoTourReady()} presentationId={presentation.id} rooms={rooms.map((r) => ({ id: r.id, name: r.name }))} renders={renders.filter((r) => r.status === "ready").map((r) => ({ id: r.id, label: `${roomName(r.roomId)}, made ${formatTimestamp(r.createdAt)}` }))} />
           </div>
         </Panel>
 

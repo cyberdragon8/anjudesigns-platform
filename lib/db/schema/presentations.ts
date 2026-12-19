@@ -33,7 +33,8 @@ export const projectMembers = pgTable(
 
 export const presentationStatus = pgEnum("presentation_status", ["draft", "published"]);
 // note: text from the designer. moodboard: style summary and images. render: one room render. items: a room's selected products with client prices.
-export const sectionKind = pgEnum("section_kind", ["note", "moodboard", "render", "items"]);
+// tour: the project's photo tour, a 360 degree picture of each room to click through (added with the photo tour tables).
+export const sectionKind = pgEnum("section_kind", ["note", "moodboard", "render", "items", "tour"]);
 
 export const presentations = pgTable(
   "presentations",

@@ -42,7 +42,7 @@ describe("project navigation", () => {
 
   it("puts every page in the area it belongs to", () => {
     expect(names("overview")).toEqual(["Overview"]);
-    expect(names("design")).toEqual(["Brief", "Rooms", "Inspiration", "Moodboard", "Schemes", "Selections", "Renders", "Plans", "Finishes", "Samples", "Fit Check"]);
+    expect(names("design")).toEqual(["Brief", "Rooms", "Inspiration", "Moodboard", "Schemes", "Selections", "Renders", "Plans", "Photo Tour", "Finishes", "Samples", "Fit Check"]);
     expect(names("client")).toEqual(["Presentations", "Approvals", "Portal", "Messages", "Meeting Notes"]);
     expect(names("delivery")).toEqual(["Orders", "Deliveries", "Supplier Mail", "Site Visits", "Price Alerts"]);
     expect(names("budget")).toEqual(["Budget", "Invoices", "Variations", "Time"]);

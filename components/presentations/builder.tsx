@@ -53,7 +53,7 @@ export function PresentationForm({ projectId, presentationId, initial }: { proje
   );
 }
 
-export function AddSection({ presentationId, rooms, renders }: { presentationId: string; rooms: { id: string; name: string }[]; renders: { id: string; label: string }[] }) {
+export function AddSection({ presentationId, rooms, renders, photoTour = false }: { presentationId: string; rooms: { id: string; name: string }[]; renders: { id: string; label: string }[]; photoTour?: boolean }) {
   const router = useRouter();
   const [formError, setFormError] = useState<string | null>(null);
   const form = useForm<SectionInput>({ resolver: zodResolver(sectionSchema), mode: "onTouched", defaultValues: { kind: "moodboard", title: "", body: "", roomId: "", renderId: "" } });
@@ -71,7 +71,7 @@ export function AddSection({ presentationId, rooms, renders }: { presentationId:
     <FormProvider {...form}>
       <form onSubmit={onSubmit} noValidate aria-label="Add a section" className="grid max-w-2xl gap-1">
         <div className="grid gap-x-3 gap-y-1 sm:grid-cols-2">
-          <SelectField<SectionInput> name="kind" label="What to Add" tip="presentation.section" placeholder="Choose" options={sectionKinds} />
+          <SelectField<SectionInput> name="kind" label="What to Add" tip="presentation.section" placeholder="Choose" options={sectionKinds.filter((k) => photoTour || k.value !== "tour")} />
           {kind === "render" ? (
             <SelectField<SectionInput> name="renderId" label="Render" placeholder={renders.length ? "Choose a render" : "No finished renders yet"} options={renders.map((r) => ({ value: r.id, label: r.label }))} />
           ) : kind === "items" ? (

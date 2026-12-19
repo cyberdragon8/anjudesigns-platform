@@ -1,5 +1,7 @@
 "use server";
 
+import { loadTourView } from "@/lib/tour/queries";
+import { photoTourReady } from "@/lib/tour/ready";
 import { randomUUID } from "node:crypto";
 import { and, asc, eq, isNotNull, max } from "drizzle-orm";
 import { after } from "next/server";
@@ -56,7 +58,7 @@ export async function updatePresentation(presentationId: string, input: unknown)
   return { ok: true as const };
 }
 
-const defaultTitles = { moodboard: "Style and Moodboard", render: "Render", items: "Furniture and Finishes", note: "" };
+const defaultTitles = { moodboard: "Style and Moodboard", render: "Render", items: "Furniture and Finishes", note: "", tour: "Walk Through Your Home" };
 
 export async function addSection(presentationId: string, input: unknown) {
   const parsed = sectionSchema.safeParse(input);
@@ -69,7 +71,11 @@ export async function addSection(presentationId: string, input: unknown) {
   let roomId: string | null = null;
   let renderId: string | null = null;
   let roomName: string | null = null;
-  if (d.kind === "render") {
+  if (d.kind === "tour") {
+    // The tour section shows the project's photo tour, so it needs at least one finished room.
+    const view = (await photoTourReady()) ? await loadTourView(ctx.studio.id, presentation.projectId, () => "") : null;
+    if (!view) return { ok: false as const, fieldErrors: { kind: ["Make at least one room on the Photo Tour page first"] } };
+  } else if (d.kind === "render") {
     const [render] = await db.select().from(renders).where(and(eq(renders.studioId, ctx.studio.id), eq(renders.projectId, presentation.projectId), eq(renders.id, d.renderId))).limit(1);
     if (!render || render.status !== "ready") return { ok: false as const, fieldErrors: { renderId: ["Choose a finished render from this project"] } };
     renderId = render.id;

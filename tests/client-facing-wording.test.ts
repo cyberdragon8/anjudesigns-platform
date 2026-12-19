@@ -58,6 +58,11 @@ const FILES = [
   "lib/proposals/pdf.ts",
   "lib/proposals/render.ts",
   "lib/renders/prompt.ts",
+  // The photo tour as a client walks through it, in a presentation and on the portal.
+  "components/tour/tour-viewer.tsx",
+  "components/tour/tour-viewer-loader.tsx",
+  "components/tour/tour-mini-plan.tsx",
+  "lib/tour/view.ts",
   // The schedule as a spreadsheet. It is a studio document, but a file can be passed on.
   "lib/selection/export.ts",
   "lib/selection/export-xlsx.ts",

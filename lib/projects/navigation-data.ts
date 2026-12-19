@@ -2,6 +2,7 @@ import "server-only";
 import { cache } from "react";
 import { unreadProjectMailCount } from "@/lib/mail/queries";
 import { countOpenAlerts } from "@/lib/sourcing/alerts-server";
+import { photoTourReady } from "@/lib/tour/ready";
 import { loadProjectFlow } from "./flow";
 import { projectNavigation } from "./navigation";
 import { countOverdueTasks } from "./overview-data";
@@ -12,7 +13,7 @@ import { loadWorkspaceSummary } from "./workspace";
  * project's menu and its area pages. Each count is an extra: a problem reading one never stops the project showing.
  */
 export const loadProjectNavigation = cache(async (studioId: string, userId: string, projectId: string, gstInclusive: boolean, showCosts: boolean) => {
-  const [summary, openAlerts, unreadMail, overdueTasks, approvalsWaiting] = await Promise.all([
+  const [summary, openAlerts, unreadMail, overdueTasks, approvalsWaiting, photoTour] = await Promise.all([
     loadWorkspaceSummary(studioId, projectId, gstInclusive),
     countOpenAlerts(studioId, projectId).catch(() => 0),
     unreadProjectMailCount(studioId, userId, projectId).catch(() => 0),
@@ -20,6 +21,7 @@ export const loadProjectNavigation = cache(async (studioId: string, userId: stri
     loadProjectFlow(studioId, projectId)
       .then((flow) => flow.approvals.waiting)
       .catch(() => 0),
+    photoTourReady(),
   ]);
-  return projectNavigation(`/projects/${projectId}`, { showCosts, itemsToChoose: summary.itemsToChoose, unreadMessages: summary.unreadMessages, unreadMail, openAlerts, overdueTasks, approvalsWaiting });
+  return projectNavigation(`/projects/${projectId}`, { showCosts, itemsToChoose: summary.itemsToChoose, unreadMessages: summary.unreadMessages, unreadMail, openAlerts, overdueTasks, approvalsWaiting, photoTour });
 });

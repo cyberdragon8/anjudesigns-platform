@@ -16,6 +16,8 @@ import { accentSolid, accentText, stageAccent } from "@/lib/ui/accents";
 import { cn } from "@/lib/utils";
 import { ClientArriving } from "./arriving";
 import { InstallHint } from "./install-hint";
+import { TourViewerLoader } from "@/components/tour/tour-viewer-loader";
+import { RENDER_CAPTION } from "@/lib/renders/prompt";
 import { RenderGallery } from "./render-gallery";
 
 const zone = "Australia/Brisbane";
@@ -263,6 +265,16 @@ export async function ClientHome({ ctx, projectId, basePath }: { ctx: StudioCont
           </h2>
           <p className="mb-5 text-[15px] text-muted-foreground">The latest design for each room. Pictures show the look and feel, and details may differ from the finished room.</p>
           <RenderGallery pictures={current.renders} />
+        </section>
+      ) : null}
+
+      {current.tour ? (
+        <section aria-labelledby="home-tour" className="mt-14">
+          <h2 id="home-tour" className="mb-1.5 text-[2rem]">
+            Walk Through Your Home
+          </h2>
+          <p className="mb-5 text-[15px] text-muted-foreground">Drag to look around each room, and tap a circle in a doorway to walk through. {RENDER_CAPTION}</p>
+          <TourViewerLoader view={current.tour} />
         </section>
       ) : null}
 

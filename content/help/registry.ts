@@ -435,6 +435,14 @@ export const helpArticles: HelpArticle[] = [
     keywords: ["3d", "model", "view", "walk", "walkthrough", "furniture", "finishes", "light", "evening", "level", "upper floor", "full screen", "ipad", "joystick"],
   },
   {
+    slug: "photo-tour",
+    title: "Photo Tour",
+    summary: "A 360 degree picture of each room, made from the floor plan and the chosen products, for clients to walk through.",
+    category: "Plans and 3D",
+    audience: "studio",
+    keywords: ["tour", "360", "panorama", "walk through", "virtual tour", "hotspot", "doorway", "standing point", "ipad", "full screen", "out of date"],
+  },
+  {
     slug: "renders",
     title: "Room Renders",
     summary: "Make photoreal pictures of a room with its selected products and style.",
@@ -750,6 +758,8 @@ export const routeHelp: Record<string, string> = {
   "/projects/[projectId]/plans": "floor-plans",
   "/projects/[projectId]/plans/[planId]": "floor-plans",
   "/projects/[projectId]/plans/[planId]/view": "viewing-in-3d",
+  "/projects/[projectId]/tour": "photo-tour",
+  "/projects/[projectId]/tour/preview": "photo-tour",
   "/clients": "clients",
   "/clients/new": "clients",
   "/clients/[clientId]": "clients",

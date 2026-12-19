@@ -21,6 +21,8 @@ export type ProjectNavigationCounts = {
   overdueTasks: number;
   /** Items in published presentations the client has not answered yet. */
   approvalsWaiting: number;
+  /** False until the photo tour's tables exist. Shown when not given. */
+  photoTour?: boolean;
 };
 
 /** What a count means, as the short words shown beside a page, and the longer words read out by screen readers. */
@@ -61,6 +63,7 @@ export function projectNavigation(base: string, c: ProjectNavigationCounts): Pro
         },
         { key: "renders", label: "Renders", icon: "renders", description: "Pictures of each finished room.", href: `${base}/renders`, match: ["renders"] },
         { key: "plans", label: "Plans", icon: "plans", description: "Floor plans and layouts.", href: `${base}/plans`, match: ["plans"] },
+        ...(c.photoTour === false ? [] : [{ key: "tour", label: "Photo Tour", icon: "tour", description: "Walk through each room in 360.", href: `${base}/tour`, match: ["tour"] }]),
         { key: "finishes", label: "Finishes", icon: "finishes", description: "Paint, floors, stone and fabric.", href: `${base}/finishes`, match: ["finishes"] },
         { key: "samples", label: "Samples", icon: "samples", description: "Samples out and back.", href: `${base}/samples`, match: ["samples"] },
         { key: "fit", label: "Fit Check", icon: "fit", description: "Will each piece fit.", href: `${base}/fit`, match: ["fit"] },

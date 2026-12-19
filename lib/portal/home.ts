@@ -11,6 +11,7 @@ import { requestState, type RequestState } from "@/lib/signatures/document";
 import { requestsForClient } from "@/lib/signatures/queries";
 import { decisionTargets, tally } from "@/lib/presentations/summary";
 import { isIssued } from "./invoices";
+import type { TourView } from "@/lib/tour/view";
 import { clientTimeline, type Timeline } from "./timeline";
 
 // Everything a client's home page shows for one project, gathered from what the studio has already shared.
@@ -32,6 +33,8 @@ export type ClientHome = {
     hero: HomePicture | null;
     presentations: HomePresentation[];
     renders: HomePicture[];
+    // The photo tour from the newest published presentation that has one, with the pictures served through it.
+    tour: TourView | null;
     invoices: HomeInvoice[];
     messages: ThreadMessage[];
     messageTotal: number;
@@ -97,6 +100,7 @@ export async function loadClientHome(ctx: StudioContext, requestedProjectId?: st
   const renders: HomePicture[] = [];
   const rooms = new Set<string>();
   let moodboard: HomePicture | null = null;
+  let tour: TourView | null = null;
   const presentationsOut = shared.map((p, i): HomePresentation => {
     const sections = sectionsByPresentation[i];
     for (const s of sections) {
@@ -108,6 +112,7 @@ export async function loadClientHome(ctx: StudioContext, requestedProjectId?: st
           renders.push({ key: `${p.id}:${s.id}`, src: imageUrl(p.id, "render", s.renderId), title: s.title, room: s.roomName });
         }
       }
+      if (s.kind === "tour" && s.tour && !tour) tour = s.tour;
       if (s.kind === "moodboard" && !moodboard && s.imageIds[0]) moodboard = { key: `${p.id}:${s.id}`, src: imageUrl(p.id, "image", s.imageIds[0]), title: s.title, room: null };
     }
     const t = tally(decisionTargets(sections));
@@ -124,6 +129,7 @@ export async function loadClientHome(ctx: StudioContext, requestedProjectId?: st
       hero: renders[0] ?? moodboard,
       presentations: presentationsOut,
       renders,
+      tour,
       invoices: billed.filter(isIssued).map((i) => ({ id: i.id, title: i.title, number: i.number, status: i.status, totalCents: i.totalCents, paidCents: i.paidCents, dueDate: i.dueDate, onlineUrl: i.onlineUrl, canPayByCard: cards && canPayByCard({ status: i.status, xeroStatus: i.xeroStatus, totalCents: i.totalCents, amountPaidCents: i.paidCents }) })),
       messages: thread.messages,
       messageTotal: thread.total,
