@@ -1,0 +1,257 @@
+import type { CaptureSettings, JourneyStage, LearnRole, LessonModule, LessonStep } from "./types";
+
+// Every Learn module and its steps, in the order the studio works. Written for a Year 8 reader: one idea a step,
+// short sentences, everyday words, second person. `pnpm learn:check` keeps this honest: every target anchor must
+// exist in the code, every help article must exist, captions stay at 15 words or fewer and at a Year 8 level.
+//
+// Changing what a step shows or says? Bump its version and set `changed` to today, then run pnpm learn:capture.
+
+const both: LearnRole[] = ["studio_admin", "designer"];
+const admin: LearnRole[] = ["studio_admin"];
+
+const still = (state: string, more: Partial<CaptureSettings> = {}): CaptureSettings => ({ state, themes: ["light", "dark"], kind: "still", ...more });
+const clip = (state: string, actions: CaptureSettings["actions"], more: Partial<CaptureSettings> = {}): CaptureSettings => ({ state, themes: ["light", "dark"], kind: "clip", actions, ...more });
+
+type StepInput = Omit<LessonStep, "id" | "module" | "roles" | "version"> & { roles?: LearnRole[]; version?: number };
+
+function mod(m: Omit<LessonModule, "steps"> & { steps: StepInput[] }): LessonModule {
+  return {
+    ...m,
+    steps: m.steps.map((s) => ({ ...s, id: `${m.id}.${s.slug}`, module: m.id, roles: s.roles ?? m.roles, version: s.version ?? 1 })),
+  };
+}
+
+export const modules: LessonModule[] = [
+  mod({
+    id: "getting-around",
+    title: "Getting Around",
+    summary: "The menu, Search, your inbox and where to get help.",
+    icon: "compass",
+    roles: both,
+    minutes: 3,
+    steps: [
+      { slug: "menu", title: "The Menu", route: "/dashboard", target: "nav.menu", caption: "This menu on the left takes you to every part of the studio.", line: "Click a heading to fold it away.", help: "getting-started", capture: still("Dashboard with the side menu open", { phone: true }) },
+      {
+        slug: "search",
+        title: "Search",
+        route: "/dashboard",
+        target: "nav.search",
+        caption: "Press Cmd K, or click Search, to find anything fast.",
+        line: "Type a client, a room or a product.",
+        help: "search",
+        capture: clip("Search open with a word typed", [{ do: "wait", ms: 400 }, { do: "click", target: "nav.search" }, { do: "wait", ms: 500 }, { do: "type", text: "oak" }, { do: "wait", ms: 1400 }]),
+      },
+      { slug: "inbox", title: "Your Inbox", route: "/dashboard", target: "nav.inbox", markers: ["dashboard.attention"], caption: "The bell shows things that need you, like client comments.", help: "inbox", capture: still("Dashboard with new inbox items") },
+      { slug: "help", title: "Help on Every Page", route: "/dashboard", target: "page.help", caption: "Stuck? Press the ? key, or click Help, on any page.", line: "It shows you how, right on the page.", help: "keyboard-shortcuts", capture: still("Dashboard, help button in view") },
+      { slug: "learn", title: "Come Back to Learn", route: "/dashboard", target: "nav.learn", caption: "Come back to Learn any time you want a quick refresher.", help: "getting-started", capture: still("Dashboard, Learn in the menu") },
+    ],
+  }),
+  mod({
+    id: "leads",
+    title: "Leads and Enquiries",
+    summary: "Catch every enquiry and move it towards a yes.",
+    icon: "handshake",
+    roles: both,
+    minutes: 3,
+    steps: [
+      { slug: "board", title: "The Leads Board", route: "/leads", target: "leads.board", caption: "Every new enquiry lands here as a lead.", line: "Each column is one step, from new to won.", help: "leads", capture: still("Leads board with a few leads") },
+      { slug: "new", title: "Add a Lead", route: "/leads", target: "page.actions", caption: "Click New Lead to add an enquiry by hand.", line: "Website enquiries show up on their own.", help: "leads", capture: still("Leads board, header buttons in view", { scroll: "top" }) },
+      { slug: "open", title: "Open a Lead", route: "/leads/[leadId]", target: "leads.actions", caption: "Open a lead to see the details and what to do next.", help: "leads", capture: still("One enquiry lead open") },
+      { slug: "won", title: "Win the Job", route: "/leads/[leadId]", target: "leads.actions", caption: "When the client says yes, turn the lead into a project.", help: "leads", capture: still("One enquiry lead open, actions in view") },
+    ],
+  }),
+  mod({
+    id: "proposals",
+    title: "Proposals and E-Sign",
+    summary: "Send your fee and terms, and get them signed online.",
+    icon: "file-pen",
+    roles: both,
+    minutes: 3,
+    steps: [
+      { slug: "proposal", title: "The Proposal", route: "/projects/[projectId]/proposal", target: "proposal.builder", caption: "The proposal sets out your fee, the scope and your terms.", help: "proposals", capture: still("Hero project proposal") },
+      { slug: "send", title: "Send to Sign", route: "/projects/[projectId]/proposal", target: "proposal.send", caption: "Click Send so the client can read and sign it online.", help: "signatures", capture: still("Hero project proposal, send button in view") },
+      { slug: "signed", title: "See When It Is Signed", route: "/proposals/[agreementId]", target: "proposals.agreement", caption: "See when the client opened the proposal and when they signed.", help: "signatures", capture: still("A signed agreement") },
+      { slug: "settings", title: "Your Standard Terms", roles: admin, route: "/settings/proposals", target: "settings.proposals", caption: "Set your usual fees and terms once, right here.", line: "Every new proposal starts from them.", help: "proposals", capture: still("Proposal settings") },
+    ],
+  }),
+  mod({
+    id: "project-setup",
+    title: "Setting Up a Project",
+    summary: "A few easy steps from a new client to a ready project.",
+    icon: "folder-plus",
+    roles: both,
+    minutes: 3,
+    pendingCapture: true,
+    steps: [
+      { slug: "client", title: "Choose the Client", route: "/projects/new", target: "wizard.client.choose", caption: "Pick the client, or add a new one, to start.", help: "projects", capture: still("Wizard, client step") },
+      { slug: "rooms", title: "Add the Rooms", route: "/projects/new", target: "wizard.rooms.add", caption: "Add each room you will design, with its size if you know it.", help: "projects", capture: still("Wizard, rooms step") },
+      { slug: "budget", title: "Set the Budget", route: "/projects/new", target: "wizard.budget.set", caption: "Type the client's budget so you can track spending.", help: "budgets-and-margin", capture: still("Wizard, budget step") },
+      { slug: "create", title: "Create the Project", route: "/projects/new", target: "wizard.review.create", caption: "Check the summary, then click Create Project.", help: "projects", capture: still("Wizard, review step") },
+    ],
+  }),
+  mod({
+    id: "brief-plans",
+    title: "Brief, Documents and Plans",
+    summary: "Find your way round a project and capture what the client wants.",
+    icon: "clipboard",
+    roles: both,
+    minutes: 4,
+    steps: [
+      { slug: "tabs", title: "The Project Menu", route: "/projects/[projectId]", target: "project.tabs", caption: "Each project has its own menu of pages along the top.", help: "projects", capture: still("Hero project overview", { scroll: "top", phone: true }) },
+      { slug: "brief", title: "The Brief", route: "/projects/[projectId]", target: "project.brief", caption: "The brief holds what the client wants, in their own words.", help: "projects", capture: still("Hero project overview, brief in view") },
+      { slug: "documents", title: "Read a Document", route: "/projects/[projectId]/documents", target: "documents.upload", markers: ["documents.list"], caption: "Upload a client document and AI drafts the brief for you.", line: "You check it before it is saved.", help: "importing-a-document", capture: still("Hero project documents") },
+      { slug: "plans", title: "Floor Plans", route: "/projects/[projectId]/plans", target: "plans.list", markers: ["plans.new"], caption: "Add a floor plan, then place furniture at its true size.", help: "floor-plans", capture: still("Hero project plans") },
+    ],
+  }),
+  mod({
+    id: "inspiration",
+    title: "Inspiration and Pinterest",
+    summary: "Keep ideas in one place and build a moodboard.",
+    icon: "image",
+    roles: both,
+    minutes: 3,
+    steps: [
+      { slug: "grid", title: "Your Ideas", route: "/projects/[projectId]/inspiration", target: "inspiration.grid", caption: "Keep the pictures and ideas for a project in one place.", help: "inspiration", capture: still("Hero project inspiration grid") },
+      { slug: "add", title: "Add a Picture", route: "/projects/[projectId]/inspiration", target: "inspiration.add", caption: "Click Add to save a picture or a web link.", help: "inspiration", capture: still("Inspiration, add control in view", { scroll: "top" }) },
+      { slug: "pinterest", title: "Bring In Pinterest", route: "/projects/[projectId]/inspiration", target: "inspiration.pinterest", caption: "Paste a Pinterest board link to bring in all its pins.", help: "pinterest-boards", capture: still("Inspiration, Pinterest control in view") },
+      { slug: "moodboard", title: "Make a Moodboard", route: "/projects/[projectId]/moodboard", target: "moodboard.canvas", caption: "Drag pictures and finishes onto a moodboard to show the look.", help: "style-profiles-and-moodboards", capture: still("Hero project moodboard") },
+    ],
+  }),
+  mod({
+    id: "catalogue",
+    title: "Catalogue, Suppliers and Pricing",
+    summary: "Find products, look after suppliers and set client prices.",
+    icon: "sofa",
+    roles: both,
+    minutes: 4,
+    steps: [
+      { slug: "search", title: "Search Products", route: "/catalogue", target: "catalogue.search", caption: "Search every supplier's products from this one box.", line: "Try a size, like 120cm round table.", help: "catalogue", capture: still("Catalogue with products", { scroll: "top" }) },
+      { slug: "filters", title: "Narrow It Down", route: "/catalogue", target: "catalogue.filters", markers: ["catalogue.grid"], caption: "Use the filters to show just one type, price or supplier.", help: "catalogue", capture: still("Catalogue with filters") },
+      { slug: "add-link", title: "Add From a Link", route: "/catalogue/add-from-link", target: "catalogue.add-link", caption: "Paste a link to a product page to add it here.", help: "add-from-a-link", capture: still("Add from a link form") },
+      { slug: "suppliers", title: "Your Suppliers", route: "/suppliers", target: "suppliers.list", caption: "Each supplier keeps its trade discount and how long it takes.", help: "suppliers", capture: still("Suppliers list") },
+      { slug: "pricing", title: "Client Prices", route: "/projects/[projectId]/edit", target: "pricing.policy", caption: "Choose how client prices are worked out for this project.", line: "Retail, cost plus a markup, or a discount.", help: "client-pricing", capture: still("Hero project edit, pricing in view") },
+    ],
+  }),
+  mod({
+    id: "selections",
+    title: "Schemes and Selections",
+    summary: "Furnish each room and keep the budget on track.",
+    icon: "layers",
+    roles: both,
+    minutes: 4,
+    steps: [
+      { slug: "schemes", title: "Room Schemes", route: "/projects/[projectId]/rooms/[roomId]/schemes", target: "schemes.propose", caption: "Ask for three ways to furnish a room with real products.", help: "room-schemes", capture: still("Living room schemes", { scroll: "top" }) },
+      { slug: "pick", title: "Pick a Scheme", route: "/projects/[projectId]/rooms/[roomId]/schemes", target: "schemes.options", caption: "Choose the scheme you like best, then change any piece.", help: "room-schemes", capture: still("Living room schemes, options in view") },
+      { slug: "schedule", title: "Selections", route: "/projects/[projectId]/schedule", target: "schedule.table", caption: "Selections lists what each room needs and what you chose.", help: "selections", capture: still("Hero project selections", { phone: true }) },
+      { slug: "add", title: "Add an Item", route: "/projects/[projectId]/schedule", target: "schedule.add", caption: "Click Add Item to put a product into a room.", help: "selections", capture: still("Hero project selections, add control in view", { scroll: "top" }) },
+      { slug: "budget", title: "Watch the Budget", route: "/projects/[projectId]/schedule", target: "schedule.totals", caption: "This bar shows how much of the budget you have used.", help: "budgets-and-margin", capture: still("Hero project selections, totals in view", { scroll: "top" }) },
+    ],
+  }),
+  mod({
+    id: "renders",
+    title: "Renders",
+    summary: "Show the client how a room will look before you buy.",
+    icon: "camera",
+    roles: both,
+    minutes: 2,
+    steps: [
+      { slug: "gallery", title: "Your Renders", route: "/projects/[projectId]/renders", target: "renders.grid", caption: "Renders show the client how a room will look.", help: "renders", capture: still("Hero project renders") },
+      { slug: "new", title: "Make a Render", route: "/projects/[projectId]/renders", target: "renders.new", caption: "Pick a room, then AI paints a picture of your design.", line: "It takes about a minute.", help: "renders", capture: still("Hero project renders, new render control in view", { scroll: "top" }) },
+      { slug: "share", title: "Use It", route: "/projects/[projectId]/renders", target: "renders.grid", caption: "Open a render to look closer, try again, or add it to a presentation.", help: "renders", capture: still("Hero project renders") },
+    ],
+  }),
+  mod({
+    id: "presentations",
+    title: "Presentations and Approvals",
+    summary: "Walk the client through the design and get a yes.",
+    icon: "presentation",
+    roles: both,
+    minutes: 3,
+    steps: [
+      { slug: "list", title: "Presentations", route: "/projects/[projectId]/presentations", target: "presentations.list", caption: "A presentation walks the client through your design.", help: "presentations", capture: still("Hero project presentations") },
+      { slug: "new", title: "Make One", route: "/projects/[projectId]/presentations", target: "presentations.new", caption: "Click New Presentation to build one from your selections.", help: "presentations", capture: still("Hero project presentations, new control in view", { scroll: "top" }) },
+      { slug: "share", title: "Share a Link", route: "/projects/[projectId]/presentations/[presentationId]", target: "presentation.share", caption: "Send the client a private link so they can view it.", help: "one-time-links", capture: still("A shared presentation") },
+      { slug: "approvals", title: "Approvals", route: "/projects/[projectId]/presentations/[presentationId]", target: "presentation.approvals", caption: "The client's approvals and comments show up here.", help: "presentations", capture: still("A presentation with approvals") },
+    ],
+  }),
+  mod({
+    id: "orders",
+    title: "Orders, Deliveries and Supplier Mail",
+    summary: "Order what was approved and follow it to the door.",
+    icon: "truck",
+    roles: both,
+    minutes: 4,
+    steps: [
+      { slug: "orders", title: "Orders", route: "/projects/[projectId]/orders", target: "orders.list", caption: "Approved items turn into orders, one for each supplier.", help: "ordering", capture: still("Hero project orders") },
+      { slug: "send", title: "Send an Order", route: "/projects/[projectId]/orders", target: "orders.new", caption: "Check a draft order, then email it to the supplier.", help: "ordering", capture: still("Hero project orders, create control in view", { scroll: "top" }) },
+      { slug: "calendar", title: "The Calendar", route: "/calendar", target: "calendar.view", caption: "The calendar shows what will arrive, and when.", help: "delivery-calendar", capture: still("Studio calendar with deliveries") },
+      { slug: "arriving", title: "What Is Arriving", route: "/arriving", target: "arriving.list", caption: "Tick off each item when it arrives, and note any damage.", help: "receiving", capture: still("Arriving list") },
+      { slug: "mail", title: "Supplier Mail", route: "/mail", target: "mail.list", caption: "Supplier replies land in Mail, sorted by project.", help: "email", capture: still("Mail with conversations") },
+    ],
+  }),
+  mod({
+    id: "finance",
+    title: "Finance and Cash Flow",
+    summary: "Invoices, profit, GST and the money ahead.",
+    icon: "landmark",
+    roles: admin,
+    minutes: 4,
+    steps: [
+      { slug: "overview", title: "Finance", route: "/finance", target: "finance.figures", caption: "Finance shows your profit, your GST and who owes what.", help: "finance", capture: still("Finance overview", { scroll: "top" }) },
+      { slug: "period", title: "Pick a Period", route: "/finance", target: "finance.period", caption: "Pick a month or a quarter to change all the figures.", help: "finance", capture: still("Finance, period picker in view", { scroll: "top" }) },
+      { slug: "invoices", title: "Invoice the Client", route: "/projects/[projectId]/money", target: "money.invoices", markers: ["money.new"], caption: "Send the client an invoice from the project's Money page.", help: "invoices-and-bills", capture: still("Hero project money") },
+      { slug: "cash-flow", title: "Cash Flow", route: "/finance/cash-flow", target: "cashflow.chart", caption: "Cash flow shows the money coming in and going out.", help: "cash-flow", capture: still("Cash flow chart") },
+      { slug: "reminders", title: "Reminders", route: "/finance/reminders", target: "reminders.list", caption: "Friendly reminders go to clients when an invoice is late.", help: "payment-reminders", capture: still("Payment reminders") },
+    ],
+  }),
+  mod({
+    id: "team",
+    title: "Team, Security and Settings",
+    summary: "Your people, safe sign in and the studio's look.",
+    icon: "building",
+    roles: admin,
+    minutes: 3,
+    steps: [
+      { slug: "team", title: "Your Team", route: "/settings/team", target: "team.list", caption: "Team lists everyone in the studio and what they can do.", help: "team", capture: still("Team page") },
+      { slug: "invite", title: "Invite Someone", route: "/settings/team", target: "team.invite", caption: "Invite a designer or an admin with their email address.", help: "team", capture: still("Team page, invite in view", { scroll: "top" }) },
+      { slug: "training", title: "Training Progress", route: "/settings/team", target: "team.learning", caption: "See how far each person has come in Learn.", help: "team", capture: still("Team page, training progress in view") },
+      { slug: "security", title: "Passkeys", route: "/settings/security", target: "security.passkeys", caption: "Add a passkey to sign in with your face or fingerprint.", help: "passkeys", capture: still("Security page") },
+      { slug: "branding", title: "Your Logo", route: "/settings/branding", target: "branding.logo", caption: "Add your logo. It shows on all you send to clients.", help: "studio-branding", capture: still("Branding page") },
+    ],
+  }),
+];
+
+/** The twelve stages of a job, drawn as the journey map on the Learn home. Each opens a module. */
+export const journey: { stage: JourneyStage; label: string; module: string; step?: string; icon: string }[] = [
+  { stage: "lead", label: "Lead", module: "leads", icon: "handshake" },
+  { stage: "proposal", label: "Proposal", module: "proposals", icon: "file-pen" },
+  { stage: "project", label: "Project", module: "project-setup", icon: "folder-plus" },
+  { stage: "brief", label: "Brief", module: "brief-plans", icon: "clipboard" },
+  { stage: "inspiration", label: "Inspiration", module: "inspiration", icon: "image" },
+  { stage: "selections", label: "Schemes and Selections", module: "selections", icon: "layers" },
+  { stage: "renders", label: "Renders", module: "renders", icon: "camera" },
+  { stage: "presentation", label: "Presentation", module: "presentations", icon: "presentation" },
+  { stage: "approvals", label: "Approvals", module: "presentations", step: "approvals", icon: "check" },
+  { stage: "orders", label: "Orders", module: "orders", icon: "package" },
+  { stage: "deliveries", label: "Deliveries", module: "orders", step: "calendar", icon: "truck" },
+  { stage: "invoices", label: "Invoices", module: "finance", step: "invoices", icon: "receipt" },
+];
+
+export const allSteps: LessonStep[] = modules.flatMap((m) => m.steps);
+
+export function getModule(id: string) {
+  return modules.find((m) => m.id === id);
+}
+
+export function getStep(id: string) {
+  return allSteps.find((s) => s.id === id);
+}
+
+/** The modules and steps one role sees, in order. Modules left with no steps are dropped. */
+export function modulesFor(role: string): LessonModule[] {
+  if (role !== "studio_admin" && role !== "designer") return [];
+  return modules
+    .filter((m) => m.roles.includes(role))
+    .map((m) => ({ ...m, steps: m.steps.filter((s) => s.roles.includes(role)) }))
+    .filter((m) => m.steps.length > 0);
+}
