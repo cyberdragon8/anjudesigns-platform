@@ -52,7 +52,8 @@ test("clipper: add from a link, refresh from the supplier page, and clip with a 
 
   // ----- Add From a Link, from the catalogue -----
   await page.goto("/catalogue");
-  await link(page, "Add From a Link").click();
+  await button(page, "Add Products").click();
+  await page.getByRole("menuitem", { name: /Add From a Link/ }).filter({ visible: true }).click();
   await page.waitForURL(/\/catalogue\/add-from-link$/);
   await settled(page);
   const paste = form(page, "Product link");

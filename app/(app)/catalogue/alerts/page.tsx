@@ -2,6 +2,7 @@ import { Tag } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Breadcrumbs } from "@/components/shell/breadcrumbs";
+import { CatalogueTabs } from "@/components/catalogue/catalogue-tabs";
 import { PageHeader } from "@/components/shell/page-header";
 import { AlertList } from "@/components/sourcing/alert-list";
 import { EmptyState } from "@/components/ui/panel";
@@ -33,6 +34,7 @@ export default async function AlertsPage({ searchParams }: { searchParams: Promi
           intro="When a supplier import changes the price of a product selected on a project, or it goes out of stock or is discontinued, it is listed here until someone deals with it."
           route="/catalogue/alerts"
         />
+        <CatalogueTabs current="alerts" />
       </div>
       <nav aria-label="Alert status" className="rise mb-8 flex flex-wrap gap-2">
         <Link href="/catalogue/alerts" aria-current={settled ? undefined : "page"} className={chip}>

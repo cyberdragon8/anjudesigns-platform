@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { z } from "zod";
 import { Breadcrumbs } from "@/components/shell/breadcrumbs";
+import { CatalogueTabs } from "@/components/catalogue/catalogue-tabs";
 import { PageHeader } from "@/components/shell/page-header";
 import { FavouritesBoard } from "@/components/sourcing/favourites-board";
 import { requirePermission } from "@/lib/auth/session";
@@ -31,6 +32,7 @@ export default async function FavouritesPage({ searchParams }: { searchParams: P
             Search Within Favourites
           </Link>
         </PageHeader>
+        <CatalogueTabs current="favourites" />
       </div>
       <FavouritesBoard
         current={current ? { id: current.id, name: current.name } : null}
