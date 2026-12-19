@@ -331,6 +331,8 @@
 @media (min-width: 641px) {
   /* Column headers stay under the project navigation while a long table scrolls. */
   .workspace .panel thead th { position: sticky; top: calc(var(--tabs-top) + var(--tabs-h) + 1px); z-index: 1; }
+  /* Inside a box that scrolls sideways the header stays with its table. */
+  .workspace .panel :is(.overflow-x-auto, .overflow-auto) thead th { position: static; }
 }
 
 /* Outside the layers on purpose, so per-link shadow and hover utilities cannot water it down. */
