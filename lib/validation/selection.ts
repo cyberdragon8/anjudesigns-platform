@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { isItemCategory, isScheduleType } from "@/lib/selection/schedule-types";
 import { moneyText } from "./projects";
 
 export const slotSchema = z.object({
@@ -8,7 +9,21 @@ export const slotSchema = z.object({
   notes: z.string().trim().max(500, "Keep the note under 500 characters"),
   // Optional exact client price for one, including GST.
   clientPrice: moneyText,
+  // Which schedule the item is on, what kind of thing it is, its document code and its revision.
+  scheduleType: z.string().trim().refine((v): boolean => v === "" || isScheduleType(v), "Choose a schedule from the list").optional(),
+  category: z.string().trim().refine((v): boolean => v === "" || isItemCategory(v), "Choose a category from the list").optional(),
+  docCode: z.string().trim().max(20, "Keep the code under 20 characters").optional(),
+  revision: z.string().trim().max(10, "Keep the revision under 10 characters").optional(),
+  // Specification and custom field values as typed, keyed by the field's key with its dots written as two underscores.
+  custom: z.record(z.string(), z.string().max(400)).optional(),
 });
+
+// Field keys contain dots, which forms read as nesting, so they are written with two underscores in a form.
+export const customFormKey = (fieldKey: string) => fieldKey.replaceAll(".", "__");
+export const customFieldKey = (formKey: string) => formKey.replaceAll("__", ".");
+// How many of one item, when it is changed on its own from the schedule table.
+export const quantitySchema = z.number().int().min(1).max(200);
+
 export type SlotInput = z.infer<typeof slotSchema>;
 
 export const suggestedSlotsSchema = z

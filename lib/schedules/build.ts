@@ -35,7 +35,24 @@ export type ScheduleLineInput = {
   unitMarginExGstCents: number | null;
   leadTimeDays: number | null;
   status: ItemStatus;
+  // The item's document code, such as FF-01, and the schedule it is on.
+  docCode?: string | null;
+  scheduleType?: string | null;
+  // Filled in specification and custom fields, each with who may see it besides the studio.
+  specs?: { label: string; value: string; audiences: string[] }[];
 };
+
+// The columns that can be left off a schedule. Picture, item and quantity are always there, and prices follow the copy.
+export const pdfColumns = ["supplier", "size", "finish", "specs", "lead", "status"] as const;
+export type PdfColumn = (typeof pdfColumns)[number];
+export const pdfColumnLabels: Record<PdfColumn, string> = { supplier: "Supplier", size: "Size", finish: "Materials and Finish", specs: "Specification", lead: "Lead Time", status: "Status" };
+
+/** Reads a list of column names from an address, such as "size,lead". Null means every column the copy allows. */
+export function parseColumns(value: string | null | undefined): PdfColumn[] | null {
+  if (value == null) return null;
+  const wanted = value.split(",").map((v) => v.trim());
+  return pdfColumns.filter((c) => wanted.includes(c));
+}
 
 export type ScheduleLine = {
   slotId: string;
@@ -55,6 +72,9 @@ export type ScheduleLine = {
   marginExGstCents: number | null;
   leadTimeDays: number | null;
   status: ItemStatus;
+  docCode: string | null;
+  // What this copy's reader may see of the item's specification, as "Label: value".
+  specs: string[];
 };
 
 export type ScheduleTotals = { items: number; sellCents: number | null; costCents: number | null; marginExGstCents: number | null; unpriced: number };
@@ -62,6 +82,10 @@ export type ScheduleRoomGroup = { id: string; name: string; lines: ScheduleLine[
 export type ScheduleDoc = {
   copy: ScheduleCopy;
   show: { prices: boolean; costs: boolean; suppliers: boolean };
+  // The optional columns this copy shows, in order.
+  columns: PdfColumn[];
+  // Set when only one schedule is included, such as "lighting".
+  scheduleType: string | null;
   rooms: ScheduleRoomGroup[];
   totals: ScheduleTotals & { sellExGstCents: number | null; gstCents: number | null };
 };
@@ -95,11 +119,30 @@ export function itemStatus(input: { ordered: boolean; approval: { decision: "app
   return "selected";
 }
 
-export function shapeSchedule(inputs: ScheduleLineInput[], options: { copy: ScheduleCopy; showSuppliers?: boolean; roomId?: string | null }): ScheduleDoc {
-  const show = copyRules(options.copy, options.showSuppliers);
+export type ShapeOptions = {
+  copy: ScheduleCopy;
+  showSuppliers?: boolean;
+  roomId?: string | null;
+  // False leaves client prices off a client or studio copy. A trade copy never has them.
+  prices?: boolean;
+  // The optional columns to include. Null or missing means all the copy allows.
+  columns?: PdfColumn[] | null;
+  // Only items on this schedule.
+  scheduleType?: string | null;
+};
+
+export function shapeSchedule(inputs: ScheduleLineInput[], options: ShapeOptions): ScheduleDoc {
+  const rules = copyRules(options.copy, options.showSuppliers);
+  // Prices can be switched off, never on: a trade copy stays without them whatever is asked for.
+  const show = { ...rules, prices: rules.prices && options.prices !== false };
+  // A specification field is shown to the people it was marked for. The studio copy shows every one.
+  const audience = options.copy === "client" ? "client" : options.copy === "trade" ? "trade" : null;
+  const chosen = options.columns ?? [...pdfColumns];
+  const columns = pdfColumns.filter((c) => chosen.includes(c) && (c !== "supplier" || show.suppliers));
   const rooms: ScheduleRoomGroup[] = [];
   for (const input of inputs) {
     if (options.roomId && input.roomId !== options.roomId) continue;
+    if (options.scheduleType && (input.scheduleType ?? "ffe") !== options.scheduleType) continue;
     let room = rooms.find((r) => r.id === input.roomId);
     if (!room) {
       room = { id: input.roomId, name: input.roomName, lines: [], totals: emptyTotals(show) };
@@ -123,6 +166,8 @@ export function shapeSchedule(inputs: ScheduleLineInput[], options: { copy: Sche
       marginExGstCents: show.costs && input.unitMarginExGstCents != null ? input.unitMarginExGstCents * input.quantity : null,
       leadTimeDays: input.leadTimeDays,
       status: input.status,
+      docCode: input.docCode ?? null,
+      specs: (input.specs ?? []).filter((spec) => audience == null || spec.audiences.includes(audience)).map((spec) => `${spec.label}: ${spec.value}`),
     };
     room.lines.push(line);
     addLine(room.totals, line);
@@ -138,7 +183,9 @@ export function shapeSchedule(inputs: ScheduleLineInput[], options: { copy: Sche
   }
   // Supplier prices include GST, so the GST is the part of the total already inside it.
   const split = totals.sellCents == null ? null : splitGst(totals.sellCents, true);
-  return { copy: options.copy, show, rooms, totals: { ...totals, sellExGstCents: split?.exGst ?? null, gstCents: split?.gst ?? null } };
+  // The Specification column is dropped when nothing in this copy has one.
+  const anySpecs = rooms.some((r) => r.lines.some((l) => l.specs.length > 0));
+  return { copy: options.copy, show, columns: columns.filter((c) => c !== "specs" || anySpecs), scheduleType: options.scheduleType ?? null, rooms, totals: { ...totals, sellExGstCents: split?.exGst ?? null, gstCents: split?.gst ?? null } };
 }
 
 function emptyTotals(show: ScheduleDoc["show"]): ScheduleTotals {

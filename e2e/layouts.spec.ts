@@ -50,13 +50,16 @@ test("layouts: place selected products on a plan at true size, and they stay aft
     await form(page, "Add item").getByRole("button", { name: "Add Item" }).click();
     const region = page.getByRole("region", { name: "Living Room" }).filter(shown);
     await region.getByRole("button", { name: "0 Options" }).click();
-    // The first item's options stay open, so the newest search box is the last one.
-    const search = region.getByRole("search", { name: "Search the catalogue" }).filter(shown).last();
+    // The item's options open in a drawer over the schedule. It is closed again before the next item is added.
+    const drawer = page.getByRole("dialog", { name: item }).filter(shown);
+    const search = drawer.getByRole("search", { name: "Search the catalogue" });
     await search.getByLabel("Add a Product From the Catalogue").fill(product.toLowerCase());
     await search.getByRole("button", { name: "Search" }).click();
-    await region.getByRole("button", { name: `Add ${product} as an option` }).click();
-    await region.getByRole("button", { name: `Select ${product}` }).click();
-    await expect(region.getByRole("button", { name: `Select ${product}` })).toHaveCount(0);
+    await drawer.getByRole("button", { name: `Add ${product} as an option` }).click();
+    await drawer.getByRole("button", { name: `Select ${product}` }).click();
+    await expect(drawer.getByRole("button", { name: `Select ${product}` })).toHaveCount(0);
+    await drawer.getByRole("button", { name: "Close" }).click();
+    await expect(drawer).toHaveCount(0);
   }
 
   // A plan drawn by hand starts with the living room linked, plus one wall so it can be viewed in 3D.

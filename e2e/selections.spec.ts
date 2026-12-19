@@ -17,7 +17,7 @@ Wool Rug,R1,Rugs,1650
 Jute Rug,R2,Rugs,880
 `;
 
-test("selections: suggest items, find options, select, lock and take the best margin within budget", async ({ page }) => {
+test("selections: suggest items, find products, select, change a quantity, lock and take the best margin within budget", async ({ page }) => {
   // A long flow, and the dev server compiles each page on first visit.
   test.setTimeout(360_000);
   await signIn(page, people.sel.email);
@@ -60,21 +60,32 @@ test("selections: suggest items, find options, select, lock and take the best ma
   await expect(text(page, "Enter a quantity between 1 and 200")).toBeVisible();
   await form(page, "Add item").getByRole("button", { name: "Cancel" }).click();
 
-  // AI suggests items. The designer chooses which to add.
+  // Items are suggested for the room. The designer chooses which to add.
   await button(page, "Suggest items for Living Room").click();
   await expect(text(page, "Suggested for Living Room")).toBeVisible();
   await button(page, "Add Ticked Items").click();
   await expect(text(page, "3 items added")).toBeVisible();
+  // Each item is a row of the room's table. Finding products opens the item's options in a drawer over the schedule.
+  const room = page.getByRole("region", { name: "Living Room" }).filter(shown);
+  await expect(room.getByRole("row").filter({ hasText: "Sofa" })).toContainText("Not Chosen");
+  const drawer = (item: string) => page.getByRole("dialog", { name: item }).filter(shown);
+  const closeDrawer = async (item: string) => {
+    await drawer(item).getByRole("button", { name: "Close" }).click();
+    await expect(drawer(item)).toHaveCount(0);
+  };
   for (const item of ["Sofa", "Coffee Table", "Floor Rug"]) {
-    await button(page, `Find options for ${item}`).click();
+    await button(page, `Find products for ${item}`).click();
     await expect(page.getByRole("list", { name: `Options for ${item}` }).filter(shown)).toBeVisible({ timeout: 30_000 });
+    await closeDrawer(item);
   }
   const sofas = page.getByRole("list", { name: "Options for Sofa" }).filter(shown);
+  await button(page, "Choose a product for Sofa").click();
   await expect(sofas.getByRole("listitem")).toHaveCount(3);
   await expect(sofas).toContainText("$5,500 each, costs you $3,300, margin $2,000");
   await expect(sofas).toContainText("Style fit 90 of 100");
   // Finding options never selects anything.
   await expect(figure(page, "Selected So Far")).toHaveText("$0");
+  await closeDrawer("Sofa");
 
   // The best mix for $8,800: large sofa, marble table, jute rug. $8,580 spent, $3,120 margin.
   await page.getByLabel("Only Use Options With a Style Fit Of").filter(shown).selectOption("0");
@@ -89,39 +100,69 @@ test("selections: suggest items, find options, select, lock and take the best ma
   await expect(figure(page, "Trade Cost")).toHaveText("$5,148");
   await expect(figure(page, "Margin So Far")).toHaveText("$3,120");
   await expect(text(page, "40% of sales, before GST")).toBeVisible();
-  // The project budget bar stays at the top while scrolling, and each room shows its own spend.
+  // The project's figures stay at the top while scrolling, and each room shows its own spend.
   const projectBudget = page.getByRole("region", { name: "Project budget" }).filter(shown);
   await expect(projectBudget).toContainText("$8,580 selected of $8,800");
-  await expect(projectBudget).toContainText("Margin $3,120 before GST");
-  await expect(page.getByRole("region", { name: "Living Room" }).filter(shown)).toContainText("$8,580 selected, no room budget");
+  await expect(room).toContainText("$8,580 selected, no room budget");
+  // The table shows what is chosen for each item, its price, cost, margin and where it is up to.
+  const sofaRow = room.getByRole("row").filter({ hasText: "Linen Sofa Large" });
+  await expect(sofaRow).toContainText("Linen Sofa Large, Selection Supplier");
+  await expect(sofaRow).toContainText("$5,500");
+  await expect(sofaRow).toContainText("$3,300");
+  await expect(sofaRow).toContainText("$2,000");
+  await expect(sofaRow).toContainText("Chosen");
   await page.mouse.wheel(0, 2000);
   await expect(projectBudget).toBeInViewport();
-  await expect(page.getByRole("row", { name: /Selection Supplier/ }).filter(shown)).toContainText("$3,120");
+  await expect(page.getByRole("region", { name: "Budget tools" }).filter(shown).getByRole("row", { name: /Selection Supplier/ })).toContainText("$3,120");
 
   // Asking again changes nothing.
   await button(page, "Show Me the Best Mix").click();
   await expect(text(page, "Your current selections are already the best mix")).toBeVisible();
 
+  // A quantity is changed in the table and the totals follow straight away.
+  const rugQuantity = room.getByLabel("Quantity of Floor Rug");
+  await rugQuantity.fill("2");
+  await rugQuantity.press("Enter");
+  await expect(figure(page, "Selected So Far")).toHaveText("$9,460");
+  await rugQuantity.fill("0");
+  await rugQuantity.press("Enter");
+  await expect(text(page, "Enter a quantity between 1 and 200")).toBeVisible();
+  await expect(rugQuantity).toHaveValue("2");
+  await rugQuantity.fill("1");
+  await rugQuantity.press("Enter");
+  await expect(figure(page, "Selected So Far")).toHaveText("$8,580");
+
   // Lock a different sofa. The rest is reworked around it and stays in budget.
+  await button(page, "Change the product for Sofa").click();
   await sofas.getByRole("button", { name: "Select Velvet Sofa" }).click();
   await expect(figure(page, "Selected So Far")).toHaveText("$7,480");
   await sofas.getByRole("button", { name: "Lock This Choice" }).click();
   await expect(sofas).toContainText("Selected and Locked");
+  await closeDrawer("Sofa");
+  await expect(room.getByRole("row").filter({ hasText: "Velvet Sofa" })).toContainText("Locked");
   await button(page, "Show Me the Best Mix").click();
   await expect(text(page, /1 change would take margin from \$2,720 to \$3,000/)).toBeVisible();
   await expect(text(page, "Jute Rug becomes Wool Rug")).toBeVisible();
   await button(page, "Apply These Changes").click();
   await expect(figure(page, "Selected So Far")).toHaveText("$8,250");
-  await expect(sofas).toContainText("Selected and Locked");
+  await expect(room.getByRole("row").filter({ hasText: "Velvet Sofa" })).toContainText("Locked");
 
   // Add a product by searching the catalogue, with validation.
-  const rugSearch = page.getByRole("search", { name: "Search the catalogue" }).filter(shown).last();
+  await button(page, "Change the product for Floor Rug").click();
+  const rugSearch = drawer("Floor Rug").getByRole("search", { name: "Search the catalogue" });
   await rugSearch.getByLabel("Add a Product From the Catalogue").fill("x");
   await rugSearch.getByRole("button", { name: "Search" }).click();
   await expect(text(page, "Type at least 2 letters to search")).toBeVisible();
   await rugSearch.getByLabel("Add a Product From the Catalogue").fill("zzzz");
   await rugSearch.getByRole("button", { name: "Search" }).click();
   await expect(text(page, "No current, priced products match that search.")).toBeVisible();
+  // Escape closes the drawer and puts the keyboard back on the row it was opened from.
+  await page.keyboard.press("Escape");
+  await expect(drawer("Floor Rug")).toHaveCount(0);
+  await expect(button(page, "Change the product for Floor Rug")).toBeFocused();
+
+  // With a single room there is no room list to move between.
+  await expect(page.getByRole("navigation", { name: "Rooms" }).filter(shown)).toHaveCount(0);
 
   // Locked items that cost more than the budget are reported, not silently ignored.
   await page.goto(page.url().replace("/schedule", "/edit"));

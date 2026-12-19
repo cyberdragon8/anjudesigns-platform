@@ -1,43 +1,28 @@
 "use server";
 
-import { and, eq, max } from "drizzle-orm";
-import { z } from "zod";
+import { and, asc, eq, max } from "drizzle-orm";
 import { embedText } from "@/lib/ai/embed";
 import { rankProducts } from "@/lib/ai/rank-products";
 import { suggestSlots } from "@/lib/ai/suggest-slots";
 import { can } from "@/lib/auth/permissions";
-import { requirePermission, type StudioContext } from "@/lib/auth/session";
+import type { StudioContext } from "@/lib/auth/session";
 import { db } from "@/lib/db";
-import { audit } from "@/lib/db/audit";
-import { productVariants, roomSlots, slotOptions, styleProfiles } from "@/lib/db/schema";
+import { productVariants, roomSlots, slotLocations, slotOptions, styleProfiles } from "@/lib/db/schema";
 import { marginGate } from "@/lib/finance/margin-guard";
 import { formatDimensions } from "@/lib/format";
 import { optimise, type OptRoom } from "@/lib/pricing/optimise";
-import { getProject, getRoom } from "@/lib/projects/queries";
+import { getRoom } from "@/lib/projects/queries";
 import { parseMoney } from "@/lib/pricing/money";
 import { againstBudget } from "@/lib/selection/figures";
+import { isDuplicateCode, nextCode, normaliseCode } from "@/lib/selection/codes";
+import { parseFieldValues } from "@/lib/selection/custom-fields";
+import { fitPlacements } from "@/lib/selection/locations";
 import { findCandidates, getSlot, loadSchedule } from "@/lib/selection/queries";
-import { catalogueSearchSchema, minFitSchema, slotSchema, suggestedSlotsSchema } from "@/lib/validation/selection";
+import { codePrefix, defaultCategory, asScheduleType } from "@/lib/selection/schedule-types";
+import { fail, ids, invalid, log, missing, projectScope, slotScope } from "@/lib/selection/scope";
+import { loadFields, projectCodes } from "@/lib/selection/server";
+import { catalogueSearchSchema, customFieldKey, customFormKey, minFitSchema, quantitySchema, slotSchema, suggestedSlotsSchema } from "@/lib/validation/selection";
 import { blank } from "@/lib/validation/projects";
-
-const invalid = (error: z.ZodError) => ({ ok: false as const, fieldErrors: z.flattenError(error).fieldErrors as Record<string, string[] | undefined> });
-const fail = (formError: string) => ({ ok: false as const, formError });
-const missing = fail("That project, room or item no longer exists.");
-const uuid = z.uuid();
-const ids = (...values: string[]) => values.every((v) => uuid.safeParse(v).success);
-const log = (ctx: StudioContext, action: string, projectId: string, meta?: Record<string, unknown>) => audit({ studioId: ctx.studio.id, userId: ctx.user.id, action, targetType: "project", targetId: projectId, meta });
-
-async function projectScope(projectId: string) {
-  const ctx = await requirePermission("projects.manage");
-  const found = ids(projectId) ? await getProject(ctx.studio.id, projectId) : null;
-  return found ? { ctx, project: found.project } : null;
-}
-
-async function slotScope(projectId: string, slotId: string) {
-  const s = await projectScope(projectId);
-  const found = s && ids(slotId) ? await getSlot(s.ctx.studio.id, projectId, slotId) : null;
-  return s && found ? { ...s, slot: found.slot, room: found.room } : null;
-}
 
 // ----- Items a room needs -----
 
@@ -48,13 +33,46 @@ export async function saveSlot(projectId: string, roomId: string, slotId: string
   if (!s || !ids(roomId) || !(await getRoom(s.ctx.studio.id, projectId, roomId))) return missing;
   // Setting an exact client price is a pricing decision, so it needs the right to see costs.
   const mayPrice = can({ platformRole: s.ctx.user.platformRole, role: s.ctx.role }, "projects.view_costs");
-  const values = { name: parsed.data.name, searchTerms: blank(parsed.data.searchTerms), quantity: Number(parsed.data.quantity), notes: blank(parsed.data.notes), ...(mayPrice ? { sellOverrideCents: parseMoney(parsed.data.clientPrice) } : {}) };
+  const data = parsed.data;
+  const studioId = s.ctx.studio.id;
+  const [codes, fields] = await Promise.all([projectCodes(studioId, projectId), data.custom ? loadFields(studioId) : null]);
+  const existing = slotId ? codes.find((c) => c.id === slotId) : null;
+  if (slotId && (!ids(slotId) || !existing)) return missing;
+
+  // Left alone when the form did not send them, so the short Add an Item form never clears what an item has.
+  const scheduleType = data.scheduleType === undefined ? (existing?.scheduleType ?? "ffe") : asScheduleType(data.scheduleType);
+  const category = data.category === undefined ? (existing ? existing.category : defaultCategory[asScheduleType(scheduleType)]) : blank(data.category);
+  let docCode = data.docCode === undefined ? (existing?.docCode ?? null) : normaliseCode(data.docCode);
+  // A new item with no code typed takes the next one for its prefix.
+  if (!slotId && !docCode) docCode = nextCode(codePrefix({ scheduleType, category }), codes.map((c) => c.docCode));
+
+  let customValues: Record<string, string | number | boolean> | undefined;
+  if (data.custom && fields) {
+    const typed = Object.fromEntries(Object.entries(data.custom).map(([key, value]) => [customFieldKey(key), value]));
+    const checked = parseFieldValues(fields, category, typed);
+    if (!checked.ok) return { ok: false as const, fieldErrors: Object.fromEntries(Object.entries(checked.errors).map(([key, message]) => [`custom.${customFormKey(key)}`, [message]])) as Record<string, string[] | undefined> };
+    customValues = checked.values;
+  }
+
+  const values = {
+    name: data.name,
+    searchTerms: blank(data.searchTerms),
+    quantity: Number(data.quantity),
+    notes: blank(data.notes),
+    scheduleType,
+    category,
+    docCode,
+    ...(data.revision === undefined ? {} : { revision: blank(data.revision) }),
+    ...(customValues ? { customValues } : {}),
+    ...(mayPrice ? { sellOverrideCents: parseMoney(data.clientPrice) } : {}),
+  };
+  // A code already on another item is allowed, since some studios reuse one on purpose, but it is pointed out.
+  const duplicate = isDuplicateCode(docCode, codes, slotId);
   if (slotId) {
-    if (!ids(slotId)) return missing;
     // A new exact client price is a price override, so the margin is checked as the project would stand with it.
-    const price = mayPrice ? parseMoney(parsed.data.clientPrice) : null;
+    const price = mayPrice ? parseMoney(data.clientPrice) : null;
     if (price != null) {
-      const current = await getSlot(s.ctx.studio.id, projectId, slotId);
+      const current = await getSlot(studioId, projectId, slotId);
       if (current && current.slot.sellOverrideCents !== price) {
         const stop = await marginGate(s.ctx, s.project, "price_override", marginAck, { overrideSlot: { slotId, sellCents: price, policy: { policy: "retail", adjustBps: 0 } } });
         if (stop) return stop;
@@ -63,14 +81,36 @@ export async function saveSlot(projectId: string, roomId: string, slotId: string
     const updated = await db
       .update(roomSlots)
       .set(values)
-      .where(and(eq(roomSlots.studioId, s.ctx.studio.id), eq(roomSlots.projectId, projectId), eq(roomSlots.id, slotId)))
+      .where(and(eq(roomSlots.studioId, studioId), eq(roomSlots.projectId, projectId), eq(roomSlots.id, slotId)))
       .returning({ id: roomSlots.id });
-    return updated[0] ? { ok: true as const } : missing;
+    return updated[0] ? { ok: true as const, id: slotId, docCode, duplicate } : missing;
   }
-  const [{ last }] = await db.select({ last: max(roomSlots.sortOrder) }).from(roomSlots).where(and(eq(roomSlots.studioId, s.ctx.studio.id), eq(roomSlots.roomId, roomId)));
-  const [created] = await db.insert(roomSlots).values({ studioId: s.ctx.studio.id, projectId, roomId, sortOrder: (last ?? -1) + 1, ...values }).returning({ id: roomSlots.id });
+  const [{ last }] = await db.select({ last: max(roomSlots.sortOrder) }).from(roomSlots).where(and(eq(roomSlots.studioId, studioId), eq(roomSlots.roomId, roomId)));
+  const [created] = await db.insert(roomSlots).values({ studioId, projectId, roomId, sortOrder: (last ?? -1) + 1, ...values }).returning({ id: roomSlots.id });
   await log(s.ctx, "schedule.item_added", projectId, { name: values.name });
-  return { ok: true as const, id: created.id };
+  return { ok: true as const, id: created.id, docCode, duplicate };
+}
+
+// Changes how many of an item are needed, straight from the schedule table.
+export async function setSlotQuantity(projectId: string, slotId: string, quantity: number) {
+  const parsed = quantitySchema.safeParse(quantity);
+  if (!parsed.success) return fail("Enter a quantity between 1 and 200");
+  const s = await slotScope(projectId, slotId);
+  if (!s) return missing;
+  await db.update(roomSlots).set({ quantity: parsed.data }).where(and(eq(roomSlots.studioId, s.ctx.studio.id), eq(roomSlots.projectId, projectId), eq(roomSlots.id, slotId)));
+  // If the item is also in other rooms and the new total no longer covers them, what is placed elsewhere is trimmed
+  // to fit, so the rooms always add up to the total.
+  const placed = await db.select({ id: slotLocations.id, roomId: slotLocations.roomId, quantity: slotLocations.quantity }).from(slotLocations).where(and(eq(slotLocations.studioId, s.ctx.studio.id), eq(slotLocations.slotId, slotId))).orderBy(asc(slotLocations.createdAt));
+  if (placed.reduce((n, p) => n + p.quantity, 0) > parsed.data) {
+    const kept = new Map(fitPlacements(parsed.data, placed).map((p) => [p.roomId, p.quantity]));
+    for (const row of placed) {
+      const quantity = kept.get(row.roomId) ?? 0;
+      if (quantity === 0) await db.delete(slotLocations).where(and(eq(slotLocations.studioId, s.ctx.studio.id), eq(slotLocations.id, row.id)));
+      else if (quantity !== row.quantity) await db.update(slotLocations).set({ quantity }).where(and(eq(slotLocations.studioId, s.ctx.studio.id), eq(slotLocations.id, row.id)));
+    }
+  }
+  await log(s.ctx, "schedule.quantity_changed", projectId, { slot: s.slot.name, from: s.slot.quantity, to: parsed.data });
+  return { ok: true as const };
 }
 
 export async function deleteSlot(projectId: string, slotId: string) {
@@ -121,7 +161,16 @@ export async function addSuggestedSlots(projectId: string, roomId: string, input
   const s = await projectScope(projectId);
   if (!s || !ids(roomId) || !(await getRoom(s.ctx.studio.id, projectId, roomId))) return missing;
   const [{ last }] = await db.select({ last: max(roomSlots.sortOrder) }).from(roomSlots).where(and(eq(roomSlots.studioId, s.ctx.studio.id), eq(roomSlots.roomId, roomId)));
-  await db.insert(roomSlots).values(parsed.data.map((item, i) => ({ studioId: s.ctx.studio.id, projectId, roomId, name: item.name, quantity: item.quantity, searchTerms: blank(item.searchTerms), sortOrder: (last ?? -1) + 1 + i })));
+  // Each new item takes the next furniture code, numbered on from the highest in use.
+  const used = (await projectCodes(s.ctx.studio.id, projectId)).map((c) => c.docCode);
+  const prefix = codePrefix({ scheduleType: "ffe", category: null });
+  await db.insert(roomSlots).values(
+    parsed.data.map((item, i) => {
+      const docCode = nextCode(prefix, used);
+      used.push(docCode);
+      return { studioId: s.ctx.studio.id, projectId, roomId, name: item.name, quantity: item.quantity, searchTerms: blank(item.searchTerms), sortOrder: (last ?? -1) + 1 + i, docCode };
+    }),
+  );
   await log(s.ctx, "schedule.items_added", projectId, { count: parsed.data.length });
   return { ok: true as const, added: parsed.data.length };
 }

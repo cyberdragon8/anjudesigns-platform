@@ -212,11 +212,14 @@ test("budget rebalancer: over budget, see a swap side by side, show another, acc
   await button(page, "Add an item to Living Room").click();
   await form(page, "Add item").getByLabel("What Is Needed").fill("Rebalance Armchair");
   await form(page, "Add item").getByRole("button", { name: "Add Item" }).click();
-  await button(page, "Find options for Rebalance Armchair").click();
+  await button(page, "Find products for Rebalance Armchair").click();
   const options = page.getByRole("list", { name: "Options for Rebalance Armchair" }).filter(shown);
   await expect(options.getByRole("listitem")).toHaveCount(3, { timeout: 30_000 });
   await options.getByRole("button", { name: "Select Rebalance Armchair Deluxe" }).click();
   await expect(figure(page, "Over Budget By")).toHaveText("$500");
+  // The options are in a drawer over the schedule. Close it to use the page underneath.
+  await page.keyboard.press("Escape");
+  await expect(options).toHaveCount(0);
 
   // The rebalancer starts at the amount over budget.
   const panel = page.locator("#rebalance").filter(shown);
@@ -267,6 +270,7 @@ test("budget rebalancer: over budget, see a swap side by side, show another, acc
   await expect(text(page, "1 swap applied")).toBeVisible();
   await expect(figure(page, "Selected So Far")).toHaveText(first === "Classic" ? "$2,000" : "$1,200");
   await expect(figure(page, "Budget Left")).toHaveText(first === "Classic" ? "$500" : "$1,300");
+  await button(page, "3 Options").click();
   await expect(options).toContainText("Rebalance Armchair Deluxe");
 
   // A locked choice is never offered for a swap.
@@ -274,6 +278,8 @@ test("budget rebalancer: over budget, see a swap side by side, show another, acc
   await expect(figure(page, "Over Budget By")).toHaveText("$500");
   await options.getByRole("button", { name: "Lock This Choice" }).click();
   await expect(options).toContainText("Selected and Locked");
+  await page.keyboard.press("Escape");
+  await expect(options).toHaveCount(0);
   await panel.getByLabel("Target Saving (AUD)").fill("500");
   await panel.getByRole("button", { name: "Rebalance the Budget" }).click();
   await expect(panel.getByText(/No cheaper product that keeps the look was found with these settings/)).toBeVisible({ timeout: 30_000 });

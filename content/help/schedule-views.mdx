@@ -1,0 +1,68 @@
+The bar above the schedule on a project's **Selections** page changes how the schedule is laid out, without changing anything on it. Set it up the way you like to work, then save it as a view.
+
+## Schedules
+
+A project can hold more than one schedule. The names on the left of the bar switch between them, each with a count of its items.
+
+<ScreenMap label="Schedules" items={[
+  { name: "All Schedules", text: "Everything on the project together.", icon: "clipboard-list" },
+  { name: "Furniture", text: "Furniture and fittings. Codes start with FF.", icon: "sofa" },
+  { name: "Finishes", text: "Paint, tiles, stone and other surfaces. Codes start with FN.", icon: "palette" },
+  { name: "Lighting", text: "Light fittings, with lamp type, wattage and colour temperature columns. Codes start with LT.", icon: "lamp" },
+  { name: "Joinery", text: "Built in cabinetry and made pieces. Codes start with JN.", icon: "ruler" },
+]} />
+
+Each schedule opens with columns that suit it. An item added while one schedule is showing joins that schedule. To move an item, open it, choose **Details** and change **Schedule**.
+
+## Layouts
+
+Four small buttons choose the layout. Hover over one to see its name.
+
+<ScreenMap label="Layouts" items={[
+  { name: "Schedule", text: "The full table: picture, item, options, quantity, price and status.", icon: "clipboard-list" },
+  { name: "Cards", text: "Large product pictures, for looking over a room. Items still to choose are listed underneath.", icon: "images" },
+  { name: "List", text: "Compact rows with up to six extra fields that you pick.", icon: "list-checks" },
+  { name: "Financial", text: "Client price, cost, margin, margin rate and each line's share of its room budget, with a total for each group.", icon: "calculator" },
+]} />
+
+Trade cost and margin columns are only there for people who may see costs.
+
+## Group and Filter
+
+**Group** arranges the schedule by Room, Supplier, Category, Status or Revision. Each group shows what it adds up to.
+
+**Filter** shows only what you tick: statuses, rooms, suppliers, categories or revisions. The number beside Filter says how many are ticked. **Clear Filters** shows everything again.
+
+<Callout type="note" title="Totals Always Add Up">
+Grouped by room, an item used in several rooms appears in each with that room's quantity. Grouped any other way it appears once with its total. Either way the groups add up to the project figures at the top.
+</Callout>
+
+## Columns
+
+**Columns** lists the columns that are showing, in order, then the ones you can add.
+
+<Steps>
+  <Step title="Show or Hide">Tick a column under More Columns to add it. Untick one to hide it. Item is always shown.</Step>
+  <Step title="Reorder">Use the arrows beside a column to move it earlier or later.</Step>
+  <Step title="Start Again">Choose Reset to go back to the columns the layout comes with.</Step>
+</Steps>
+
+Specification fields and your studio's [custom fields](/help/schedule-fields-and-codes) can be added as columns too. In the List layout the button reads **Fields** and lets you tick up to six.
+
+A table with many columns scrolls sideways inside its own frame. The page itself never does.
+
+## Saved Views
+
+**Views** keeps a layout, its columns, grouping, filters and schedule under a name.
+
+<Steps>
+  <Step title="Save">Set the schedule up, choose Views, then Save as a New View and name it.</Step>
+  <Step title="Choose Who It Is For">Just Me keeps it to you. The Project Team shares it with everyone who works on the project.</Step>
+  <Step title="Open It First">Tick Open This View First to make it the view the page opens with.</Step>
+</Steps>
+
+Your own default opens before the team's. If you change a saved view, **Update** saves the change and **Back to Standard** returns to the Schedule layout by room with nothing filtered.
+
+<Callout type="tip" title="A View for Each Reader">
+Save a Lighting view grouped by room for the electrician, and a Financial view grouped by supplier for ordering. Nothing on the schedule changes when you switch.
+</Callout>

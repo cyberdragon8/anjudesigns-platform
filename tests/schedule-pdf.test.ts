@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 
 vi.mock("server-only", () => ({}));
 
-import { copyRules, itemStatus, leadTimeText, parseCopy, shapeSchedule, sizeText, type ScheduleLineInput } from "@/lib/schedules/build";
+import { copyRules, itemStatus, leadTimeText, parseColumns, parseCopy, shapeSchedule, sizeText, type ScheduleLineInput } from "@/lib/schedules/build";
 import { renderSchedulePdf } from "@/lib/schedules/pdf";
 
 const line = (over: Partial<ScheduleLineInput>): ScheduleLineInput => ({
@@ -134,4 +134,74 @@ describe("renderSchedulePdf", () => {
       expect(pdf.subarray(0, 5).toString()).toBe("%PDF-");
     });
   }
+});
+
+describe("schedule options: columns, prices, schedules and specification", () => {
+  const specced = [
+    line({ slotId: "a", docCode: "FF-01" }),
+    line({ slotId: "l", item: "Pendant", docCode: "LT-01", scheduleType: "lighting", specs: [
+      { label: "Wattage", value: "9 W", audiences: ["client", "trade"] },
+      { label: "Fire Rating", value: "Group 1", audiences: ["trade"] },
+      { label: "Studio Note", value: "Check dimmer", audiences: [] },
+    ] }),
+  ];
+  it("reads the columns asked for and ignores names it does not know", () => {
+    expect(parseColumns(null)).toBeNull();
+    expect(parseColumns("lead,size,nonsense")).toEqual(["size", "lead"]);
+    expect(parseColumns("")).toEqual([]);
+  });
+  it("includes every optional column the copy allows unless told otherwise", () => {
+    expect(shapeSchedule(specced, { copy: "studio" }).columns).toEqual(["supplier", "size", "finish", "specs", "lead", "status"]);
+    // A client copy has no supplier column unless suppliers are switched on.
+    expect(shapeSchedule(specced, { copy: "client" }).columns).toEqual(["size", "finish", "specs", "lead", "status"]);
+    expect(shapeSchedule(specced, { copy: "client", columns: ["supplier", "lead"] }).columns).toEqual(["lead"]);
+    expect(shapeSchedule(specced, { copy: "client", showSuppliers: true, columns: ["supplier", "lead"] }).columns).toEqual(["supplier", "lead"]);
+    expect(shapeSchedule(specced, { copy: "trade", columns: [] }).columns).toEqual([]);
+    // With nothing to show, the Specification column goes.
+    expect(shapeSchedule(lines, { copy: "studio" }).columns).not.toContain("specs");
+  });
+  it("can leave client prices off, and never adds them to a trade copy", () => {
+    const off = shapeSchedule(lines, { copy: "client", prices: false });
+    expect(off.show.prices).toBe(false);
+    expect(off.totals.sellCents).toBeNull();
+    expect(off.rooms[0].lines[0].unitSellCents).toBeNull();
+    expect(shapeSchedule(lines, { copy: "trade", prices: true }).show.prices).toBe(false);
+    // A studio copy with client prices off still has its costs.
+    const studio = shapeSchedule(lines, { copy: "studio", prices: false });
+    expect(studio.show).toMatchObject({ prices: false, costs: true });
+    expect(studio.rooms[0].lines[0].unitCostCents).toBe(330000);
+  });
+  it("shows each reader only the specification marked for them", () => {
+    const specs = (copy: "client" | "trade" | "studio") => shapeSchedule(specced, { copy }).rooms[0].lines[1].specs;
+    expect(specs("client")).toEqual(["Wattage: 9 W"]);
+    expect(specs("trade")).toEqual(["Wattage: 9 W", "Fire Rating: Group 1"]);
+    expect(specs("studio")).toEqual(["Wattage: 9 W", "Fire Rating: Group 1", "Studio Note: Check dimmer"]);
+  });
+  it("includes one schedule on its own, with document codes", () => {
+    const lighting = shapeSchedule(specced, { copy: "client", scheduleType: "lighting" });
+    expect(lighting.scheduleType).toBe("lighting");
+    expect(lighting.rooms[0].lines.map((l) => l.docCode)).toEqual(["LT-01"]);
+    // Items made before schedules existed count as furniture.
+    expect(shapeSchedule(lines, { copy: "client", scheduleType: "ffe" }).totals.items).toBe(5);
+    expect(shapeSchedule(lines, { copy: "client", scheduleType: "joinery" }).rooms).toEqual([]);
+  });
+  it("renders with a cover page, chosen columns and prices off", async () => {
+    const pdf = await renderSchedulePdf({
+      doc: shapeSchedule(specced, { copy: "client", prices: false, columns: ["specs", "lead"], scheduleType: "lighting" }),
+      projectName: "Sample Project",
+      roomName: null,
+      clientName: "Sample Client",
+      studioName: "Studio Anju",
+      dateText: "18 Dec 2026",
+      branding: { primaryColor: "#1a1714", accentColor: "#c4453f", logo: null },
+      headingFont: "Times-Roman",
+      images: {},
+      cover: true,
+      scheduleTitle: "Lighting Schedule",
+    });
+    expect(pdf.subarray(0, 5).toString()).toBe("%PDF-");
+    // Two pages: the cover and the schedule.
+    expect(pdf.toString("latin1").match(/\/Type\s*\/Page\b/g)?.length).toBe(2);
+    if (process.env.PDF_OUT) (await import("node:fs")).writeFileSync(process.env.PDF_OUT, pdf);
+  });
 });

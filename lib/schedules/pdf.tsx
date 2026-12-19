@@ -15,6 +15,10 @@ export type SchedulePdfProps = {
   branding: PdfBranding;
   headingFont: string;
   images: Record<string, PdfImage | null>;
+  // A title page before the schedule, with what it covers.
+  cover?: boolean;
+  // The schedule's own name when only one is included, such as "Lighting Schedule".
+  scheduleTitle?: string | null;
 };
 
 const muted = "#5f574e";
@@ -53,17 +57,18 @@ function columns(doc: ScheduleDoc): Column[] {
       flex: 1.5,
       render: (l) => (
         <>
-          <Text style={s.bold}>{l.item}</Text>
+          <Text style={s.bold}>{l.docCode ? `${l.docCode}  ${l.item}` : l.item}</Text>
           <Text>{l.product}</Text>
           {l.code ? <Text style={s.small}>Code {l.code}</Text> : null}
         </>
       ),
     },
   ];
-  if (doc.show.suppliers) cols.push({ key: "supplier", label: "Supplier", width: 72, render: (l) => <Text>{l.supplier ?? ""}</Text> });
-  cols.push(
-    { key: "size", label: "Size", width: 72, render: (l) => <Text>{l.size ?? ""}</Text> },
-    {
+  const has = (key: (typeof doc.columns)[number]) => doc.columns.includes(key);
+  if (has("supplier")) cols.push({ key: "supplier", label: "Supplier", width: 72, render: (l) => <Text>{l.supplier ?? ""}</Text> });
+  if (has("size")) cols.push({ key: "size", label: "Size", width: 72, render: (l) => <Text>{l.size ?? ""}</Text> });
+  if (has("finish"))
+    cols.push({
       key: "finish",
       label: "Materials and Finish",
       flex: 1.3,
@@ -73,16 +78,29 @@ function columns(doc: ScheduleDoc): Column[] {
           {l.colour ? <Text style={s.small}>{l.colour}</Text> : null}
         </>
       ),
-    },
-    { key: "qty", label: "Qty", width: 28, right: true, render: (l) => <Text>{l.quantity}</Text> },
-  );
+    });
+  if (has("specs"))
+    cols.push({
+      key: "specs",
+      label: "Specification",
+      flex: 1.2,
+      render: (l) => (
+        <>
+          {l.specs.map((spec) => (
+            <Text key={spec}>{spec}</Text>
+          ))}
+        </>
+      ),
+    });
+  cols.push({ key: "qty", label: "Qty", width: 28, right: true, render: (l) => <Text>{l.quantity}</Text> });
   if (doc.show.prices) {
     cols.push({ key: "each", label: "Each", width: 58, right: true, render: (l) => <Text>{money(l.unitSellCents)}</Text> }, { key: "total", label: "Total", width: 62, right: true, render: (l) => <Text>{money(l.totalSellCents)}</Text> });
   }
   if (doc.show.costs) {
     cols.push({ key: "cost", label: "Trade Cost", width: 60, right: true, render: (l) => <Text>{money(l.totalCostCents)}</Text> }, { key: "margin", label: "Margin ex GST", width: 60, right: true, render: (l) => <Text>{l.marginExGstCents == null ? "" : formatMoney(l.marginExGstCents)}</Text> });
   }
-  cols.push({ key: "lead", label: "Lead Time", width: 48, render: (l) => <Text>{leadTimeText(l.leadTimeDays) ?? ""}</Text> }, { key: "status", label: "Status", width: 48, render: (l) => <Text>{statusLabels[l.status]}</Text> });
+  if (has("lead")) cols.push({ key: "lead", label: "Lead Time", width: 48, render: (l) => <Text>{leadTimeText(l.leadTimeDays) ?? ""}</Text> });
+  if (has("status")) cols.push({ key: "status", label: "Status", width: 48, render: (l) => <Text>{statusLabels[l.status]}</Text> });
   return cols;
 }
 
@@ -111,9 +129,49 @@ function ScheduleDocument(p: SchedulePdfProps) {
   const { doc } = p;
   const cols = columns(doc);
   const label = copyLabels[doc.copy];
-  const title = p.roomName ? `${p.roomName} Schedule` : "Furniture and Finishes Schedule";
+  const whole = p.scheduleTitle ?? "Furniture and Finishes Schedule";
+  const title = p.roomName ? `${p.roomName} ${p.scheduleTitle ?? "Schedule"}` : whole;
+  const items = doc.rooms.reduce((n, r) => n + r.lines.length, 0);
+  const footer = (
+    <View style={s.footer} fixed>
+      <Text>{p.clientName ? `Prepared by ${p.studioName} for ${p.clientName}` : `Prepared by ${p.studioName}`}</Text>
+      <Text>{label}</Text>
+      <Text render={({ pageNumber, totalPages }) => `Page ${pageNumber} of ${totalPages}`} />
+    </View>
+  );
   return (
     <Document title={`${p.projectName}, ${title}, ${label}`} author={p.studioName}>
+      {p.cover ? (
+        <Page size="A4" orientation="landscape" style={{ ...s.page, paddingTop: 110 }}>
+          {/* eslint-disable-next-line jsx-a11y/alt-text -- PDF image, not HTML */}
+          {p.branding.logo ? <Image src={p.branding.logo} style={{ ...s.logo, height: 34, marginBottom: 70 }} /> : <Text style={{ fontFamily: p.headingFont, fontSize: 26, marginBottom: 70, color: p.branding.primaryColor }}>{p.studioName}</Text>}
+          <Text style={{ ...s.kicker, fontSize: 9.5, color: p.branding.accentColor }}>
+            {title}, {label}
+          </Text>
+          <Text style={{ fontFamily: p.headingFont, fontSize: 46, lineHeight: 1.05, marginBottom: 18, color: p.branding.primaryColor }}>{p.projectName}</Text>
+          {p.clientName ? <Text style={{ ...s.meta, fontSize: 12 }}>Prepared for {p.clientName}</Text> : null}
+          <Text style={{ ...s.meta, fontSize: 12 }}>{p.dateText}</Text>
+          <View style={{ marginTop: 44, borderTopWidth: 0.6, borderTopColor: rule, paddingTop: 14, width: 340, fontSize: 10.5 }}>
+            <View style={s.totalRow}>
+              <Text style={s.small}>Rooms</Text>
+              <Text>{doc.rooms.length}</Text>
+            </View>
+            <View style={s.totalRow}>
+              <Text style={s.small}>Items</Text>
+              <Text>{items}</Text>
+            </View>
+            {doc.show.prices && doc.rooms.length ? (
+              <View style={s.totalRow}>
+                <Text style={s.small}>{p.roomName ? "Room total including GST" : "Project total including GST"}</Text>
+                <Text>{formatMoney(doc.totals.sellCents)}</Text>
+              </View>
+            ) : null}
+          </View>
+          {doc.rooms.length > 1 ? <Text style={{ ...s.note, width: 520, fontSize: 9.5 }}>{doc.rooms.map((r) => r.name).join(", ")}</Text> : null}
+          {doc.copy === "studio" ? <Text style={s.note}>Studio Copy. Contains trade costs and margin. Not for clients.</Text> : null}
+          {footer}
+        </Page>
+      ) : null}
       <Page size="A4" orientation="landscape" style={s.page}>
         {/* eslint-disable-next-line jsx-a11y/alt-text -- PDF image, not HTML */}
         {p.branding.logo ? <Image src={p.branding.logo} style={s.logo} /> : <Text style={{ fontFamily: p.headingFont, fontSize: 20, marginBottom: 26, color: p.branding.primaryColor }}>{p.studioName}</Text>}
@@ -202,11 +260,7 @@ function ScheduleDocument(p: SchedulePdfProps) {
         {doc.copy === "studio" ? <Text style={s.note}>Studio Copy. Contains trade costs and margin. Not for clients.</Text> : null}
         {doc.copy === "trade" ? <Text style={s.note}>For builders and trades. Sizes are width by depth by height in millimetres. Confirm sizes on site before ordering or installing.</Text> : null}
 
-        <View style={s.footer} fixed>
-          <Text>{p.clientName ? `Prepared by ${p.studioName} for ${p.clientName}` : `Prepared by ${p.studioName}`}</Text>
-          <Text>{label}</Text>
-          <Text render={({ pageNumber, totalPages }) => `Page ${pageNumber} of ${totalPages}`} />
-        </View>
+        {footer}
       </Page>
     </Document>
   );

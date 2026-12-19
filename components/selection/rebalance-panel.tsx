@@ -20,6 +20,9 @@ type Decision = { index: number; status: "pending" | "accepted" | "skipped" };
 
 const ROOM_EVENT = "studio:rebalance-room";
 
+/** Hands a room to the Budget Rebalancer and brings the rebalancer into view. */
+export const rebalanceRoom = (roomId: string) => window.dispatchEvent(new CustomEvent(ROOM_EVENT, { detail: { roomId } }));
+
 /** A small button on a room that is over its budget. It hands the room to the Budget Rebalancer further up the page. */
 export function RebalanceRoomButton({ roomId, roomName }: { roomId: string; roomName: string }) {
   return (

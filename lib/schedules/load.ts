@@ -3,16 +3,32 @@ import { and, asc, eq, inArray, isNotNull, ne } from "drizzle-orm";
 import { db } from "@/lib/db";
 import { presentationDecisions, presentations, products, supplierRequestLines, supplierRequests } from "@/lib/db/schema";
 import { mapLimit, productPdfImage, type PdfImage } from "@/lib/documents/pdf-kit";
+import { fieldsForCategory, formatFieldValue } from "@/lib/selection/custom-fields";
+import { quantitiesByRoom } from "@/lib/selection/locations";
 import { loadSchedule } from "@/lib/selection/queries";
+import { loadFields } from "@/lib/selection/server";
 import { itemStatus, type ScheduleLineInput } from "./build";
 
 // Every selected item on a project, with what the schedule PDF needs: details, lead time and where it is up to.
 export async function loadScheduleLines(studioId: string, projectId: string): Promise<{ lines: ScheduleLineInput[]; images: Map<string, { imageBlobPathname: string | null; imageContentType: string | null; imageUrl: string | null }> }> {
   const schedule = await loadSchedule(studioId, projectId);
-  const chosen = schedule.rooms.flatMap((room) => room.slots.flatMap((slot) => slot.options.filter((o) => o.selected).map((option) => ({ room, slot, option }))));
+  const fields = await loadFields(studioId);
+  const roomsById = new Map(schedule.rooms.map((r) => [r.id, r]));
+  // An item used in several rooms has a line in each, with that room's quantity, so every room adds up on its own
+  // and the project is still counted once.
+  const chosen = schedule.rooms
+    .flatMap((home) =>
+      home.slots.flatMap((slot) =>
+        slot.options
+          .filter((o) => o.selected)
+          .flatMap((option) => quantitiesByRoom(home.id, slot.quantity, slot.placements).flatMap((q) => (q.quantity > 0 && roomsById.has(q.roomId) ? [{ room: roomsById.get(q.roomId)!, slot, option, quantity: q.quantity, home: q.home }] : []))),
+      ),
+    )
+    // In the order rooms appear on the project, a room's own items before ones it shares.
+    .sort((a, b) => schedule.rooms.indexOf(a.room) - schedule.rooms.indexOf(b.room) || Number(b.home) - Number(a.home));
   if (!chosen.length) return { lines: [], images: new Map() };
   const productIds = [...new Set(chosen.map((c) => c.option.productId))];
-  const slotIds = chosen.map((c) => c.slot.id);
+  const slotIds = [...new Set(chosen.map((c) => c.slot.id))];
 
   const [details, decisions, ordered] = await Promise.all([
     db.select({ id: products.id, materials: products.materials, colour: products.colour, imageUrl: products.imageUrl }).from(products).where(and(eq(products.studioId, studioId), inArray(products.id, productIds))),
@@ -35,12 +51,19 @@ export async function loadScheduleLines(studioId: string, projectId: string): Pr
   const orderedSlots = new Set(ordered.map((o) => o.slotId));
   const more = new Map(details.map((d) => [d.id, d]));
 
-  const lines = chosen.map(({ room, slot, option }): ScheduleLineInput => {
+  const lines = chosen.map(({ room, slot, option, quantity, home }): ScheduleLineInput => {
     const extra = more.get(option.productId);
+    const applies = fieldsForCategory(fields, slot.category);
     return {
       roomId: room.id,
       roomName: room.name,
-      slotId: slot.id,
+      slotId: home ? slot.id : `${slot.id}:${room.id}`,
+      docCode: slot.docCode,
+      scheduleType: slot.scheduleType,
+      specs: applies.flatMap((field) => {
+        const value = formatFieldValue(field, slot.customValues[field.key]);
+        return value ? [{ label: field.label, value, audiences: field.audiences }] : [];
+      }),
       item: slot.name,
       product: option.variantName === "Standard" ? option.productName : `${option.productName}, ${option.variantName}`,
       productId: option.productId,
@@ -51,7 +74,7 @@ export async function loadScheduleLines(studioId: string, projectId: string): Pr
       heightMm: option.heightMm,
       materials: extra?.materials ?? null,
       colour: extra?.colour ?? null,
-      quantity: slot.quantity,
+      quantity,
       unitSellCents: option.figures.sellCents,
       unitCostCents: option.figures.costCents,
       unitMarginExGstCents: option.figures.marginExGstCents,
