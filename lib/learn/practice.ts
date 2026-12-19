@@ -8,6 +8,9 @@ import { isMissingTable } from "./db-errors";
 
 export const PRACTICE_PROJECT_NAME = "Practice Home";
 
+/** The made up studio the Learn pictures are taken in (scripts/learn-demo-seed.ts). Never sent anything. */
+export const LEARN_DEMO_SLUG = "learn-demo";
+
 /**
  * A condition that keeps practice projects out of a query on the projects table. Use it in every studio wide
  * figure: reports, finance, cash flow, the inbox and the dashboard.

@@ -30,7 +30,7 @@ export const modules: LessonModule[] = [
     roles: both,
     minutes: 3,
     steps: [
-      { slug: "menu", title: "The Menu", route: "/dashboard", target: "nav.menu", caption: "This menu on the left takes you to every part of the studio.", line: "Click a heading to fold it away.", help: "getting-started", capture: still("Dashboard with the side menu open", { phone: true }) },
+      { slug: "menu", title: "The Menu", route: "/dashboard", target: "nav.menu", caption: "This menu on the left takes you to every part of the studio.", line: "Click a heading to fold it away.", help: "getting-started", capture: still("Dashboard with the side menu open") },
       {
         slug: "search",
         title: "Search",

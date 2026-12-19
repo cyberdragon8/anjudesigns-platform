@@ -60,7 +60,9 @@ async function waitFor(url: string, ms = 180_000) {
 
 function startApp(port: number): ChildProcess {
   const base = `http://localhost:${port}`;
+  // In its own process group, so stopping it stops the Next.js server under it too.
   const child = spawn("pnpm", ["exec", "next", "dev", "-p", String(port)], {
+    detached: true,
     stdio: ["ignore", "pipe", "pipe"],
     env: {
       ...process.env,
@@ -200,7 +202,8 @@ async function boxes(page: Page, step: LessonStep): Promise<MarkerBox[]> {
 
 function save(buffer: Buffer, name: string, ext: string): string {
   const hash = createHash("sha1").update(buffer).digest("hex").slice(0, 10);
-  const file = `${name}-${hash}.${ext}`;
+  // Named by content alone, so the same picture used by several steps is stored once.
+  const file = `${name.split("-").at(-1)}-${hash}.${ext}`;
   writeFileSync(join(OUT_DIR, file), buffer);
   return `/learn/${file}`;
 }
@@ -252,7 +255,12 @@ async function main() {
   const port = givenUrl ? null : await freePort();
   const base = givenUrl ?? `http://localhost:${port}`;
   const app = port ? startApp(port) : null;
-  const stop = () => app?.kill("SIGTERM");
+  const stop = () => {
+    if (!app?.pid) return;
+    try {
+      process.kill(-app.pid, "SIGTERM");
+    } catch {}
+  };
   process.on("exit", stop);
   process.on("SIGINT", () => process.exit(130));
 
