@@ -414,7 +414,7 @@ export function ShareLinks({ presentationId, links, published }: { presentationI
         <form onSubmit={onSubmit} noValidate aria-label="Make a one time link" className="grid gap-x-3 gap-y-1 sm:grid-cols-[minmax(0,1fr)_9rem_auto] sm:items-start">
           <TextField<ShareLinkInput> name="recipient" label="Who Is It For" tip="presentation.link" maxLength={80} autoComplete="off" />
           <SelectField<ShareLinkInput> name="days" label="Lasts For" placeholder="Choose" options={[{ value: "1", label: "1 Day" }, { value: "3", label: "3 Days" }, { value: "7", label: "7 Days" }, { value: "14", label: "14 Days" }, { value: "30", label: "30 Days" }]} />
-          <Button type="submit" variant="outline" disabled={form.formState.isSubmitting || !published} className="sm:mt-7">
+          <Button type="submit" variant="outline" disabled={form.formState.isSubmitting || !published} className="sm:mt-6">
             {form.formState.isSubmitting ? "Making" : "Make Link"}
           </Button>
         </form>

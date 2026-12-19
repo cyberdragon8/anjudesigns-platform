@@ -305,7 +305,7 @@ export function InviteTeamMember({ taken = [] }: { taken?: string[] }) {
   return (
     <FormProvider {...form}>
       <form onSubmit={onSubmit} noValidate aria-label="Add a team member" data-guide="team.invite" className="@container grid gap-4">
-        <div className="grid gap-x-6 gap-y-4 @xl:grid-cols-2">
+        <div className="grid gap-x-6 gap-y-1 @xl:grid-cols-2">
           <TextField<TeamInviteInput> name="name" label="Name" maxLength={120} autoComplete="off" />
           <EmailField<TeamInviteInput> name="email" label="Email Address" />
         </div>

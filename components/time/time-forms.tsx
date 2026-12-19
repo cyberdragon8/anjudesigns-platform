@@ -117,8 +117,8 @@ export function TimerBar({ running, now, projects, fixedProjectId }: { running: 
         {fixedProjectId ? null : <SelectField<StartTimerInput> name="projectId" label="Project" placeholder="Choose a project" options={projects} />}
         <SelectField<StartTimerInput> name="category" label="Kind of Work" placeholder="Choose" options={timeCategories} />
         <TextField<StartTimerInput> name="note" label="Note" maxLength={500} autoComplete="off" />
-        {/* In line with the fields on a wide screen: the label row above each field is 28px tall. */}
-        <div className="flex flex-wrap items-center gap-x-5 gap-y-3 sm:col-span-2 lg:col-span-1 lg:h-10 lg:mt-7">
+        {/* In line with the fields on a wide screen: the label row above each field is 24px tall. */}
+        <div className="flex flex-wrap items-center gap-x-5 gap-y-3 sm:col-span-2 lg:col-span-1 lg:h-10 lg:mt-6">
           <Button type="submit" disabled={form.formState.isSubmitting}>
             {form.formState.isSubmitting ? "Starting" : "Start Timer"}
           </Button>
@@ -176,7 +176,7 @@ export function TimeEntryForm({
         <div className={people ? "sm:col-span-2 lg:col-span-3" : "sm:col-span-2 lg:col-span-1"}>
           <TextField<TimeEntryInput> name="note" label="Note" maxLength={500} autoComplete="off" />
         </div>
-        <div className={people ? "flex flex-wrap items-center gap-x-5 gap-y-3 sm:col-span-2 lg:col-span-1 lg:mt-7 lg:h-10" : "flex flex-wrap items-center gap-x-5 gap-y-3 sm:col-span-2 lg:col-span-4"}>
+        <div className={people ? "flex flex-wrap items-center gap-x-5 gap-y-3 sm:col-span-2 lg:col-span-1 lg:mt-6 lg:h-10" : "flex flex-wrap items-center gap-x-5 gap-y-3 sm:col-span-2 lg:col-span-4"}>
           <Button type="submit" disabled={form.formState.isSubmitting}>
             {form.formState.isSubmitting ? "Saving" : entryId ? "Save Time" : "Log Time"}
           </Button>
@@ -299,7 +299,7 @@ export function FeeSettingsForm({ projectId, initial }: { projectId: string; ini
   return (
     <FormPage form={form} onSubmit={submit} label="Fee settings" embedded bodyClassName="grid max-w-4xl gap-x-3 gap-y-0.5 sm:grid-cols-2 lg:grid-cols-4">
         <TextField<FeeSettingsInput> name="designFee" label="Design Fee Before GST (AUD)" inputMode="decimal" before="$" hint="The fixed fee in the agreement" />
-        <TextField<FeeSettingsInput> name="hoursAllowed" label="Hours Allowed for the Fee" inputMode="decimal" after="hours" hint="Leave empty for no limit" />
+        <TextField<FeeSettingsInput> name="hoursAllowed" label="Time Allowed for the Fee (Hours)" inputMode="decimal" after="hours" hint="Leave empty for no limit" />
         <TextField<FeeSettingsInput> name="hourlyRate" label="Hourly Rate for Extra Work (AUD)" inputMode="decimal" before="$" hint="Before GST" />
         <TextField<FeeSettingsInput> name="revisionRounds" label="Revision Rounds Included" inputMode="numeric" autoComplete="off" />
         <div className="sm:col-span-2 lg:col-span-4">
@@ -353,7 +353,7 @@ export function RevisionRoundForm({ projectId, today }: { projectId: string; tod
       <form onSubmit={submit} noValidate aria-label="Record a revision round" className="grid max-w-4xl gap-x-3 gap-y-0.5 sm:grid-cols-[10.5rem_minmax(0,1fr)] lg:grid-cols-[10.5rem_minmax(0,1fr)_auto]">
         <TextField<RevisionRoundInput> name="roundDate" label="Date" type="date" />
         <TextField<RevisionRoundInput> name="note" label="What Was Revised" maxLength={200} autoComplete="off" placeholder="For example, living room layout reworked" />
-        <div className="sm:col-span-2 lg:col-span-1 lg:mt-7">
+        <div className="sm:col-span-2 lg:col-span-1 lg:mt-6">
           <Button type="submit" variant="outline" disabled={form.formState.isSubmitting}>
             {form.formState.isSubmitting ? "Saving" : "Record a Revision Round"}
           </Button>

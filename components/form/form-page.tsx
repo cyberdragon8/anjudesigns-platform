@@ -1,9 +1,10 @@
 "use client";
 
-import { ArrowDown, ArrowUp, Plus, X } from "lucide-react";
+import { ArrowDown, ArrowUp, Check, Plus, X } from "lucide-react";
+import Link from "next/link";
 import { createContext, useContext, useEffect, useId, useRef, useState, type FormEventHandler, type KeyboardEvent, type ReactNode } from "react";
 import { FormProvider, get, useController, useFormContext, useFormState, type FieldValues, type Path, type UseFormReturn } from "react-hook-form";
-import { FormError } from "@/components/form/field";
+import { FieldSectionContext, FormError } from "@/components/form/field";
 import { HelpTip } from "@/components/help-tip";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -15,7 +16,7 @@ import { cn } from "@/lib/utils";
 
 const leaveQuestion = "You have unsaved changes. Leave without saving them?";
 
-type PageContext = { cancel?: () => void; embedded?: boolean };
+type PageContext = { cancel?: () => void; embedded?: boolean; layout?: "stacked" | "settings" };
 const FormPageContext = createContext<PageContext>({});
 
 /**
@@ -29,6 +30,7 @@ export function FormPage<T extends FieldValues>({
   label,
   aside,
   embedded,
+  layout = "stacked",
   children,
   className,
   bodyClassName,
@@ -43,6 +45,11 @@ export function FormPage<T extends FieldValues>({
   aside?: ReactNode;
   /** The form sits inside a panel that is already a card, so its sections are divided by lines and not drawn as cards. */
   embedded?: boolean;
+  /**
+   * `settings` puts each section's title and description in a column on the left of its fields from 1024px up,
+   * with a hairline between sections, and Cancel at the left of the action bar. For a record's details.
+   */
+  layout?: "stacked" | "settings";
   children: ReactNode;
   className?: string;
   /** The grid the fields sit in, for a form that lays its fields out itself and has no sections. */
@@ -81,7 +88,7 @@ export function FormPage<T extends FieldValues>({
 
   return (
     <FormProvider {...form}>
-      <FormPageContext.Provider value={{ cancel, embedded }}>
+      <FormPageContext.Provider value={{ cancel, embedded, layout }}>
         <form
           ref={element}
           onSubmit={onSubmit}
@@ -91,7 +98,7 @@ export function FormPage<T extends FieldValues>({
           // Fields scroll clear of the action bar when they take the focus, so it never covers what is being typed.
           className={cn("grid items-start gap-5 [&_input]:scroll-mb-28 [&_select]:scroll-mb-28 [&_textarea]:scroll-mb-28", aside ? "xl:grid-cols-[minmax(0,48rem)_17rem] xl:gap-x-6" : embedded ? "" : "max-w-3xl", className)}
         >
-          <div className={cn("grid min-w-0", bodyClassName ?? "gap-5")}>{children}</div>
+          <div className={cn("grid min-w-0", bodyClassName ?? (layout === "settings" ? "gap-0" : "gap-4"))}>{children}</div>
           {aside ? <div className="min-w-0 max-xl:hidden xl:sticky xl:top-6">{aside}</div> : null}
         </form>
       </FormPageContext.Provider>
@@ -101,36 +108,60 @@ export function FormPage<T extends FieldValues>({
 
 /**
  * A titled group of fields on a card. Fields sit two across from tablet width up. Wrap a field in `Wide` to give
- * it the full width, which suits addresses and long text.
+ * it the full width, which suits addresses and long text. A field whose label is the same as the section title
+ * shows no label of its own, so a Notes box in a Notes section does not say Notes twice.
  */
 export function FormSection({ title, description, columns = 2, children, className, "data-guide": guide }: { title: string; description?: string; columns?: 1 | 2; children: ReactNode; className?: string; "data-guide"?: string }) {
-  const { embedded } = useContext(FormPageContext);
+  const { embedded, layout } = useContext(FormPageContext);
+  const fields = <FieldSectionContext.Provider value={{ title }}>{children}</FieldSectionContext.Provider>;
+  if (layout === "settings") {
+    return (
+      <fieldset data-guide={guide} className={cn("min-w-0 border-t border-border/70 py-6 first:border-t-0 first:pt-0 lg:grid lg:grid-cols-[minmax(0,13rem)_minmax(0,1fr)] lg:gap-x-10", className)}>
+        {/* The legend names the group for screen readers. The title people see sits in the left column. */}
+        <legend className="sr-only">{title}</legend>
+        <div className="pb-4 lg:pb-0 lg:pt-0.5">
+          <p aria-hidden className="font-heading text-[1.2rem] leading-tight">
+            {title}
+          </p>
+          {description ? <p className="mt-1 text-sm leading-relaxed text-muted-foreground">{description}</p> : null}
+        </div>
+        <div className="@container min-w-0">
+          <div className={cn("grid gap-x-5", columns === 2 && "@md:grid-cols-2")}>{fields}</div>
+        </div>
+      </fieldset>
+    );
+  }
   if (embedded) {
     return (
-      <fieldset data-guide={guide} className={cn("min-w-0 border-t border-border/70 pt-5 first:border-t-0 first:pt-0", className)}>
+      <fieldset data-guide={guide} className={cn("min-w-0 border-t border-border/70 pt-6 first:border-t-0 first:pt-0", className)}>
         <legend className="float-left w-full font-heading text-[1.3rem] leading-tight">{title}</legend>
         {description ? <p className="clear-both pt-0.5 text-sm leading-relaxed text-muted-foreground">{description}</p> : null}
-        <div className={cn("clear-both grid gap-x-5 gap-y-2 pt-3", columns === 2 && "sm:grid-cols-2")}>{children}</div>
+        <div className={cn("clear-both grid gap-x-5 pt-3", columns === 2 && "sm:grid-cols-2")}>{fields}</div>
       </fieldset>
     );
   }
   return (
-    <fieldset data-guide={guide} className={cn("min-w-0 rounded-2xl bg-card px-5 pb-4 pt-5 shadow-[var(--shadow-soft)] ring-1 ring-foreground/[0.06] sm:px-7 sm:pb-5 sm:pt-6", className)}>
+    <fieldset data-guide={guide} className={cn("min-w-0 rounded-2xl bg-card px-5 pb-3 pt-5 shadow-[var(--shadow-soft)] ring-1 ring-foreground/[0.06] sm:px-7 sm:pb-4 sm:pt-6", className)}>
       <legend className="float-left w-full font-heading text-[1.5rem] leading-tight">{title}</legend>
       {description ? <p className="clear-both pt-1 text-sm leading-relaxed text-muted-foreground">{description}</p> : null}
-      <div className={cn("clear-both grid gap-x-5 gap-y-2 pt-4", columns === 2 && "sm:grid-cols-2")}>{children}</div>
+      <div className={cn("clear-both grid gap-x-5 pt-4", columns === 2 && "sm:grid-cols-2")}>{fields}</div>
     </fieldset>
   );
 }
 
 /** A field that takes the full width of its section. */
 export function Wide({ children, className }: { children: ReactNode; className?: string }) {
-  return <div className={cn("min-w-0 sm:col-span-2", className)}>{children}</div>;
+  const { layout } = useContext(FormPageContext);
+  return <div className={cn("min-w-0", layout === "settings" ? "@md:col-span-2" : "sm:col-span-2", className)}>{children}</div>;
 }
 
 /**
  * Save and Cancel together, on the right. On a long form the bar stays at the bottom of the screen until the end
- * of the form is reached. It says when there are unsaved changes and shows the form's own error.
+ * of the form is reached. It says when there are unsaved changes and shows the form's own error. In the settings
+ * layout Cancel, or a link back, sits on the left instead.
+ *
+ * With `requireChanges` there is no Save until something has changed. In its place the bar says No Changes, or
+ * Saved with a tick just after a save, so a saved form never shows a greyed out button that looks broken.
  */
 export function FormActions({
   submitLabel,
@@ -139,6 +170,7 @@ export function FormActions({
   sticky = true,
   requireChanges,
   cancelLabel = "Cancel",
+  back,
   children,
 }: {
   /** Named for the thing being saved, such as Save Project. */
@@ -147,14 +179,36 @@ export function FormActions({
   error?: string | null;
   /** Off for short forms and for pages that hold several forms. */
   sticky?: boolean;
-  /** Save stays off until something has changed. For settings that are already saved. */
+  /** No Save until something has changed. For settings and records that are already saved. */
   requireChanges?: boolean;
   cancelLabel?: string;
+  /** A link out of the form, such as back to a list, for a form that has no Cancel. Asks first when there are unsaved changes. */
+  back?: { href: string; label: string };
   /** Other quiet actions, shown before Cancel. Never anything that deletes. */
   children?: ReactNode;
 }) {
-  const { cancel, embedded } = useContext(FormPageContext);
+  const { cancel, embedded, layout } = useContext(FormPageContext);
   const { isDirty, isSubmitting } = useFormState();
+  const saved = useJustSaved(isDirty, isSubmitting);
+  const idle = requireChanges && !isDirty && !isSubmitting;
+  const left = layout === "settings";
+
+  const leave = cancel ? (
+    <Button type="button" variant="ghost" className="pointer-coarse:h-11" disabled={isSubmitting} onClick={cancel}>
+      {cancelLabel}
+    </Button>
+  ) : back ? (
+    <Link
+      href={back.href}
+      className="inline-flex h-10 items-center rounded-md px-3 text-sm font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground pointer-coarse:h-11 dark:hover:bg-muted/50"
+      onClick={(event) => {
+        if (isDirty && !window.confirm(leaveQuestion)) event.preventDefault();
+      }}
+    >
+      {back.label}
+    </Link>
+  ) : null;
+
   return (
     <div
       className={cn(
@@ -165,6 +219,7 @@ export function FormActions({
         sticky && (embedded ? "-mx-6 bg-card/95 px-6 supports-[backdrop-filter]:bg-card/85 sm:-mx-8 sm:px-8" : "-mx-5 bg-background/95 px-5 supports-[backdrop-filter]:bg-background/85 sm:mx-0 sm:px-1"),
       )}
     >
+      {left && leave ? <div className={cn("flex items-center", cancel ? "-ml-5" : "-ml-3")}>{leave}</div> : null}
       <div className="mr-auto flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1">
         <FormError message={error} />
         {isDirty && !isSubmitting ? (
@@ -174,15 +229,59 @@ export function FormActions({
         ) : null}
       </div>
       {children}
-      {cancel ? (
-        <Button type="button" variant="ghost" className="pointer-coarse:h-11" disabled={isSubmitting} onClick={cancel}>
-          {cancelLabel}
+      {left ? null : leave}
+      {idle ? (
+        <NothingToSave saved={saved} />
+      ) : (
+        <Button type="submit" className="pointer-coarse:h-11" disabled={isSubmitting} aria-busy={isSubmitting || undefined}>
+          {isSubmitting ? busyLabel : submitLabel}
         </Button>
-      ) : null}
-      <Button type="submit" className="pointer-coarse:h-11" disabled={isSubmitting || (requireChanges && !isDirty)} aria-busy={isSubmitting || undefined}>
-        {isSubmitting ? busyLabel : submitLabel}
-      </Button>
+      )}
     </div>
+  );
+}
+
+// True from the end of a save that went through until something is changed again.
+function useJustSaved(isDirty: boolean, isSubmitting: boolean) {
+  const [saved, setSaved] = useState(false);
+  const [wasSubmitting, setWasSubmitting] = useState(isSubmitting);
+  if (isSubmitting !== wasSubmitting) {
+    setWasSubmitting(isSubmitting);
+    setSaved(!isSubmitting && !isDirty);
+  }
+  if (saved && isDirty) setSaved(false);
+  return saved;
+}
+
+// Shown where Save would be when there is nothing to save: quiet words, never a greyed out button.
+function NothingToSave({ saved, className }: { saved: boolean; className?: string }) {
+  return (
+    <p role="status" className={cn("inline-flex h-10 items-center gap-1.5 text-sm text-muted-foreground pointer-coarse:h-11", className)}>
+      {saved ? (
+        <>
+          <Check aria-hidden className="size-4" strokeWidth={2} />
+          Saved
+        </>
+      ) : (
+        "No Changes"
+      )}
+    </p>
+  );
+}
+
+/**
+ * The Save button for a form that is already saved and has its own layout, outside FormActions. Until something
+ * changes it says No Changes, or Saved with a tick just after a save, in place of a greyed out button.
+ * `blocked` keeps the button off while there are changes that cannot be saved yet, such as a value still wrong.
+ */
+export function SaveButton({ label, busyLabel = "Saving", blocked, size, variant, className }: { label: string; busyLabel?: string; blocked?: boolean; size?: "default" | "sm" | "lg"; variant?: "default" | "outline"; className?: string }) {
+  const { isDirty, isSubmitting } = useFormState();
+  const saved = useJustSaved(isDirty, isSubmitting);
+  if (!isDirty && !isSubmitting) return <NothingToSave saved={saved} className={cn(size === "lg" && "h-12", size === "sm" && "h-8", className)} />;
+  return (
+    <Button type="submit" size={size} variant={variant} className={className} disabled={isSubmitting || blocked} aria-busy={isSubmitting || undefined}>
+      {isSubmitting ? busyLabel : label}
+    </Button>
   );
 }
 
@@ -269,7 +368,7 @@ export function RowList<T extends FieldValues>({
   };
 
   return (
-    <div role="group" aria-labelledby={`${id}-label`} aria-describedby={error ? `${id}-error` : hint ? `${id}-hint` : undefined} className="grid min-w-0 gap-1.5">
+    <div role="group" aria-labelledby={`${id}-label`} aria-describedby={error ? `${id}-error` : hint ? `${id}-hint` : undefined} className="grid min-w-0 gap-1.5 pb-4">
       <div className="flex min-h-6 items-center gap-1.5">
         <span id={`${id}-label`} className="text-sm font-medium leading-none">
           {label}

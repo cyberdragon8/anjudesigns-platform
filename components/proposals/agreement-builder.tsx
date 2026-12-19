@@ -83,7 +83,7 @@ export function WordingField({ name, label, rows = 5, hint, headings = true }: {
           box.current = el;
         }}
       />
-      <div className="min-h-[1.125rem] text-[13px]">
+      <div className="min-h-3 text-[13px] leading-4">
         {error ? (
           <p id={`${id}-error`} role="alert" className="font-medium text-destructive">
             {error}
@@ -109,7 +109,7 @@ export function ScopeSections() {
             <div className="min-w-0 flex-1">
               <TextField<AgreementForm> name={`scope.${i}.heading`} label={`Section ${i + 1} Heading`} maxLength={120} autoComplete="off" />
             </div>
-            <div className="mt-7 flex gap-1.5">
+            <div className="mt-6 flex gap-1.5">
               <button type="button" className={iconButton} disabled={i === 0} onClick={() => sections.move(i, i - 1)} aria-label={`Move section ${i + 1} up`}>
                 <ArrowUp aria-hidden className="size-4" />
               </button>

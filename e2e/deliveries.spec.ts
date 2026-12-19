@@ -18,7 +18,7 @@ test("deliveries: client share, deposits, receiving, a claim, the calendar and t
   await page.goto("/suppliers/new");
   const supplier = form(page, "Supplier details");
   await supplier.getByLabel("Supplier Name").fill("Delivery Test Supplier");
-  await supplier.getByLabel("Trade Discount Off Retail (%)").fill("40");
+  await supplier.getByLabel("Trade Discount (%)").fill("40");
   await supplier.getByLabel("Contact Name").fill("Robin Vale");
   await button(page, "Add Supplier").click();
   await page.waitForURL(/\/suppliers\/[0-9a-f-]{36}$/);

@@ -70,7 +70,7 @@ function SampleForm({ sample, finishes, onDone }: { sample: SampleCardView | nul
           <Button
             type="button"
             variant="outline"
-            className="pointer-coarse:h-11 @md:mt-7"
+            className="pointer-coarse:h-11 @md:mt-6"
             onClick={async () => {
               const result = await suggestSampleLabel().catch(() => null);
               if (result?.ok) form.setValue("label", result.label, { shouldDirty: true, shouldValidate: true });

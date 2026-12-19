@@ -101,7 +101,7 @@ export function MappingForm({ choices, initial }: { choices: XeroChoices; initia
   });
 
   return (
-    <FormPage form={form} onSubmit={submit} label="Accounts and tax" embedded bodyClassName="grid gap-x-5 gap-y-3 sm:grid-cols-2">
+    <FormPage form={form} onSubmit={submit} label="Accounts and tax" embedded bodyClassName="grid gap-x-5 gap-y-1 sm:grid-cols-2">
         <SelectField<MappingInput> name="salesAccountCode" label="Account for Client Invoices" tip="xero.sales_account" placeholder="Choose an account" options={choices.revenueAccounts} />
         <SelectField<MappingInput> name="salesTaxType" label="Tax Rate for Client Invoices" placeholder="Choose a tax rate" options={choices.salesTaxes} />
         <SelectField<MappingInput> name="purchasesAccountCode" label="Account for Supplier Bills" tip="xero.purchases_account" placeholder="Choose an account" options={choices.costAccounts} />
@@ -168,7 +168,7 @@ export function FinanceSettingsForm({ initial }: { initial: FinanceSettingsInput
     router.refresh();
   });
   return (
-    <FormPage form={form} onSubmit={submit} label="Finance settings" embedded bodyClassName="grid gap-x-5 gap-y-3 sm:grid-cols-2">
+    <FormPage form={form} onSubmit={submit} label="Finance settings" embedded bodyClassName="grid gap-x-5 gap-y-1 sm:grid-cols-2">
         <div className="self-center sm:col-span-2">
           <CheckboxField<FinanceSettingsInput> name="gstRegistered" label="Registered for GST" />
         </div>

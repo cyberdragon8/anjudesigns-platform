@@ -7,6 +7,7 @@ import { FormProvider, useFieldArray, useForm } from "react-hook-form";
 import { toast } from "sonner";
 import { createProposal, saveProposal } from "@/app/(app)/projects/actions";
 import { applyServerErrors, FormError, genericFailure, TextAreaField, TextField } from "@/components/form/field";
+import { SaveButton } from "@/components/form/form-page";
 import { Button } from "@/components/ui/button";
 import { proposalContentSchema, proposalNotesSchema, type ProposalContentInput, type ProposalNotesInput } from "@/lib/validation/projects";
 
@@ -58,7 +59,7 @@ export function ProposalEditor({ projectId, proposalId, initial }: { projectId: 
   const [formError, setFormError] = useState<string | null>(null);
   const form = useForm<ProposalContentInput>({ resolver: zodResolver(proposalContentSchema), mode: "onTouched", defaultValues: initial });
   const sections = useFieldArray({ control: form.control, name: "sections" });
-  const { isSubmitting, isDirty } = form.formState;
+  const { isDirty } = form.formState;
 
   const onSubmit = form.handleSubmit(
     async (values) => {
@@ -101,9 +102,7 @@ export function ProposalEditor({ projectId, proposalId, initial }: { projectId: 
         </div>
         <FormError message={formError} />
         <div className="flex flex-wrap items-center gap-x-4 gap-y-3 border-t border-border/70 pt-4">
-          <Button type="submit" disabled={isSubmitting || !isDirty}>
-            {isSubmitting ? "Saving" : "Save Proposal"}
-          </Button>
+          <SaveButton label="Save Proposal" />
           {isDirty ? (
             <p className="text-sm text-muted-foreground">You have unsaved changes. Save before downloading the PDF.</p>
           ) : (

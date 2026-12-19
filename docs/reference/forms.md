@@ -19,6 +19,11 @@ Every form in the app, what checks it, and the rules for each field. Read this b
 | `EmailField` | Every email address | `type="email"`, `inputMode="email"`, no capitals or spelling correction, 254 character limit, `autoComplete="off"` unless given |
 | `PhoneField` | Every phone number. `kind="mobile"` for numbers that are sent texts | `type="tel"`, `inputMode="tel"`, 20 character limit. On leaving the field a valid number is tidied to 0412 345 678 |
 | `TextAreaField`, `SelectField`, `CheckboxField` | Longer text, choices, ticks | The same label, hint and message layout |
+| `SwitchField` | An on or off setting, such as Use This Supplier | Its name with a one line explanation, and the switch on the right. A checkbox with the switch role |
+
+Every field takes `hideLabel`, which keeps the label for screen readers and tests but does not show it. A field whose label is the same as its section title, such as Notes in a Notes section, hides its label this way without being asked, so the page never says the same word twice.
+
+Spacing is set once in `FieldFrame` for every form: about 6px from label to field, then a line kept under the field for its hint or message (hint and character count share it), so fields sit about 20px apart. Grids that hold fields need no extra row gap. Buttons lined up beside a field are moved down by the label row's height, `mt-6`.
 
 `autoComplete` is `off` for details about other people (clients, suppliers, trades), so the browser never offers the designer's own details. It is `email` on the sign in page and `tel` or `email` on the studio's own details and signature.
 
@@ -54,15 +59,16 @@ Full page forms and edit screens share one layout, from `components/form/form-pa
 | Component | What it does |
 | --- | --- |
 | `FormPage` | Wraps the form (it supplies `FormProvider`, `noValidate` and the accessible name). Ctrl or Cmd with S or Enter saves from anywhere in the form. Escape cancels when nothing has changed and nothing is open. Closing or reloading the tab with unsaved changes asks first, and so does Cancel. `aside` shows a summary beside the form on wide screens. `embedded` is for a form inside a panel that is already a card. `bodyClassName` is for a small form that lays out its own grid |
-| `FormSection` | A titled group of fields with a one line description. A card on a page, a ruled group when embedded. Fields sit two across from tablet width up and one across on a phone. `columns={1}` for long text |
+| `FormSection` | A titled group of fields with a one line description. A card on a page, a ruled group when embedded. Fields sit two across from tablet width up and one across on a phone. `columns={1}` for long text. With `layout="settings"` on `FormPage`, the title and description sit in a left column beside the fields from 1024px up, with a hairline between sections and about 32px around it |
 | `Wide` | Gives one field the full width of its section: addresses and long text |
-| `FormActions` | The one bar of actions: the form's error and "Unsaved Changes" on the left, Cancel then the primary button on the right. The primary button is named for the thing (Save Project) and shows progress while saving. `sticky` (the default) keeps the bar at the bottom of the screen until the end of the form, with a top border and safe area padding on phones. Fields scroll clear of it when they take the focus. `sticky={false}` for short forms and for pages that hold several forms. `requireChanges` keeps Save off until something changes |
+| `FormActions` | The one bar of actions: the form's error and "Unsaved Changes" on the left, Cancel then the primary button on the right. The primary button is named for the thing (Save Project) and shows progress while saving. `sticky` (the default) keeps the bar at the bottom of the screen until the end of the form, with a top border and safe area padding on phones. Fields scroll clear of it when they take the focus. `sticky={false}` for short forms and for pages that hold several forms. `requireChanges` shows no Save until something changes: in its place the bar says No Changes, or Saved with a tick just after a save, never a greyed out button. `back` adds a link out of the form, such as Back to Suppliers, for an edit form with no Cancel. In the settings layout Cancel or the link sits at the left |
+| `SaveButton` | The same No Changes or Saved state for a form with its own layout, outside `FormActions`. `blocked` keeps it off while a change cannot be saved yet |
 | `FormSummary` | Figures worked out live from the form, shown in `aside` |
 | `RowList` | A list kept as one item per line (scope, constraints), edited as rows with Add Item, remove and move up or down. Enter adds the next row. The saved text is unchanged: the items joined by new lines |
 
 Field extras in `components/form/field.tsx`:
 
-- `TextField` takes `before` and `after` to show a unit inside the field: `before="$"` for money, `after="%"`, `after="days"`, `after="mm"`. A field with a unit is sized for a short number. Keep the unit in the label too, as the label is the field's name.
+- `TextField` takes `before` and `after` to show a unit inside the field: `before="$"` for money, `after="%"`, `after="days"`, `after="mm"`. A field with a unit is sized for a short number. The unit is said once: write it in brackets at the end of the label, such as `label="Trade Discount (%)"` with `after="%"`, and the brackets are read to screen readers only, so people see Trade Discount with % in the box. Never put the unit in the label's words, such as "Days to Pay". `tests/form-labels.test.ts` checks every form for this.
 - `DateField` adds Today and Clear under the date.
 - `TextAreaField` takes `count` to show how much of the limit is used.
 
@@ -81,7 +87,7 @@ Where the layout is used:
 | --- | --- | --- |
 | Project, new and edit | Project and Client, Dates, Budget and Pricing, Brief, Scope and Constraints, with an At a Glance summary beside it on wide screens | Sticky |
 | Client, new and edit | Contact, Notes | At the end |
-| Supplier, new and edit | Terms, Contact, Notes | Sticky |
+| Supplier, new and edit | Supplier, Terms, Contact, Notes, in the settings layout | Sticky, Back to Suppliers or Cancel on the left |
 | Lead, new and edit | Who It Is For, The Work | Sticky |
 | Product, new and edit | Product, Code and Prices, Size and Finish, Description and Links | Sticky |
 | Calendar event | What and When, The Trade, Notes | At the end |

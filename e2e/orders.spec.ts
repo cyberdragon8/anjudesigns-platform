@@ -23,7 +23,7 @@ test("ordering: stock check, supplier reply by webhook, purchase order and track
   await page.goto("/suppliers/new");
   const supplier = form(page, "Supplier details");
   await supplier.getByLabel("Supplier Name").fill("Order Test Supplier");
-  await supplier.getByLabel("Trade Discount Off Retail (%)").fill("40");
+  await supplier.getByLabel("Trade Discount (%)").fill("40");
   await supplier.getByLabel("Contact Name").fill("Jordan Lee");
   await supplier.getByLabel("Your Trade Account Number").fill("T-1042");
   await button(page, "Add Supplier").click();

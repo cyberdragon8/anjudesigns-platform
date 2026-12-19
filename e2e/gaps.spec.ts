@@ -107,7 +107,7 @@ test("client pricing: markup, discount and an exact price on one item", async ({
   await signIn(page, people.pm.email);
   await page.goto("/suppliers/new");
   await form(page, "Supplier details").getByLabel("Supplier Name").fill("Pricing Policy Supplier");
-  await form(page, "Supplier details").getByLabel("Trade Discount Off Retail (%)").fill("40");
+  await form(page, "Supplier details").getByLabel("Trade Discount (%)").fill("40");
   await button(page, "Add Supplier").click();
   await page.waitForURL(/\/suppliers\/[0-9a-f-]{36}$/);
   await page.goto(`/catalogue/new?supplier=${page.url().split("/").pop()}`);

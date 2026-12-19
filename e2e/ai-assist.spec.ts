@@ -192,7 +192,7 @@ test("budget rebalancer: over budget, see a swap side by side, show another, acc
 
   await page.goto("/suppliers/new");
   await form(page, "Supplier details").getByLabel("Supplier Name").fill("Rebalance Supplier");
-  await form(page, "Supplier details").getByLabel("Trade Discount Off Retail (%)").fill("40");
+  await form(page, "Supplier details").getByLabel("Trade Discount (%)").fill("40");
   await button(page, "Add Supplier").click();
   await page.waitForURL(/\/suppliers\/[0-9a-f-]{36}$/);
   const supplierId = page.url().split("/").pop()!;

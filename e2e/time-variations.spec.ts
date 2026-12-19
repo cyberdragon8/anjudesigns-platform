@@ -43,7 +43,7 @@ test("time: fee settings, logging, the timer, revision rounds and invoicing extr
   await button(page, "Save Fee Settings").click();
   await expect(text(page, "Enter an hourly rate in dollars, such as 200")).toBeVisible();
   await fee.getByLabel("Design Fee Before GST (AUD)").fill("12000");
-  await fee.getByLabel("Hours Allowed for the Fee").fill("60");
+  await fee.getByLabel("Time Allowed for the Fee").fill("60");
   await fee.getByLabel("Hourly Rate for Extra Work (AUD)").fill("200");
   await button(page, "Save Fee Settings").click();
   await expect(text(page, "Fee settings saved")).toBeVisible();

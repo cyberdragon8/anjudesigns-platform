@@ -29,7 +29,7 @@ test("presentations: build, invite, publish, client comments and approves, one t
   // A supplier at 40% off with one product, on a project with one room and one selected item.
   await page.goto("/suppliers/new");
   await form(page, "Supplier details").getByLabel("Supplier Name").fill("Hidden Trade Supplier");
-  await form(page, "Supplier details").getByLabel("Trade Discount Off Retail (%)").fill("40");
+  await form(page, "Supplier details").getByLabel("Trade Discount (%)").fill("40");
   await button(page, "Add Supplier").click();
   await page.waitForURL(/\/suppliers\/[0-9a-f-]{36}$/);
   await page.goto(`/catalogue/new?supplier=${page.url().split("/").pop()}`);
@@ -259,7 +259,7 @@ test("presentations: confirm before removing, approvals tied to what was shown, 
   // A supplier with two side tables, and a discount rule that asks before it is removed.
   await page.goto("/suppliers/new");
   await form(page, "Supplier details").getByLabel("Supplier Name").fill("Snapshot Supplier");
-  await form(page, "Supplier details").getByLabel("Trade Discount Off Retail (%)").fill("30");
+  await form(page, "Supplier details").getByLabel("Trade Discount (%)").fill("30");
   await button(page, "Add Supplier").click();
   await page.waitForURL(/\/suppliers\/[0-9a-f-]{36}$/);
   const supplierUrl = page.url();

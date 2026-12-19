@@ -49,7 +49,7 @@ export function EventForm({ projectId, projects, people, eventId, initial, doneH
     // A compact form in place. FormPage keeps saving from the keyboard and the warning before leaving with changes.
     <FormPage form={form} onSubmit={submit} label={eventId ? "Edit event" : "Add event"} embedded className="max-w-5xl" bodyClassName="grid gap-x-3 gap-y-0.5 sm:grid-cols-2 lg:grid-cols-4">
         {projects ? (
-          <div className="grid gap-1 sm:col-span-2 lg:col-span-4 lg:max-w-md">
+          <div className="grid sm:col-span-2 lg:col-span-4 lg:max-w-md">
             <label htmlFor={projectFieldId} className="flex min-h-6 items-center text-sm font-medium">
               Project
             </label>
@@ -61,7 +61,7 @@ export function EventForm({ projectId, projects, people, eventId, initial, doneH
                 </option>
               ))}
             </select>
-            <div className="min-h-[1.125rem]" />
+            <div className="min-h-4" />
           </div>
         ) : null}
         <SelectField<EventInput> name="kind" label="Kind of Event" placeholder="Choose a Kind" options={options(eventKinds, eventKindLabels)} />
