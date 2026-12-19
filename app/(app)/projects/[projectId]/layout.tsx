@@ -3,7 +3,7 @@ import Link from "next/link";
 import { DesignerPicker } from "@/components/projects/workspace/designer-picker";
 import { OnOverview, ProjectCrumbs, ProjectTabs, ProjectTitle, type ProjectGroup } from "@/components/projects/workspace/project-chrome";
 import { WorkspaceBody } from "@/components/projects/workspace/workspace-body";
-import { HelpLink } from "@/components/shell/page-header";
+import { HelpIconLink } from "@/components/shell/page-header";
 import { can } from "@/lib/auth/permissions";
 import { formatDate } from "@/lib/format";
 import { unreadProjectMailCount } from "@/lib/mail/queries";
@@ -126,7 +126,7 @@ export default async function ProjectLayout({ children, params }: LayoutProps<"/
               Edit Details
             </Link>
             <OnOverview base={base}>
-              <HelpLink route="/projects/[projectId]" />
+              <HelpIconLink route="/projects/[projectId]" />
             </OnOverview>
           </div>
         </div>

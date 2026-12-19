@@ -72,7 +72,7 @@ export function SectionHeader({
 }
 
 /** The help link as a small round button beside a page's main action. It keeps its full name for screen readers. */
-function HelpIconLink({ route }: { route: keyof typeof routeHelp | string }) {
+export function HelpIconLink({ route }: { route: keyof typeof routeHelp | string }) {
   const article = routeHelp[route];
   if (!article) return null;
   return (
