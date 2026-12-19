@@ -104,6 +104,7 @@ const activityWords: Record<string, string> = {
 
 // One line for an activity entry, such as "Parker sent the proposal for signature".
 export function activityLine(entry: ActivityEntry): string | null {
+  if (entry.action === "lead.enquiry_received") return "Enquiry received from the website enquiry form";
   const words = activityWords[entry.action];
   if (!words) return null;
   const meta = entry.meta ?? {};

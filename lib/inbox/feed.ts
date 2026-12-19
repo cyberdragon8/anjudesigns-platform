@@ -1,11 +1,12 @@
 import "server-only";
-import { and, desc, eq, gt, gte, inArray, isNotNull, isNull, lt, ne, notExists, or, sql } from "drizzle-orm";
+import { and, desc, eq, exists, gt, gte, inArray, isNotNull, isNull, lt, ne, notExists, or, sql } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import { can } from "@/lib/auth/permissions";
 import type { StudioContext } from "@/lib/auth/session";
 import { db } from "@/lib/db";
 import {
   agreements,
+  auditLog,
   bills,
   documents,
   emailMessages,
@@ -29,6 +30,7 @@ import {
   supplierRequests,
   suppliers,
 } from "@/lib/db/schema";
+import { ENQUIRY_ACTION } from "@/lib/leads/enquiry";
 import { lineStatusLabels } from "@/lib/orders/compose";
 import { formatMoney } from "@/lib/pricing/money";
 import { signableHref } from "@/lib/signatures/document";
@@ -72,6 +74,9 @@ export async function inboxFeed(ctx: StudioContext, options: { limit?: number; n
   const actor = actorOf(ctx);
   const seesCosts = can(actor, "projects.view_costs");
   const seesAccounts = can(actor, "studio.manage_accounting");
+  const isAdmin = can(actor, "studio.manage_team");
+  // New website enquiries are for studio admins, the same people who are emailed about them.
+  const seesEnquiries = isAdmin;
   const recent = new Date(now.getTime() - RECENT_DAYS * DAY);
   const finished = new Date(now.getTime() - FINISHED_DAYS * DAY);
   // Each source can fill the whole feed on its own, so ask each for the full limit, and never fewer than 50
@@ -81,8 +86,7 @@ export async function inboxFeed(ctx: StudioContext, options: { limit?: number; n
   const reply = alias(presentationComments, "reply");
   const answer = alias(projectMessages, "answer");
 
-  const isAdmin = can(actor, "studio.manage_team");
-  const [seenAt, messages, comments, decisions, replies, lines, renderRows, schemeRows, planRows, documentRows, invoiceRows, billRows, signatureRows, mailRows] = await Promise.all([
+  const [seenAt, messages, comments, decisions, replies, lines, renderRows, schemeRows, planRows, documentRows, invoiceRows, billRows, signatureRows, mailRows, enquiryRows] = await Promise.all([
     seenAtFor(ctx),
 
     // Client messages the studio has not answered yet in the project's thread.
@@ -358,9 +362,40 @@ export async function inboxFeed(ctx: StudioContext, options: { limit?: number; n
       )
       .orderBy(mailThreads.id, desc(mailMessages.createdAt))
       .limit(per),
+
+    // Enquiries from the website form that nobody has acted on yet. They leave once the lead moves on from New.
+    seesEnquiries
+      ? db
+          .select({ id: leads.id, name: leads.clientName, at: leads.createdAt })
+          .from(leads)
+          .where(
+            and(
+              eq(leads.studioId, studioId),
+              eq(leads.status, "new"),
+              gte(leads.createdAt, recent),
+              exists(
+                db
+                  .select({ one: sql`1` })
+                  .from(auditLog)
+                  .where(and(eq(auditLog.studioId, studioId), eq(auditLog.action, ENQUIRY_ACTION), eq(auditLog.targetType, "lead"), eq(auditLog.targetId, sql`${leads.id}::text`))),
+              ),
+            ),
+          )
+          .orderBy(desc(leads.createdAt))
+          .limit(per)
+      : [],
   ]);
 
   const items: InboxItem[] = [
+    ...enquiryRows.map((e) => ({
+      id: `enquiry:${e.id}`,
+      kind: "enquiry" as const,
+      title: `New Enquiry From ${e.name}`,
+      detail: "Sent through the website enquiry form. Open the lead to read it and reply.",
+      projectName: "Leads",
+      at: e.at.toISOString(),
+      href: `/leads/${e.id}`,
+    })),
     ...messages.map((m) => ({
       id: `message:${m.id}`,
       kind: "message" as const,

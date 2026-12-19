@@ -54,6 +54,15 @@ AI calls go through the Vercel AI Gateway. On Vercel the deployment is authentic
 
 Unsubscribe links are signed with `BETTER_AUTH_SECRET` and point at `NEXT_PUBLIC_APP_URL` when it is set, otherwise at the `app.` host of `NEXT_PUBLIC_ROOT_DOMAIN`. Changing the secret breaks unsubscribe links in emails already sent, so keep the old links working for at least 30 days before rotating it. A studio's own footer details come from its studio details under Settings, Proposals, not from the environment.
 
+## Website Enquiries
+
+The studio's website posts its enquiry form to `/api/public/enquiry`, and each enquiry becomes a lead. See [reference/enquiry-intake.md](reference/enquiry-intake.md) for the request format.
+
+| Variable | What it is | Without it |
+|---|---|---|
+| `ENQUIRY_SECRET` | The secret shared with the website, used to sign each enquiry. At least 16 characters; use 32 random bytes, such as `openssl rand -hex 32`. Set the same value on the website | The address answers 404 and no enquiries are taken. This is the default |
+| `ENQUIRY_STUDIO_SLUG` | The slug of the studio that receives enquiries, such as `studio-anju` | The only studio is used when exactly one exists (test studios aside). With more than one, the address answers 404 |
+
 ## Card Payments
 
 | Variable | Required | What It Does | Used In | Without It |
