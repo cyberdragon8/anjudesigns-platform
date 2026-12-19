@@ -152,9 +152,9 @@ export function SaveBar({ label, error, valid = true }: { label: string; error?:
 }
 
 /** A compact settings card: a small heading, one optional line, then its content. */
-export function SettingsCard({ title, line, action, id, children, className }: { title: string; line?: ReactNode; action?: ReactNode; id?: string; children: ReactNode; className?: string }) {
+export function SettingsCard({ title, line, action, id, children, className, guide }: { title: string; line?: ReactNode; action?: ReactNode; id?: string; children: ReactNode; className?: string; /** A Learn anchor, see content/learn/modules.ts. */ guide?: string }) {
   return (
-    <section id={id} aria-label={title} className={cn("rise scroll-mt-24 rounded-2xl bg-card px-5 py-5 shadow-[var(--shadow-soft)] ring-1 ring-foreground/[0.06] sm:px-6", className)}>
+    <section id={id} aria-label={title} data-guide={guide} className={cn("rise scroll-mt-24 rounded-2xl bg-card px-5 py-5 shadow-[var(--shadow-soft)] ring-1 ring-foreground/[0.06] sm:px-6", className)}>
       <header className="mb-4 flex flex-wrap items-start justify-between gap-x-4 gap-y-2">
         <div className="min-w-0">
           <h2 className="font-sans text-base font-semibold leading-snug">{title}</h2>

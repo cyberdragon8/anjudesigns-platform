@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { notFound, redirect } from "next/navigation";
+import { redirect } from "next/navigation";
 import { modulesFor } from "@/content/learn/modules";
 import { requireContext } from "@/lib/auth/session";
 import { byStep, moduleProgress } from "@/lib/learn/progress";
@@ -14,7 +14,8 @@ export const metadata: Metadata = { title: "Learn" };
 export default async function LearnModulePage({ params }: { params: Promise<{ module: string }> }) {
   const [ctx, { module: id }] = await Promise.all([requireContext(), params]);
   const mod = modulesFor(ctx.role).find((m) => m.id === id);
-  if (!mod) notFound();
+  // A module this person does not have (Finance for a designer, say) opens the Learn home instead.
+  if (!mod) redirect("/learn");
   const progress = moduleProgress(mod, byStep(await progressFor(ctx.studio.id, ctx.user.id)));
   redirect(`/learn/${mod.id}/${progress.next.slug}`);
 }

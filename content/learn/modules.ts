@@ -98,7 +98,7 @@ export const modules: LessonModule[] = [
     roles: both,
     minutes: 4,
     steps: [
-      { slug: "tabs", title: "The Project Menu", route: "/projects/[projectId]", target: "project.tabs", caption: "Each project has its own menu of pages along the top.", help: "projects", capture: still("Hero project overview", { scroll: "top", phone: true }) },
+      { slug: "tabs", title: "The Project Menu", route: "/projects/[projectId]", target: "project.menu", caption: "Each project has its own menu of pages along the top.", help: "projects", capture: still("Hero project overview", { scroll: "top", phone: true }) },
       { slug: "brief", title: "The Brief", route: "/projects/[projectId]", target: "project.brief", caption: "The brief holds what the client wants, in their own words.", help: "projects", capture: still("Hero project overview, brief in view") },
       { slug: "documents", title: "Read a Document", route: "/projects/[projectId]/documents", target: "documents.upload", markers: ["documents.list"], caption: "Upload a client document and AI drafts the brief for you.", line: "You check it before it is saved.", help: "importing-a-document", capture: still("Hero project documents") },
       { slug: "plans", title: "Floor Plans", route: "/projects/[projectId]/plans", target: "plans.list", markers: ["plans.new"], caption: "Add a floor plan, then place furniture at its true size.", help: "floor-plans", capture: still("Hero project plans") },
@@ -114,7 +114,7 @@ export const modules: LessonModule[] = [
     steps: [
       { slug: "grid", title: "Your Ideas", route: "/projects/[projectId]/inspiration", target: "inspiration.grid", caption: "Keep the pictures and ideas for a project in one place.", help: "inspiration", capture: still("Hero project inspiration grid") },
       { slug: "add", title: "Add a Picture", route: "/projects/[projectId]/inspiration", target: "inspiration.add", caption: "Click Add to save a picture or a web link.", help: "inspiration", capture: still("Inspiration, add control in view", { scroll: "top" }) },
-      { slug: "pinterest", title: "Bring In Pinterest", route: "/projects/[projectId]/inspiration", target: "inspiration.pinterest", caption: "Paste a Pinterest board link to bring in all its pins.", help: "pinterest-boards", capture: still("Inspiration, Pinterest control in view") },
+      { slug: "pinterest", title: "Bring In Pinterest", route: "/projects/[projectId]/inspiration", target: "inspiration.add", caption: "Paste a Pinterest board link to bring in all its pins.", help: "pinterest-boards", capture: still("Inspiration, Pinterest control in view") },
       { slug: "moodboard", title: "Make a Moodboard", route: "/projects/[projectId]/moodboard", target: "moodboard.canvas", caption: "Drag pictures and finishes onto a moodboard to show the look.", help: "style-profiles-and-moodboards", capture: still("Hero project moodboard") },
     ],
   }),

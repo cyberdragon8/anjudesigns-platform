@@ -187,7 +187,7 @@ export function ScheduleWorkspace({ view: saved, canSeeCosts, fields, studioFiel
         {/* The figures, and between a tablet and 1400 pixels wide the row of rooms, stay under the project tabs while the
             schedule scrolls. On a phone or tablet the figures scroll away and a room picker stays instead. The list of
             rooms down the side only appears from 1400 pixels wide, where it leaves the table room for every column. */}
-        <div ref={bar} className={cn("z-10 -mx-5 px-5 pt-1 pb-3 sm:-mx-10 sm:px-10 lg:sticky lg:border-b lg:border-border/80 lg:bg-background/95 lg:pt-3 lg:backdrop-blur-md xl:-mx-14 xl:px-14", underTabs)}>
+        <div ref={bar} data-guide="schedule.totals" className={cn("z-10 -mx-5 px-5 pt-1 pb-3 sm:-mx-10 sm:px-10 lg:sticky lg:border-b lg:border-border/80 lg:bg-background/95 lg:pt-3 lg:backdrop-blur-md xl:-mx-14 xl:px-14", underTabs)}>
           <SummaryBar view={view} sums={sums} canSeeCosts={canSeeCosts} />
           {many ? (
             <div className="mt-2.5 max-lg:hidden min-[1400px]:hidden">
@@ -284,7 +284,7 @@ export function ScheduleWorkspace({ view: saved, canSeeCosts, fields, studioFiel
                 </div>
               ) : null}
               {groups.length ? (
-                <div className="@container min-w-0 overflow-clip rounded-2xl bg-card shadow-[var(--shadow-soft)] ring-1 ring-foreground/[0.06]">
+                <div data-guide="schedule.table" className="@container min-w-0 overflow-clip rounded-2xl bg-card shadow-[var(--shadow-soft)] ring-1 ring-foreground/[0.06]">
                   {/* The column headings show once, at the top, and stay in view under the figures while the rooms scroll. */}
                   <div ref={table} className={cn(table_ ? "[--schedule-head:2.25rem] @max-[50rem]:[--schedule-head:0px]" : "[--schedule-head:0px]")}>
                     {table_ ? <ScheduleHead columns={columns} /> : null}

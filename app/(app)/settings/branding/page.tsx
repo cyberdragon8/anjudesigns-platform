@@ -32,6 +32,7 @@ export default async function BrandingPage() {
 
         <SettingsCard
           id="logo"
+          guide="branding.logo"
           title="Logo"
           line={
             <span className="inline-flex items-center gap-1">

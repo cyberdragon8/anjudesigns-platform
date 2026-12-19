@@ -157,7 +157,7 @@ export default async function SecurityPage({ searchParams }: { searchParams: Pro
               </div>
             </section>
 
-            <section className="rise scroll-mt-6" aria-label="Passkeys" id="passkeys">
+            <section className="rise scroll-mt-6" aria-label="Passkeys" id="passkeys" data-guide="security.passkeys">
               <Panel as="div" title="Passkeys" description="Sign in with your fingerprint, face or device PIN. A passkey cannot be guessed or phished.">
                 <PasskeyManager
                   lastUsed={lastPasskey ? formatTimestamp(lastPasskey.at) : null}

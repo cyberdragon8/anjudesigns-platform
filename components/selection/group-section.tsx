@@ -614,7 +614,7 @@ export function GroupSection({ group, columns, layout, narrowed }: { group: Grou
           )}
           {room ? (
             <span className="inline-flex items-center gap-1">
-              <button type="button" className={smallButton} aria-label={`Add an item to ${room.name}`} onClick={openAdd}>
+              <button type="button" data-guide="schedule.add" className={smallButton} aria-label={`Add an item to ${room.name}`} onClick={openAdd}>
                 <Plus aria-hidden />
                 Add Item
               </button>

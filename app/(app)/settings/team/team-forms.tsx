@@ -261,7 +261,7 @@ export function TeamList({ members, initialOpen = null }: { members: TeamRow[]; 
         <span>Security</span>
         <span className="w-10" />
       </div>
-      <ul aria-label="Team members" className="divide-y divide-border/70">
+      <ul aria-label="Team members" data-guide="team.list" className="divide-y divide-border/70">
         {members.map((m) => (
           <Member key={`${m.membershipId}-${m.role}`} member={m} open={openId === m.userId} onToggle={toggle} />
         ))}
@@ -304,7 +304,7 @@ export function InviteTeamMember({ taken = [] }: { taken?: string[] }) {
   });
   return (
     <FormProvider {...form}>
-      <form onSubmit={onSubmit} noValidate aria-label="Add a team member" className="@container grid gap-4">
+      <form onSubmit={onSubmit} noValidate aria-label="Add a team member" data-guide="team.invite" className="@container grid gap-4">
         <div className="grid gap-x-6 gap-y-4 @xl:grid-cols-2">
           <TextField<TeamInviteInput> name="name" label="Name" maxLength={120} autoComplete="off" />
           <EmailField<TeamInviteInput> name="email" label="Email Address" />
