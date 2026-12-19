@@ -128,7 +128,7 @@ export default async function InspirationPage({ params, searchParams }: { params
         </Panel>
       ) : null}
 
-      <section aria-label="Style profile" data-guide="inspiration.profile" className="rise mt-8 rounded-2xl bg-card p-5 shadow-[var(--shadow-soft)] ring-1 ring-foreground/[0.06] sm:p-6">
+      <section id="style-profile" aria-label="Style profile" data-guide="inspiration.profile" className="rise mt-8 rounded-2xl bg-card p-5 shadow-[var(--shadow-soft)] ring-1 ring-foreground/[0.06] sm:p-6">
         {/* The key resets the form when switching between rooms. */}
         <StyleProfileForm
           key={room?.id ?? "project"}

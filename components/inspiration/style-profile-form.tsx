@@ -4,11 +4,12 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { Check, GripVertical, Minus, Pencil, Plus, RotateCcw, Sparkles, X } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useEffect, useId, useState, type DragEvent, type KeyboardEvent } from "react";
-import { useForm, type FieldError } from "react-hook-form";
+import { useForm, useWatch, type FieldError } from "react-hook-form";
 import { toast } from "sonner";
 import { draftProfile, saveProfile } from "@/app/(app)/projects/inspiration-actions";
 import { applyServerErrors, FormError, genericFailure } from "@/components/form/field";
 import { FormPage } from "@/components/form/form-page";
+import { PaletteStrip } from "@/components/inspiration/palette-strip";
 import { Button } from "@/components/ui/button";
 import { profileSchema, profileToForm, type ProfileInput } from "@/lib/validation/inspiration";
 import { cn } from "@/lib/utils";
@@ -279,7 +280,7 @@ export function StyleProfileForm({
   const [justSaved, setJustSaved] = useState(false);
   const form = useForm<ProfileInput>({ resolver: zodResolver(profileSchema), mode: "onTouched", defaultValues: initial });
   const { isSubmitting, isDirty, errors } = form.formState;
-  const values = form.watch();
+  const values = { ...initial, ...useWatch({ control: form.control }) } as ProfileInput;
   const palette = toSwatches(values.palette).filter((s) => isHex(s.hex));
   const direction = splitDirection(values.summary);
 
@@ -344,24 +345,7 @@ export function StyleProfileForm({
           <p className="eyebrow mb-1.5">Style Profile</p>
           <h2 className="text-[1.35rem] leading-tight">{scopeName}</h2>
           {palette.length ? (
-            <>
-              <ul aria-label="Palette" className="mt-3 flex h-20 overflow-hidden rounded-lg ring-1 ring-foreground/10">
-                {palette.map((s, i) => (
-                  <li key={`${s.hex}-${i}`} title={`${s.name} ${s.hex}`.trim()} className="min-w-0 flex-1" style={{ backgroundColor: s.hex }}>
-                    <span className="sr-only">
-                      {s.name || "Unnamed"}, {s.hex}
-                    </span>
-                  </li>
-                ))}
-              </ul>
-              <div aria-hidden className="mt-1 flex">
-                {palette.map((s, i) => (
-                  <span key={`${s.hex}-${i}`} className="min-w-0 flex-1 truncate pr-1 text-[11.5px] text-muted-foreground">
-                    {s.name || s.hex}
-                  </span>
-                ))}
-              </div>
-            </>
+            <PaletteStrip palette={palette} className="mt-3" />
           ) : (
             <p className="mt-2 text-sm text-muted-foreground">No colours yet. Draft from the inspiration, or add colours below.</p>
           )}
