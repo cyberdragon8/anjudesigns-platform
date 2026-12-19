@@ -177,13 +177,13 @@ export default async function TeamPage({ searchParams }: { searchParams: Promise
         <Panel flush className="rise overflow-hidden" title="Roles and Permissions" description="What each role can do. Roles are fixed so everyone knows where they stand.">
           <div className="overflow-x-auto">
             <table aria-label="Roles and permissions" className="w-full min-w-[36rem] text-sm">
-              <thead className="bg-muted/40">
+              <thead>
                 <tr>
-                  <th scope="col" className="px-6 py-3 text-left text-[0.68rem] font-semibold uppercase tracking-[0.14em] text-muted-foreground sm:pl-8">
+                  <th scope="col" className="px-6 py-3 text-left text-[0.8125rem] font-medium text-muted-foreground sm:pl-8">
                     Permission
                   </th>
                   {roles.map((r) => (
-                    <th key={r} scope="col" className="w-32 px-4 py-3 text-center text-[0.68rem] font-semibold uppercase tracking-[0.14em] text-muted-foreground">
+                    <th key={r} scope="col" className="w-32 px-4 py-3 text-center text-[0.8125rem] font-medium text-muted-foreground">
                       {roleLabels[r]}
                     </th>
                   ))}

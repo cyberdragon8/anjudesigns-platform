@@ -80,7 +80,7 @@ async function StudioTasks({ studioId, query, projects, today, now }: { studioId
         <div className="overflow-x-auto rounded-2xl bg-card shadow-[var(--shadow-soft)] ring-1 ring-foreground/[0.06]">
           <table className="w-full border-collapse text-sm">
             <caption className="sr-only">Open tasks for each person</caption>
-            <thead className="border-b border-border/70 text-left text-[0.68rem] font-semibold uppercase tracking-[0.14em] text-muted-foreground">
+            <thead className="border-b border-border/70 text-left text-[0.8125rem] font-medium text-muted-foreground">
               <tr>
                 <th scope="col" className="px-6 py-2.5 sm:px-8">
                   Person

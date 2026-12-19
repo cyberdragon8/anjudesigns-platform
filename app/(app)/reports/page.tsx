@@ -1,4 +1,4 @@
-import { FolderKanban, LayoutDashboard, Sofa, Sparkles, ThumbsUp, TrendingUp, Truck, Users, type LucideIcon } from "lucide-react";
+import { FolderKanban, LayoutDashboard, Mail, Sofa, Sparkles, ThumbsUp, TrendingUp, Truck, Users, type LucideIcon } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
@@ -251,7 +251,16 @@ async function Overview({ list, input, compare, admin, emailOn }: { list: Report
 
       {admin ? (
         <section aria-label="Monthly summary email" className="rise mt-10 print:hidden">
-          <Panel as="div" title="Monthly Summary Email" description="On the first of each month, studio admins get last month's headline figures by email, with a link back here. This switch is for you only." action={<SummaryEmailSwitch initialOn={emailOn} />} />
+          <div className="flex items-center gap-4 rounded-2xl border border-border bg-card px-5 py-4 sm:px-6">
+            <span aria-hidden className="grid size-10 shrink-0 place-items-center rounded-lg bg-foreground/[0.06] text-muted-foreground">
+              <Mail className="size-[18px]" strokeWidth={1.7} />
+            </span>
+            <div className="min-w-0 flex-1">
+              <h2 className="font-medium">Monthly Summary Email</h2>
+              <p className="text-sm text-muted-foreground">Last month&apos;s headline figures by email on the first of each month. This switch is for you only.</p>
+            </div>
+            <SummaryEmailSwitch initialOn={emailOn} />
+          </div>
         </section>
       ) : null}
     </>
