@@ -29,10 +29,10 @@ export const lineFromChoice = (c: ScheduleChoice): VariationLineInput => ({ kind
 function LineFields({ index, kind, amountText, ordered, onRemove }: { index: number; kind: LineKind; amountText: string; ordered: boolean; onRemove: () => void }) {
   const item = kind === "item_removed" || kind === "item_added";
   return (
-    <li className="grid gap-x-4 gap-y-1 rounded-xl bg-background/70 p-4 ring-1 ring-foreground/[0.08] sm:p-5 lg:grid-cols-[12rem_minmax(0,1fr)]">
+    <li className="grid gap-x-3 gap-y-0.5 rounded-xl bg-background/70 px-4 pb-1 pt-3 ring-1 ring-foreground/[0.08] lg:grid-cols-[12rem_minmax(0,1fr)]">
       <SelectField<VariationInput> name={`lines.${index}.kind`} label="Kind of Line" placeholder="Choose" options={lineKinds} />
       <TextField<VariationInput> name={`lines.${index}.description`} label="Description" maxLength={300} autoComplete="off" />
-      <div className="grid gap-x-4 gap-y-1 sm:grid-cols-[8rem_minmax(0,14rem)_minmax(0,1fr)] lg:col-span-2">
+      <div className="grid gap-x-3 gap-y-0.5 sm:grid-cols-[7rem_minmax(0,13rem)_minmax(0,1fr)] lg:col-span-2">
         {item ? (
           <>
             <TextField<VariationInput> name={`lines.${index}.quantity`} label="Quantity" inputMode="numeric" autoComplete="off" />
@@ -49,7 +49,7 @@ function LineFields({ index, kind, amountText, ordered, onRemove }: { index: num
         )}
         <div className="flex flex-wrap items-center justify-between gap-x-5 gap-y-2 pb-5 sm:justify-end">
           <span className="text-sm text-muted-foreground">
-            {kind === "item_removed" ? "Credit to the client" : "Line total"} <span className="ml-1 font-medium text-foreground">{amountText}</span>
+            {kind === "item_removed" ? "Credit to the client" : "Line total"} <span className="ml-1 font-medium tabular-nums text-foreground">{amountText}</span>
           </span>
           <button type="button" className={link} aria-label={`Remove line ${index + 1}`} onClick={onRemove}>
             Remove Line
@@ -124,14 +124,14 @@ export function VariationForm({
 
   return (
     <FormProvider {...form}>
-      <form onSubmit={submit} noValidate aria-label={variationId ? "Edit variation" : "Raise a variation"} className="grid gap-6">
-        <div className="grid gap-x-5 gap-y-1">
+      <form onSubmit={submit} noValidate aria-label={variationId ? "Edit variation" : "Raise a variation"} className="grid gap-4">
+        <div className="grid max-w-3xl gap-x-3 gap-y-0.5">
           <TextField<VariationInput> name="title" label="Title" maxLength={120} autoComplete="off" placeholder="For example, Swap the Sofa in the Living Room" />
           <TextAreaField<VariationInput> name="reason" label="Reason for the Change" rows={3} maxLength={2000} hint="The client reads this, so say it plainly." />
         </div>
 
-        <fieldset className="grid gap-4">
-          <legend className="mb-3 font-heading text-2xl leading-tight">Lines</legend>
+        <fieldset className="grid gap-3">
+          <legend className="mb-2 text-[15px] font-semibold">Lines</legend>
           {lines.fields.length ? (
             <ol aria-label="Variation lines" className="grid gap-3">
               {lines.fields.map((field, i) => {
@@ -144,11 +144,11 @@ export function VariationForm({
           )}
           {listError ? <FormError message={listError} /> : null}
 
-          <div className="grid gap-4 rounded-xl bg-background/50 p-4 ring-1 ring-foreground/[0.06] sm:p-5">
+          <div className="grid gap-3 rounded-xl bg-background/50 p-4 ring-1 ring-foreground/[0.06]">
             {choices.length ? (
               <div className="flex flex-wrap items-end gap-3">
-                <div className="grid min-w-0 flex-1 basis-72 gap-1.5">
-                  <label htmlFor={pick} className="text-sm font-medium">
+                <div className="grid min-w-0 flex-1 basis-72 gap-1">
+                  <label htmlFor={pick} className="text-[13px] font-medium">
                     Add From the Schedule
                   </label>
                   <select id={pick} value={chosen} onChange={(e) => setChosen(e.target.value)} className="h-11 w-full rounded-xl border border-input bg-card px-3.5 text-sm">
@@ -197,7 +197,7 @@ export function VariationForm({
                 first.
               </p>
             )}
-            <div className="flex flex-wrap gap-3">
+            <div className="flex flex-wrap gap-2">
               <button type="button" className={chip} onClick={() => lines.append(emptyLine("design_hours"))}>
                 Add Extra Design Hours
               </button>
@@ -211,16 +211,16 @@ export function VariationForm({
           </div>
         </fieldset>
 
-        <section aria-label="Variation totals" className="grid gap-px overflow-hidden rounded-2xl bg-border ring-1 ring-foreground/[0.06] sm:grid-cols-3">
+        <section aria-label="Variation totals" className="grid max-w-3xl gap-px overflow-hidden rounded-xl bg-border ring-1 ring-foreground/[0.06] sm:grid-cols-3">
           {(
             [
               [gstRegistered ? "Before GST" : "Total", signedMoney(totals.subtotalExGstCents)],
               ...(gstRegistered ? ([["GST", signedMoney(totals.gstCents)], ["Including GST", signedMoney(totals.totalCents)]] as const) : []),
             ] as const
           ).map(([label, value]) => (
-            <div key={label} className="bg-card p-4 sm:p-5">
-              <p className="text-sm text-muted-foreground">{label}</p>
-              <p className="mt-1.5 font-heading text-[1.6rem] leading-none">{value}</p>
+            <div key={label} className="bg-card px-4 py-3">
+              <p className="text-[13px] text-muted-foreground">{label}</p>
+              <p className="mt-0.5 font-heading text-[1.35rem] leading-none tabular-nums">{value}</p>
             </div>
           ))}
         </section>
@@ -228,8 +228,8 @@ export function VariationForm({
 
         <div className="grid gap-3">
           <FormError message={formError} />
-          <div className="flex flex-wrap items-center gap-4">
-            <Button type="submit" size="lg" disabled={form.formState.isSubmitting}>
+          <div className="flex flex-wrap items-center gap-3">
+            <Button type="submit" disabled={form.formState.isSubmitting}>
               {form.formState.isSubmitting ? "Saving" : variationId ? "Save Variation" : "Save as Draft"}
             </Button>
             <Link href={`/projects/${projectId}/variations`} className={link}>
@@ -246,7 +246,7 @@ export function VariationForm({
 export function EffectLines({ effect, budget, margin }: { effect: { deltaCents: number; selectedAfterCents: number; leftAfterCents: number | null; overBudget: boolean }; budget: BudgetFacts; margin?: number | null }) {
   const basis = budget.gstInclusive ? "including GST" : "before GST";
   return (
-    <dl aria-label="Effect on the project" className="grid gap-2 text-[15px]">
+    <dl aria-label="Effect on the project" className="grid gap-1 text-sm">
       <div className="flex flex-wrap gap-x-2">
         <dt className="font-medium">Effect on the Budget:</dt>
         <dd className={cn(effect.overBudget && "font-medium text-destructive")}>
@@ -299,7 +299,7 @@ function ApprovalForm({ projectId, variationId, onDone }: { projectId: string; v
   });
   return (
     <FormProvider {...form}>
-      <form onSubmit={submit} noValidate aria-label="Record an approval" className="grid max-w-2xl gap-2 rounded-xl bg-background/70 p-5 ring-1 ring-foreground/[0.08]">
+      <form onSubmit={submit} noValidate aria-label="Record an approval" className="grid max-w-2xl gap-1 rounded-xl bg-background/70 p-4 ring-1 ring-foreground/[0.08]">
         <TextField<DecisionNoteInput> name="note" label="How the Client Approved" maxLength={300} autoComplete="off" placeholder="For example, approved by phone on Tuesday" hint="Kept with the variation. The schedule is changed straight away." />
         <FormError message={formError} />
         <div className="flex flex-wrap items-center gap-4">
