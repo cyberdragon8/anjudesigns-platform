@@ -138,7 +138,7 @@ function MarginDialog({ warning, busy, onContinue, onReview }: { warning: Margin
                     <span className="block text-muted-foreground">Client price {formatMoney(line.sellExGstCents)}</span>
                   </span>
                   {line.costUnknown ? (
-                    <span className="inline-flex items-center rounded-full bg-muted px-2.5 py-0.5 text-xs font-medium whitespace-nowrap text-foreground/75">Cost Unknown</span>
+                    <span className="whitespace-nowrap text-muted-foreground">Cost Unknown</span>
                   ) : (
                     <span className="font-semibold whitespace-nowrap">{marginPercent(line.marginBps)}</span>
                   )}

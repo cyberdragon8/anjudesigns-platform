@@ -124,7 +124,7 @@ export default async function ProjectLayout({ children, params }: LayoutProps<"/
           {health && health.health !== "unknown" ? (
             <li className="flex items-center gap-1.5">
               <span className="text-muted-foreground">Margin Health</span>
-              <Pill tone={health.health === "above_target" ? "good" : "warn"}>{marginHealthLabels[health.health]}</Pill>
+              {health.health === "above_target" ? <span className="font-medium text-foreground">{marginHealthLabels[health.health]}</span> : <Pill tone="warn">{marginHealthLabels[health.health]}</Pill>}
               <span className="sr-only">
                 {marginPercent(health.marginBps)} against a target of {marginPercent(health.targetBps)}
               </span>

@@ -138,6 +138,18 @@ function reminderHtml(email: ReminderEmail, studioName: string) {
   return layout(email.subject, body, { eyebrow: studioName, preheader: email.summary.find((s) => s.label === "Amount Owing")?.value, reason: `You are receiving this because ${studioName} has sent you an invoice.` });
 }
 
+/**
+ * The one place a reminder reaches sendEmail. When sendEmail takes kind, studioId and related, and returns
+ * { ok, skipped }, only this function changes: add
+ *   kind: input.final ? "payment_reminder_final" : "payment_reminder", studioId: input.studioId, related: { type: "invoice", id: input.invoiceId },
+ * to the call, and return { ok: result.ok } in place of { ok: true }.
+ */
+async function deliverReminder(input: { studioId: string; invoiceId: string; projectId: string; final: boolean; to: string; copyTo: string[]; studioName: string; email: ReminderEmail }): Promise<{ ok: boolean }> {
+  // kind: payment_reminder (payment_reminder_final for the final notice)
+  await sendEmail({ to: input.to, cc: input.copyTo.length ? input.copyTo : undefined, subject: input.email.subject, text: input.email.text, html: reminderHtml(input.email, input.studioName), fromName: input.studioName, replyTo: input.copyTo[0], project: { studioId: input.studioId, projectId: input.projectId } });
+  return { ok: true };
+}
+
 export type SendOutcome = { ok: true; sequence: number } | { ok: false; reason: string };
 
 /**
@@ -160,13 +172,19 @@ export async function sendReminder(input: { studioId: string; studioName: string
   }
   if (!claim) return { ok: false, reason: "That reminder has already been sent or skipped." };
 
+  let delivered: { ok: boolean };
   try {
-    // kind: payment_reminder
-    await sendEmail({ to: candidate.clientEmail, cc: input.settings.copyTo.length ? input.settings.copyTo : undefined, subject: email.subject, text: email.text, html: reminderHtml(email, input.studioName), fromName: input.studioName, replyTo: input.settings.copyTo[0], project: { studioId, projectId: candidate.invoice.projectId } });
+    delivered = await deliverReminder({ studioId, invoiceId: candidate.invoice.id, projectId: candidate.invoice.projectId, final: step.key === "final", to: candidate.clientEmail, copyTo: input.settings.copyTo, studioName: input.studioName, email });
   } catch (error) {
     const message = error instanceof Error ? error.message : "The email could not be sent.";
     await db.update(invoiceReminders).set({ status: "failed", error: message.slice(0, 300) }).where(and(eq(invoiceReminders.studioId, studioId), eq(invoiceReminders.id, claim.id)));
     return { ok: false, reason: "The email could not be sent. It will be tried again." };
+  }
+  if (!delivered.ok) {
+    // The email was held back, for example because the person has unsubscribed. The step counts as dealt with, so
+    // it is not tried again every day, and nothing is recorded as sent.
+    await db.update(invoiceReminders).set({ status: "skipped", error: "Not sent: the client has opted out of these emails." }).where(and(eq(invoiceReminders.studioId, studioId), eq(invoiceReminders.id, claim.id)));
+    return { ok: false, reason: "Not sent. The client has opted out of these emails." };
   }
   await db.update(invoiceReminders).set({ status: "sent" }).where(and(eq(invoiceReminders.studioId, studioId), eq(invoiceReminders.id, claim.id)));
   await audit({ studioId, userId: input.userId ?? null, action: "invoice.reminder_sent", targetType: "invoice", targetId: candidate.invoice.id, meta: { projectId: candidate.invoice.projectId, sequence: input.sequence, step: step.key, manual: Boolean(input.manual) } }).catch((error) => console.error("Recording a reminder failed", error));
