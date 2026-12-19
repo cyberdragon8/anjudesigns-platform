@@ -37,6 +37,7 @@ export default async function ProposalPage({ params }: { params: Promise<{ proje
   const agreementOpen = agreementsOut.some((r) => ["draft", "sent", "viewed", "expired"].includes(r.state));
   const agreementsPanel = (
     <Panel
+      data-guide="proposal.agreements"
       className="rise mt-4"
       title="Interior Design Agreement"
       description="The formal agreement with the design fee, scope and terms, from your Proposal Settings. The client signs it online, and signing can raise the deposit invoice."

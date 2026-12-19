@@ -69,8 +69,8 @@ export const modules: LessonModule[] = [
     minutes: 3,
     steps: [
       { slug: "proposal", title: "The Proposal", route: "/projects/[projectId]/proposal", target: "proposal.builder", caption: "The proposal sets out your fee, the scope and your terms.", help: "proposals", capture: still("Hero project proposal") },
-      { slug: "send", title: "Send to Sign", route: "/projects/[projectId]/proposal", target: "proposal.send", caption: "Click Send so the client can read and sign it online.", help: "signatures", capture: still("Hero project proposal, send button in view") },
-      { slug: "signed", title: "See When It Is Signed", route: "/proposals/[agreementId]", target: "proposals.agreement", caption: "See when the client opened the proposal and when they signed.", help: "signatures", capture: still("A signed agreement") },
+      { slug: "send", title: "Send to Sign", route: "/proposals/[agreementId]", target: "proposals.agreement", caption: "Open the agreement and send it. The client reads and signs it online.", help: "signatures", capture: still("A sent agreement") },
+      { slug: "signed", title: "See When It Is Signed", route: "/projects/[projectId]/proposal", target: "proposal.agreements", caption: "Signed agreements show here, with the day the client signed.", help: "signatures", capture: still("Hero project proposal, agreements in view") },
       { slug: "settings", title: "Your Standard Terms", roles: admin, route: "/settings/proposals", target: "settings.proposals", caption: "Set your usual fees and terms once, right here.", line: "Every new proposal starts from them.", help: "proposals", capture: still("Proposal settings") },
     ],
   }),

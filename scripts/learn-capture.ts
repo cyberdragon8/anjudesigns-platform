@@ -170,16 +170,20 @@ async function act(page: Page, a: CaptureAction) {
 }
 
 async function place(page: Page, step: LessonStep) {
-  if (step.capture.scroll === "top") await page.evaluate(() => window.scrollTo(0, 0));
-  else {
-    const el = await visibleAnchor(page, step.target);
-    // Bring the element into the middle of the screen, unless it already shows near the top.
-    await el?.evaluate((node) => {
-      const r = node.getBoundingClientRect();
-      if (r.top < 80 || r.bottom > window.innerHeight - 40) node.scrollIntoView({ block: r.height > window.innerHeight * 0.7 ? "start" : "center" });
-    });
-  }
-  await page.waitForTimeout(350);
+  await page.evaluate(() => window.scrollTo(0, 0));
+  const el = await visibleAnchor(page, step.target);
+  // Leave the page at the top when the element already shows there (or when asked to), so the picture keeps the
+  // page's own heading. Otherwise bring the element in: its top just under the header when it is tall, else centred.
+  await el?.evaluate((node, top) => {
+    const r = node.getBoundingClientRect();
+    const vh = window.innerHeight;
+    const fits = r.top >= 0 && r.top < vh * 0.72 && (r.bottom <= vh - 24 || r.height > vh * 0.6);
+    if (fits || (top && r.top < vh * 0.72)) return;
+    // Walk up to the element that scrolls, which may be a menu rather than the page.
+    if (r.height > vh * 0.6) window.scrollBy(0, r.top - 140);
+    else node.scrollIntoView({ block: "center" });
+  }, step.capture.scroll === "top");
+  await page.waitForTimeout(400);
 }
 
 async function boxes(page: Page, step: LessonStep): Promise<MarkerBox[]> {
