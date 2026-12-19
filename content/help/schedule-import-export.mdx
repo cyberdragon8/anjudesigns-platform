@@ -1,0 +1,82 @@
+A schedule can come in from a spreadsheet and go out as an Excel workbook or a PDF. Both are on a project's **Selections** page.
+
+## Import From Excel or CSV
+
+Choose the **Schedule Tools** button at the end of the bar above the schedule, then **Import From Excel or CSV**. Nothing is added until you press Import at the end.
+
+<Flow label="Importing a schedule" steps={[
+  { title: "Choose the File", text: "An .xlsx or CSV file with headings.", icon: "upload" },
+  { title: "Match the Columns", text: "Guessed from your headings.", icon: "list-checks" },
+  { title: "Check the Rows", text: "Problems are pointed out.", icon: "scan-eye" },
+  { title: "Import", text: "Items are added to their rooms.", icon: "circle-check" },
+]} />
+
+### The File
+
+Use one row for each item, with headings above them. A title above the headings is fine: the heading row is found for you, and you can change which row it is. Files can be up to 4 MB and 1,000 rows. Older .xls files need saving as .xlsx first.
+
+### Matching Columns
+
+Each field is matched to a column from its heading, so Qty is read as Quantity and Item Description as Item. Change any that are wrong. Only **Item** is needed.
+
+<ScreenMap label="What can be imported" items={[
+  { name: "Room and Item", text: "Where it goes and what it is.", icon: "clipboard-list" },
+  { name: "Quantity", text: "A whole number from 1 to 200. Anything else becomes 1 and is flagged.", icon: "calculator" },
+  { name: "Document Code", text: "Kept as typed and tidied. Rows without one take the next code.", icon: "tag" },
+  { name: "Schedule and Category", text: "Furniture, Finishes, Lighting or Joinery, and the kind of item.", icon: "layout-grid" },
+  { name: "Supplier Code, Product Name and Supplier", text: "Used to match the row to a product in your catalogue.", icon: "search" },
+  { name: "Client Price Each, Revision and Note", text: "Brought in as they are.", icon: "pen-line" },
+]} />
+
+Rows with no room go to the room you name under **Room for Rows Without One**.
+
+### Checking Rows
+
+The preview lists every row with anything that needs your eye.
+
+<Compare
+  left={{ title: "Put Right and Imported", points: ["A quantity that is not a whole number becomes 1.", "A price that cannot be read is left empty.", "A schedule or category we do not have falls back to the default."] }}
+  right={{ title: "Left Out", points: ["A row with no item name.", "A row with no room, when no default room is given.", "Rows in a new room you chose not to create."] }}
+/>
+
+A document code used more than once, in the file or already on the project, is shown in red. The rows are still imported, so fix the codes afterwards if they should differ.
+
+### Rooms
+
+Rooms already on the project are used as they are, whatever the capitals. Each new room in the file has a tick: leave it ticked to create the room, or untick it to leave those rows out.
+
+### Matching Products
+
+With **Match Rows to Products** ticked, each row is looked up in your catalogue: first by supplier code, then by an exact product name, using the supplier to settle a tie. A match is added to the item as an option. Tick **Select the Matched Product** to choose it as well. Rows with no match come in as items ready for **Find Products**.
+
+<Callout type="note" title="What Import Never Does">
+Import only adds items. It does not change or remove anything already on the schedule, so importing the same file twice gives you each item twice.
+</Callout>
+
+## Export to Excel
+
+Choose **Download Schedule**, then **Excel Workbook**, or **Export to Excel** under Schedule Tools.
+
+<KeyFacts items={[
+  { label: "First sheet", value: "Summary" },
+  { label: "Then", value: "One sheet for each room" },
+  { label: "Money", value: "Numbers you can add up" },
+]} />
+
+The Summary sheet lists each room with its items, what is selected, its budget and what is left, and a line for the whole project. Each room's sheet lists its items with code, product, supplier, quantity, client price, status, lead time and any specification that is filled in. An item used in several rooms appears on each room's sheet with that room's quantity.
+
+Trade cost and margin are included only for people who may see costs. Choose one schedule first to export that schedule alone.
+
+## Download as a PDF
+
+**Download Schedule** makes the branded PDF in its three copies. See [Schedules and Spec Sheets](/help/schedules) for what each copy shows. The options under the copies apply to whichever you choose.
+
+<ScreenMap label="PDF options" items={[
+  { name: "Schedule", text: "All schedules, or Furniture, Finishes, Lighting or Joinery alone.", icon: "clipboard-list" },
+  { name: "Start With a Cover Page", text: "A title page with the project, the client, the date and what the schedule covers.", icon: "file-text" },
+  { name: "Show Client Prices", text: "Untick for a schedule with no prices at all.", icon: "tag" },
+  { name: "Show Supplier Names on the Client Copy", text: "Off unless you ask for them.", icon: "store" },
+  { name: "Columns in the PDF", text: "Supplier, Size, Materials and Finish, Specification, Lead Time and Status. Untick any you do not want.", icon: "list-checks" },
+]} />
+
+Each line carries the item's document code. Specification fields appear for the readers they were marked for: see [Custom Fields and Document Codes](/help/schedule-fields-and-codes).

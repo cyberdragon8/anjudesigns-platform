@@ -1,0 +1,61 @@
+Two tabs of the item panel on a project's **Selections** page deal with quantities that a single number cannot hold: **Rooms**, for one item used in several rooms, and **Components**, for a piece that is made from parts.
+
+## One Item in Several Rooms
+
+When the same product is used in more than one room, such as a dining chair that is also in the kitchen, keep it as one item and say how many are in each room.
+
+<Steps>
+  <Step title="Open the Item">Choose the action on its row, or Use in Other Rooms from the row's menu.</Step>
+  <Step title="Choose Rooms">Every room on the project is listed, with the room the item belongs to marked.</Step>
+  <Step title="Enter a Quantity for Each Room">Leave a room empty or at 0 if none are there.</Step>
+  <Step title="Save Quantities">The total is worked out for you.</Step>
+</Steps>
+
+The item then appears in each of those rooms. In the rooms it does not belong to, it is marked as also used there. You can change a room's quantity straight in the table, and set it to 0 to take the item out of that room.
+
+<KeyFacts items={[
+  { label: "Dining Room, where it belongs", value: "6" },
+  { label: "Kitchen", value: "4" },
+  { label: "Total ordered and invoiced", value: "10" },
+]} />
+
+<Callout type="note" title="Nothing Is Counted Twice">
+Each room's budget is charged only for the chairs in that room: six to the dining room and four to the kitchen. The project total, purchase orders and invoices use the total of ten, once.
+</Callout>
+
+## Components of a Finished Item
+
+Some pieces are made up: a sofa frame covered in a fabric you supply, a cabinet with separate hardware, a table with a custom finish. List what one finished item needs under **Components**.
+
+<Steps>
+  <Step title="Add a Component">Name it and choose its kind: Fabric, Frame, Hardware, Custom Finish or Other.</Step>
+  <Step title="Say How Much One Item Needs">For example 12.5 metres of fabric, or 4 feet.</Step>
+  <Step title="Give Its Cost">Type the cost for one unit, or link a catalogue product and its trade cost is used.</Step>
+  <Step title="Add the Making Cost">What the maker or upholsterer charges for one finished item.</Step>
+</Steps>
+
+Costs include GST, like every supplier price in Studio Anju.
+
+<KeyFacts items={[
+  { label: "Fabric, 12.5 m at $88", value: "$1,100" },
+  { label: "Brass feet, 4 at $12.50", value: "$50" },
+  { label: "Making", value: "$450" },
+  { label: "Parts and making for one", value: "$1,600" },
+]} />
+
+### What Changes With the Quantity
+
+The panel shows each component for one finished item and for however many are on the schedule. Change the item's quantity and both follow: two sofas need 25 metres of fabric and $3,200 of parts and making.
+
+### What It Does to Cost and Price
+
+<Compare
+  left={{ title: "Trade Cost and Margin", points: ["Parts and making are added to the item's trade cost.", "Margin on the schedule, in Financial view and in reports falls by the same amount.", "A component with no cost yet is left out and counted, so you can see what is missing."] }}
+  right={{ title: "Client Price", points: ["At retail, or retail less a discount, the client price does not change.", "At trade cost plus a markup, the client price rises with the full cost.", "An exact Client Price Each on the item always wins."] }}
+/>
+
+<Callout type="warning" title="Ordering Components">
+A purchase order for the item still orders the chosen product at its own cost from its own supplier. Components are costed here but are not added to purchase orders for you, so order fabric and other parts from their suppliers as you do now.
+</Callout>
+
+Components are only shown to people who may see trade cost.
