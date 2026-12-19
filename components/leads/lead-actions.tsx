@@ -44,7 +44,7 @@ export function StartProposal({ target, defaultType, label = "Write the Proposal
           </Button>
           {form.formState.isSubmitting ? (
             <p role="status" className="text-sm text-muted-foreground">
-              AI is drafting the scope. This can take up to a minute.
+              The scope is being drafted. This can take up to a minute.
             </p>
           ) : null}
         </div>

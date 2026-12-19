@@ -56,14 +56,14 @@ export default async function PresentationPage({ params }: { params: Promise<{ p
     <>
       <SectionHeader back={{ href: `/projects/${project.id}/presentations`, label: "Back to Presentations" }} title={presentation.title} intro={published && presentation.publishedAt ? `Published ${formatTimestamp(presentation.publishedAt)}. Clients can see this.` : "Draft. Clients cannot see this yet."} route="/projects/[projectId]/presentations/[presentationId]" />
 
-      <Panel className="rise -mt-4" bodyClassName="pt-6">
+      <Panel className="rise">
         <PublishControls projectId={project.id} presentationId={presentation.id} published={published} hasSections={sections.length > 0} />
       </Panel>
 
       {/* Studio side only: selected pieces that are tight or will not fit through an opening on the way in. */}
       <FitNotice studioId={ctx.studio.id} projectId={project.id} />
 
-      <div className="mt-6 grid gap-6 xl:grid-cols-[1.45fr_1fr]">
+      <div className="mt-4 grid gap-4 xl:grid-cols-[1.45fr_1fr]">
         <Panel title="Sections" flush className="rise self-start">
           {sections.length ? (
             <SectionsList
@@ -79,27 +79,27 @@ export default async function PresentationPage({ params }: { params: Promise<{ p
               }))}
             />
           ) : (
-            <p className="px-6 py-5 text-muted-foreground sm:px-8">No sections yet. Add the first one below.</p>
+            <p className="px-5 py-3 text-muted-foreground">No sections yet. Add the first one below.</p>
           )}
-          <div className="rounded-b-2xl border-t border-border/70 bg-background/50 px-6 pb-8 pt-6 sm:px-8">
-            <h3 className="mb-5 text-[1.5rem]">Add a Section</h3>
+          <div className="rounded-b-[0.875rem] border-t border-border/70 bg-background/50 px-5 pb-4 pt-4">
+            <h3 className="mb-3 font-sans text-[15px] font-semibold tracking-normal">Add a Section</h3>
             <AddSection presentationId={presentation.id} rooms={rooms.map((r) => ({ id: r.id, name: r.name }))} renders={renders.filter((r) => r.status === "ready").map((r) => ({ id: r.id, label: `${roomName(r.roomId)}, made ${formatTimestamp(r.createdAt)}` }))} />
           </div>
         </Panel>
 
-        <div className="grid content-start gap-6">
+        <div className="grid content-start gap-4">
           <Panel title="Client Decisions" flush={decisions.length > 0} className="rise">
             {decisions.length ? (
               <ul className="divide-y divide-border/70">
                 {decisions.map((d) => (
-                  <li key={d.what} className="px-6 py-4 leading-relaxed sm:px-8">
+                  <li key={d.what} className="px-5 py-3 leading-relaxed">
                     <span className="font-medium">{d.what}:</span> <Pill tone={d.decision === "approved" ? "good" : "warn"}>{d.decision === "approved" ? "Approved" : "Changes asked for"}</Pill> by {d.by}, {stamp.format(new Date(d.at))}
                     {d.change ? (
-                      <span className="mt-2 block text-sm">
+                      <span className="mt-1 block text-[13px]">
                         <Pill tone="warn">Changed Since Approval</Pill> <span className="text-muted-foreground">{changeText(d.change)}</span>
                       </span>
                     ) : null}
-                    {d.note ? <span className="mt-1 block text-sm text-muted-foreground">{d.note}</span> : null}
+                    {d.note ? <span className="mt-1 block text-[13px] text-muted-foreground">{d.note}</span> : null}
                   </li>
                 ))}
               </ul>
@@ -110,10 +110,13 @@ export default async function PresentationPage({ params }: { params: Promise<{ p
 
           <Panel title="Activity" flush={events.length > 0} className="rise">
             {events.length ? (
-              <ul aria-label="Client activity" className="divide-y divide-border/70 text-[15px]">
+              <ul aria-label="Client activity" className="divide-y divide-border/70">
                 {events.map((e) => (
-                  <li key={e.id} className="px-6 py-3 sm:px-8">
-                    <span className="text-muted-foreground">{stamp.format(e.createdAt)}</span> {e.viewerName} {eventText[e.kind] ?? e.kind}
+                  <li key={e.id} className="flex items-baseline justify-between gap-4 px-5 py-2">
+                    <span>
+                      {e.viewerName} {eventText[e.kind] ?? e.kind}
+                    </span>
+                    <span className="shrink-0 text-[13px] tabular-nums text-muted-foreground">{stamp.format(e.createdAt)}</span>
                   </li>
                 ))}
               </ul>
@@ -124,7 +127,7 @@ export default async function PresentationPage({ params }: { params: Promise<{ p
         </div>
       </div>
 
-      <div className="mt-6 grid gap-6 xl:grid-cols-[1.45fr_1fr]">
+      <div className="mt-4 grid gap-4 xl:grid-cols-[1.45fr_1fr]">
         <Panel title="One Time Links" description="A private link that opens this presentation once, with no sign in. Use it for someone who is not an invited client, or to present on a shared iPad." className="self-start">
           <ShareLinks
             presentationId={presentation.id}
@@ -141,7 +144,7 @@ export default async function PresentationPage({ params }: { params: Promise<{ p
         </Panel>
       </div>
 
-      <div className="mt-6 max-w-5xl">
+      <div className="mt-4">
         <SignaturePanel studioId={ctx.studio.id} projectId={project.id} kind="presentation" targetId={presentation.id} blocked={published ? null : "Publish the presentation first. Then the client can sign off its final selections."} />
       </div>
     </>

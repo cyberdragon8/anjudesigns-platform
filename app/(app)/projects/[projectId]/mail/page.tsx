@@ -4,8 +4,7 @@ import { CopyValue } from "@/components/mail/copy-button";
 import { MailWorkspace, type MailParams } from "@/components/mail/mail-workspace";
 import { ProjectCode } from "@/components/mail/project-code";
 import { LinkTrade, TradeForm, UnlinkTrade } from "@/components/mail/trade-forms";
-import { Breadcrumbs } from "@/components/shell/breadcrumbs";
-import { PageHeader } from "@/components/shell/page-header";
+import { SectionHeader } from "@/components/shell/page-header";
 import { Panel, PanelList, PanelRow, Pill } from "@/components/ui/panel";
 import { projectAddress } from "@/lib/mail/address";
 import { listTrades, projectRecipients, tradeProjects } from "@/lib/mail/queries";
@@ -17,7 +16,7 @@ export const instant = false;
 
 export const metadata: Metadata = { title: "Project Mail" };
 
-const chip = "inline-flex h-10 items-center gap-1.5 rounded-full bg-card px-4 text-sm ring-1 ring-foreground/10 transition-colors hover:ring-foreground/30 pointer-coarse:h-11";
+const chip = "inline-flex h-9 items-center gap-1.5 rounded-full bg-card px-3.5 text-sm ring-1 ring-foreground/10 transition-colors hover:ring-foreground/30 pointer-coarse:h-11";
 
 export default async function ProjectMailPage({ params, searchParams }: { params: Promise<{ projectId: string }>; searchParams: Promise<MailParams> }) {
   const { ctx, project } = await loadProject(params);
@@ -33,14 +32,16 @@ export default async function ProjectMailPage({ params, searchParams }: { params
     ...recipients.client.map((c) => ({ key: `c-${c.email}`, label: `Email ${c.name.split(",")[0]}`, to: `${c.name} <${c.email}>`, tone: "Client" })),
     ...recipients.suppliers.map((s) => ({ key: `s-${s.email}`, label: `Email ${s.name}`, to: `${s.name.split(",")[0]} <${s.email}>`, tone: "Supplier" })),
     ...recipients.trades.map((t) => ({ key: `t-${t.email}`, label: `Email ${t.name}`, to: `${t.name.split(",")[0]} <${t.email}>`, tone: "Trade" })),
-  ].slice(0, 12);
+  ]
+    // The client can be on the project twice, once as its client and once as an invited person.
+    .filter((p, i, all) => all.findIndex((o) => o.to.split("<")[1] === p.to.split("<")[1]) === i)
+    .slice(0, 12);
 
   return (
     <>
-      <Breadcrumbs items={[{ label: "Projects", href: "/projects" }, { label: project.name, href: `/projects/${project.id}` }, { label: "Mail" }]} />
-      <PageHeader title="Project Mail" eyebrow={code ?? undefined} intro={`Every email about ${project.name}, with the client, suppliers and trades. Each one carries the code ${code ?? ""} so replies find their way back here.`} route="/projects/[projectId]/mail" />
+      <SectionHeader title="Project Mail" intro={`Every email about this project, with the client, suppliers and trades.${code ? ` Each carries the code ${code} so replies find their way back here.` : ""}`} route="/projects/[projectId]/mail" />
 
-      <div className="rise -mt-4 mb-8 grid gap-4">
+      <div className="rise mb-5 grid gap-3">
         {people.length ? (
           <div className="flex flex-wrap items-center gap-2" aria-label="Start an email to">
             {people.map((p) => (
@@ -52,12 +53,12 @@ export default async function ProjectMailPage({ params, searchParams }: { params
           </div>
         ) : null}
         {logAddress ? (
-          <div className="grid gap-2 rounded-2xl bg-card p-4 shadow-[var(--shadow-soft)] ring-1 ring-foreground/[0.06] sm:grid-cols-[minmax(0,16rem)_minmax(0,1fr)] sm:items-center sm:p-5">
+          <div className="grid gap-x-5 gap-y-2 rounded-[0.875rem] bg-card px-5 py-3 shadow-[var(--shadow-soft)] ring-1 ring-foreground/[0.06] sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] sm:items-center">
             <div>
               <p className="flex items-center gap-2 font-medium">
                 Log Mail From Outlook or Gmail <ProjectCode code={code} />
               </p>
-              <p className="text-sm text-muted-foreground">Blind copy or forward an email to this address and it is filed here.</p>
+              <p className="text-[13px] text-muted-foreground">Blind copy or forward an email to this address and it is filed here.</p>
             </div>
             <CopyValue value={logAddress} label="project mail address" />
           </div>
@@ -74,15 +75,15 @@ export default async function ProjectMailPage({ params, searchParams }: { params
 
       <MailWorkspace ctx={ctx} basePath={base} params={query} fixedProjectId={project.id} newEmailTo={recipients.client[0] ? `${recipients.client[0].name} <${recipients.client[0].email}>` : undefined} />
 
-      <Panel className="rise mt-12" title="Trades on This Project" description="Their emails file here on their own, and they are suggested when you write about this project.">
-        <div className="grid gap-6">
+      <Panel className="rise mt-6" title="Trades on This Project" description="Their emails file here on their own, and they are suggested when you write about this project.">
+        <div className="grid gap-4">
           {trades.filter((t) => onProject.has(t.id)).length ? (
-            <PanelList label="Trades on this project" className="-mx-6 border-y border-border/70 sm:-mx-8">
+            <PanelList label="Trades on this project" className="-mx-5 border-y border-border/70">
               {trades
                 .filter((t) => onProject.has(t.id))
                 .map((t) => (
                   <PanelRow key={t.id}>
-                    <span className="flex min-w-0 flex-wrap items-center gap-2">
+                    <span className="flex min-w-0 flex-wrap items-baseline gap-x-3 gap-y-0.5">
                       <span className="font-medium">{t.name}</span>
                       {t.company ? <span className="text-muted-foreground">{t.company}</span> : null}
                       <Pill tone="olive">{t.tradeType}</Pill>
@@ -101,9 +102,9 @@ export default async function ProjectMailPage({ params, searchParams }: { params
             </PanelList>
           ) : null}
           <LinkTrade projectId={project.id} trades={trades.filter((t) => !onProject.has(t.id)).map((t) => ({ id: t.id, label: [t.name, t.company, t.tradeType].filter(Boolean).join(", ") }))} />
-          <details className="rounded-2xl border border-dashed border-foreground/15 p-4 sm:p-5">
+          <details className="rounded-xl bg-background/60 px-4 py-2 ring-1 ring-foreground/[0.07]">
             <summary className="cursor-pointer text-sm font-medium pointer-coarse:min-h-11">Add a New Trade Contact to This Project</summary>
-            <div className="mt-4">
+            <div className="mb-2 mt-2">
               <TradeForm projectId={project.id} />
             </div>
           </details>

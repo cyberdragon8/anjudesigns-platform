@@ -38,7 +38,7 @@ function Elapsed({ startedAt, now }: { startedAt: string; now: string }) {
   const s = seconds % 60;
   const two = (n: number) => String(n).padStart(2, "0");
   return (
-    <span role="timer" aria-label="Time on the running timer" className="font-heading text-[2rem] leading-none">
+    <span role="timer" aria-label="Time on the running timer" className="text-2xl font-medium leading-none tabular-nums">
       {h}:{two(m)}:{two(s)}
     </span>
   );
@@ -66,13 +66,13 @@ export function TimerBar({ running, now, projects, fixedProjectId }: { running: 
 
   if (running) {
     return (
-      <div className="flex flex-wrap items-center justify-between gap-x-8 gap-y-4">
+      <div className="flex flex-wrap items-center justify-between gap-x-8 gap-y-3">
         <div className="min-w-0">
-          <p className="flex flex-wrap items-center gap-2">
+          <p className="flex flex-wrap items-center gap-x-3 gap-y-1">
             <Pill tone="brand">Timer Running</Pill>
             {running.billable ? <Pill tone="ochre">Outside Scope</Pill> : null}
           </p>
-          <p className="mt-2 font-medium">
+          <p className="mt-1 font-medium">
             {fixedProjectId && fixedProjectId === running.projectId ? running.categoryLabel : `${running.projectName}, ${running.categoryLabel}`}
           </p>
           {fixedProjectId && fixedProjectId !== running.projectId ? <p className="text-sm text-muted-foreground">This timer is on another project.</p> : null}
@@ -82,7 +82,6 @@ export function TimerBar({ running, now, projects, fixedProjectId }: { running: 
           <Elapsed startedAt={running.startedAt} now={now} />
           <Button
             type="button"
-            size="lg"
             disabled={busy !== null}
             onClick={async () => {
               setBusy("stop");
@@ -114,11 +113,12 @@ export function TimerBar({ running, now, projects, fixedProjectId }: { running: 
 
   return (
     <FormProvider {...form}>
-      <form onSubmit={start} noValidate aria-label="Start a timer" className="grid gap-x-5 gap-y-1 sm:grid-cols-2 lg:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)_minmax(0,1.4fr)]">
+      <form onSubmit={start} noValidate aria-label="Start a timer" className={fixedProjectId ? "grid gap-x-3 gap-y-0.5 sm:grid-cols-[13rem_minmax(0,1fr)] lg:grid-cols-[13rem_minmax(0,22rem)_auto]" : "grid gap-x-3 gap-y-0.5 sm:grid-cols-2 lg:grid-cols-[minmax(0,1.2fr)_12rem_minmax(0,1.2fr)_auto]"}>
         {fixedProjectId ? null : <SelectField<StartTimerInput> name="projectId" label="Project" placeholder="Choose a project" options={projects} />}
         <SelectField<StartTimerInput> name="category" label="Kind of Work" placeholder="Choose" options={timeCategories} />
-        <TextField<StartTimerInput> name="note" label="Note" maxLength={500} autoComplete="off" className={fixedProjectId ? "lg:col-span-1" : undefined} />
-        <div className="flex flex-wrap items-center gap-x-6 gap-y-3 sm:col-span-2 lg:col-span-3">
+        <TextField<StartTimerInput> name="note" label="Note" maxLength={500} autoComplete="off" />
+        {/* In line with the fields on a wide screen: the label row above each field is 28px tall. */}
+        <div className="flex flex-wrap items-center gap-x-5 gap-y-3 sm:col-span-2 lg:col-span-1 lg:h-10 lg:mt-7">
           <Button type="submit" disabled={form.formState.isSubmitting}>
             {form.formState.isSubmitting ? "Starting" : "Start Timer"}
           </Button>
@@ -163,9 +163,9 @@ export function TimeEntryForm({
   });
   return (
     <FormProvider {...form}>
-      <form onSubmit={submit} noValidate aria-label={entryId ? "Edit time" : "Log time"} className="grid gap-x-5 gap-y-1 sm:grid-cols-2 lg:grid-cols-4">
+      <form onSubmit={submit} noValidate aria-label={entryId ? "Edit time" : "Log time"} className="grid gap-x-3 gap-y-0.5 sm:grid-cols-2 lg:grid-cols-[10.5rem_9rem_minmax(0,1fr)_minmax(0,1fr)]">
         {fixedProjectId ? null : (
-          <div className="sm:col-span-2">
+          <div className="sm:col-span-2 lg:col-span-4 lg:max-w-md">
             <SelectField<TimeEntryInput> name="projectId" label="Project" placeholder="Choose a project" options={projects} />
           </div>
         )}
@@ -173,10 +173,10 @@ export function TimeEntryForm({
         <TextField<TimeEntryInput> name="duration" label="Time Spent" inputMode="decimal" autoComplete="off" placeholder="1.5" hint="Hours, or 1:30, or 90m" />
         <SelectField<TimeEntryInput> name="category" label="Kind of Work" placeholder="Choose" options={timeCategories} />
         {people ? <SelectField<TimeEntryInput> name="userId" label="Person" placeholder="Choose a person" options={people} /> : null}
-        <div className={people && fixedProjectId ? "sm:col-span-2 lg:col-span-4" : "sm:col-span-2"}>
+        <div className={people ? "sm:col-span-2 lg:col-span-3" : "sm:col-span-2 lg:col-span-1"}>
           <TextField<TimeEntryInput> name="note" label="Note" maxLength={500} autoComplete="off" />
         </div>
-        <div className="flex flex-wrap items-center gap-x-6 gap-y-3 sm:col-span-2 lg:col-span-4">
+        <div className={people ? "flex flex-wrap items-center gap-x-5 gap-y-3 sm:col-span-2 lg:col-span-1 lg:mt-7 lg:h-10" : "flex flex-wrap items-center gap-x-5 gap-y-3 sm:col-span-2 lg:col-span-4"}>
           <Button type="submit" disabled={form.formState.isSubmitting}>
             {form.formState.isSubmitting ? "Saving" : entryId ? "Save Time" : "Log Time"}
           </Button>
@@ -215,7 +215,7 @@ function Entry({ row, projects, people, showProject, showPerson }: { row: EntryR
   const [editing, setEditing] = useState(false);
   if (editing) {
     return (
-      <PanelRow className="block bg-background/40 py-5">
+      <PanelRow className="block bg-background/40">
         <TimeEntryForm
           entryId={row.id}
           projects={projects}
@@ -229,20 +229,19 @@ function Entry({ row, projects, people, showProject, showPerson }: { row: EntryR
   }
   const what = `${row.categoryLabel} on ${row.dateText}`;
   return (
-    <PanelRow>
-      <div className="min-w-0">
-        <p className="flex flex-wrap items-center gap-x-2 gap-y-1">
+    <PanelRow className="grid grid-cols-[minmax(0,1fr)_auto] items-baseline gap-x-4 gap-y-0.5 sm:grid-cols-[6.5rem_minmax(0,1fr)_auto_auto]">
+      <span className="text-[13px] text-muted-foreground tabular-nums max-sm:order-2 max-sm:col-span-2">{row.dateText}</span>
+      <div className="min-w-0 max-sm:order-1">
+        <p className="flex flex-wrap items-baseline gap-x-3 gap-y-0.5">
           <span className="font-medium">{showProject && row.projectName ? row.projectName : row.categoryLabel}</span>
           {showProject && row.projectName ? <Pill>{row.categoryLabel}</Pill> : null}
           {row.billable ? <Pill tone="ochre">Outside Scope</Pill> : null}
           {row.invoiced ? <Pill tone="good">Invoiced</Pill> : null}
         </p>
-        <p className="mt-0.5 text-sm text-muted-foreground">
-          {[row.dateText, showPerson ? row.userName : null, row.note].filter(Boolean).join(", ")}
-        </p>
+        {(showPerson ? row.userName : null) || row.note ? <p className="text-[13px] text-muted-foreground">{[showPerson ? row.userName : null, row.note].filter(Boolean).join(", ")}</p> : null}
       </div>
-      <div className="flex flex-wrap items-center gap-x-5 gap-y-1">
-        <span className="font-heading text-xl leading-none">{formatDuration(row.minutes)}</span>
+      <span className="text-right font-medium tabular-nums max-sm:order-1">{formatDuration(row.minutes)}</span>
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-1 max-sm:order-3 max-sm:col-span-2 sm:min-w-24 sm:justify-end">
         {row.canEdit && !row.invoiced ? (
           <>
             <button type="button" className={link} aria-label={`Edit ${what}`} onClick={() => setEditing(true)}>
@@ -298,7 +297,7 @@ export function FeeSettingsForm({ projectId, initial }: { projectId: string; ini
     router.refresh();
   });
   return (
-    <FormPage form={form} onSubmit={submit} label="Fee settings" embedded bodyClassName="grid gap-x-5 gap-y-1 sm:grid-cols-2 lg:grid-cols-4">
+    <FormPage form={form} onSubmit={submit} label="Fee settings" embedded bodyClassName="grid max-w-4xl gap-x-3 gap-y-0.5 sm:grid-cols-2 lg:grid-cols-4">
         <TextField<FeeSettingsInput> name="designFee" label="Design Fee Before GST (AUD)" inputMode="decimal" before="$" hint="The fixed fee in the agreement" />
         <TextField<FeeSettingsInput> name="hoursAllowed" label="Hours Allowed for the Fee" inputMode="decimal" after="hours" hint="Leave empty for no limit" />
         <TextField<FeeSettingsInput> name="hourlyRate" label="Hourly Rate for Extra Work (AUD)" inputMode="decimal" before="$" hint="Before GST" />
@@ -351,16 +350,16 @@ export function RevisionRoundForm({ projectId, today }: { projectId: string; tod
   });
   return (
     <FormProvider {...form}>
-      <form onSubmit={submit} noValidate aria-label="Record a revision round" className="grid max-w-3xl gap-x-5 gap-y-1 sm:grid-cols-[11rem_minmax(0,1fr)]">
+      <form onSubmit={submit} noValidate aria-label="Record a revision round" className="grid max-w-4xl gap-x-3 gap-y-0.5 sm:grid-cols-[10.5rem_minmax(0,1fr)] lg:grid-cols-[10.5rem_minmax(0,1fr)_auto]">
         <TextField<RevisionRoundInput> name="roundDate" label="Date" type="date" />
         <TextField<RevisionRoundInput> name="note" label="What Was Revised" maxLength={200} autoComplete="off" placeholder="For example, living room layout reworked" />
-        <div className="grid gap-3 sm:col-span-2">
+        <div className="sm:col-span-2 lg:col-span-1 lg:mt-7">
+          <Button type="submit" variant="outline" disabled={form.formState.isSubmitting}>
+            {form.formState.isSubmitting ? "Saving" : "Record a Revision Round"}
+          </Button>
+        </div>
+        <div className="sm:col-span-2 lg:col-span-3">
           <FormError message={formError} />
-          <div>
-            <Button type="submit" variant="outline" disabled={form.formState.isSubmitting}>
-              {form.formState.isSubmitting ? "Saving" : "Record a Revision Round"}
-            </Button>
-          </div>
         </div>
       </form>
     </FormProvider>

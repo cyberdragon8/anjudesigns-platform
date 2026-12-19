@@ -13,7 +13,7 @@ import { followUpChoices } from "@/lib/mail/labels";
 import { noteSchema } from "@/lib/validation/mail";
 import { Composer } from "./composer";
 
-const selectClass = "h-10 rounded-full border border-input bg-card px-3.5 text-sm pointer-coarse:h-11";
+const selectClass = "h-10 max-w-full min-w-0 truncate rounded-full border border-input bg-card px-3.5 text-sm pointer-coarse:h-11";
 
 /** Marks the conversation as read once it is open. */
 export function ReadMarker({ threadId }: { threadId: string }) {
@@ -66,7 +66,7 @@ export function ThreadToolbar({
   };
 
   return (
-    <div className="grid gap-4">
+    <div className="grid grid-cols-[minmax(0,1fr)] gap-3">
       <div className="flex flex-wrap items-center gap-2">
         {canReply ? (
           <>
@@ -85,9 +85,9 @@ export function ThreadToolbar({
           Forward
         </Button>
         {canReply ? (
-          <Button type="button" variant="ghost" disabled={busy} onClick={() => void run(() => draftWithAi(threadId), "AI draft ready to check below")}>
+          <Button type="button" variant="ghost" disabled={busy} onClick={() => void run(() => draftWithAi(threadId), "Draft ready to check below")}>
             <Sparkles aria-hidden />
-            Draft With AI
+            Draft a Reply for Me
           </Button>
         ) : null}
       </div>
@@ -157,7 +157,7 @@ export function ThreadToolbar({
 export function DraftEditor({ kit, initial, label }: { kit: ComposeKit; initial: ComposeInitial; label: ReactNode }) {
   const [open, setOpen] = useState(Boolean(initial.aiDrafted));
   return (
-    <section aria-label={initial.aiDrafted ? "AI draft awaiting approval" : "Draft"} className="grid gap-3 rounded-2xl bg-plum/[0.06] p-4 ring-1 ring-plum/25 sm:p-5">
+    <section aria-label={initial.aiDrafted ? "Drafted reply awaiting approval" : "Draft"} className="grid gap-3 rounded-2xl bg-plum/[0.06] p-4 ring-1 ring-plum/25 sm:p-5">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex flex-wrap items-center gap-2 text-sm font-medium">{label}</div>
         <button type="button" className="text-sm underline underline-offset-4 pointer-coarse:min-h-11" onClick={() => setOpen((o) => !o)}>

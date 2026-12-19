@@ -24,7 +24,7 @@ export const instant = false;
 
 export const metadata: Metadata = { title: "Site Visit" };
 
-const card = "rise max-w-2xl rounded-3xl bg-card p-8 shadow-[var(--shadow-soft)] ring-1 sm:p-10";
+const card = "rise max-w-2xl rounded-[0.875rem] bg-card p-5 shadow-[var(--shadow-soft)] ring-1";
 
 export default async function SiteVisitPage({ params }: { params: Promise<{ projectId: string; visitId: string }> }) {
   const { ctx, project } = await loadProject(params);
@@ -63,9 +63,9 @@ export default async function SiteVisitPage({ params }: { params: Promise<{ proj
       {visit.status === "processing" ? (
         <div role="status" className={`${card} ring-foreground/[0.06]`}>
           <ExtractionWatcher />
-          <h2 className="text-[2.25rem]">Reading Your Visit</h2>
-          <p className="mt-3 text-[15px] leading-relaxed text-muted-foreground">Voice notes are being transcribed and photos looked at. This usually takes a minute or two. The page updates by itself, and you can leave and come back.</p>
-          <div className="mt-8 h-1.5 w-full overflow-hidden rounded-full bg-muted">
+          <h2 className="text-xl">Reading Your Visit</h2>
+          <p className="mt-1.5 text-sm leading-relaxed text-muted-foreground">Voice notes are being transcribed and photos looked at. This usually takes a minute or two. The page updates by itself, and you can leave and come back.</p>
+          <div className="mt-5 h-1.5 w-full overflow-hidden rounded-full bg-muted">
             <div className="h-full w-1/3 animate-pulse rounded-full bg-brand" />
           </div>
         </div>
@@ -73,9 +73,9 @@ export default async function SiteVisitPage({ params }: { params: Promise<{ proj
 
       {visit.status === "failed" || (visit.status === "ready" && !draft?.success) ? (
         <div role="alert" className={`${card} ring-destructive/20`}>
-          <h2 className="text-[2.25rem]">This Visit Could Not Be Read</h2>
-          <p className="mt-3">{visit.error ?? "The draft came back in a form we could not use."}</p>
-          <div className="mt-8 flex flex-wrap items-center gap-5">
+          <h2 className="text-xl">This Visit Could Not Be Read</h2>
+          <p className="mt-1.5 text-sm">{visit.error ?? "The draft came back in a form we could not use."}</p>
+          <div className="mt-4 flex flex-wrap items-center gap-3 text-sm">
             <VisitStateButton visitId={visit.id} action="retry" />
             <VisitStateButton visitId={visit.id} action="reopen" />
             {back}
@@ -84,23 +84,23 @@ export default async function SiteVisitPage({ params }: { params: Promise<{ proj
       ) : null}
 
       {visit.status === "applied" ? (
-        <div className={`${card} mb-8 ring-foreground/[0.06]`}>
-          <h2 className="text-[2.25rem]">Applied to the Project</h2>
-          {visit.summary ? <p className="mt-3 leading-relaxed">{visit.summary}</p> : null}
-          <p className="mb-6 mt-3 text-muted-foreground">The accepted parts of this visit have been added to the project.</p>
+        <div className={`${card} mb-4 text-sm ring-foreground/[0.06]`}>
+          <h2 className="text-xl">Applied to the Project</h2>
+          {visit.summary ? <p className="mt-1.5 leading-relaxed">{visit.summary}</p> : null}
+          <p className="mb-3 mt-1.5 text-muted-foreground">The accepted parts of this visit have been added to the project.</p>
           {back}
         </div>
       ) : null}
 
       {visit.status === "ready" && draft?.success ? (
         <>
-          <div className="rise -mt-4 mb-6 max-w-4xl rounded-2xl bg-brand/[0.06] px-5 py-4 leading-relaxed ring-1 ring-brand/20 sm:px-6">
+          <div className="rise mb-4 max-w-4xl rounded-xl bg-brand/[0.06] px-4 py-3 text-sm leading-relaxed ring-1 ring-brand/20">
             <p>
-              <span className="font-semibold">Check this draft before applying it.</span> It was written by AI from your notes, voice notes, measurements and photos, and can contain mistakes.
+              <span className="font-semibold">Check this draft before applying it.</span> It was drafted from your notes, voice notes, measurements and photos, and can contain mistakes.
             </p>
           </div>
           {draft.data.style.tags.length || draft.data.style.materials.length || draft.data.style.light || draft.data.openQuestions.length ? (
-            <div className="mb-6 grid max-w-4xl gap-6 lg:grid-cols-2">
+            <div className="mb-4 grid max-w-4xl gap-4 lg:grid-cols-2">
               {draft.data.style.tags.length || draft.data.style.materials.length || draft.data.style.light ? (
                 <Panel title="What the Photos Show" className="rise">
                   <dl className="grid gap-3 leading-relaxed">
@@ -122,14 +122,14 @@ export default async function SiteVisitPage({ params }: { params: Promise<{ proj
             </div>
           ) : null}
           <VisitReview projectId={project.id} visitId={visit.id} initial={draftFromVisit(draft.data, rooms, dimensionsByRoom(items))} />
-          <div className="mt-6 max-w-4xl">
+          <div className="mt-4 max-w-4xl">
             <VisitStateButton visitId={visit.id} action="reopen" />
           </div>
         </>
       ) : null}
 
       {/* Door, hallway, stair and lift sizes measured while on site. They feed the project's Fit Check. */}
-      <Panel className="mt-10 max-w-4xl" title="Access Sizes" description="Measure the front door, halls, stairs, lifts and each room's door and ceiling while you are here. Selected products are checked against them on the project's Fit Check.">
+      <Panel className="mt-6 max-w-4xl" title="Access Sizes" description="Measure the front door, halls, stairs, lifts and each room's door and ceiling while you are here. Selected products are checked against them on Fit Check.">
         <AccessEditor
           projectId={project.id}
           visitId={visit.id}
@@ -140,10 +140,10 @@ export default async function SiteVisitPage({ params }: { params: Promise<{ proj
       </Panel>
 
       {visit.status !== "capturing" && items.length ? (
-        <Panel className="mt-10 max-w-4xl" title="Captured on the Visit" description="Photos can be added to Inspiration as photos of the rooms as they are today." flush>
+        <Panel className="mt-6 max-w-4xl" title="Captured on the Visit" description="Photos can be added to Inspiration as photos of the rooms as they are today." flush>
           <ol className="divide-y divide-border/70">
             {items.map((item) => (
-              <li key={item.id} className="grid gap-2 px-6 py-4 sm:px-8">
+              <li key={item.id} className="grid gap-1.5 px-5 py-3">
                 <VisitItemBody item={item} />
                 {item.kind === "photo" ? <PhotoToInspiration itemId={item.id} done={item.inInspiration} /> : null}
               </li>

@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { PlanEditor } from "@/components/plans/plan-editor";
 import { DeletePlan, PlanRetry, PlanVersions, PlanWatcher } from "@/components/plans/plan-forms";
+import { secondAction } from "@/components/projects/workspace/ui";
 import { SectionHeader } from "@/components/shell/page-header";
 import { Panel } from "@/components/ui/panel";
 import { formatTimestamp } from "@/lib/format";
@@ -27,34 +28,34 @@ export default async function PlanPage({ params, searchParams }: { params: Promi
     <>
       <SectionHeader back={{ href: base, label: "Back to Floor Plans" }} title={plan.name} intro={plan.status === "ready" ? "Checked and saved." : plan.status === "draft" ? "Check this plan against the original, fix anything that is wrong, then save." : undefined} route="/projects/[projectId]/plans/[planId]">
         {plan.sourcePathname ? (
-          <a href={`/api/plans/${plan.id}/source`} target="_blank" rel="noreferrer" className="inline-flex h-10 items-center rounded-full border border-input bg-card px-4 font-medium transition-colors hover:border-foreground">
+          <a href={`/api/plans/${plan.id}/source`} target="_blank" rel="noreferrer" className={secondAction}>
             Open the Original
           </a>
         ) : null}
         {plan.status !== "extracting" && plan.geometry.walls.length ? (
-          <Link href={`${base}/${plan.id}/view`} className="inline-flex h-10 items-center rounded-full bg-foreground px-5 font-medium text-background transition-opacity hover:opacity-90">
+          <Link href={`${base}/${plan.id}/view`} className="inline-flex h-9 items-center rounded-full bg-foreground px-4 font-medium text-background transition-opacity hover:opacity-90 pointer-coarse:h-11">
             View in 3D
           </Link>
         ) : null}
       </SectionHeader>
 
       {plan.status === "extracting" ? (
-        <div role="status" className="rise max-w-xl rounded-3xl bg-card p-8 shadow-[var(--shadow-soft)] ring-1 ring-foreground/[0.06] sm:p-10">
+        <div role="status" className="rise max-w-xl rounded-[0.875rem] bg-card p-5 shadow-[var(--shadow-soft)] ring-1 ring-foreground/[0.06]">
           <PlanWatcher />
-          <h2 className="text-3xl">Reading Your Plan</h2>
-          <p className="mt-3 text-muted-foreground">This usually takes under a minute. The page updates by itself, and you can leave and come back.</p>
-          <div className="mt-7 h-1.5 w-full overflow-hidden rounded-full bg-muted">
+          <h2 className="text-xl">Reading Your Plan</h2>
+          <p className="mt-1.5 text-sm text-muted-foreground">This usually takes under a minute. The page updates by itself, and you can leave and come back.</p>
+          <div className="mt-4 h-1.5 w-full overflow-hidden rounded-full bg-muted">
             <div className="h-full w-1/3 animate-pulse rounded-full bg-brand" />
           </div>
         </div>
       ) : null}
 
       {plan.status === "failed" ? (
-        <div role="alert" className="mb-10 max-w-xl rounded-3xl bg-card p-8 shadow-[var(--shadow-soft)] ring-1 ring-destructive/20 sm:p-10">
-          <h2 className="text-3xl">This Plan Could Not Be Read</h2>
-          <p className="mt-3">{plan.error ?? "Something went wrong reading the plan."}</p>
-          <p className="mt-2 text-muted-foreground">You can try again, or draw the walls yourself below.</p>
-          <div className="mt-6">
+        <div role="alert" className="mb-6 max-w-xl rounded-[0.875rem] bg-card p-5 shadow-[var(--shadow-soft)] ring-1 ring-destructive/20">
+          <h2 className="text-xl">This Plan Could Not Be Read</h2>
+          <p className="mt-1.5 text-sm">{plan.error ?? "Something went wrong reading the plan."}</p>
+          <p className="mt-1 text-sm text-muted-foreground">You can try again, or draw the walls yourself below.</p>
+          <div className="mt-4">
             <PlanRetry projectId={project.id} planId={plan.id} />
           </div>
         </div>
@@ -63,8 +64,8 @@ export default async function PlanPage({ params, searchParams }: { params: Promi
       {plan.status !== "extracting" ? (
         <>
           {plan.status === "draft" && plan.sourcePathname ? (
-            <p className="mb-8 max-w-3xl rounded-2xl bg-brand/10 px-5 py-4 leading-relaxed sm:px-6">
-              <span className="font-semibold">This plan was redrawn by AI and is a starting point, not a survey.</span> Rooms are drawn as rectangles and positions are approximate. Open the original alongside and correct walls, doors, windows and sizes before relying on it.
+            <p className="mb-5 max-w-3xl rounded-xl bg-brand/10 px-4 py-2.5 text-sm leading-relaxed">
+              <span className="font-semibold">This plan was redrawn from your upload and is a starting point, not a survey.</span> Rooms are drawn as rectangles and positions are approximate. Open the original alongside and correct walls, doors, windows and sizes before relying on it.
             </p>
           ) : null}
           {/* The editor only shows once a plan has been read, so a new read mounts it afresh. A save, which can move
@@ -82,11 +83,11 @@ export default async function PlanPage({ params, searchParams }: { params: Promi
             initialPieces={layout.pieces}
           />
           {versions.length > 1 ? (
-            <Panel className="mt-10 max-w-3xl" title="Earlier Versions" description="Every save is kept. Restoring one makes it the current plan, and the plan as it is now stays in this list." flush>
+            <Panel className="mt-6 max-w-3xl" title="Earlier Versions" description="Every save is kept. Restoring one makes it the current plan, and the plan as it is now stays in this list." flush>
               <PlanVersions projectId={project.id} planId={plan.id} versions={versions.slice(1).map((v) => ({ id: v.id, label: `${formatTimestamp(v.createdAt)} at ${time.format(v.createdAt)}` }))} />
             </Panel>
           ) : null}
-          <div className="mt-12 border-t border-border/70 pt-6">
+          <div className="mt-6 border-t border-border/70 pt-4">
             <DeletePlan projectId={project.id} planId={plan.id} />
           </div>
         </>

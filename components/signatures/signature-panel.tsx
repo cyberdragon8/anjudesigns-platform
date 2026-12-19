@@ -49,11 +49,11 @@ export async function SignaturePanel({
       <Panel as="div" title="Signature" description={description} flush={list.length > 0}>
         {list.length ? <RequestList rows={list} /> : null}
         {signedProposal ? (
-          <p className={list.length ? "border-t border-border/70 px-6 py-5 text-muted-foreground sm:px-8" : "text-muted-foreground"}>Signed. To change anything, write a new version and send that for signature.</p>
+          <p className={list.length ? "border-t border-border/70 px-5 py-3 text-muted-foreground" : "text-muted-foreground"}>Signed. To change anything, write a new version and send that for signature.</p>
         ) : waiting ? null : blocked ? (
-          <p className={list.length ? "border-t border-border/70 px-6 py-5 text-muted-foreground sm:px-8" : "text-muted-foreground"}>{blocked}</p>
+          <p className={list.length ? "border-t border-border/70 px-5 py-3 text-muted-foreground" : "text-muted-foreground"}>{blocked}</p>
         ) : (
-          <div className={list.length ? "rounded-b-2xl border-t border-border/70 bg-background/40 px-6 py-6 sm:px-8" : ""}>
+          <div className={list.length ? "border-t border-border/70 px-5 py-4" : ""}>
             <SendForSignature projectId={projectId} kind={kind} targetId={targetId} recipients={recipients} />
           </div>
         )}

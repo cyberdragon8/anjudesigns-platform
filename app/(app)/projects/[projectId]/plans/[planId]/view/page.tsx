@@ -22,7 +22,7 @@ export default async function PlanViewPage({ params }: { params: Promise<{ proje
     <>
       <SectionHeader back={{ href: base, label: `Back to ${plan.name}` }} title="3D View" intro={`${plan.name}, ${project.name}`} route="/projects/[projectId]/plans/[planId]/view" />
       {plan.geometry.walls.length === 0 ? (
-        <p className="max-w-2xl rounded-2xl border border-dashed border-foreground/15 bg-background/60 px-6 py-8 sm:px-8">
+        <p className="max-w-2xl text-sm text-muted-foreground">
           This plan has no walls yet.{" "}
           <Link href={base} className="underline underline-offset-4">
             Draw or check the plan
@@ -32,7 +32,7 @@ export default async function PlanViewPage({ params }: { params: Promise<{ proje
       ) : (
         <>
           {plan.status !== "ready" ? (
-            <p className="mb-6 max-w-3xl rounded-2xl bg-brand/10 px-5 py-4 text-sm leading-relaxed">
+            <p className="mb-5 max-w-3xl rounded-xl bg-brand/10 px-4 py-2.5 text-sm leading-relaxed">
               This plan has not been checked and saved yet, so the model may not match the real space.{" "}
               <Link href={base} className="font-medium underline underline-offset-4">
                 Check the Plan
@@ -42,7 +42,7 @@ export default async function PlanViewPage({ params }: { params: Promise<{ proje
           <CaptureView projectId={project.id} rooms={rooms}>
             <PlanViewerLoader plan={plan.geometry} furniture={furniture} pieces={pieces} />
           </CaptureView>
-          <div className="mt-6 grid max-w-3xl gap-2 text-sm leading-relaxed text-muted-foreground">
+          <div className="mt-4 grid max-w-3xl gap-1.5 text-[13px] leading-relaxed text-muted-foreground">
             {pieces.length ? (
               <p>
                 {pieces.length === 1 ? "1 placed piece is shown as a block at its true size, where you put it on the plan." : `${pieces.length} placed pieces are shown as blocks at their true size, where you put them on the plan.`}{" "}

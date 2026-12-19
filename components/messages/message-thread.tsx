@@ -18,7 +18,7 @@ const when = new Intl.DateTimeFormat("en-AU", { day: "numeric", month: "short", 
  * A project's conversation between the client and the studio, oldest at the top, with a box to write a new
  * message under it. Whatever the other side wrote is marked as read once it has been shown here.
  */
-export function MessageThread({ projectId, side, messages, emptyText, className }: { projectId: string; side: MessageSide; messages: ThreadMessage[]; emptyText: string; className?: string }) {
+export function MessageThread({ projectId, side, messages, emptyText, className, compact }: { projectId: string; side: MessageSide; messages: ThreadMessage[]; emptyText: string; className?: string; /** The tighter look used inside a project. */ compact?: boolean }) {
   const router = useRouter();
   const id = useId();
   const list = useRef<HTMLOListElement>(null);
@@ -40,13 +40,13 @@ export function MessageThread({ projectId, side, messages, emptyText, className 
   const mine = (m: ThreadMessage) => (side === "studio") === m.fromStudio;
 
   return (
-    <div className={cn("grid gap-5", className)}>
+    <div className={cn("grid", compact ? "gap-3" : "gap-5", className)}>
       {messages.length ? (
         <ol ref={list} aria-label="Messages" className="grid max-h-[34rem] gap-3 overflow-y-auto overscroll-contain pr-1">
           {messages.map((m) => (
             <li key={m.id} className={cn("flex", mine(m) ? "justify-end" : "justify-start")}>
-              <div className={cn("max-w-[min(36rem,88%)] rounded-2xl px-4 py-3", mine(m) ? "rounded-br-md bg-foreground text-background" : "rounded-bl-md bg-background ring-1 ring-foreground/10")}>
-                <p className={cn("flex flex-wrap items-center gap-x-2 gap-y-1 text-sm", mine(m) ? "text-background/75" : "text-muted-foreground")}>
+              <div className={cn("max-w-[min(36rem,88%)] rounded-2xl", compact ? "px-3.5 py-2.5 text-sm" : "px-4 py-3", mine(m) ? "rounded-br-md bg-foreground text-background" : "rounded-bl-md bg-background ring-1 ring-foreground/10")}>
+                <p className={cn("flex flex-wrap items-center gap-x-2 gap-y-1", compact ? "text-[13px]" : "text-sm", mine(m) ? "text-background/75" : "text-muted-foreground")}>
                   <span className={cn("font-semibold", mine(m) ? "text-background" : "text-foreground")}>{mine(m) ? "You" : m.authorName}</span>
                   <span>{when.format(new Date(m.at))}</span>
                   {m.unread ? <Pill tone="brand">New</Pill> : null}
@@ -57,7 +57,7 @@ export function MessageThread({ projectId, side, messages, emptyText, className 
           ))}
         </ol>
       ) : (
-        <p className="rounded-2xl border border-dashed border-foreground/15 bg-background/60 px-5 py-6 text-[15px] leading-relaxed text-muted-foreground">{emptyText}</p>
+        <p className={compact ? "text-sm text-muted-foreground" : "rounded-2xl border border-dashed border-foreground/15 bg-background/60 px-5 py-6 text-[15px] leading-relaxed text-muted-foreground"}>{emptyText}</p>
       )}
 
       <form
@@ -94,7 +94,7 @@ export function MessageThread({ projectId, side, messages, emptyText, className 
           onChange={(e) => setBody(e.target.value)}
           aria-invalid={error ? true : undefined}
           aria-describedby={`${id}-msg`}
-          className="min-h-24 bg-background text-base"
+          className={cn("bg-background", compact ? "min-h-20 text-sm" : "min-h-24 text-base")}
           placeholder={side === "client" ? "Ask a question or share a thought with your designer" : "Write your reply"}
         />
         <div id={`${id}-msg`} className="min-h-5 text-sm">

@@ -8,13 +8,13 @@ import { brisbaneDate, weekLabel, weekStartOf } from "@/lib/weekly/week";
 import { formatDate } from "@/lib/format";
 import { SummariseButton } from "./summarise-button";
 
-const linkClass = "inline-flex min-h-11 items-center font-medium underline underline-offset-4 pointer-fine:min-h-0";
+const linkClass = "inline-flex min-h-11 items-center text-sm font-medium underline decoration-foreground/25 underline-offset-4 transition-colors hover:decoration-foreground pointer-fine:min-h-0";
 
 function SummaryBody({ summary, compact }: { summary: StoredSummary; compact?: boolean }) {
   const { content, facts } = summary;
   return (
-    <div className="grid gap-4">
-      <p className={compact ? "font-medium" : "font-heading text-[1.35rem] leading-snug"}>{content.headline}</p>
+    <div className="grid gap-3">
+      <p className={compact ? "font-medium" : "text-[15px] font-medium leading-snug"}>{content.headline}</p>
       <div>
         <h3 className="eyebrow mb-1 font-sans">What Moved</h3>
         <p className="leading-relaxed">{content.moved}</p>
@@ -66,19 +66,19 @@ export async function WeeklySummaryCard({ studioId, projectId }: { studioId: str
       {latest ? (
         <>
           <SummaryBody summary={latest} />
-          <p className="mt-4 text-sm text-muted-foreground">{latest.content.source === "ai" ? "Figures come from this project's records. The wording is written by AI from those figures." : "Written from this project's records."}</p>
+          <p className="mt-3 text-[13px] text-muted-foreground">{latest.content.source === "ai" ? "Figures come from this project's records. The wording is drafted for you from those figures." : "Written from this project's records."}</p>
           {earlier.length ? (
             <details className="mt-4 border-t border-border/70 pt-3">
               <summary className="inline-flex min-h-11 cursor-pointer items-center text-sm font-medium underline underline-offset-4 pointer-fine:min-h-0">Earlier Weeks ({earlier.length})</summary>
-              <ul aria-label="Earlier weekly summaries" className="mt-2 grid gap-2">
+              <ul aria-label="Earlier weekly summaries" className="mt-2 grid">
                 {earlier.map((s) => (
                   <li key={s.id}>
-                    <details className="rounded-xl bg-background/70 px-4 py-2 ring-1 ring-foreground/[0.06]">
+                    <details className="border-t border-border/70 py-1">
                       <summary className="flex min-h-11 cursor-pointer flex-wrap items-center gap-x-3 gap-y-1 pointer-fine:min-h-9">
                         <span className="font-medium">{weekLabel(s.weekStart)}</span>
                         <span className="text-sm text-muted-foreground">{s.content.headline}</span>
                       </summary>
-                      <div className="pb-3 pt-2 text-[15px]">
+                      <div className="pb-3 pt-2">
                         <SummaryBody summary={s} compact />
                       </div>
                     </details>
@@ -112,14 +112,14 @@ export async function OpenTasksPanel({ studioId, projectId }: { studioId: string
       }
     >
       {open.length ? (
-        <ul aria-label="Open tasks" className="grid gap-2.5">
+        <ul aria-label="Open tasks" className="-my-1 divide-y divide-border/70">
           {open.slice(0, 5).map((t) => (
-            <li key={t.id} className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 rounded-xl bg-background/70 px-4 py-3 ring-1 ring-foreground/[0.06]">
+            <li key={t.id} className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 py-2.5">
               <span className="min-w-0">
                 <Link href={`${base}/tasks/${t.id}`} className="block font-medium break-words underline-offset-4 hover:underline">
                   {t.title}
                 </Link>
-                <span className="block text-sm text-muted-foreground">{[t.owner ?? "No owner", t.dueDate ? `due ${formatDate(t.dueDate)}` : "no due date"].join(", ")}</span>
+                <span className="block text-[13px] text-muted-foreground">{[t.owner ?? "No owner", t.dueDate ? `due ${formatDate(t.dueDate)}` : "no due date"].join(", ")}</span>
               </span>
               {t.dueDate && t.dueDate < today ? <Pill tone="warn">Overdue</Pill> : null}
             </li>

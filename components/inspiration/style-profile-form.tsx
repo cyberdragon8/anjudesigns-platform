@@ -6,8 +6,8 @@ import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { toast } from "sonner";
 import { draftProfile, saveProfile } from "@/app/(app)/projects/inspiration-actions";
-import { applyServerErrors, genericFailure, TextAreaField } from "@/components/form/field";
-import { FormActions, FormPage } from "@/components/form/form-page";
+import { applyServerErrors, FormError, genericFailure, TextAreaField } from "@/components/form/field";
+import { FormPage } from "@/components/form/form-page";
 import { Button } from "@/components/ui/button";
 import { profileSchema, profileToForm, type ProfileInput } from "@/lib/validation/inspiration";
 
@@ -17,7 +17,7 @@ export function StyleProfileForm({ projectId, roomId, initial, hasSaved }: { pro
   const [notice, setNotice] = useState<string | null>(null);
   const [drafting, setDrafting] = useState(false);
   const form = useForm<ProfileInput>({ resolver: zodResolver(profileSchema), mode: "onTouched", defaultValues: initial });
-  const { isSubmitting } = form.formState;
+  const { isSubmitting, isDirty } = form.formState;
 
   async function draft() {
     setFormError(null);
@@ -29,7 +29,7 @@ export function StyleProfileForm({ projectId, roomId, initial, hasSaved }: { pro
     if (!result.ok) return setFormError(result.formError);
     const values = profileToForm(result.content);
     for (const key of Object.keys(values) as (keyof ProfileInput)[]) form.setValue(key, values[key], { shouldDirty: true, shouldValidate: true });
-    setNotice(`Drafted by AI from the brief and ${result.imagesUsed === 1 ? "1 image" : `${result.imagesUsed} images`}. Check it, change anything you like, then save.`);
+    setNotice(`Drafted from the brief and ${result.imagesUsed === 1 ? "1 image" : `${result.imagesUsed} images`}. Check it, change anything you like, then save.`);
   }
 
   const onSubmit = form.handleSubmit(async (values) => {
@@ -51,8 +51,8 @@ export function StyleProfileForm({ projectId, roomId, initial, hasSaved }: { pro
   });
 
   return (
-    <FormPage form={form} onSubmit={onSubmit} label="Style profile" embedded bodyClassName="grid max-w-4xl gap-5">
-        <div className="flex flex-wrap items-center gap-4">
+    <FormPage form={form} onSubmit={onSubmit} label="Style profile" embedded bodyClassName="grid max-w-4xl gap-2">
+        <div className="mb-2 flex flex-wrap items-center gap-3">
           <Button type="button" variant="outline" onClick={draft} disabled={drafting || isSubmitting}>
             {drafting ? "Drafting" : hasSaved ? "Redraft From Inspiration" : "Draft From Inspiration"}
           </Button>
@@ -63,18 +63,24 @@ export function StyleProfileForm({ projectId, roomId, initial, hasSaved }: { pro
           ) : null}
         </div>
         {notice ? (
-          <p role="status" className="rounded-2xl bg-brand/10 px-5 py-4 text-sm leading-relaxed">
+          <p role="status" className="mb-2 rounded-xl bg-brand/10 px-4 py-2.5 text-sm leading-relaxed">
             {notice}
           </p>
         ) : null}
-        <TextAreaField<ProfileInput> name="summary" label="Design Direction" tip="profile.summary" rows={5} className="min-h-32" />
-        <div className="grid gap-6 sm:grid-cols-2">
-          <TextAreaField<ProfileInput> name="keywords" label="Style Keywords" rows={5} className="min-h-28" hint="One per line" />
-          <TextAreaField<ProfileInput> name="palette" label="Colour Palette" tip="profile.palette" rows={5} className="min-h-28" hint="One per line, like #e8dfd0 Warm Sand" spellCheck={false} />
-          <TextAreaField<ProfileInput> name="materials" label="Materials and Finishes" rows={5} className="min-h-28" hint="One per line" />
-          <TextAreaField<ProfileInput> name="avoid" label="Things to Avoid" tip="profile.avoid" rows={5} className="min-h-28" hint="One per line" />
+        <TextAreaField<ProfileInput> name="summary" label="Design Direction" tip="profile.summary" rows={4} className="min-h-24" />
+        <div className="grid gap-x-4 gap-y-2 sm:grid-cols-2">
+          <TextAreaField<ProfileInput> name="keywords" label="Style Keywords" rows={4} className="min-h-24" hint="One per line" />
+          <TextAreaField<ProfileInput> name="palette" label="Colour Palette" tip="profile.palette" rows={4} className="min-h-24" hint="One per line, like #e8dfd0 Warm Sand" spellCheck={false} />
+          <TextAreaField<ProfileInput> name="materials" label="Materials and Finishes" rows={4} className="min-h-24" hint="One per line" />
+          <TextAreaField<ProfileInput> name="avoid" label="Things to Avoid" tip="profile.avoid" rows={4} className="min-h-24" hint="One per line" />
         </div>
-        <FormActions submitLabel="Save Style Profile" error={formError} sticky={false} requireChanges />
+        <FormError message={formError} />
+        <div className="flex flex-wrap items-center gap-3">
+          <Button type="submit" disabled={isSubmitting || !isDirty}>
+            {isSubmitting ? "Saving" : "Save Style Profile"}
+          </Button>
+          {isDirty ? <p className="text-sm text-muted-foreground">You have unsaved changes.</p> : null}
+        </div>
     </FormPage>
   );
 }

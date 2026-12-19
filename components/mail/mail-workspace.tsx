@@ -113,7 +113,7 @@ export async function MailWorkspace({ ctx, basePath, params, fixedProjectId, new
           ) : null}
           {composing ? (
             <div className="rise grid gap-3">
-              <h2 className="font-heading text-[1.75rem] leading-tight">New Email</h2>
+              <h2 className={cn("font-heading leading-tight", fixedProjectId ? "text-[1.25rem]" : "text-[1.75rem]")}>New Email</h2>
               <Composer kit={kit} initial={{ threadId: null, draftId: null, projectId, kind: null, to: params.to ?? "", cc: "", bcc: "", subject: "", body: "", signature: null }} />
             </div>
           ) : open ? (
@@ -221,17 +221,20 @@ async function ThreadView({ detail, ctx, kit, team, basePath }: { detail: Thread
   const suggestion = detail.suggestedProject ? { ...detail.suggestedProject, reason: thread.suggestionReason } : null;
 
   return (
-    <article aria-label={thread.subject} className="rise grid gap-5">
+    <article aria-label={thread.subject} className="rise grid grid-cols-[minmax(0,1fr)] gap-4">
       <ReadMarker threadId={thread.id} />
       <header className="grid gap-3">
-        <h2 className="text-[1.9rem] leading-tight sm:text-[2.2rem]">{thread.subject}</h2>
+        <h2 className={cn("leading-tight", basePath.startsWith("/projects/") ? "text-[1.375rem]" : "text-[1.9rem] sm:text-[2.2rem]")}>{thread.subject}</h2>
         <div className="flex flex-wrap items-center gap-2 text-sm">
           {project ? (
             <>
               <ProjectCode code={project.code} />
-              <Link href={basePath.startsWith("/projects/") ? `/projects/${project.id}` : `/projects/${project.id}/mail`} className="font-medium underline-offset-4 hover:underline">
-                {project.name}
-              </Link>
+              {/* On the project's own Email page the project is already named above. */}
+              {basePath.startsWith("/projects/") ? null : (
+                <Link href={`/projects/${project.id}/mail`} className="font-medium underline-offset-4 hover:underline">
+                  {project.name}
+                </Link>
+              )}
             </>
           ) : thread.needsSorting ? (
             <Pill tone="ochre">Needs Sorting</Pill>
@@ -298,14 +301,14 @@ async function ThreadView({ detail, ctx, kit, team, basePath }: { detail: Thread
           <DraftEditor
             key={m.id}
             kit={kit}
-            label={m.aiDrafted ? <Pill tone="plum">AI Draft Awaiting Approval</Pill> : <Pill>Draft</Pill>}
+            label={m.aiDrafted ? <Pill tone="plum">Drafted Reply Awaiting Approval</Pill> : <Pill>Draft</Pill>}
             initial={{ threadId: thread.id, draftId: m.id, projectId: thread.projectId, kind: thread.kind, to: m.toAddresses.join(", "), cc: m.ccAddresses.join(", "), bcc: m.bccAddresses.join(", "), subject: m.subject, body: m.bodyText, signature: m.signature, aiDrafted: m.aiDrafted }}
           />
         ),
       )}
 
       {!thread.system ? (
-        <div className="rounded-2xl border border-dashed border-foreground/15 p-4 sm:p-5">
+        <div className="rounded-xl bg-background/60 p-4 ring-1 ring-foreground/[0.07]">
           <NoteForm threadId={thread.id} />
         </div>
       ) : null}
@@ -355,7 +358,7 @@ function MessageBody({ message: m, flags, latestIn }: { message: MessageRow; fla
           {m.source === "platform" ? <Pill>Sent by Studio Anju</Pill> : null}
           {m.source === "logged" ? <Pill>Logged From Your Mailbox</Pill> : null}
           {m.source === "pasted" ? <Pill>Recorded by Hand</Pill> : null}
-          {m.aiDrafted && m.approvedAt ? <Pill tone="plum">AI Draft, Approved</Pill> : null}
+          {m.aiDrafted && m.approvedAt ? <Pill tone="plum">Drafted Reply, Approved</Pill> : null}
           {m.direction === "out" && status ? <Pill tone={deliveryTone[status]}>{deliveryLabels[status]}</Pill> : null}
           {m.intent && m.direction === "in" ? <Pill tone="slate">{intentLabels[m.intent as MailIntent] ?? "General"}</Pill> : null}
           <span>{formatDateTime(m.sentAt ?? m.createdAt)}</span>

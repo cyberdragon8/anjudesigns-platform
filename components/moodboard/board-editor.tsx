@@ -346,12 +346,12 @@ export function BoardEditor({ projectId, roomId, initial, saved, images, tray, p
 
   const width = fitWidth ? fitWidth * zoom : undefined;
   const ordered = [...doc.items].sort((a, b) => a.z - b.z);
-  const toolButton = "size-11 pointer-fine:size-10";
+  const toolButton = "size-11 pointer-fine:size-9";
 
   return (
-    <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_20rem]" onKeyDown={onKeyDown}>
+    <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_19rem]" onKeyDown={onKeyDown}>
       <div className="min-w-0">
-        <div role="toolbar" aria-label="Board tools" className="mb-3 flex flex-wrap items-center gap-2 rounded-2xl bg-card p-2 shadow-[var(--shadow-soft)] ring-1 ring-foreground/[0.06]">
+        <div role="toolbar" aria-label="Board tools" className="mb-3 flex flex-wrap items-center gap-1 rounded-xl bg-card p-1.5 shadow-[var(--shadow-soft)] ring-1 ring-foreground/[0.06]">
           <Button variant="ghost" size="icon" className={toolButton} aria-label="Undo" title="Undo (Cmd Z)" disabled={!history.past.length} onClick={doUndo}>
             <Undo2 aria-hidden />
           </Button>
@@ -375,7 +375,7 @@ export function BoardEditor({ projectId, roomId, initial, saved, images, tray, p
           <Button variant="ghost" size="icon" className={toolButton} aria-label="Zoom Out" onClick={() => setZoom((z) => clampZoom(z / 1.25))}>
             <Minus aria-hidden />
           </Button>
-          <Button variant="ghost" size="sm" className="h-11 min-w-16 pointer-fine:h-10" aria-label="Fit Board to Screen" onClick={() => setZoom(1)}>
+          <Button variant="ghost" size="sm" className="h-11 min-w-14 tabular-nums pointer-fine:h-9" aria-label="Fit Board to Screen" onClick={() => setZoom(1)}>
             {Math.round(zoom * 100)}%
           </Button>
           <Button variant="ghost" size="icon" className={toolButton} aria-label="Zoom In" onClick={() => setZoom((z) => clampZoom(z * 1.25))}>
@@ -388,7 +388,7 @@ export function BoardEditor({ projectId, roomId, initial, saved, images, tray, p
 
         <div
           ref={viewport}
-          className="relative max-h-[78vh] touch-none overflow-auto overscroll-contain rounded-2xl bg-muted/60 p-px outline-none select-none"
+          className="relative max-h-[78vh] touch-none overflow-auto overscroll-contain rounded-xl bg-muted/60 p-px outline-none select-none"
           onPointerDown={onPointerDown}
           onPointerMove={onPointerMove}
           onPointerUp={onPointerEnd}
@@ -442,12 +442,12 @@ export function BoardEditor({ projectId, roomId, initial, saved, images, tray, p
             })}
           </div>
         </div>
-        <p className="mt-3 text-sm text-muted-foreground">Drag to move. Pull a corner to resize and the top handle to turn. Shift selects more than one. Pinch or use the zoom buttons to look closer.</p>
+        <p className="mt-2 text-[13px] text-muted-foreground">Drag to move. Pull a corner to resize and the top handle to turn. Shift selects more than one. Pinch or use the zoom buttons to look closer.</p>
       </div>
 
       <aside aria-label="Board settings and things to add" className="grid content-start gap-5">
-        <section className="rounded-2xl bg-card p-5 shadow-[var(--shadow-soft)] ring-1 ring-foreground/[0.06]">
-          <h2 className="text-xl">Board</h2>
+        <section className="rounded-[0.875rem] bg-card p-4 shadow-[var(--shadow-soft)] ring-1 ring-foreground/[0.06]">
+          <h2 className="text-lg">Board</h2>
           <fieldset className="mt-3">
             <legend className="text-sm font-medium">Shape</legend>
             <div className="mt-2 flex flex-wrap gap-2">
@@ -482,8 +482,8 @@ export function BoardEditor({ projectId, roomId, initial, saved, images, tray, p
         </section>
 
         {one && (one.kind === "text" || one.kind === "swatch") ? (
-          <section className="rounded-2xl bg-card p-5 shadow-[var(--shadow-soft)] ring-1 ring-foreground/[0.06]">
-            <h2 className="text-xl">{one.kind === "text" ? "Text" : "Colour"}</h2>
+          <section className="rounded-[0.875rem] bg-card p-4 shadow-[var(--shadow-soft)] ring-1 ring-foreground/[0.06]">
+            <h2 className="text-lg">{one.kind === "text" ? "Text" : "Colour"}</h2>
             <label className="mt-3 grid gap-1.5 text-sm font-medium">
               {one.kind === "text" ? "Words" : "Colour Name"}
               <Textarea rows={one.kind === "text" ? 3 : 1} maxLength={400} value={one.text ?? ""} onChange={(e) => updateOne({ text: e.target.value }, false)} onBlur={(e) => updateOne({ text: e.target.value }, true)} />
@@ -503,10 +503,10 @@ export function BoardEditor({ projectId, roomId, initial, saved, images, tray, p
           </section>
         ) : null}
 
-        <section className="rounded-2xl bg-card p-5 shadow-[var(--shadow-soft)] ring-1 ring-foreground/[0.06]">
-          <h2 className="text-xl">Add to the Board</h2>
+        <section className="rounded-[0.875rem] bg-card p-4 shadow-[var(--shadow-soft)] ring-1 ring-foreground/[0.06]">
+          <h2 className="text-lg">Add to the Board</h2>
           {full ? <p className="mt-2 text-sm text-muted-foreground">The board is full. Remove something to add more.</p> : null}
-          <div role="tablist" aria-label="What to add" className="mt-3 flex flex-wrap gap-1 rounded-full bg-muted p-1">
+          <div role="tablist" aria-label="What to add" className="mt-2 flex flex-wrap gap-x-4 border-b border-border/70">
             {(
               [
                 ["images", "Images"],
@@ -515,13 +515,13 @@ export function BoardEditor({ projectId, roomId, initial, saved, images, tray, p
                 ["text", "Text"],
               ] as const
             ).map(([value, name]) => (
-              <button key={value} type="button" role="tab" aria-selected={tab === value} onClick={() => setTab(value)} className={cn("h-11 flex-1 rounded-full px-3 text-sm font-medium pointer-fine:h-9", tab === value ? "bg-card shadow-sm" : "text-muted-foreground hover:text-foreground")}>
+              <button key={value} type="button" role="tab" aria-selected={tab === value} onClick={() => setTab(value)} className={cn("-mb-px h-11 cursor-pointer border-b-2 text-sm pointer-fine:h-9", tab === value ? "border-foreground font-medium text-foreground" : "border-transparent text-muted-foreground hover:text-foreground")}>
                 {name}
               </button>
             ))}
           </div>
 
-          <div role="tabpanel" className="mt-4">
+          <div role="tabpanel" className="mt-3">
             {tab === "images" ? (
               tray.images.length ? (
                 <ul className="grid grid-cols-3 gap-2">

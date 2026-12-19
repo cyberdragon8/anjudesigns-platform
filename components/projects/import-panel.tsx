@@ -83,14 +83,16 @@ export function ImportPanel({ projectId }: { projectId: string | null }) {
       <form
         noValidate
         aria-label="Import a document"
-        className="grid max-w-2xl gap-4"
+        className="grid max-w-2xl gap-3"
         onSubmit={(e) => {
           e.preventDefault();
           if (mode === "upload") void submitUpload();
           else void submitPaste();
         }}
       >
-        <SelectField<ImportTextInput> name="kind" label="Document Type" tip="import.kind" placeholder="Choose a type" options={documentKinds} />
+        <div className="sm:max-w-xs">
+          <SelectField<ImportTextInput> name="kind" label="Document Type" tip="import.kind" placeholder="Choose a type" options={documentKinds} />
+        </div>
 
         <div role="tablist" aria-label="How to add the document" className="inline-flex gap-1 justify-self-start rounded-full bg-muted p-1">
           {(["upload", "paste"] as const).map((m) => (
@@ -99,7 +101,7 @@ export function ImportPanel({ projectId }: { projectId: string | null }) {
               type="button"
               role="tab"
               aria-selected={mode === m}
-              className={cn("h-11 rounded-full px-5 text-sm transition-colors pointer-fine:h-10", mode === m ? "bg-card font-semibold text-foreground shadow-sm" : "text-muted-foreground hover:text-foreground")}
+              className={cn("h-11 rounded-full px-4 text-sm transition-colors pointer-fine:h-9", mode === m ? "bg-card font-semibold text-foreground shadow-sm" : "text-muted-foreground hover:text-foreground")}
               onClick={() => {
                 setMode(m);
                 setFormError(null);
@@ -120,7 +122,7 @@ export function ImportPanel({ projectId }: { projectId: string | null }) {
               accept=".pdf,.docx,.txt,.md,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document,text/plain,text/markdown"
               aria-invalid={fileError ? true : undefined}
               aria-describedby={fileError ? `${fileId}-error` : `${fileId}-hint`}
-              className="block w-full rounded-2xl border border-dashed border-foreground/20 bg-background/60 p-4 text-sm file:mr-4 file:rounded-full file:border-0 file:bg-primary file:px-5 file:py-2.5 file:text-sm file:font-medium file:text-primary-foreground aria-invalid:border-destructive"
+              className="block w-full rounded-xl border border-dashed border-foreground/20 bg-background/60 p-3 text-sm file:mr-4 file:rounded-full file:border-0 file:bg-primary file:px-4 file:py-2 file:text-sm file:font-medium file:text-primary-foreground aria-invalid:border-destructive"
               onChange={(e) => {
                 const chosen = e.target.files?.[0] ?? null;
                 setFile(chosen);
@@ -138,12 +140,12 @@ export function ImportPanel({ projectId }: { projectId: string | null }) {
             )}
           </div>
         ) : (
-          <TextAreaField<ImportTextInput> name="text" label="Document Text" rows={10} className="min-h-56" hint="Paste the proposal, specification or email from your client" />
+          <TextAreaField<ImportTextInput> name="text" label="Document Text" rows={8} className="min-h-44" hint="Paste the proposal, specification or email from your client" />
         )}
 
         <FormError message={formError} />
         <div className="flex items-center gap-4">
-          <Button type="submit" size="lg" disabled={busy}>
+          <Button type="submit" disabled={busy}>
             {busy ? (progress ?? "Sending") : "Read This Document"}
           </Button>
           {busy ? (

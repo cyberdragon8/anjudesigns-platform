@@ -13,7 +13,7 @@ export function DesignerPicker({ projectId, value, designers }: { projectId: str
   return (
     <select
       aria-label="Assigned Designer"
-      className="h-8 max-w-48 rounded-full border border-input bg-card px-3 text-sm font-medium disabled:opacity-60 pointer-coarse:h-11"
+      className="-ml-1 h-6 max-w-48 cursor-pointer rounded-md border-0 bg-transparent py-0 pl-1 pr-6 text-sm font-medium hover:bg-muted disabled:opacity-60 pointer-coarse:h-11"
       value={current}
       disabled={pending}
       onChange={(e) => {

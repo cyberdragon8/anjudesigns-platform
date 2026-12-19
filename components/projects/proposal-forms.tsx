@@ -34,12 +34,12 @@ export function ProposalStart({ projectId, isNewVersion }: { projectId: string; 
 
   return (
     <FormProvider {...form}>
-      <form onSubmit={onSubmit} noValidate aria-label="Write a proposal" className="grid max-w-2xl gap-4">
-        <TextAreaField<ProposalNotesInput> name="notes" label="Notes for This Proposal" tip="proposal.notes" rows={5} className="min-h-32" hint="Optional. The project brief, scope, rooms and dates are used automatically" />
+      <form onSubmit={onSubmit} noValidate aria-label="Write a proposal" className="grid max-w-2xl gap-2">
+        <TextAreaField<ProposalNotesInput> name="notes" label="Notes for This Proposal" tip="proposal.notes" rows={4} className="min-h-24" hint="Optional. The project brief, scope, rooms and dates are used automatically" />
         <TextField<ProposalNotesInput> name="designFee" label="Design Fee Including GST (AUD)" tip="proposal.fee" inputMode="decimal" autoComplete="off" className="max-w-xs" />
         <FormError message={formError} />
-        <div className="flex flex-wrap items-center gap-4">
-          <Button type="submit" size="lg" disabled={form.formState.isSubmitting}>
+        <div className="flex flex-wrap items-center gap-3">
+          <Button type="submit" disabled={form.formState.isSubmitting}>
             {form.formState.isSubmitting ? "Writing" : isNewVersion ? "Write a New Version" : "Write Proposal"}
           </Button>
           {form.formState.isSubmitting ? (
@@ -81,14 +81,14 @@ export function ProposalEditor({ projectId, proposalId, initial }: { projectId: 
 
   return (
     <FormProvider {...form}>
-      <form onSubmit={onSubmit} noValidate aria-label="Edit proposal" className="grid max-w-3xl gap-5">
+      <form onSubmit={onSubmit} noValidate aria-label="Edit proposal" className="grid max-w-3xl gap-3">
         <TextField<ProposalContentInput> name="title" label="Proposal Title" maxLength={160} autoComplete="off" />
         {sections.fields.map((section, i) => (
-          <div key={section.id} className="grid gap-4 rounded-2xl bg-background/60 p-5 ring-1 ring-foreground/[0.06] sm:p-6">
+          <div key={section.id} className="grid gap-1 rounded-xl bg-background/60 p-4 ring-1 ring-foreground/[0.07]">
             <TextField<ProposalContentInput> name={`sections.${i}.heading`} label="Section Heading" maxLength={120} autoComplete="off" />
-            <TextAreaField<ProposalContentInput> name={`sections.${i}.body`} label="Section Text" rows={6} className="min-h-36" hint="For a list, start each line with a dash and a space" />
+            <TextAreaField<ProposalContentInput> name={`sections.${i}.body`} label="Section Text" rows={4} className="min-h-24" hint="For a list, start each line with a dash and a space" />
             <div>
-              <button type="button" className="text-sm underline underline-offset-4 disabled:text-muted-foreground disabled:no-underline" disabled={sections.fields.length === 1} onClick={() => sections.remove(i)}>
+              <button type="button" className="text-sm font-medium underline decoration-foreground/25 underline-offset-4 hover:decoration-foreground disabled:text-muted-foreground disabled:no-underline" disabled={sections.fields.length === 1} onClick={() => sections.remove(i)}>
                 Remove This Section
               </button>
             </div>
@@ -100,14 +100,14 @@ export function ProposalEditor({ projectId, proposalId, initial }: { projectId: 
           </Button>
         </div>
         <FormError message={formError} />
-        <div className="flex flex-wrap items-center gap-x-6 gap-y-3 border-t border-border/70 pt-6">
-          <Button type="submit" size="lg" disabled={isSubmitting || !isDirty}>
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-3 border-t border-border/70 pt-4">
+          <Button type="submit" disabled={isSubmitting || !isDirty}>
             {isSubmitting ? "Saving" : "Save Proposal"}
           </Button>
           {isDirty ? (
             <p className="text-sm text-muted-foreground">You have unsaved changes. Save before downloading the PDF.</p>
           ) : (
-            <a href={`/api/projects/${projectId}/proposals/${proposalId}/pdf`} className="inline-flex h-10 items-center rounded-full border border-input bg-background px-5 text-sm font-medium transition-colors hover:bg-muted">
+            <a href={`/api/projects/${projectId}/proposals/${proposalId}/pdf`} className="inline-flex h-9 items-center rounded-full px-4 text-sm font-medium ring-1 ring-inset ring-foreground/15 transition-colors hover:ring-foreground/35 pointer-coarse:h-11">
               Download PDF
             </a>
           )}

@@ -15,7 +15,7 @@ export async function ProjectMessagesPanel({ studioId, projectId, className, tit
       description={total ? `Your conversation with the client. ${total > messages.length ? `Showing the latest ${messages.length} of ${total}.` : ""}`.trim() : "Clients can message you from their home page. Anything you send here is emailed to them."}
       action={unread ? <Pill tone="brand">{unreadText(unread)}</Pill> : undefined}
     >
-      <MessageThread projectId={projectId} side="studio" messages={messages} emptyText="No messages yet. Write to the client below and they will get an email with a link to reply." />
+      <MessageThread compact projectId={projectId} side="studio" messages={messages} emptyText="No messages yet. Write to the client below and they will get an email with a link to reply." />
     </Panel>
   );
 }

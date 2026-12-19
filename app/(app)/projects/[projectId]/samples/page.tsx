@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { secondAction } from "@/components/projects/workspace/ui";
 import { SectionHeader } from "@/components/shell/page-header";
 import { SampleLibrary } from "@/components/sourcing/sample-library";
 import { loadProject } from "@/lib/projects/load";
@@ -21,7 +22,7 @@ export default async function ProjectSamplesPage({ params }: { params: Promise<{
         intro={`Samples checked out to ${client ? "this project's client" : "this project"} and not yet back. Check each one in when it returns.`}
         route="/projects/[projectId]/samples"
       >
-        <Link href="/finishes/samples/library" className="underline underline-offset-4">
+        <Link href="/finishes/samples/library" className={secondAction}>
           Open the Sample Library
         </Link>
       </SectionHeader>

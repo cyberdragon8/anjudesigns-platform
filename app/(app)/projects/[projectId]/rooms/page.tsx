@@ -37,7 +37,7 @@ export default async function RoomsPage({ params }: { params: Promise<{ projectI
     <>
       <SectionHeader
         title="Rooms"
-        intro="Every room or space in the project, with its budget and size. Open a room's schemes to have it furnished three ways from your suppliers' products, then choose one."
+        intro="Every room or space in the project, with its size, its budget and what is selected so far."
         route="/projects/[projectId]/rooms"
       />
 
@@ -62,9 +62,8 @@ export default async function RoomsPage({ params }: { params: Promise<{ projectI
         </Panel>
       ) : null}
 
-      <Panel id="rooms" className="rise" title="Rooms" description={rooms.length ? `${rooms.length} ${rooms.length === 1 ? "room" : "rooms"} in this project.` : undefined} flush={rooms.length > 0}>
-        <div className={rooms.length ? "px-6 pb-6 sm:px-8" : ""}>
-          <RoomsManager
+      <Panel id="rooms" className="rise" flush bodyClassName="border-t-0">
+        <RoomsManager
             projectId={project.id}
             rooms={rooms.map((r) => ({
               id: r.id,
@@ -77,7 +76,6 @@ export default async function RoomsPage({ params }: { params: Promise<{ projectI
               spend: r.budgetCents != null || spendByRoom.get(r.id) ? budgetUse(spendByRoom.get(r.id) ?? 0, r.budgetCents) : null,
             }))}
           />
-        </div>
       </Panel>
     </>
   );

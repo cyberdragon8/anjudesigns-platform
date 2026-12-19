@@ -30,14 +30,14 @@ export function RenderWatcher() {
 
 function NotesField({ id, value, onChange, error }: { id: string; value: string; onChange: (v: string) => void; error: string | null }) {
   return (
-    <div className="grid gap-1.5">
+    <div className="grid gap-1">
       <div className="flex min-h-6 items-center gap-1.5">
         <Label htmlFor={id}>Notes for This Render</Label>
         <HelpTip tip="render.notes" />
       </div>
-      <Textarea id={id} rows={3} maxLength={1000} value={value} onChange={(e) => onChange(e.target.value)} aria-invalid={error ? true : undefined} aria-describedby={`${id}-msg`} className="min-h-20 bg-card" />
+      <Textarea id={id} rows={2} maxLength={1000} value={value} onChange={(e) => onChange(e.target.value)} aria-invalid={error ? true : undefined} aria-describedby={`${id}-msg`} className="min-h-16 bg-card" />
       <div className="min-h-5">
-        <p id={`${id}-msg`} role={error ? "alert" : undefined} className={error ? "text-sm font-medium text-destructive" : "text-sm text-muted-foreground"}>
+        <p id={`${id}-msg`} role={error ? "alert" : undefined} className={error ? "text-[13px] font-medium text-destructive" : "text-[13px] text-muted-foreground"}>
           {error ?? "Optional. For example, evening light, or show the fireplace lit"}
         </p>
       </div>
@@ -76,9 +76,9 @@ export function NewRender({ projectId, rooms, defaultRoomId }: { projectId: stri
   }
 
   return (
-    <form onSubmit={submit} noValidate aria-label="Make a render" className="grid max-w-2xl gap-4">
-      <div className="grid gap-4 sm:grid-cols-2">
-        <div className="grid gap-1.5">
+    <form onSubmit={submit} noValidate aria-label="Make a render" className="grid max-w-3xl gap-2">
+      <div className="grid gap-x-3 gap-y-2 sm:grid-cols-2">
+        <div className="grid content-start gap-1">
           <div className="flex min-h-6 items-center">
             <Label htmlFor={roomField}>Room</Label>
           </div>
@@ -104,15 +104,15 @@ export function NewRender({ projectId, rooms, defaultRoomId }: { projectId: stri
           </select>
           <div className="min-h-5">
             {roomError ? (
-              <p role="alert" className="text-sm font-medium text-destructive">
+              <p role="alert" className="text-[13px] font-medium text-destructive">
                 {roomError}
               </p>
             ) : room ? (
-              <p className={room.selected === 0 ? "text-sm font-medium" : "text-sm text-muted-foreground"}>{room.selected === 0 ? "No products are chosen for this room yet. Propose schemes for it and choose one first." : room.selected === 1 ? "1 chosen product will be shown, and nothing else." : `${room.selected} chosen products will be shown, and nothing else.`}</p>
+              <p className={room.selected === 0 ? "text-[13px] font-medium" : "text-[13px] text-muted-foreground"}>{room.selected === 0 ? "No products are chosen for this room yet. Propose schemes for it and choose one first." : room.selected === 1 ? "1 chosen product will be shown, and nothing else." : `${room.selected} chosen products will be shown, and nothing else.`}</p>
             ) : null}
           </div>
         </div>
-        <div className="grid gap-1.5">
+        <div className="grid content-start gap-1">
           <div className="flex min-h-6 items-center gap-1.5">
             <Label htmlFor={baseField}>Start From</Label>
             <HelpTip tip="render.base" />
@@ -126,17 +126,17 @@ export function NewRender({ projectId, rooms, defaultRoomId }: { projectId: stri
             ))}
           </select>
           <div className="min-h-5">
-            <p className="text-sm text-muted-foreground">To start from the floor plan, open its 3D view and choose Use This View for a Render.</p>
+            <p className="text-[13px] text-muted-foreground">To start from the floor plan, open its 3D view and choose Use This View for a Render.</p>
           </div>
         </div>
       </div>
       <NotesField id={notesField} value={notes} onChange={setNotes} error={notesError} />
       <FormError message={formError} />
-      <div className="flex items-center gap-4">
-        <Button type="submit" size="lg" disabled={busy || room?.selected === 0}>
+      <div className="flex items-center gap-3">
+        <Button type="submit" disabled={busy || room?.selected === 0}>
           {busy ? "Starting" : "Make Render"}
         </Button>
-        <p className="text-sm text-muted-foreground">Takes about a minute.</p>
+        <p className="text-[13px] text-muted-foreground">Takes about a minute.</p>
       </div>
     </form>
   );
@@ -154,7 +154,7 @@ export function NewVersion({ projectId, renderId }: { projectId: string; renderI
     <form
       noValidate
       aria-label="Make another version"
-      className="grid max-w-2xl gap-4"
+      className="grid max-w-2xl gap-2"
       onSubmit={async (e) => {
         e.preventDefault();
         if (notesError) return;
@@ -229,7 +229,7 @@ export function ChangeOneItem({ projectId, renderId, items }: { projectId: strin
     <form
       noValidate
       aria-label="Change one item"
-      className="grid max-w-2xl gap-4"
+      className="grid max-w-2xl gap-2"
       onSubmit={async (e) => {
         e.preventDefault();
         setFormError(null);
@@ -245,7 +245,7 @@ export function ChangeOneItem({ projectId, renderId, items }: { projectId: strin
         router.refresh();
       }}
     >
-      <div className="grid gap-1.5">
+      <div className="grid gap-1">
         <div className="flex min-h-6 items-center gap-1.5">
           <Label htmlFor={itemField}>Item to Change</Label>
           <HelpTip tip="render.change" />
@@ -271,11 +271,11 @@ export function ChangeOneItem({ projectId, renderId, items }: { projectId: strin
         </select>
         <div className="min-h-5">
           {itemError ? (
-            <p role="alert" className="text-sm font-medium text-destructive">
+            <p role="alert" className="text-[13px] font-medium text-destructive">
               {itemError}
             </p>
           ) : (
-            <p className="text-sm text-muted-foreground">It is changed to the product now selected for that item.</p>
+            <p className="text-[13px] text-muted-foreground">It is changed to the product now selected for that item.</p>
           )}
         </div>
       </div>

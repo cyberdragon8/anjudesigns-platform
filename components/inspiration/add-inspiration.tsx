@@ -25,8 +25,8 @@ const selectClass = "h-11 w-full rounded-xl border border-input bg-card px-3.5 t
 
 function RoomSelect({ id, rooms, value, onChange }: { id: string; rooms: Room[]; value: string; onChange: (v: string) => void }) {
   return (
-    <div className="grid gap-1.5">
-      <div className="flex items-center gap-1.5">
+    <div className="grid gap-1">
+      <div className="flex min-h-6 items-center gap-1.5">
         <Label htmlFor={id}>For</Label>
         <HelpTip tip="inspiration.room" />
       </div>
@@ -77,25 +77,25 @@ function LinkTab({ projectId, rooms, roomId, onDone }: Props & { onDone: () => v
   }
 
   return (
-    <div className="grid gap-6">
+    <div className="grid gap-3">
       <FormProvider {...form}>
-        <form onSubmit={find} noValidate aria-label="Add from a link" className="grid gap-4 sm:grid-cols-[1fr_auto] sm:items-end">
+        <form onSubmit={find} noValidate aria-label="Add from a link" className="grid gap-x-3 gap-y-1 sm:grid-cols-[1fr_auto] sm:items-start">
           <TextField<LinkInput> name="url" label="Web Page Link" tip="inspiration.link" type="url" inputMode="url" placeholder="https://" autoComplete="off" />
-          <Button type="submit" disabled={form.formState.isSubmitting} className="sm:mb-px">
+          <Button type="submit" disabled={form.formState.isSubmitting} className="h-10 sm:mt-7 pointer-coarse:h-11">
             {form.formState.isSubmitting ? "Looking" : "Find Images"}
           </Button>
         </form>
       </FormProvider>
 
       {preview ? (
-        <div className="grid gap-5">
+        <div className="grid gap-3">
           <p className="text-sm text-muted-foreground">{preview.title ? `From "${preview.title}". ` : ""}Tick the images to save, up to 8.</p>
-          <ul className="grid grid-cols-2 gap-4 sm:grid-cols-4">
+          <ul className="grid grid-cols-2 gap-3 sm:grid-cols-4">
             {preview.images.map((src, i) => {
               const on = chosen.includes(src);
               return (
                 <li key={src}>
-                  <label className={cn("relative block cursor-pointer overflow-hidden rounded-2xl ring-2 ring-offset-2 ring-offset-card transition-shadow", on ? "ring-foreground" : "ring-transparent hover:ring-foreground/20")}>
+                  <label className={cn("relative block cursor-pointer overflow-hidden rounded-xl ring-2 ring-offset-2 ring-offset-card transition-shadow", on ? "ring-foreground" : "ring-transparent hover:ring-foreground/20")}>
                     <input
                       type="checkbox"
                       className="absolute left-2.5 top-2.5 size-5 accent-[var(--foreground)]"
@@ -110,7 +110,7 @@ function LinkTab({ projectId, rooms, roomId, onDone }: Props & { onDone: () => v
               );
             })}
           </ul>
-          <div className="grid gap-4 sm:grid-cols-[minmax(0,16rem)_auto] sm:items-end">
+          <div className="grid gap-3 sm:grid-cols-[minmax(0,16rem)_auto] sm:items-end">
             <RoomSelect id={roomField} rooms={rooms} value={room} onChange={setRoom} />
             <div>
               <Button type="button" onClick={save} disabled={saving}>
@@ -169,8 +169,8 @@ function UploadTab({ projectId, rooms, roomId, onDone }: Props & { onDone: () =>
   }
 
   return (
-    <form onSubmit={submit} noValidate aria-label="Upload images" className="grid gap-5">
-      <div className="grid gap-1.5">
+    <form onSubmit={submit} noValidate aria-label="Upload images" className="grid gap-3">
+      <div className="grid gap-1">
         <Label htmlFor={fileField}>Images</Label>
         <input
           key={inputKey}
@@ -180,20 +180,20 @@ function UploadTab({ projectId, rooms, roomId, onDone }: Props & { onDone: () =>
           accept="image/jpeg,image/png,image/webp,image/gif"
           aria-invalid={fileError ? true : undefined}
           aria-describedby={`${fileField}-msg`}
-          className="block w-full rounded-2xl border border-dashed border-foreground/20 bg-background/60 p-4 text-sm text-muted-foreground transition-colors file:mr-4 file:h-10 file:rounded-full file:border-0 file:bg-primary file:px-5 file:text-sm file:font-medium file:text-primary-foreground hover:border-foreground/40 aria-invalid:border-destructive"
+          className="block w-full rounded-xl border border-dashed border-foreground/20 bg-background/60 p-3 text-sm text-muted-foreground transition-colors file:mr-4 file:h-9 file:rounded-full file:border-0 file:bg-primary file:px-5 file:text-sm file:font-medium file:text-primary-foreground hover:border-foreground/40 aria-invalid:border-destructive"
           onChange={(e) => {
             const chosen = [...(e.target.files ?? [])];
             setFiles(chosen);
             setFileError(chosen.length > 10 ? "Upload up to 10 images at a time" : (chosen.map(checkImageUpload).find(Boolean) ?? null));
           }}
         />
-        <p id={`${fileField}-msg`} role={fileError ? "alert" : undefined} className={fileError ? "text-sm font-medium text-destructive" : "text-sm text-muted-foreground"}>
+        <p id={`${fileField}-msg`} role={fileError ? "alert" : undefined} className={fileError ? "text-[13px] font-medium text-destructive" : "text-[13px] text-muted-foreground"}>
           {fileError ?? "JPG, PNG, WebP or GIF, up to 15 MB each, 10 at a time"}
         </p>
       </div>
-      <div className="grid gap-5 sm:grid-cols-2">
-        <div className="grid gap-1.5">
-          <div className="flex items-center gap-1.5">
+      <div className="grid max-w-xl gap-3 sm:grid-cols-2">
+        <div className="grid gap-1">
+          <div className="flex min-h-6 items-center gap-1.5">
             <Label htmlFor={kindField}>These Are</Label>
             <HelpTip tip="inspiration.photo" />
           </div>
@@ -231,13 +231,13 @@ function BoardTab({ projectId, rooms, roomId, onDone }: Props & { onDone: () => 
 
   return (
     <FormProvider {...form}>
-      <form onSubmit={onSubmit} noValidate aria-label="Link a Pinterest board" className="grid gap-5">
+      <form onSubmit={onSubmit} noValidate aria-label="Link a Pinterest board" className="grid gap-1">
         <TextField<BoardInput> name="url" label="Pinterest Board Link" tip="inspiration.pinterest" type="url" inputMode="url" placeholder="https://www.pinterest.com.au/name/board-name/" autoComplete="off" hint="The board must be public. New pins are brought in every night" />
         <div className="max-w-64">
           <SelectField<BoardInput> name="roomId" label="For" placeholder="Whole Project" allowEmpty options={rooms.map((r) => ({ value: r.id, label: r.name }))} />
         </div>
         <FormError message={formError} />
-        <div className="flex items-center gap-4">
+        <div className="flex items-center gap-3">
           <Button type="submit" disabled={form.formState.isSubmitting}>
             {form.formState.isSubmitting ? "Importing Pins" : "Link Board"}
           </Button>
@@ -268,14 +268,14 @@ function DescribeTab({ projectId, rooms, roomId, onDone }: Props & { onDone: () 
 
   return (
     <FormProvider {...form}>
-      <form onSubmit={onSubmit} noValidate aria-label="Describe a look" className="grid gap-5">
-        <TextAreaField<ConceptInput> name="prompt" label="Describe the Look" tip="inspiration.describe" rows={4} className="min-h-28" hint="The saved style profile is added automatically" />
-        <div className="grid max-w-md gap-5 sm:grid-cols-2">
+      <form onSubmit={onSubmit} noValidate aria-label="Describe a look" className="grid gap-1">
+        <TextAreaField<ConceptInput> name="prompt" label="Describe the Look" tip="inspiration.describe" rows={3} className="min-h-20" hint="The saved style profile is added automatically" />
+        <div className="grid max-w-md gap-3 sm:grid-cols-2">
           <SelectField<ConceptInput> name="roomId" label="For" placeholder="Whole Project" allowEmpty options={rooms.map((r) => ({ value: r.id, label: r.name }))} />
           <SelectField<ConceptInput> name="count" label="How Many" placeholder="Choose" options={[{ value: "1", label: "1 Image" }, { value: "2", label: "2 Images" }, { value: "3", label: "3 Images" }]} />
         </div>
         <FormError message={formError} />
-        <div className="flex items-center gap-4">
+        <div className="flex items-center gap-3">
           <Button type="submit" disabled={form.formState.isSubmitting}>
             {form.formState.isSubmitting ? "Making Images" : "Make Concept Images"}
           </Button>
@@ -304,14 +304,14 @@ export function AddInspiration(props: Props) {
 
   return (
     <div className="max-w-3xl">
-      <div role="tablist" aria-label="Ways to add inspiration" className="mb-7 grid grid-cols-2 gap-1 rounded-2xl bg-muted p-1 sm:inline-flex sm:rounded-full">
+      <div role="tablist" aria-label="Ways to add inspiration" className="mb-4 flex flex-wrap gap-x-5 border-b border-border/70">
         {tabs.map((t) => (
           <button
             key={t.id}
             type="button"
             role="tab"
             aria-selected={tab === t.id}
-            className={cn("h-11 whitespace-nowrap rounded-xl px-4 text-sm font-medium transition-colors sm:rounded-full pointer-fine:h-10", tab === t.id ? "bg-card text-foreground shadow-[var(--shadow-soft)]" : "text-muted-foreground hover:text-foreground")}
+            className={cn("-mb-px h-11 cursor-pointer whitespace-nowrap border-b-2 text-sm transition-colors pointer-fine:h-9", tab === t.id ? "border-foreground font-medium text-foreground" : "border-transparent text-muted-foreground hover:text-foreground")}
             onClick={() => setTab(t.id)}
           >
             {t.label}

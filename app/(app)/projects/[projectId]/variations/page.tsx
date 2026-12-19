@@ -14,7 +14,7 @@ export const instant = false;
 
 export const metadata: Metadata = { title: "Variations" };
 
-const raise = "inline-flex h-10 items-center rounded-full bg-foreground px-5 text-sm font-medium text-background transition-opacity hover:opacity-90 pointer-coarse:h-11";
+const raise = "inline-flex h-9 items-center rounded-full bg-foreground px-4 text-sm font-medium text-background transition-opacity hover:opacity-90 pointer-coarse:h-11";
 
 export default async function VariationsPage({ params }: { params: Promise<{ projectId: string }> }) {
   const { ctx, project } = await loadProject(params);
@@ -24,7 +24,7 @@ export default async function VariationsPage({ params }: { params: Promise<{ pro
 
   return (
     <>
-      <SectionHeader title="Variations" intro="Changes to what the client approved: an item swapped, removed or added, or more design work. The client approves each one before the schedule changes." route="/projects/[projectId]/variations">
+      <SectionHeader title="Variations" intro="Changes to what the client approved. The client approves each one before the schedule changes." route="/projects/[projectId]/variations">
         <Link href={`${base}/new`} className={raise}>
           Raise a Variation
         </Link>
@@ -42,7 +42,7 @@ export default async function VariationsPage({ params }: { params: Promise<{ pro
         </StatGrid>
       </section>
 
-      <section className="rise mt-6" aria-label="Variations">
+      <section className="rise mt-4" aria-label="Variations">
         {list.length ? (
           <Panel as="div" title="All Variations" description="Newest first. The running total above counts approved variations only." flush>
             <PanelList label="Variations">
@@ -51,10 +51,10 @@ export default async function VariationsPage({ params }: { params: Promise<{ pro
                 const billing = billingState(v);
                 return (
                   <li key={v.id}>
-                    <Link href={`${base}/${v.id}`} className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2 px-6 py-4 transition-colors hover:bg-background/40 sm:px-8">
+                    <Link href={`${base}/${v.id}`} className="flex flex-wrap items-center justify-between gap-x-6 gap-y-1 px-5 py-3 transition-colors hover:bg-muted/40">
                       <span className="min-w-0">
-                        <span className="flex flex-wrap items-center gap-2">
-                          <span className="font-medium">
+                        <span className="flex flex-wrap items-baseline gap-x-3 gap-y-0.5">
+                          <span className="text-[15px] font-medium">
                             Variation {v.number}: {v.title}
                           </span>
                           <Pill tone={statusTones[status]}>{statusLabels[status]}</Pill>
@@ -62,13 +62,13 @@ export default async function VariationsPage({ params }: { params: Promise<{ pro
                           {status === "approved" && billing === "next_invoice" ? <Pill tone="brand">On the Next Invoice</Pill> : null}
                           {status === "approved" && !v.appliedAt ? <Pill tone="warn">Schedule Not Updated</Pill> : null}
                         </span>
-                        <span className="mt-0.5 block text-sm text-muted-foreground">
+                        <span className="mt-0.5 block text-[13px] text-muted-foreground">
                           {status === "approved" || status === "declined" || status === "cancelled" ? `${statusLabels[status]} ${formatTimestamp(v.decidedAt ?? v.updatedAt)}` : status === "sent" ? `Sent ${formatTimestamp(v.sentAt ?? v.updatedAt)}` : `Raised ${formatTimestamp(v.createdAt)}`}
                         </span>
                       </span>
                       <span className="text-right">
-                        <span className="block font-heading text-[1.5rem] leading-none">{signedMoney(v.totalCents)}</span>
-                        {v.gstRegistered ? <span className="mt-1 block text-xs text-muted-foreground">{formatMoney(Math.abs(v.subtotalExGstCents))} before GST</span> : null}
+                        <span className="block text-[15px] font-medium tabular-nums">{signedMoney(v.totalCents)}</span>
+                        {v.gstRegistered ? <span className="mt-0.5 block text-xs tabular-nums text-muted-foreground">{formatMoney(Math.abs(v.subtotalExGstCents))} before GST</span> : null}
                       </span>
                     </Link>
                   </li>
@@ -86,7 +86,7 @@ export default async function VariationsPage({ params }: { params: Promise<{ pro
               </Link>
             }
           >
-            When an approved item is swapped, removed or added, or the scope grows, raise a variation so the client sees the change and its price before anything is done.
+When an approved item changes or the scope grows, raise a variation so the client sees the change and its price first.
           </EmptyState>
         )}
       </section>

@@ -27,7 +27,7 @@ export function StartRequest({ projectId, supplierId, supplierName, hasLocked }:
     <form
       noValidate
       aria-label={`Stock check for ${supplierName}`}
-      className="grid max-w-2xl gap-3"
+      className="grid max-w-2xl gap-2.5"
       onSubmit={async (e) => {
         e.preventDefault();
         const checked = startRequestSchema.shape.notes.safeParse(notes);
@@ -42,9 +42,9 @@ export function StartRequest({ projectId, supplierId, supplierName, hasLocked }:
         router.refresh();
       }}
     >
-      <div className="grid gap-1.5">
+      <div className="grid gap-1">
         <div className="flex min-h-6 items-center gap-1.5">
-          <label htmlFor={notesId} className="text-sm font-medium">
+          <label htmlFor={notesId} className="text-[13px] font-medium">
             Anything Extra to Ask
           </label>
           <HelpTip tip="order.notes" />
@@ -102,13 +102,13 @@ export function RequestEmailForm({ requestId, projectId, initial, isOrder }: { r
 
   return (
     <FormProvider {...form}>
-      <form onSubmit={save} noValidate aria-label="Email to supplier" className="grid max-w-3xl gap-4">
-        <EmailField<RequestEmailInput> name="toEmail" label="Send To" tip="order.to" />
+      <form onSubmit={save} noValidate aria-label="Email to supplier" className="grid max-w-3xl gap-1">
+        <EmailField<RequestEmailInput> name="toEmail" label="Send To" tip="order.to" className="sm:max-w-md" />
         <TextField<RequestEmailInput> name="subject" label="Subject" maxLength={200} autoComplete="off" />
-        <TextAreaField<RequestEmailInput> name="body" label="Message" rows={14} className="min-h-72" hint={isOrder ? "The purchase order is attached as a PDF when you send" : undefined} />
+        <TextAreaField<RequestEmailInput> name="body" label="Message" rows={12} className="min-h-60" hint={isOrder ? "The purchase order is attached as a PDF when you send" : undefined} />
         <FormError message={formError} />
-        <div className="flex flex-wrap items-center gap-4">
-          <Button type="button" size="lg" disabled={sending || form.formState.isSubmitting} onClick={() => void send()}>
+        <div className="flex flex-wrap items-center gap-3">
+          <Button type="button" disabled={sending || form.formState.isSubmitting} onClick={() => void send()}>
             {sending ? "Sending" : isOrder ? "Send Order to Supplier" : "Send to Supplier"}
           </Button>
           <Button type="submit" variant="outline" disabled={sending || form.formState.isSubmitting || !form.formState.isDirty}>
@@ -155,7 +155,7 @@ export function LineStatusSelect({ requestId, lineId, label, status, note, statu
     <form
       noValidate
       aria-label={`Supplier's answer for ${label}`}
-      className="flex flex-wrap items-end gap-3"
+      className="flex flex-wrap items-center gap-2"
       onSubmit={async (e) => {
         e.preventDefault();
         setBusy(true);
@@ -166,11 +166,11 @@ export function LineStatusSelect({ requestId, lineId, label, status, note, statu
         router.refresh();
       }}
     >
-      <div className="grid gap-1">
-        <label htmlFor={id} className="text-sm font-medium">
+      <div>
+        <label htmlFor={id} className="sr-only">
           Status
         </label>
-        <select id={id} value={value} onChange={(e) => setValue(e.target.value as LineStatus)} className="h-10 rounded-xl border border-input bg-card px-3 text-sm">
+        <select id={id} value={value} onChange={(e) => setValue(e.target.value as LineStatus)} className="h-10 rounded-xl border border-input bg-card px-3 text-sm pointer-coarse:h-11">
           {statuses.map((s) => (
             <option key={s} value={s}>
               {lineStatusLabels[s]}
@@ -178,11 +178,11 @@ export function LineStatusSelect({ requestId, lineId, label, status, note, statu
           ))}
         </select>
       </div>
-      <div className="grid min-w-48 flex-1 gap-1">
-        <label htmlFor={`${id}-note`} className="text-sm font-medium">
+      <div className="min-w-40 flex-1">
+        <label htmlFor={`${id}-note`} className="sr-only">
           Note
         </label>
-        <input id={`${id}-note`} value={text} maxLength={300} onChange={(e) => setText(e.target.value)} placeholder="For example, 6 weeks" className="h-10 rounded-xl border border-input bg-card px-3 text-sm" />
+        <input id={`${id}-note`} value={text} maxLength={300} onChange={(e) => setText(e.target.value)} placeholder="Note, for example 6 weeks" className="h-10 w-full rounded-xl border border-input bg-card px-3 text-sm pointer-coarse:h-11" />
       </div>
       <Button type="submit" variant="outline" disabled={busy || !dirty}>
         {busy ? "Saving" : "Save"}
@@ -198,7 +198,7 @@ export function RequestActions({ requestId, projectId, canOrder, closed }: { req
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   return (
-    <div className="grid max-w-3xl gap-8">
+    <div className="grid max-w-3xl gap-5">
       {closed ? null : (
         <form
           noValidate
@@ -221,7 +221,7 @@ export function RequestActions({ requestId, projectId, canOrder, closed }: { req
           }}
         >
           <div className="flex min-h-6 items-center gap-1.5">
-            <label htmlFor={replyId} className="text-sm font-medium">
+            <label htmlFor={replyId} className="text-[13px] font-medium">
               Record a Reply You Received Elsewhere
             </label>
             <HelpTip tip="order.pasteReply" />
@@ -239,7 +239,6 @@ export function RequestActions({ requestId, projectId, canOrder, closed }: { req
         {canOrder ? (
           <Button
             type="button"
-            size="lg"
             disabled={busy}
             onClick={async () => {
               setBusy(true);
