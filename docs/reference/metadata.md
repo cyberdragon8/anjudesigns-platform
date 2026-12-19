@@ -125,6 +125,8 @@ All inherit `noindex, nofollow` from `app/(app)/layout.tsx`.
 | `/settings/email` | `Email Settings` | Platform default | noindex, nofollow | Platform default |
 | `/settings/notifications` | `Notifications` | Platform default | noindex, nofollow | Platform default |
 | `/settings/proposals` | `Proposal Settings` | Platform default | noindex, nofollow | Platform default |
+| `/settings/proposals/preview` | `Preview the Terms` | Platform default | noindex, nofollow | Platform default |
+| `/settings/proposals/terms` | `Edit the Terms` | Platform default | noindex, nofollow | Platform default |
 | `/settings/security` | `Security` | Platform default | noindex, nofollow | Platform default |
 | `/settings/team` | `Team` | Platform default | noindex, nofollow | Platform default |
 | `/settings/team/[userId]` | `{Person's Name}`, or `Team Member` when there is no record | Platform default | noindex, nofollow | Platform default |

@@ -96,6 +96,7 @@ Schedules are set in `vercel.ts`. Vercel Cron runs in UTC. The studio is in Bris
 | `/api/cron/pinterest-sync` | `0 17 * * *` | 3 am daily | Re-reads up to 40 linked Pinterest boards, least recently synced first, then analyses up to 25 new images per touched project |
 | `/api/cron/xero-sync` | `0 19 * * *` | 5 am daily | For every studio with a connected Xero, checks invoices and bills still open in Xero, in case a webhook was missed |
 | `/api/cron/presentation-reminders` | `0 23 * * *` | 9 am daily | Sends one reminder for each presentation published three or more days ago with no decisions and no reminder sent. Up to 50 per run. Also does the daily housekeeping below |
+| `/api/cron/signing-reminders` | `30 23 * * *` | 9:30 am daily | Sends one reminder for each proposal still waiting to be signed, when its link runs out within the number of days the studio chose in Proposal Settings and it was sent at least a day ago. The reminder is the optional `signing_reminder` email, sent to one person with an unsubscribe link. The person's choices are checked first, so someone who gets no reminder keeps the link they have. Otherwise the reminder carries a fresh link and the earlier one stops working. Up to 200 per run |
 
 Housekeeping done by `presentation-reminders`:
 

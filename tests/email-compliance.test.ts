@@ -44,8 +44,8 @@ describe("the kinds registry", () => {
   });
 
   it("classes the messages people need as service and the ones they can do without as optional", () => {
-    for (const id of ["sign_in_code", "passkey_added", "team_invite", "portal_invite", "signing_request", "agreement_request", "portal_message", "invoice", "payment_receipt", "supplier_order", "project_mail", "enquiry_acknowledgement", "presentation_ready"]) expect(kind(id).class, id).toBe("service");
-    for (const id of ["presentation_reminder", "payment_reminder", "payment_reminder_final", "weekly_summary", "monthly_summary", "mail_digest", "follow_up_nudge", "marketing"]) expect(kind(id).class, id).toBe("optional");
+    for (const id of ["sign_in_code", "passkey_added", "team_invite", "portal_invite", "signing_request", "agreement_request", "portal_message", "invoice", "payment_receipt", "supplier_order", "project_mail", "enquiry_acknowledgement", "enquiry_notice", "presentation_ready"]) expect(kind(id).class, id).toBe("service");
+    for (const id of ["presentation_reminder", "payment_reminder", "payment_reminder_final", "weekly_summary", "monthly_summary", "mail_digest", "follow_up_nudge", "signing_reminder", "marketing"]) expect(kind(id).class, id).toBe("optional");
   });
 
   it("has the payment reminder kinds ready for finance, optional and for clients", () => {
@@ -106,7 +106,7 @@ describe("every caller names its kind", () => {
 
   it("uses the kinds that have a sender today", () => {
     const used = new Set(calls.flatMap((c) => c.kinds));
-    for (const id of ["sign_in_code", "passkey_added", "team_invite", "portal_invite", "presentation_ready", "presentation_reminder", "portal_message", "signing_request", "agreement_request", "supplier_order", "project_mail", "weekly_summary", "monthly_summary", "mail_digest", "delivery_notice", "trade_booking"]) expect(used, id).toContain(id);
+    for (const id of ["sign_in_code", "passkey_added", "team_invite", "portal_invite", "presentation_ready", "presentation_reminder", "portal_message", "signing_request", "agreement_request", "supplier_order", "project_mail", "weekly_summary", "monthly_summary", "mail_digest", "delivery_notice", "trade_booking", "enquiry_acknowledgement", "enquiry_notice", "signing_reminder", "signing_outcome_notice"]) expect(used, id).toContain(id);
   });
 
   it("sends nothing around sendEmail", () => {

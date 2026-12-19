@@ -1,11 +1,12 @@
-import type { Metadata } from "next";
 import { Suspense } from "react";
 import { Logo } from "@/components/brand/logo";
 import { readUnsubscribe } from "@/lib/email/unsubscribe";
 import { UNSUBSCRIBE_VALID_DAYS } from "@/lib/email/unsubscribe-token";
+import { privateLinkPage } from "@/lib/metadata";
 
 export const instant = false;
-export const metadata: Metadata = { title: "Unsubscribe", robots: { index: false, follow: false }, referrer: "no-referrer" };
+// Opened from a private link in an email: a plain title, never indexed, and the link is not passed on as a referrer.
+export const metadata = privateLinkPage("Unsubscribe");
 
 type PageProps = { params: Promise<{ token: string }>; searchParams: Promise<{ done?: string | string[] }> };
 

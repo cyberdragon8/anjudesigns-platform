@@ -126,7 +126,7 @@ export default async function EmailSettingsPage() {
             <p role="status" className="mt-5 rounded-xl bg-destructive/10 px-4 py-3 text-sm text-destructive">
               Still to add: {sender.missing.join(", ")}. Australian law expects commercial emails to say clearly who sent them and how to reach them.{" "}
               {admin ? (
-                <Link href="/settings/proposals" className="font-medium underline underline-offset-4">
+                <Link href="/settings/proposals?section=studio" className="font-medium underline underline-offset-4">
                   Add Your Studio Details
                 </Link>
               ) : (
@@ -137,7 +137,7 @@ export default async function EmailSettingsPage() {
             <p className="mt-5 text-sm text-muted-foreground">
               These come from your studio details under{" "}
               {admin ? (
-                <Link href="/settings/proposals" className="text-foreground underline underline-offset-4">
+                <Link href="/settings/proposals?section=studio" className="text-foreground underline underline-offset-4">
                   Settings, Proposals
                 </Link>
               ) : (

@@ -2,7 +2,7 @@ import { readdirSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { NextRequest } from "next/server";
 import { describe, expect, it } from "vitest";
-import { proxy } from "@/proxy";
+import { config, proxy } from "@/proxy";
 
 // Every top-level folder of the signed-in app, such as /leads or /mail.
 const areas = readdirSync("app/(app)")
@@ -32,6 +32,15 @@ describe("signed-in areas", () => {
 
   it("leaves the public pages alone", () => {
     for (const path of ["/", "/sign-in", "/sign/some-token", "/present/some-token", "/unsubscribe/some-token", "/privacy", "/terms"]) expect(visit(path).headers.get("location"), path).toBeNull();
+  });
+
+  it("never stands in front of the website enquiry endpoint, which has no session and checks its own signature", () => {
+    const matcher = new RegExp(`^${config.matcher[0]}$`);
+    for (const path of ["/api/public/enquiry", "/api/unsubscribe", "/api/cron/signing-reminders"]) expect(matcher.test(path), path).toBe(false);
+    for (const path of ["/leads", "/settings/proposals/terms", "/unsubscribe/some-token"]) expect(matcher.test(path), path).toBe(true);
+    // Even if it were asked, it would let the request through untouched.
+    expect(visit("/api/public/enquiry").headers.get("location")).toBeNull();
+    expect(proxy(new NextRequest("https://studioanju.com.au/api/public/enquiry", { headers: { host: "studioanju.com.au" } })).headers.get("location")).toBeNull();
   });
 
   it("serves the product from the app host", () => {

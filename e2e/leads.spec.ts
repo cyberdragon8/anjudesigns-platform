@@ -3,6 +3,7 @@ import { config } from "dotenv";
 import { and, eq } from "drizzle-orm";
 import { db } from "../lib/db";
 import { signatureRequests } from "../lib/db/schema";
+import { cronSecret } from "../playwright.config";
 import { mailTo, people, settled, signIn } from "./fixtures";
 
 config({ path: ".env.local" });
@@ -233,6 +234,11 @@ test("leads: an expired link, a new link, a decline, and a lead signed elsewhere
   await send(page);
   const first = signingLink(contact.email);
   expect(first).toBeTruthy();
+  // The request is a service email: the footer names the studio from Proposal Settings and says why, with no unsubscribe.
+  const asked = mailTo(contact.email).filter((m) => m.subject.startsWith("Please Sign:")).at(-1)!;
+  expect(asked.text).toContain("\n--\nSent by E2E Interiors Pty Ltd");
+  expect(asked.text).toContain("You are receiving this because E2E Studio prepared an agreement you asked for.");
+  expect(asked.text.toLowerCase()).not.toContain("unsubscribe");
   const sentBefore = mailTo(contact.email).filter((m) => m.subject.startsWith("Please Sign:")).length;
 
   // The link runs out.
@@ -285,6 +291,64 @@ test("leads: an expired link, a new link, a decline, and a lead signed elsewhere
   await expect(heading(page)).toHaveText("9 Sample Road");
   await page.goto(leadUrl);
   await expect(text(page, "Signed and set up.")).toBeVisible();
+});
+
+test("leads: one reminder goes out before the link runs out, with a fresh link and a way to stop reminders", async ({ page, browser }) => {
+  test.setTimeout(300_000);
+  const contact = { name: "Remy Example", email: `e2e-lead-reminder-${Date.now().toString(36)}@studioanju.test` };
+  const reminders = () => mailTo(contact.email).filter((m) => m.subject.startsWith("Reminder, Please Sign:"));
+  const runReminders = async () => {
+    const response = await page.request.get("/api/cron/signing-reminders", { headers: { authorization: `Bearer ${cronSecret}` }, timeout: 80_000 });
+    expect(response.status()).toBe(200);
+    return response.json() as Promise<{ sent: number; skipped: number }>;
+  };
+
+  // The job is closed to anyone without the scheduler's secret.
+  expect((await page.request.get("/api/cron/signing-reminders")).status()).toBe(401);
+
+  await signIn(page, people.pm.email);
+  await studioDetails(page);
+  await newLead(page, { ...contact, address: "3 Reminder Street, Exampleton QLD 4000", rooms: "Study", budget: "20000", notes: "A study to furnish." });
+  await draftProposal(page, "Furniture and Styling");
+  const agreementId = page.url().split("/").pop()!;
+  await send(page);
+  const first = signingLink(contact.email);
+  expect(first).toBeTruthy();
+
+  // Sent a moment ago: nothing is due yet.
+  await runReminders();
+  expect(reminders()).toHaveLength(0);
+
+  // Two days on, with two days left on the link. Reminders are on by default, three days before the link runs out.
+  const day = 24 * 60 * 60 * 1000;
+  await db
+    .update(signatureRequests)
+    .set({ sentAt: new Date(Date.now() - 2 * day), expiresAt: new Date(Date.now() + 2 * day) })
+    .where(and(eq(signatureRequests.kind, "agreement"), eq(signatureRequests.targetId, agreementId), eq(signatureRequests.status, "sent")));
+  expect((await runReminders()).sent).toBeGreaterThan(0);
+  await expect.poll(() => reminders().length, { timeout: 15_000 }).toBe(1);
+  const reminder = reminders()[0];
+  expect(reminder.text).toContain("is waiting for you to read and sign");
+  // An optional email: the studio's footer, the reason, and a link to stop these.
+  expect(reminder.text).toContain("\n--\nSent by E2E Interiors Pty Ltd");
+  expect(reminder.text).toContain("You are receiving this because an agreement E2E Studio prepared for you is still waiting to be signed.");
+  expect(reminder.text).toMatch(/Unsubscribe from these emails: https?:\/\/\S+\/unsubscribe\/\S+/);
+  expect(/[\u2013\u2014]/.test(reminder.text)).toBe(false);
+
+  // The reminder carries a fresh link. The earlier one stops working.
+  const fresh = reminder.text.match(/https?:\/\/\S+\/sign\/[A-Za-z0-9_-]{43}/)?.[0];
+  expect(fresh).toBeTruthy();
+  expect(new URL(fresh!).pathname).not.toBe(first);
+  const client = await guest(browser);
+  await client.page.goto(new URL(fresh!).pathname);
+  await expect(heading(client.page)).toHaveText("Please Read and Sign");
+  await client.page.goto(first!);
+  await expect(heading(client.page)).toHaveText("This Link Is Not Available");
+  await client.context.close();
+
+  // Only ever one reminder for a request.
+  await runReminders();
+  expect(reminders()).toHaveLength(1);
 });
 
 test("clients: give portal access from the client page for chosen projects, resend the invite and remove it", async ({ page, browser }) => {
