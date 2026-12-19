@@ -74,6 +74,15 @@ export function buildScheduleView(input: ViewInputs): ScheduleView {
           ordered: Boolean(chosen) && input.ordered.has(slot.id),
           // Best style fit first. The order does not change when one is selected, so nothing jumps under the pointer.
           options: [...slot.options].sort((a, b) => b.fitScore - a.fitScore).map((o) => option(o, room.id)),
+          scheduleType: slot.scheduleType,
+          category: slot.category,
+          docCode: slot.docCode,
+          revision: slot.revision,
+          custom: slot.customValues,
+          placements: slot.placements,
+          components: slot.components.map((c) => ({ id: c.id, name: c.name, kind: c.kind, variantId: c.variantId, productName: c.productName, supplierName: canSeeCosts ? c.supplierName : null, quantityMilli: c.quantityMilli, unit: c.unit, unitCostCents: canSeeCosts ? c.unitCostCents : null, typedCost: canSeeCosts ? moneyInputValue(c.typedCostCents) : "" })),
+          makingCost: canSeeCosts ? moneyInputValue(slot.makingCostCents) : "",
+          buildUpCents: canSeeCosts ? slot.buildUpCents : null,
         };
       }),
     })),

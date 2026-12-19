@@ -219,7 +219,7 @@ export function RoomSection({ room, columns }: { room: RoomView; columns: Column
   const [error, setError] = useState<string | null>(null);
   const [template, setTemplate] = useState(false);
 
-  const sums = roomSums(room);
+  const sums = roomSums(view, room);
   const spent = spentAgainstBudget(sums, view.gstInclusive);
   const use = budgetUse(spent, room.budgetCents);
   const late = room.items.filter((i) => i.options.some((o) => o.selected && o.late)).length;

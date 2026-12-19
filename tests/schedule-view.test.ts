@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { columnDefs, scheduleColumns, visibleColumns } from "@/lib/selection/columns";
-import { applyChange, findItem, itemFigures, itemStatus, marginRate, parseQuantity, roomSums, scheduleSums, spentAgainstBudget, sumsMarginBps, type ItemView, type OptionView, type ScheduleView } from "@/lib/selection/view-model";
+import { columnDefs, resolveColumns, scheduleColumns } from "@/lib/selection/columns";
+import { applyChange, findItem, itemFigures, itemRooms, itemStatus, marginRate, parseQuantity, roomLines, roomSums, scheduleSums, spentAgainstBudget, sumsMarginBps, type ItemView, type OptionView, type ScheduleView } from "@/lib/selection/view-model";
 
 const option = (over: Partial<OptionView> = {}): OptionView => ({
   id: "o1",
@@ -26,7 +26,7 @@ const option = (over: Partial<OptionView> = {}): OptionView => ({
   fit: null,
   ...over,
 });
-const item = (over: Partial<ItemView> = {}): ItemView => ({ id: "i1", roomId: "r1", name: "Sofa", quantity: 1, searchTerms: "", notes: "", clientPrice: "", approved: false, ordered: false, options: [option()], ...over });
+const item = (over: Partial<ItemView> = {}): ItemView => ({ id: "i1", roomId: "r1", name: "Sofa", quantity: 1, searchTerms: "", notes: "", clientPrice: "", approved: false, ordered: false, options: [option()], scheduleType: "ffe", category: null, docCode: null, revision: null, custom: {}, placements: [], components: [], makingCost: "", buildUpCents: null, ...over });
 const view = (items: ItemView[], over: Partial<ScheduleView> = {}): ScheduleView => ({ projectId: "p", budgetCents: 1_000_000, gstInclusive: true, targetMarginBps: 2500, rooms: [{ id: "r1", name: "Living Room", budgetCents: null, items }], ...over });
 
 describe("schedule view: status", () => {
@@ -68,7 +68,8 @@ describe("schedule view: figures", () => {
 describe("schedule view: totals", () => {
   const items = [item({ id: "a", quantity: 2, options: [option({ selected: true })] }), item({ id: "b", options: [option({ id: "o2" })] }), item({ id: "c", options: [option({ id: "o3", selected: true, priced: false, costCents: null, marginCents: null })] })];
   it("counts items, chosen items and money for priced choices only", () => {
-    const sums = roomSums(view(items).rooms[0]);
+    const v0 = view(items);
+    const sums = roomSums(v0, v0.rooms[0]);
     expect(sums.items).toBe(3);
     expect(sums.chosen).toBe(2);
     expect(sums.units).toBe(2);
@@ -128,10 +129,44 @@ describe("schedule view: quantity text", () => {
   });
 });
 
+describe("schedule view: one item in several rooms", () => {
+  const dining = item({ id: "chair", roomId: "r1", name: "Chair", quantity: 10, options: [option({ selected: true, sellCents: 110_000, costCents: 66_000, marginCents: 40_000 })], placements: [{ roomId: "r2", quantity: 4 }] });
+  const v: ScheduleView = { projectId: "p", budgetCents: null, gstInclusive: true, targetMarginBps: 2500, rooms: [{ id: "r1", name: "Dining", budgetCents: null, items: [dining] }, { id: "r2", name: "Kitchen", budgetCents: null, items: [] }, { id: "r3", name: "Study", budgetCents: null, items: [] }] };
+  it("gives each room a line with its own quantity", () => {
+    expect(roomLines(v, v.rooms[0]).map((l) => [l.item.id, l.quantity, l.home])).toEqual([["chair", 6, true]]);
+    expect(roomLines(v, v.rooms[1]).map((l) => [l.item.id, l.quantity, l.home])).toEqual([["chair", 4, false]]);
+    expect(roomLines(v, v.rooms[2])).toEqual([]);
+    expect(itemRooms(v, dining).map((r) => [r.room.name, r.quantity])).toEqual([
+      ["Dining", 6],
+      ["Kitchen", 4],
+    ]);
+  });
+  it("rolls each room up by its share and the project up once", () => {
+    const a = roomSums(v, v.rooms[0]);
+    const b = roomSums(v, v.rooms[1]);
+    const all = scheduleSums(v);
+    expect(a.sellCents).toBe(660_000);
+    expect(b.sellCents).toBe(440_000);
+    expect(all.sellCents).toBe(1_100_000);
+    expect(a.sellCents + b.sellCents).toBe(all.sellCents);
+    expect(a.costCents + b.costCents).toBe(all.costCents);
+    expect(a.marginCents + b.marginCents).toBe(all.marginCents);
+    expect(a.units + b.units).toBe(10);
+    // The item itself is counted once, in the room it belongs to.
+    expect([a.items, b.items, all.items]).toEqual([1, 0, 1]);
+    expect([a.chosen, b.chosen, all.chosen]).toEqual([1, 0, 1]);
+  });
+  it("trims what is placed elsewhere when the total drops below it", () => {
+    const next = applyChange(v, { kind: "quantity", itemId: "chair", quantity: 3 });
+    expect(findItem(next, "chair")!.item.placements).toEqual([{ roomId: "r2", quantity: 3 }]);
+    expect(roomSums(next, next.rooms[0]).units + roomSums(next, next.rooms[1]).units).toBe(3);
+  });
+});
+
 describe("schedule columns", () => {
   it("hides cost and margin from people who may not see costs", () => {
-    expect(visibleColumns(scheduleColumns, true).map((c) => c.key)).toContain("margin");
-    const keys = visibleColumns(scheduleColumns, false).map((c) => c.key);
+    expect(resolveColumns(scheduleColumns.ffe, { canSeeCosts: true, fields: [] }).map((c) => c.key)).toContain("margin");
+    const keys = resolveColumns(scheduleColumns.ffe, { canSeeCosts: false, fields: [] }).map((c) => c.key);
     expect(keys).not.toContain("cost");
     expect(keys).not.toContain("margin");
     expect(columnDefs.cost.costOnly).toBe(true);

@@ -151,7 +151,7 @@ describe("schedule figures", () => {
   const base = { tradeCents: null, brand: null, category: null, supplierDiscountBps: 4000, rules: [] };
   it("sells at retail and reports margin before GST", () => {
     // $5,500 retail at 40% off costs $3,300. Before GST that is $5,000 less $3,000.
-    expect(optionFigures({ ...base, retailCents: 550_000 })).toEqual({ sellCents: 550_000, costCents: 330_000, marginExGstCents: 200_000, basis: "supplier_discount" });
+    expect(optionFigures({ ...base, retailCents: 550_000 })).toEqual({ sellCents: 550_000, costCents: 330_000, marginExGstCents: 200_000, basis: "supplier_discount", productCostCents: 330_000 });
   });
   it("has no figures without a price", () => {
     expect(optionFigures({ ...base, retailCents: null })).toMatchObject({ sellCents: null, costCents: null, marginExGstCents: null });

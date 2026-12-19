@@ -18,7 +18,7 @@ export async function selectedBySupplier(studioId: string, projectId: string): P
       const chosen = slot.options.find((o) => o.selected);
       if (!chosen) continue;
       const group = groups.get(chosen.supplierId) ?? { supplierId: chosen.supplierId, supplierName: chosen.supplierName, lines: [] };
-      group.lines.push({ slotId: slot.id, roomName: room.name, itemName: slot.name, productName: chosen.variantName === "Standard" ? chosen.productName : `${chosen.productName}, ${chosen.variantName}`, sku: chosen.sku, quantity: slot.quantity, unitCostCents: chosen.figures.costCents, locked: chosen.locked });
+      group.lines.push({ slotId: slot.id, roomName: room.name, itemName: slot.name, productName: chosen.variantName === "Standard" ? chosen.productName : `${chosen.productName}, ${chosen.variantName}`, sku: chosen.sku, quantity: slot.quantity, unitCostCents: chosen.figures.productCostCents, locked: chosen.locked });
       groups.set(chosen.supplierId, group);
     }
   }

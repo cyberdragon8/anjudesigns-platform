@@ -6,7 +6,7 @@ import { useCallback, useEffect, useMemo, useOptimistic, useRef, useState, useTr
 import { toast } from "sonner";
 import { findOptions } from "@/app/(app)/projects/selection-actions";
 import { genericFailure } from "@/components/form/field";
-import { scheduleColumns, visibleColumns } from "@/lib/selection/columns";
+import { resolveColumns, scheduleColumns } from "@/lib/selection/columns";
 import { applyChange, findItem, roomSums, scheduleSums, spentAgainstBudget, type ScheduleChange, type ScheduleView } from "@/lib/selection/view-model";
 import { cn } from "@/lib/utils";
 import { OptionsDrawer } from "./options-drawer";
@@ -88,13 +88,13 @@ export function ScheduleWorkspace({ view: saved, canSeeCosts }: { view: Schedule
   const navRooms = useMemo<NavRoom[]>(
     () =>
       view.rooms.map((room) => {
-        const s = roomSums(room);
+        const s = roomSums(view, room);
         return { id: room.id, name: room.name, spentCents: spentAgainstBudget(s, view.gstInclusive), budgetCents: room.budgetCents, items: s.items, chosen: s.chosen };
       }),
     [view],
   );
   const active = useActiveRoom(navRooms.map((r) => r.id));
-  const columns = useMemo(() => visibleColumns(scheduleColumns, canSeeCosts), [canSeeCosts]);
+  const columns = useMemo(() => resolveColumns(scheduleColumns.all, { canSeeCosts, fields: [] }), [canSeeCosts]);
   const current = findItem(view, open?.itemId ?? null);
   const context = useMemo<ScheduleContextValue>(() => ({ projectId: view.projectId, canSeeCosts, view, change, openItem, refresh }), [view, canSeeCosts, change, openItem, refresh]);
   const many = view.rooms.length > 1;

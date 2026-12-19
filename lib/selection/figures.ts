@@ -11,6 +11,9 @@ export type OptionFigures = {
   costCents: number | null;
   marginExGstCents: number | null;
   basis: TradeCost["basis"];
+  // What the supplier is paid for the product alone, including GST. The same as costCents unless the item is made
+  // from components, in which case costCents also carries the parts and the making. Purchase orders use this one.
+  productCostCents: number | null;
 };
 
 export type SellPolicy = { policy: "retail" | "markup" | "discount"; adjustBps: number };
@@ -27,11 +30,14 @@ export function sellPrice(input: { retailCents: number | null; costCents: number
   return input.retailCents;
 }
 
-export function optionFigures(input: { retailCents: number | null; tradeCents: number | null; brand: string | null; category: string | null; supplierDiscountBps: number; rules: PricingRule[]; policy?: SellPolicy; overrideCents?: number | null }): OptionFigures {
+// extraCostCents is what the item's components and making add to one finished item. It raises the cost, and with
+// it the client price when the project prices at trade cost plus a markup.
+export function optionFigures(input: { retailCents: number | null; tradeCents: number | null; brand: string | null; category: string | null; supplierDiscountBps: number; rules: PricingRule[]; policy?: SellPolicy; overrideCents?: number | null; extraCostCents?: number }): OptionFigures {
   const cost = tradeCost(input);
-  const sellCents = sellPrice({ retailCents: input.retailCents, costCents: cost.costCents, policy: input.policy ?? retailPolicy, overrideCents: input.overrideCents ?? null });
-  const marginExGstCents = sellCents == null || cost.costCents == null ? null : splitGst(sellCents, true).exGst - splitGst(cost.costCents, true).exGst;
-  return { sellCents, costCents: cost.costCents, marginExGstCents, basis: cost.basis };
+  const costCents = cost.costCents == null ? null : cost.costCents + (input.extraCostCents ?? 0);
+  const sellCents = sellPrice({ retailCents: input.retailCents, costCents, policy: input.policy ?? retailPolicy, overrideCents: input.overrideCents ?? null });
+  const marginExGstCents = sellCents == null || costCents == null ? null : splitGst(sellCents, true).exGst - splitGst(costCents, true).exGst;
+  return { sellCents, costCents, marginExGstCents, basis: cost.basis, productCostCents: cost.costCents };
 }
 
 export const sellPolicyText = (p: SellPolicy) => (p.policy === "markup" ? `trade cost plus ${Number((p.adjustBps / 100).toFixed(2))}%` : p.policy === "discount" ? `retail less ${Number((p.adjustBps / 100).toFixed(2))}%` : "the retail price");
