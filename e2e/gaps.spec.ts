@@ -25,23 +25,26 @@ test("team: add a designer, change role, safeguards, and removal signs them out"
   await signIn(page, people.pm.email);
   await page.getByRole("link", { name: "Team", exact: true }).filter(shown).click();
   const members = page.getByRole("list", { name: "Team members" }).filter(shown);
-  await expect(members).toContainText("Parker Manager (you)");
+  await expect(members).toContainText("Parker Manager (You)");
+  // A row opens its details under it. Your own role cannot be changed there.
+  const open = (name: string) => members.locator(":scope > li").filter({ hasText: name }).getByText(name, { exact: true }).click();
+  await open("Parker Manager");
   await expect(page.getByLabel("Role for Parker Manager").filter(shown)).toBeDisabled();
 
-  await button(page, "Add to Team").click();
+  await button(page, "Send Invite").click();
   await expect(text(page, "Enter their name")).toBeVisible();
   await expect(text(page, "Enter an email address like name@example.com")).toBeVisible();
   const invite = form(page, "Add a team member");
   await invite.getByLabel("Name").fill("Devon Draft");
   await invite.getByLabel("Email Address").fill(people.pmDesigner.email);
-  await button(page, "Add to Team").click();
+  await button(page, "Send Invite").click();
   await expect(text(page, "That person is already on your team.")).toBeVisible();
   await invite.getByLabel("Email Address").fill(people.admin.email);
-  await button(page, "Add to Team").click();
+  await button(page, "Send Invite").click();
   await expect(text(page, "That email already has an account with another studio")).toBeVisible();
   await invite.getByLabel("Name").fill(newbie.name);
   await invite.getByLabel("Email Address").fill(newbie.email);
-  await button(page, "Add to Team").click();
+  await button(page, "Send Invite").click();
   await expect(text(page, "Added to the team and emailed")).toBeVisible();
   expect(mailTo(newbie.email).at(-1)!.subject).toBe("You Have Been Added to E2E Studio on Studio Anju");
 
@@ -55,6 +58,7 @@ test("team: add a designer, change role, safeguards, and removal signs them out"
   await expect(theirs).toHaveURL(/\/dashboard$/);
 
   // Promote them, and they gain the Team page.
+  await open(newbie.name);
   await page.getByLabel(`Role for ${newbie.name}`).filter(shown).selectOption("studio_admin");
   await expect(text(page, "Role changed")).toBeVisible();
   await theirs.reload();
@@ -63,7 +67,7 @@ test("team: add a designer, change role, safeguards, and removal signs them out"
   await expect(text(page, "Role changed")).toBeVisible();
 
   // Removing them, from their own page, ends their session at once.
-  await members.getByRole("link", { name: newbie.name, exact: true }).click();
+  await members.getByRole("link", { name: `Open ${newbie.name}`, exact: true }).click();
   await page.waitForURL(/\/settings\/team\/[^/]+$/);
   await button(page, "Remove From Studio").click();
   await button(page, "Confirm Remove").click();

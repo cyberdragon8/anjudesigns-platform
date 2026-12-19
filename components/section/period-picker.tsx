@@ -3,12 +3,12 @@
 import { Info } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useRef, useState, useTransition } from "react";
+import { useEffect, useRef, useState, useTransition, type ReactNode } from "react";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { customPeriodReady, periodChoices, type Period } from "@/lib/finance/periods";
 import { cn } from "@/lib/utils";
 
-// The period the Finance page covers, as one segmented control on a single line. The presets are plain links, so
+// The period a section page covers (Finance, Reports), as one segmented control on a single line. The presets are plain links, so
 // they work before any script has loaded. Custom opens From and To in the same line, and the range shows as soon
 // as both dates are filled in. Enter shows it straight away. The period is kept in the page address.
 
@@ -24,7 +24,13 @@ const phoneLabels: Record<string, string> = { month: "Month", quarter: "Quarter"
 
 const dateInput = "h-8 w-[9.5rem] rounded-md bg-background px-2.5 text-sm ring-1 ring-inset ring-foreground/15 focus-visible:ring-foreground/40 focus-visible:outline-none pointer-coarse:h-10";
 
-export function PeriodPicker({ period, summary, keep = {}, basePath = "/finance", className }: { period: Period; summary: string; keep?: Record<string, string>; basePath?: string; className?: string }) {
+const defaultTip = "Drafts and voided documents are not counted.";
+
+/**
+ * The period picker. summary is the one line under it, tip the detail behind its info icon, and after anything
+ * quiet that belongs on the same line, such as a link to hide the comparison.
+ */
+export function PeriodPicker({ period, summary, keep = {}, basePath = "/finance", tip = defaultTip, tipLabel = "What is counted", after, className }: { period: Period; summary: string; keep?: Record<string, string>; basePath?: string; tip?: ReactNode; tipLabel?: string; after?: ReactNode; className?: string }) {
   const router = useRouter();
   const [pending, startTransition] = useTransition();
   const [custom, setCustom] = useState(period.key === "custom");
@@ -125,12 +131,13 @@ export function PeriodPicker({ period, summary, keep = {}, basePath = "/finance"
       <p aria-live="polite" className="text-[13.5px] leading-6 text-muted-foreground tabular-nums lining-nums">
         <span className={cn("transition-opacity", pending && "opacity-60")}>{pending ? "Updating" : summary}</span>{" "}
         <Tooltip>
-          <TooltipTrigger aria-label="What is counted" className="relative inline-flex size-6 align-middle items-center justify-center rounded-full text-muted-foreground hover:text-foreground pointer-coarse:after:absolute pointer-coarse:after:-inset-2 pointer-coarse:after:content-['']">
+          <TooltipTrigger aria-label={tipLabel} className="relative inline-flex size-6 align-middle items-center justify-center rounded-full text-muted-foreground hover:text-foreground pointer-coarse:after:absolute pointer-coarse:after:-inset-2 pointer-coarse:after:content-['']">
             <Info aria-hidden className="size-3.5" strokeWidth={1.8} />
           </TooltipTrigger>
-          <TooltipContent>Drafts and voided documents are not counted.</TooltipContent>
+          <TooltipContent className="max-w-xs">{tip}</TooltipContent>
         </Tooltip>
-        <span className="sr-only">Drafts and voided documents are not counted.</span>
+        <span className="sr-only">{tip}</span>
+        {after ? <span className="ml-2 inline-flex flex-wrap items-center gap-x-3 align-middle">{after}</span> : null}
       </p>
     </div>
   );

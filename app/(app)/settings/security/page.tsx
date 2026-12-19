@@ -1,11 +1,14 @@
 import { asc, eq } from "drizzle-orm";
-import { AlertTriangle, Check } from "lucide-react";
+import { Check, CircleAlert, History, KeyRound, MonitorSmartphone } from "lucide-react";
 import type { Metadata } from "next";
+import Link from "next/link";
+import { FigureGrid, FigureTile } from "@/components/finance/ui";
+import { SectionTabs } from "@/components/section/section-tabs";
 import { PasskeyManager } from "@/components/security/passkey-manager";
 import { PageHeader } from "@/components/shell/page-header";
 import { SessionList } from "@/components/team/session-list";
 import { SignInHistory } from "@/components/team/sign-in-history";
-import { Panel, Pill } from "@/components/ui/panel";
+import { Panel } from "@/components/ui/panel";
 import { roleLabels } from "@/lib/auth/permissions";
 import { getCurrentSessionId, requireContext } from "@/lib/auth/session";
 import { db } from "@/lib/db";
@@ -13,16 +16,26 @@ import { passkeys, users } from "@/lib/db/schema";
 import { formatTimestamp } from "@/lib/format";
 import { loadActiveSessions, loadSignInHistory } from "@/lib/team/queries";
 import { sessionRow, signInRow } from "@/lib/team/view";
-import { cn } from "@/lib/utils";
+import { SignOutOthers } from "./sign-out-others";
 
 // Every screen here needs the signed-in session, so it renders on the server per request.
 export const instant = false;
 
-export const metadata: Metadata = { title: "Security" };
+export const metadata: Metadata = { title: "My Security" };
 
-// Each person manages their own passkeys here. Nothing on this screen belongs to the studio.
-export default async function SecurityPage() {
-  const ctx = await requireContext();
+const tabs = ["methods", "devices", "history"] as const;
+type Tab = (typeof tabs)[number];
+const tabHref = (tab: Tab, page?: number) => (tab === "methods" ? "/settings/security" : `/settings/security?tab=${tab}${page && page > 1 ? `&page=${page}` : ""}`);
+// Sign ins shown on each page of the history.
+const PER = 10;
+
+const primaryLink = "inline-flex h-10 shrink-0 items-center gap-2 rounded-md bg-primary px-4 text-sm font-medium text-primary-foreground shadow-sm transition-colors hover:bg-primary/85 pointer-coarse:h-11";
+const pageLink = "inline-flex min-h-11 items-center font-medium text-foreground underline underline-offset-4 pointer-fine:min-h-0";
+
+// Each person manages how they sign in here. Nothing on this screen belongs to the studio.
+export default async function SecurityPage({ searchParams }: { searchParams: Promise<{ tab?: string; page?: string }> }) {
+  const [ctx, params] = await Promise.all([requireContext(), searchParams]);
+  const tab: Tab = tabs.includes(params.tab as Tab) ? (params.tab as Tab) : "methods";
   const [rows, history, devices, currentSessionId, [me]] = await Promise.all([
     db.select({ id: passkeys.id, name: passkeys.name, createdAt: passkeys.createdAt, backedUp: passkeys.backedUp }).from(passkeys).where(eq(passkeys.userId, ctx.user.id)).orderBy(asc(passkeys.createdAt)),
     loadSignInHistory(ctx.user.id, 50),
@@ -35,8 +48,7 @@ export default async function SecurityPage() {
   const recent = history.filter((e) => e.at >= monthAgo);
   const signIns = recent.filter((e) => e.success).length;
   const failed = recent.filter((e) => !e.success).length;
-  const last = history.find((e) => e.success);
-  const lastRow = last ? signInRow(last, now) : null;
+  const lastPasskey = history.find((e) => e.success && e.method === "passkey");
   const initials = ctx.user.name
     .split(/\s+/)
     .map((w) => w[0])
@@ -44,117 +56,152 @@ export default async function SecurityPage() {
     .slice(0, 2)
     .toUpperCase();
 
-  const checks = [
-    { ok: true, title: "Email codes are on", text: "You can always sign in with a code to your email." },
-    { ok: rows.length > 0, title: rows.length ? "Passkey added" : "Add a passkey", text: rows.length ? "Sign in with your face, fingerprint or device PIN." : "Faster and safer than waiting for a code.", href: "#passkeys" },
-    { ok: devices.length <= 3, title: `${devices.length} ${devices.length === 1 ? "device" : "devices"} signed in`, text: devices.length <= 3 ? "Sign out any you do not recognise." : "Check the list and sign out old devices.", href: "#devices" },
-    { ok: failed === 0, title: failed ? `${failed} failed ${failed === 1 ? "attempt" : "attempts"} this month` : "No failed attempts this month", text: failed ? "Someone typed a wrong code for your email." : "Nobody has tried a wrong code.", href: "#history" },
+  // The same four checks as before: email codes are always on, a passkey, few devices, no failed attempts. Together
+  // they make the score, and the first one missing becomes the one recommendation.
+  const checks: { ok: boolean; title?: string; text?: string; action?: string; href?: string }[] = [
+    { ok: true },
+    { ok: rows.length > 0, title: "Add a Passkey", text: "faster and safer than waiting for a code.", action: "Add Passkey", href: `${tabHref("methods")}#add-passkey` },
+    { ok: devices.length <= 3, title: "Check Your Devices", text: `you are signed in on ${devices.length} devices. Sign out any you do not use.`, action: "Review Devices", href: tabHref("devices") },
+    { ok: failed === 0, title: failed === 1 ? "1 Failed Attempt This Month" : `${failed} Failed Attempts This Month`, text: "someone typed a wrong code for your email.", action: "See Sign-In History", href: tabHref("history") },
   ];
   const score = checks.filter((c) => c.ok).length;
+  const missing = checks.find((c) => !c.ok);
 
-  const facts = [
-    { label: "Last Sign In", value: lastRow ? lastRow.ago : "Not recorded" },
-    { label: "Device", value: lastRow ? lastRow.device : "Not recorded" },
-    { label: "Location", value: lastRow ? lastRow.location : "Not recorded" },
-    { label: "Signed-In Devices", value: String(devices.length) },
-    { label: "Sign Ins, 30 Days", value: String(signIns) },
-    { label: "Failed, 30 Days", value: String(failed), warn: failed > 0 },
-  ];
+  const pages = Math.max(1, Math.ceil(history.length / PER));
+  const page = Math.min(pages, Math.max(1, Number.parseInt(params.page ?? "1", 10) || 1));
+  const shown = history.slice((page - 1) * PER, page * PER);
+  const others = devices.filter((d) => d.id !== currentSessionId).map((d) => d.id);
 
   return (
     <>
-      <PageHeader title="Security" intro="Your account, how you sign in, and everywhere you are signed in." route="/settings/security" />
+      <PageHeader title="My Security" intro="How you sign in, and everywhere you are signed in." route="/settings/security" />
 
-      <div className="rise grid grid-cols-[minmax(0,1fr)] items-start gap-5 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
-        <header className="rounded-2xl bg-card p-5 shadow-[var(--shadow-soft)] ring-1 ring-foreground/[0.06] sm:p-6">
-          <div className="flex items-center gap-4">
-            <span aria-hidden className="avatar flex size-14 shrink-0 items-center justify-center rounded-full font-heading text-xl text-white">
-              {initials}
-            </span>
-            <div className="min-w-0">
-              <p className="truncate font-heading text-3xl leading-tight">{ctx.user.name}</p>
-              <p className="truncate text-sm text-muted-foreground">
-                {ctx.user.email}, {roleLabels[ctx.role]} at {ctx.studio.name}
-                {me?.createdAt ? `, member since ${formatTimestamp(me.createdAt)}` : ""}
-              </p>
-            </div>
-          </div>
-          <dl className="mt-5 grid grid-cols-2 gap-px overflow-hidden rounded-xl bg-border/70 ring-1 ring-border/70 sm:grid-cols-3">
-            {facts.map((f) => (
-              <div key={f.label} className="bg-background/60 px-4 py-3">
-                <dt className="text-xs text-muted-foreground">{f.label}</dt>
-                <dd className={cn("mt-0.5 truncate text-[15px] font-medium", f.warn && "text-destructive")}>{f.value}</dd>
-              </div>
-            ))}
-          </dl>
-        </header>
+      <p className="rise -mt-8 mb-6 flex min-w-0 items-center gap-3 text-sm">
+        <span aria-hidden className="avatar flex size-9 shrink-0 items-center justify-center rounded-full text-[13px] font-medium text-white">
+          {initials}
+        </span>
+        <span className="min-w-0">
+          <span className="font-medium">{ctx.user.name}</span>
+          <span className="text-muted-foreground">
+            , {ctx.user.email}, {roleLabels[ctx.role]} at {ctx.studio.name}
+            {me?.createdAt ? `, since ${formatTimestamp(me.createdAt)}` : ""}
+          </span>
+        </span>
+      </p>
 
-        <section aria-label="Security checklist" className="rounded-2xl bg-card p-5 shadow-[var(--shadow-soft)] ring-1 ring-foreground/[0.06] sm:p-6">
-          <div className="flex items-baseline justify-between gap-3">
-            <h2 className="font-heading text-[1.4rem] leading-none">Security Checklist</h2>
-            <span className={cn("text-sm font-medium", score === checks.length ? "text-sage" : "text-ochre")}>
-              {score} of {checks.length}
+      <section className="rise" aria-label="Security summary">
+        <FigureGrid className="lg:grid-cols-4">
+          <FigureTile
+            compact
+            label="Security Score"
+            value={`${score} of ${checks.length}`}
+            sub={
+              score === checks.length ? (
+                <span className="inline-flex items-center gap-1 font-medium text-[var(--success)]">
+                  <Check aria-hidden className="size-3.5" strokeWidth={2.2} />
+                  All Done
+                </span>
+              ) : (
+                <span className="inline-flex items-center gap-1 font-medium text-clay">
+                  <CircleAlert aria-hidden className="size-3.5" strokeWidth={2} />
+                  {checks.length - score === 1 ? "1 Thing to Do" : `${checks.length - score} Things to Do`}
+                </span>
+              )
+            }
+          />
+          <FigureTile compact label="Signed-In Devices" value={String(devices.length)} sub={devices.length === 1 ? "Only this device" : "Including this one"} />
+          <FigureTile compact label="Sign Ins, Last 30 Days" value={String(signIns)} sub="With a code or a passkey" />
+          <FigureTile compact label="Failed Attempts, Last 30 Days" value={failed ? <span className="text-clay">{failed}</span> : "0"} sub={failed ? "Wrong codes typed for your email" : "Nobody has tried a wrong code"} />
+        </FigureGrid>
+      </section>
+
+      {missing?.href ? (
+        <section aria-label="Recommendation" className="rise mt-4 flex flex-wrap items-center justify-between gap-x-6 gap-y-3 rounded-2xl bg-card px-5 py-4 ring-1 ring-foreground/[0.06] sm:px-6">
+          <p className="flex min-w-0 items-start gap-3 text-sm">
+            <CircleAlert aria-hidden className="mt-0.5 size-4 shrink-0 text-clay" strokeWidth={2} />
+            <span>
+              <span className="font-medium">{missing.title}:</span> <span className="text-muted-foreground">{missing.text}</span>
             </span>
-          </div>
-          <ul className="mt-4 grid gap-2">
-            {checks.map((c) => (
-              <li key={c.title}>
-                <a href={c.href ?? "#"} className={cn("flex items-start gap-3 rounded-md px-3 py-2.5 transition-colors", c.href ? "hover:bg-muted" : "pointer-events-none")}>
-                  <span aria-hidden className={cn("mt-0.5 flex size-6 shrink-0 items-center justify-center rounded-full", c.ok ? "bg-sage/15 text-sage" : "bg-ochre/15 text-ochre")}>
-                    {c.ok ? <Check className="size-3.5" strokeWidth={2.4} /> : <AlertTriangle className="size-3.5" strokeWidth={2} />}
-                  </span>
-                  <span className="min-w-0">
-                    <span className="block text-sm font-medium">{c.title}</span>
-                    <span className="block text-xs text-muted-foreground">{c.text}</span>
-                  </span>
-                </a>
-              </li>
-            ))}
-          </ul>
+          </p>
+          <Link href={missing.href} className={primaryLink}>
+            {missing.action}
+          </Link>
         </section>
-      </div>
+      ) : null}
 
-      <div className="mt-6 grid grid-cols-[minmax(0,1fr)] items-start gap-6 xl:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
-        <div className="grid min-w-0 gap-6">
-          <section className="rise scroll-mt-6" aria-label="Your sign-in history" id="history">
-            <Panel
-              as="div"
-              flush
-              className="overflow-hidden"
-              title="Your Sign-In History"
-              description="Every sign in and failed attempt, with the device, browser and approximate place. If you do not recognise one, sign that device out and add a passkey."
-            >
-              <SignInHistory rows={history.map((e) => signInRow(e, now))} label="Your sign-in history" />
-            </Panel>
-          </section>
+      <SectionTabs
+        label="My security"
+        current={tab}
+        sticky={false}
+        className="mt-8"
+        items={[
+          { key: "methods", label: "Sign In Methods", href: tabHref("methods"), icon: <KeyRound /> },
+          { key: "devices", label: "Devices", href: tabHref("devices"), icon: <MonitorSmartphone />, count: devices.length },
+          { key: "history", label: "Sign-In History", href: tabHref("history"), icon: <History /> },
+        ]}
+      />
 
-          <section className="rise scroll-mt-6" aria-label="Your signed-in devices" id="devices">
-            <Panel as="div" flush className="overflow-hidden" title="Signed-In Devices" description="Everywhere you are signed in now. To sign out of the device you are using, use Sign Out in the account menu.">
+      <div className="mt-6 grid max-w-4xl gap-6">
+        {tab === "methods" ? (
+          <>
+            <section className="rise" aria-label="Email codes">
+              <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-1 rounded-2xl bg-card px-5 py-4 ring-1 ring-foreground/[0.06] sm:px-6">
+                <p className="min-w-0 text-sm">
+                  <span className="font-medium">Email Codes</span>
+                  <span className="text-muted-foreground">: a one time code to {ctx.user.email}. It cannot be turned off, so you are never locked out.</span>
+                </p>
+                <span className="inline-flex items-center gap-1 text-sm font-medium text-[var(--success)]">
+                  <Check aria-hidden className="size-4" strokeWidth={2.2} />
+                  Always On
+                </span>
+              </div>
+            </section>
+
+            <section className="rise scroll-mt-6" aria-label="Passkeys" id="passkeys">
+              <Panel as="div" title="Passkeys" description="Sign in with your fingerprint, face or device PIN. A passkey cannot be guessed or phished.">
+                <PasskeyManager
+                  lastUsed={lastPasskey ? formatTimestamp(lastPasskey.at) : null}
+                  passkeys={rows.map((p, i) => ({ id: p.id, name: p.name?.trim() || `Passkey ${i + 1}`, added: p.createdAt ? formatTimestamp(p.createdAt) : null, synced: p.backedUp }))}
+                />
+              </Panel>
+            </section>
+          </>
+        ) : null}
+
+        {tab === "devices" ? (
+          <section className="rise" aria-label="Your signed-in devices">
+            <Panel as="div" flush className="overflow-hidden" title="Signed-In Devices" description="Everywhere you are signed in now. Sign out this device from the account menu." action={<SignOutOthers ids={others} />}>
               <SessionList rows={devices.map((s) => sessionRow(s, currentSessionId, now))} label="Your signed-in devices" />
             </Panel>
           </section>
-        </div>
+        ) : null}
 
-        <div className="grid min-w-0 gap-6 xl:sticky xl:top-6">
-          <section className="rise" aria-label="Email codes">
-            <Panel as="div" title="Email Codes" action={<Pill tone="sage">Always On</Pill>}>
-              <p className="text-sm text-muted-foreground">
-                A one time code is sent to <span className="font-medium text-foreground">{ctx.user.email}</span>. This cannot be turned off, so you are never locked out if you lose a device.
-              </p>
+        {tab === "history" ? (
+          <section className="rise" aria-label="Your sign-in history">
+            <Panel as="div" flush className="overflow-hidden" title="Sign-In History" description="Your latest sign ins and failed attempts. Sign out any device you do not know.">
+              <SignInHistory rows={shown.map((e) => signInRow(e, now))} label="Your sign-in history" />
+              {pages > 1 ? (
+                <nav aria-label="Sign-in history pages" className="flex flex-wrap items-center justify-between gap-3 border-t border-border/70 px-6 py-3 text-sm text-muted-foreground sm:px-8">
+                  <span className="tabular-nums lining-nums">
+                    Showing {(page - 1) * PER + 1} to {Math.min(page * PER, history.length)} of {history.length}
+                  </span>
+                  <span className="flex items-center gap-4">
+                    {page > 1 ? (
+                      <Link href={tabHref("history", page - 1)} scroll={false} className={pageLink}>
+                        Newer
+                      </Link>
+                    ) : null}
+                    {page < pages ? (
+                      <Link href={tabHref("history", page + 1)} scroll={false} className={pageLink}>
+                        Older
+                      </Link>
+                    ) : null}
+                  </span>
+                </nav>
+              ) : null}
             </Panel>
           </section>
-
-          <section className="rise scroll-mt-6" aria-label="Passkeys" id="passkeys">
-            <Panel
-              as="div"
-              title="Passkeys"
-              action={<Pill tone={rows.length ? "sage" : "ochre"}>{rows.length ? `${rows.length} Added` : "None Yet"}</Pill>}
-              description="Sign in with your fingerprint, face or device PIN. Passkeys are kept by your device or password manager and cannot be guessed or phished."
-            >
-              <PasskeyManager passkeys={rows.map((p, i) => ({ id: p.id, name: p.name?.trim() || `Passkey ${i + 1}`, added: p.createdAt ? formatTimestamp(p.createdAt) : null, synced: p.backedUp }))} />
-            </Panel>
-          </section>
-        </div>
+        ) : null}
       </div>
     </>
   );

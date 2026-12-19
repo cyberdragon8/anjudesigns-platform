@@ -4,18 +4,21 @@ import { financeTabHref, resolveFinanceTab, tabFromHash } from "@/lib/finance/ta
 
 describe("finance tabs", () => {
   it("maps the old section names onto the new tabs", () => {
-    expect(resolveFinanceTab("margin-watch")).toEqual({ tab: "margin", view: "owed" });
-    expect(resolveFinanceTab("owed")).toEqual({ tab: "money-in", view: "owed" });
-    expect(resolveFinanceTab("payments")).toEqual({ tab: "money-in", view: "payments" });
-    expect(resolveFinanceTab("bills")).toEqual({ tab: "money-out", view: "owed" });
+    expect(resolveFinanceTab("margin-watch")).toEqual({ tab: "margin", view: "owed", out: "bills" });
+    expect(resolveFinanceTab("owed")).toMatchObject({ tab: "money-in", view: "owed" });
+    expect(resolveFinanceTab("payments")).toMatchObject({ tab: "money-in", view: "payments" });
+    expect(resolveFinanceTab("bills")).toEqual({ tab: "money-out", view: "owed", out: "bills" });
+    expect(resolveFinanceTab("supplier-payments")).toMatchObject({ tab: "money-out", out: "supplier-payments" });
     expect(resolveFinanceTab("profit-and-loss").tab).toBe("profit-and-loss");
     expect(resolveFinanceTab("gst").tab).toBe("gst");
     expect(resolveFinanceTab("trend").tab).toBe("trend");
   });
 
   it("keeps the new names, and falls back to the overview", () => {
-    expect(resolveFinanceTab("money-in", "payments")).toEqual({ tab: "money-in", view: "payments" });
-    expect(resolveFinanceTab("money-in", "nonsense")).toEqual({ tab: "money-in", view: "owed" });
+    expect(resolveFinanceTab("money-in", "payments")).toMatchObject({ tab: "money-in", view: "payments" });
+    expect(resolveFinanceTab("money-in", "nonsense")).toMatchObject({ tab: "money-in", view: "owed" });
+    expect(resolveFinanceTab("money-out", "supplier-payments")).toMatchObject({ tab: "money-out", out: "supplier-payments" });
+    expect(resolveFinanceTab("money-out", "nonsense").out).toBe("bills");
     expect(resolveFinanceTab("Money-Out").tab).toBe("money-out");
     expect(resolveFinanceTab(undefined).tab).toBe("overview");
     expect(resolveFinanceTab("cash-flow").tab).toBe("overview");
@@ -26,6 +29,7 @@ describe("finance tabs", () => {
     expect(tabFromHash("#owed")).toEqual({ tab: "money-in", view: "owed" });
     expect(tabFromHash("#payments")).toEqual({ tab: "money-in", view: "payments" });
     expect(tabFromHash("#bills")).toEqual({ tab: "money-out" });
+    expect(tabFromHash("#supplier-payments")).toEqual({ tab: "money-out", view: "supplier-payments" });
     expect(tabFromHash("#margin-watch")).toEqual({ tab: "margin" });
     expect(tabFromHash("#gst")).toEqual({ tab: "gst" });
     expect(tabFromHash("#overview")).toEqual({ tab: "overview" });
@@ -39,6 +43,7 @@ describe("finance tabs", () => {
     expect(financeTabHref("gst", { period: "custom", from: "2026-08-01", to: "2026-08-31" })).toBe("/finance?period=custom&from=2026-08-01&to=2026-08-31&tab=gst");
     expect(financeTabHref("money-in", { period: "fy", tab: "trend", all: "owed" }, "payments")).toBe("/finance?period=fy&tab=money-in&view=payments");
     expect(financeTabHref("money-out", {}, "payments")).toBe("/finance?tab=money-out");
+    expect(financeTabHref("money-out", { period: "fy" }, "supplier-payments")).toBe("/finance?period=fy&tab=money-out&view=supplier-payments");
   });
 });
 

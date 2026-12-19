@@ -21,11 +21,11 @@ export function AccountingForms({ connected, live }: { connected: boolean; live:
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   return (
-    <div className="mt-6 grid gap-3 border-t border-border/70 pt-6">
+    <div className="mt-4 grid gap-3 border-t border-border/70 pt-4">
       <div className="flex flex-wrap items-center gap-x-8 gap-y-3">
         {/* A plain link, because connecting leaves the app for Xero and comes back. */}
         {live ? null : (
-          <a href="/api/xero/connect" className="inline-flex h-10 items-center rounded-md bg-foreground px-5 text-sm font-medium text-background shadow-sm transition-colors hover:bg-foreground/85">
+          <a href="/api/xero/connect" className="inline-flex h-10 items-center rounded-md bg-foreground px-5 text-sm font-medium text-background shadow-sm transition-colors hover:bg-foreground/85 pointer-coarse:h-11">
             {connected ? "Reconnect Xero" : "Connect Xero"}
           </a>
         )}
@@ -101,7 +101,7 @@ export function MappingForm({ choices, initial }: { choices: XeroChoices; initia
   });
 
   return (
-    <FormPage form={form} onSubmit={submit} label="Accounts and tax" embedded bodyClassName="grid max-w-4xl gap-x-6 gap-y-4 sm:grid-cols-2">
+    <FormPage form={form} onSubmit={submit} label="Accounts and tax" embedded bodyClassName="grid gap-x-5 gap-y-3 sm:grid-cols-2">
         <SelectField<MappingInput> name="salesAccountCode" label="Account for Client Invoices" tip="xero.sales_account" placeholder="Choose an account" options={choices.revenueAccounts} />
         <SelectField<MappingInput> name="salesTaxType" label="Tax Rate for Client Invoices" placeholder="Choose a tax rate" options={choices.salesTaxes} />
         <SelectField<MappingInput> name="purchasesAccountCode" label="Account for Supplier Bills" tip="xero.purchases_account" placeholder="Choose an account" options={choices.costAccounts} />
@@ -168,7 +168,7 @@ export function FinanceSettingsForm({ initial }: { initial: FinanceSettingsInput
     router.refresh();
   });
   return (
-    <FormPage form={form} onSubmit={submit} label="Finance settings" embedded bodyClassName="grid max-w-4xl gap-x-6 gap-y-4 sm:grid-cols-2">
+    <FormPage form={form} onSubmit={submit} label="Finance settings" embedded bodyClassName="grid gap-x-5 gap-y-3 sm:grid-cols-2">
         <div className="self-center sm:col-span-2">
           <CheckboxField<FinanceSettingsInput> name="gstRegistered" label="Registered for GST" />
         </div>
@@ -182,10 +182,10 @@ export function FinanceSettingsForm({ initial }: { initial: FinanceSettingsInput
           ]}
         />
         <SelectField<FinanceSettingsInput> name="financialYearStartMonth" label="Financial Year Starts" placeholder="Choose a month" options={monthOptions} hint="July for most Australian businesses." />
-        <TextField<FinanceSettingsInput> name="paymentTermsDays" label="Payment Terms (Days)" inputMode="numeric" after="days" hint="Sets the due date on new client invoices." />
-        <TextField<FinanceSettingsInput> name="depositPercent" label="Deposit (%)" inputMode="decimal" after="%" hint="Suggested on a new deposit invoice." />
+        <TextField<FinanceSettingsInput> name="paymentTermsDays" label="Payment Terms" inputMode="numeric" after="days" hint="Sets the due date on new client invoices." />
+        <TextField<FinanceSettingsInput> name="depositPercent" label="Client Deposit" inputMode="decimal" after="%" hint="Suggested on a new deposit invoice." />
         <div className="sm:col-span-2">
-          <FormActions submitLabel="Save Finance Settings" error={formError} sticky={false} />
+          <FormActions submitLabel="Save Finance Settings" error={formError} requireChanges />
         </div>
     </FormPage>
   );

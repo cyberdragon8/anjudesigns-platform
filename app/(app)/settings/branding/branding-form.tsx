@@ -3,18 +3,24 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm, useWatch } from "react-hook-form";
 import { toast } from "sonner";
+import { SaveBar } from "@/components/email/settings-kit";
 import { applyServerErrors, TextField } from "@/components/form/field";
 import { FormPage } from "@/components/form/form-page";
-import { Button } from "@/components/ui/button";
 import { brandingSchema, type BrandingInput } from "@/lib/validation/branding";
 import { saveBranding } from "./actions";
 
 const isHex = (v: string) => /^#[0-9a-fA-F]{6}$/.test(v);
 
-export function BrandingForm({ initial, studioName }: { initial: BrandingInput; studioName: string }) {
+/**
+ * The studio's two colours, side by side with a swatch each, and a live preview of a proposal header and an email
+ * header that changes as they are typed. The logos in the preview are the ones already uploaded.
+ */
+export function BrandingForm({ initial, studioName, logoUrl }: { initial: BrandingInput; studioName: string; logoUrl: string | null }) {
   const form = useForm<BrandingInput>({ resolver: zodResolver(brandingSchema), mode: "onChange", defaultValues: initial });
   const [primary, accent] = useWatch({ control: form.control, name: ["primaryColor", "accentColor"] });
-  const { isSubmitting, isDirty, isValid } = form.formState;
+  const { isValid } = form.formState;
+  const ink = isHex(primary) ? primary : initial.primaryColor;
+  const highlight = isHex(accent) ? accent : initial.accentColor;
 
   const onSubmit = form.handleSubmit(async (values) => {
     const result = await saveBranding(values);
@@ -26,30 +32,73 @@ export function BrandingForm({ initial, studioName }: { initial: BrandingInput; 
     toast.success("Branding saved");
   });
 
+  const swatch = (value: string) => <span aria-hidden className="size-9 shrink-0 rounded-md ring-1 ring-foreground/15" style={{ backgroundColor: isHex(value) ? value : "transparent" }} />;
+
   return (
-    <FormPage form={form} onSubmit={onSubmit} label="Branding" embedded bodyClassName="gap-10 lg:grid-cols-2">
-        <div className="grid content-start gap-6">
-          <TextField<BrandingInput> name="primaryColor" label="Primary Colour" tip="branding.primaryColor" hint="6 digit hex value, for example #1a1714" maxLength={7} autoComplete="off" spellCheck={false} />
-          <TextField<BrandingInput> name="accentColor" label="Accent Colour" tip="branding.accentColor" hint="6 digit hex value, for example #c4453f" maxLength={7} autoComplete="off" spellCheck={false} />
-          <div>
-            <Button type="submit" size="lg" disabled={isSubmitting || !isDirty || !isValid}>
-              {isSubmitting ? "Saving" : "Save Branding"}
-            </Button>
+    <FormPage form={form} onSubmit={onSubmit} label="Branding" embedded bodyClassName="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)]">
+      <div className="grid min-w-0 gap-1">
+        <div className="grid gap-x-4 sm:grid-cols-2">
+          <div className="flex items-start gap-2.5">
+            <div className="pt-7">{swatch(primary)}</div>
+            <div className="min-w-0 flex-1">
+              <TextField<BrandingInput> name="primaryColor" label="Primary Colour" tip="branding.primaryColor" placeholder="#1a1714" maxLength={7} autoComplete="off" spellCheck={false} />
+            </div>
+          </div>
+          <div className="flex items-start gap-2.5">
+            <div className="pt-7">{swatch(accent)}</div>
+            <div className="min-w-0 flex-1">
+              <TextField<BrandingInput> name="accentColor" label="Accent Colour" tip="branding.accentColor" placeholder="#c4453f" maxLength={7} autoComplete="off" spellCheck={false} />
+            </div>
           </div>
         </div>
+        <p className="text-sm text-muted-foreground">Six digit colour codes, starting with #. Headings and buttons use the primary colour, small details the accent.</p>
+        <SaveBar label="Save Branding" valid={isValid} />
+      </div>
 
-        <div aria-label="Preview" className="rounded-xl bg-white p-8 ring-1 ring-foreground/[0.08] sm:p-10">
-          <p className="eyebrow text-neutral-600">Preview of a Client Presentation</p>
-          <p className="mt-6 font-heading text-4xl" style={{ color: isHex(primary) ? primary : undefined }}>
-            Living Room Concept
-          </p>
-          <p className="mt-2 text-sm" style={{ color: isHex(accent) ? accent : undefined }}>
-            Prepared by {studioName}
-          </p>
-          <span className="mt-8 inline-block rounded-md px-5 py-2.5 text-sm font-medium text-white" style={{ backgroundColor: isHex(primary) ? primary : "#1a1714" }}>
-            Approve This Room
-          </span>
+      <div aria-label="Preview" className="grid min-w-0 gap-3">
+        <p className="text-xs font-medium text-muted-foreground">Live Preview</p>
+        <div className="overflow-hidden rounded-xl bg-white text-neutral-900 ring-1 ring-foreground/[0.08]">
+          <div className="flex items-center justify-between gap-4 border-b px-5 py-4" style={{ borderColor: highlight }}>
+            {logoUrl ? (
+              // eslint-disable-next-line @next/next/no-img-element -- studio logo, may be an uploaded file
+              <img src={logoUrl} alt="" className="max-h-8 max-w-36 object-contain" />
+            ) : (
+              <span className="font-heading text-lg" style={{ color: ink }}>
+                {studioName}
+              </span>
+            )}
+            <span className="text-xs text-neutral-600">Proposal</span>
+          </div>
+          <div className="px-5 py-5">
+            <p className="font-heading text-2xl leading-tight" style={{ color: ink }}>
+              Interior Design Proposal
+            </p>
+            <p className="mt-1 text-sm" style={{ color: highlight }}>
+              Prepared for the Harbour Residence
+            </p>
+            <span className="mt-4 inline-block rounded-md px-4 py-2 text-sm font-medium text-white" style={{ backgroundColor: ink }}>
+              Review and Sign
+            </span>
+          </div>
         </div>
+        <div className="overflow-hidden rounded-xl bg-white text-neutral-900 ring-1 ring-foreground/[0.08]">
+          <div className="flex items-center gap-3 px-5 py-3" style={{ backgroundColor: ink }}>
+            {logoUrl ? (
+              // eslint-disable-next-line @next/next/no-img-element -- studio logo, may be an uploaded file
+              <img src={logoUrl} alt="" className="max-h-6 max-w-28 rounded-sm bg-white object-contain p-0.5" />
+            ) : (
+              <span className="text-sm font-medium text-white">{studioName}</span>
+            )}
+          </div>
+          <div className="grid gap-1 px-5 py-4 text-sm">
+            <p className="font-medium">Your presentation is ready</p>
+            <p className="text-neutral-600">Have a look and tell us what you think.</p>
+            <span className="mt-2 font-medium underline underline-offset-4" style={{ color: highlight }}>
+              Open the Presentation
+            </span>
+          </div>
+        </div>
+      </div>
     </FormPage>
   );
 }

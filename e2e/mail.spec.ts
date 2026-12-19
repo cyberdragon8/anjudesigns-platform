@@ -50,7 +50,7 @@ test("mail: templated supplier email, threaded reply, AI draft approved and sent
   await signIn(page, people.pm.email);
 
   // A signature, used on everything this person sends.
-  await page.goto("/settings/email");
+  await page.goto("/settings/email?tab=signatures");
   await settled(page);
   const signature = form(page, "Your signature");
   await signature.getByLabel("Your Name").fill("Parker Manager");

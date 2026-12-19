@@ -1,23 +1,14 @@
-import type { Metadata } from "next";
 import Link from "next/link";
 import { TrendChart } from "@/components/finance/trend-chart";
 import { FigureGrid, FigureTile } from "@/components/reports/figure-tile";
-import { ReportFrame } from "@/components/reports/report-frame";
 import { ReportTableBlock, withoutComparison } from "@/components/reports/report-tables";
 import { Panel } from "@/components/ui/panel";
-import { openReport, type ReportSearch } from "@/lib/reports/context";
+import type { ReportViewProps } from "./types";
 import { studioPerformance } from "@/lib/reports/performance";
 import { periodQuery } from "@/lib/reports/periods";
 import { wholeMoney } from "@/lib/reports/table";
 
-// Every screen here needs the signed-in session, so it renders on the server per request.
-export const instant = false;
-
-export const metadata: Metadata = { title: "Studio Performance Report" };
-
-export default async function StudioPerformancePage({ searchParams }: { searchParams: Promise<ReportSearch> }) {
-  const params = await searchParams;
-  const { definition, input, compare } = await openReport("studio-performance", params);
+export async function StudioPerformanceView({ params, input, compare }: ReportViewProps) {
   const report = await studioPerformance(input);
   const figures = compare ? report.figures : withoutComparison(report.figures);
   const links = { slug: "studio-performance", input, compare, sort: params.sort, dir: params.dir };
@@ -25,7 +16,7 @@ export default async function StudioPerformancePage({ searchParams }: { searchPa
   const share = invoiced > 0 ? Math.min(100, Math.round((received * 100) / invoiced)) : 0;
 
   return (
-    <ReportFrame definition={definition!} input={input} compare={compare}>
+    <>
       <section aria-label="Headline figures">
         <FigureGrid className="lg:grid-cols-3">
           {figures.slice(0, 6).map((f) => (
@@ -67,6 +58,6 @@ export default async function StudioPerformancePage({ searchParams }: { searchPa
       {report.tables.map((table) => (
         <ReportTableBlock key={table.key} table={table} links={links} />
       ))}
-    </ReportFrame>
+    </>
   );
 }

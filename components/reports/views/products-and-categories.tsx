@@ -1,27 +1,18 @@
-import type { Metadata } from "next";
 import { FigureGrid, FigureTile } from "@/components/reports/figure-tile";
-import { ReportFrame } from "@/components/reports/report-frame";
 import { ReportTableBlock, withoutComparison } from "@/components/reports/report-tables";
 import { SplitBars } from "@/components/reports/split-bars";
 import { Panel } from "@/components/ui/panel";
-import { openReport, type ReportSearch } from "@/lib/reports/context";
+import type { ReportViewProps } from "./types";
 import { productsReport } from "@/lib/reports/products";
 
-// Every screen here needs the signed-in session, so it renders on the server per request.
-export const instant = false;
-
-export const metadata: Metadata = { title: "Products and Categories Report" };
-
-export default async function ProductsReportPage({ searchParams }: { searchParams: Promise<ReportSearch> }) {
-  const params = await searchParams;
-  const { definition, input, compare } = await openReport("products-and-categories", params);
+export async function ProductsView({ params, input, compare }: ReportViewProps) {
   const report = await productsReport(input);
   const figures = compare ? report.figures : withoutComparison(report.figures);
   const links = { slug: "products-and-categories", input, compare, sort: params.sort, dir: params.dir };
   const [products, categories, brands, repeat] = report.tables;
 
   return (
-    <ReportFrame definition={definition!} input={input} compare={compare}>
+    <>
       <section aria-label="Headline figures">
         <FigureGrid fill="lg" className="lg:grid-cols-5">
           {figures.map((f) => (
@@ -46,6 +37,6 @@ export default async function ProductsReportPage({ searchParams }: { searchParam
         <ReportTableBlock table={brands} links={links} />
       </div>
       <ReportTableBlock table={repeat} links={links} />
-    </ReportFrame>
+    </>
   );
 }

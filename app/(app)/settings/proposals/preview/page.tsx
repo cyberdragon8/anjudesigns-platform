@@ -29,7 +29,7 @@ export default async function PreviewTermsPage({ searchParams }: { searchParams:
 
   return (
     <>
-      <Breadcrumbs items={[{ label: "Proposal Settings", href: "/settings/proposals?section=terms" }, { label: "Preview the Terms" }]} />
+      <Breadcrumbs items={[{ label: "Proposals", href: "/settings/proposals?section=terms" }, { label: "Preview the Terms" }]} />
       <PageHeader title="Preview the Terms" intro="A sample proposal for a made up client, showing your terms exactly as a client reads them." route="/settings/proposals/preview" />
       <nav aria-label="Kind of proposal" className="rise -mt-6 mb-6 flex flex-wrap gap-2">
         {proposalTypes.map((t) => (

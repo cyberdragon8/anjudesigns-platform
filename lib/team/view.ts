@@ -59,3 +59,56 @@ export function asDeviceType(value: string | null | undefined): DeviceType {
 
 /** Capitalises the first letter, for relative times at the start of a line. */
 export const upperFirst = (s: string) => (s ? s[0].toUpperCase() + s.slice(1) : s);
+
+export type ActivityEntry = { id: string; action: string; actorId: string | null; actorName: string | null; targetId: string | null; meta: Record<string, unknown> | null; at: Date };
+
+/** The latest few team and security changes to or by one person, newest first. */
+export function activityFor<T extends Pick<ActivityEntry, "actorId" | "targetId" | "at">>(rows: T[], userId: string, limit = 4): T[] {
+  return rows
+    .filter((r) => r.targetId === userId || r.actorId === userId)
+    .sort((a, b) => b.at.getTime() - a.at.getTime())
+    .slice(0, limit);
+}
+
+// How each change reads on the person's own panel: done to them, done by them to themselves.
+const doneToThem: Record<string, string> = {
+  "team.member_added": "added them to the studio",
+  "team.role_changed": "changed their role",
+  "team.member_removed": "removed them from the studio",
+  "team.invite_resent": "resent their invitation",
+  "team.name_changed": "changed their name",
+  "security.passkey_added": "added a passkey for them",
+  "security.passkey_removed": "removed one of their passkeys",
+  "security.sessions_revoked": "signed them out everywhere",
+  "security.session_revoked": "signed out one of their devices",
+};
+const doneToSelf: Record<string, string> = {
+  "team.name_changed": "changed their name",
+  "security.passkey_added": "added a passkey",
+  "security.passkey_removed": "removed a passkey",
+  "security.sessions_revoked": "signed out their other devices",
+  "security.session_revoked": "signed out a device",
+};
+const doneToOthers: Record<string, string> = {
+  "team.member_added": "added a team member",
+  "team.role_changed": "changed a team member's role",
+  "team.member_removed": "removed a team member",
+  "team.invite_resent": "resent an invitation",
+  "team.name_changed": "renamed a team member",
+  "security.passkey_added": "added a passkey for a team member",
+  "security.passkey_removed": "removed a team member's passkey",
+  "security.sessions_revoked": "signed a team member out everywhere",
+  "security.session_revoked": "signed out a team member's device",
+};
+
+/** One change as a short line about the person whose row is open, such as "Ada changed their role to Designer". */
+export function activitySentence(entry: Pick<ActivityEntry, "action" | "actorId" | "actorName" | "targetId" | "meta">, userId: string, roleNames: Record<string, string>): string {
+  const byThem = entry.actorId === userId;
+  const toThem = entry.targetId === userId;
+  const map = byThem && toThem ? doneToSelf : toThem ? doneToThem : doneToOthers;
+  const what = map[entry.action] ?? doneToThem[entry.action] ?? "made a change";
+  const role = (key: unknown) => (typeof key === "string" ? (roleNames[key] ?? key) : null);
+  const to = entry.action === "team.role_changed" && role(entry.meta?.to) ? ` to ${role(entry.meta?.to)}` : "";
+  const as = entry.action === "team.member_added" && role(entry.meta?.role) ? ` as ${role(entry.meta?.role)}` : "";
+  return `${byThem ? "They" : (entry.actorName ?? "Someone")} ${what}${to}${as}`;
+}

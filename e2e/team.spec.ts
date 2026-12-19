@@ -24,9 +24,9 @@ test("team page: figures, permissions table, activity and an invited member", as
     await expect(page.locator("dl > div", { hasText: label }).filter(shown).first()).toBeVisible();
   }
   const members = page.getByRole("list", { name: "Team members" }).filter(shown);
-  await expect(members).toContainText("Parker Manager (you)");
+  await expect(members).toContainText("Parker Manager (You)");
   // Just signed in, so the admin shows as active with a recorded sign in.
-  const me = members.getByRole("listitem").filter({ hasText: "Parker Manager" });
+  const me = members.locator(":scope > li").filter({ hasText: "Parker Manager" });
   await expect(me.getByText("Active", { exact: true })).toBeVisible();
   await expect(me).toContainText(/Chrome on /);
 
@@ -41,12 +41,20 @@ test("team page: figures, permissions table, activity and an invited member", as
   const invite = page.getByRole("form", { name: "Add a team member" }).filter(shown);
   await invite.getByLabel("Name").fill(trial.name);
   await invite.getByLabel("Email Address").fill(trial.email);
-  await button(page, "Add to Team").click();
+  await button(page, "Send Invite").click();
   await expect(text(page, "Added to the team and emailed")).toBeVisible();
-  const row = members.getByRole("listitem").filter({ hasText: trial.name });
+  await expect(invite.getByRole("status")).toHaveText(`Invite sent to ${trial.email}`);
+  const row = members.locator(":scope > li").filter({ hasText: trial.name });
   await expect(row.getByText("Invited", { exact: true })).toBeVisible();
+
+  // Selecting the row opens their details under it, kept in the address. Resend Invite is in Access.
+  await row.getByText(trial.name, { exact: true }).click();
+  await expect(page).toHaveURL(/[?&]open=/);
+  const details = page.getByRole("region", { name: `${trial.name} details` }).filter(shown);
+  await expect(details.getByRole("region", { name: "Access" })).toBeVisible();
+  await expect(details.getByRole("link", { name: "Open Full Page" })).toHaveAttribute("href", /\/settings\/team\/[^/]+$/);
   const before = mailTo(trial.email).length;
-  await row.getByRole("button", { name: `Resend Invite to ${trial.name}` }).click();
+  await details.getByRole("button", { name: `Resend Invite to ${trial.name}` }).click();
   await expect(text(page, `Invitation sent to ${trial.email}`)).toBeVisible();
   await expect.poll(() => mailTo(trial.email).length, { timeout: 15_000 }).toBeGreaterThan(before);
 
@@ -71,7 +79,7 @@ test("member page: sign-in history, sign out one device, sign out everywhere, re
   await codeSignIn(theirs, trial.email);
 
   await page.goto("/settings/team");
-  await page.getByRole("list", { name: "Team members" }).filter(shown).getByRole("link", { name: trial.name, exact: true }).click();
+  await page.getByRole("list", { name: "Team members" }).filter(shown).getByRole("link", { name: `Open ${trial.name}`, exact: true }).click();
   await page.waitForURL(/\/settings\/team\/[^/]+$/);
   await expect(page.getByRole("heading", { level: 1, name: trial.name })).toBeVisible();
   await expect(page.getByLabel(`Role for ${trial.name}`).filter(shown)).toHaveValue("designer");
@@ -121,7 +129,7 @@ test("member page: sign-in history, sign out one device, sign out everywhere, re
 test("member page: your own device cannot be signed out from the list, and you cannot remove yourself", async ({ page }) => {
   await signIn(page, people.pm.email);
   await page.goto("/settings/team");
-  await page.getByRole("list", { name: "Team members" }).filter(shown).getByRole("link", { name: "Parker Manager", exact: true }).click();
+  await page.getByRole("list", { name: "Team members" }).filter(shown).getByRole("link", { name: "Open Parker Manager", exact: true }).click();
   await page.waitForURL(/\/settings\/team\/[^/]+$/);
   const devices = page.getByRole("list", { name: "Devices signed in as Parker Manager" }).filter(shown);
   const current = devices.getByRole("listitem").filter({ hasText: "This Device" });
@@ -139,8 +147,10 @@ test("security page: your own sign-in history and devices", async ({ page, brows
   const other = await context.newPage();
   await signIn(other, people.designer.email);
 
-  await page.goto("/settings/security");
+  await page.goto("/settings/security?tab=history");
   await expect(page.getByRole("table", { name: "Your sign-in history" }).filter(shown)).toContainText("Email code");
+  await page.getByRole("navigation", { name: "My security" }).filter(shown).getByRole("link", { name: /^Devices/ }).click();
+  await expect(page).toHaveURL(/tab=devices/);
   const devices = page.getByRole("list", { name: "Your signed-in devices" }).filter(shown);
   await expect(devices.getByRole("listitem").filter({ hasText: "This Device" })).toHaveCount(1);
   const before = await devices.getByRole("listitem").count();
@@ -157,4 +167,20 @@ test("security page: your own sign-in history and devices", async ({ page, brows
   // This device is still signed in.
   await page.goto("/projects");
   await expect(page).toHaveURL(/\/projects$/);
+});
+
+test("settings: one tab bar for the studio's settings, and none on a person's own pages", async ({ page }) => {
+  await signIn(page, people.pm.email);
+  await page.goto("/settings");
+  await expect(page).toHaveURL(/\/settings\/team$/);
+  const bar = page.getByRole("navigation", { name: "Settings", exact: true }).filter(shown);
+  for (const name of ["Team", "Project Templates", "Branding", "Proposals", "Email", "Accounting"]) await expect(bar.getByRole("link", { name, exact: true })).toBeVisible();
+  await expect(bar.getByRole("link", { name: "Team", exact: true })).toHaveAttribute("aria-current", "page");
+  await bar.getByRole("link", { name: "Accounting", exact: true }).click();
+  await expect(page).toHaveURL(/\/settings\/accounting$/);
+  await expect(bar.getByRole("link", { name: "Accounting", exact: true })).toHaveAttribute("aria-current", "page");
+  await page.goto("/settings/email/log");
+  await expect(bar.getByRole("link", { name: "Email", exact: true })).toHaveAttribute("aria-current", "page");
+  await page.goto("/settings/security");
+  await expect(page.getByRole("navigation", { name: "Settings", exact: true })).toHaveCount(0);
 });

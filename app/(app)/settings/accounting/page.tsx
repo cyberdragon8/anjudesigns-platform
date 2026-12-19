@@ -1,19 +1,24 @@
 import type { Metadata } from "next";
+import { CircleCheck, CircleDashed, Clock, CreditCard, Landmark, Percent, Plug } from "lucide-react";
 import { headers } from "next/headers";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { AccountingForms, CardAccountForm, CopyValue, FinanceSettingsForm, MappingForm } from "@/components/accounting/settings-forms";
+import { DeliverySettingsForm } from "@/components/deliveries/deposit-forms";
 import { MarginSettingsForm } from "@/components/finance/reminder-controls";
-import { PageHeader } from "@/components/shell/page-header";
+import { Explain } from "@/components/section/explain";
+import { QuietHeaderLink } from "@/components/section/header-actions";
+import { SectionHeader } from "@/components/shell/page-header";
 import { StudioTimeSettingsForm } from "@/components/time/time-forms";
-import { Panel, Pill } from "@/components/ui/panel";
 import { cardPaymentsEnabled, stripeTestMode, webhookConfigured } from "@/lib/payments/stripe";
 import { requirePermission } from "@/lib/auth/session";
 import { getMarginSettings } from "@/lib/finance/margin-guard";
 import { getFinanceSettings } from "@/lib/finance/queries";
-import { monthOptions, percentText } from "@/lib/finance/settings";
+import { percentText } from "@/lib/finance/settings";
 import { formatTimestamp } from "@/lib/format";
+import { cn } from "@/lib/utils";
 import { moneyInputValue } from "@/lib/pricing/money";
+import { getDeliverySettings } from "@/lib/orders/supplier-payments";
 import { getStudioTimeSettings } from "@/lib/time/queries";
 import { getConnection } from "@/lib/xero/client";
 import { xeroConfigured } from "@/lib/xero/config";
@@ -44,12 +49,19 @@ async function currentOrigin() {
   return `${protocol}://${host}`;
 }
 
-type Tone = "neutral" | "good" | "warn" | "brand";
-type ChecklistItem = { name: string; status: string; tone: Tone; detail: string; href: string };
+// How a setup step stands: ready (green with a tick), needs setting up (clay), or waiting on something else (muted).
+type State = "ready" | "todo" | "waiting";
+type Step = { name: string; status: string; state: State; href: string; icon: typeof Plug };
+
+const stateText: Record<State, string> = { ready: "text-[var(--success)]", todo: "text-clay", waiting: "text-muted-foreground" };
+const StateIcon = ({ state }: { state: State }) => {
+  const Icon = state === "ready" ? CircleCheck : state === "todo" ? CircleDashed : Clock;
+  return <Icon aria-hidden className="size-3.5 shrink-0" strokeWidth={2} />;
+};
 
 export default async function AccountingPage({ searchParams }: { searchParams: Promise<{ xero?: string }> }) {
   const ctx = await requirePermission("studio.manage_accounting");
-  const [{ xero: outcome }, connection, log, finance, origin, timeSettings, marginSettings] = await Promise.all([searchParams, getConnection(ctx.studio.id), recentSyncLog(ctx.studio.id), getFinanceSettings(ctx.studio.id), currentOrigin(), getStudioTimeSettings(ctx.studio.id), getMarginSettings(ctx.studio.id)]);
+  const [{ xero: outcome }, connection, log, finance, origin, timeSettings, marginSettings, deposits] = await Promise.all([searchParams, getConnection(ctx.studio.id), recentSyncLog(ctx.studio.id), getFinanceSettings(ctx.studio.id), currentOrigin(), getStudioTimeSettings(ctx.studio.id), getMarginSettings(ctx.studio.id), getDeliverySettings(ctx.studio.id)]);
   const notice = outcome ? notices[outcome] : undefined;
   const live = connection?.status === "connected";
   const xeroReady = xeroConfigured();
@@ -66,169 +78,221 @@ export default async function AccountingPage({ searchParams }: { searchParams: P
     }
   }
   const mapped = Boolean(connection?.salesAccountCode && connection.salesTaxType && connection.purchasesAccountCode && connection.purchasesTaxType);
-  const fyMonth = monthOptions[finance.financialYearStartMonth - 1]?.label ?? "July";
 
-  const checklist: ChecklistItem[] = [
+  // The same four checks as before, now a slim strip of steps. Each links to its card.
+  const steps: Step[] = [
     !xeroReady
-      ? { name: "Xero", status: "Not Set Up", tone: "warn", detail: "The platform needs a Xero app before you can link your organisation.", href: "#what-is-needed" }
+      ? { name: "Xero", status: "Not Set Up", state: "todo", href: "#xero", icon: Plug }
       : !connection
-        ? { name: "Xero", status: "Ready to Connect", tone: "brand", detail: "Sign in to Xero and pick your organisation.", href: "#xero" }
+        ? { name: "Xero", status: "Ready to Connect", state: "todo", href: "#xero", icon: Plug }
         : live
-          ? { name: "Xero", status: `Connected to ${connection.tenantName}`, tone: "good", detail: `Since ${formatTimestamp(connection.connectedAt)}.`, href: "#xero" }
-          : { name: "Xero", status: "Needs Reconnecting", tone: "warn", detail: "Xero stopped accepting the saved connection.", href: "#xero" },
+          ? { name: "Xero", status: "Connected", state: "ready", href: "#xero", icon: Plug }
+          : { name: "Xero", status: "Needs Reconnecting", state: "todo", href: "#xero", icon: Plug },
     !live
-      ? { name: "Accounts and Tax Rates", status: "Waiting on Xero", tone: "neutral", detail: "Chosen once Xero is connected.", href: "#xero" }
+      ? { name: "Accounts and Tax", status: "Waiting on Xero", state: "waiting", href: "#accounts", icon: Landmark }
       : mapped
-        ? { name: "Accounts and Tax Rates", status: "Chosen", tone: "good", detail: connection.bankAccountId ? "Invoices, bills and supplier payments can be sent." : "Invoices and bills can be sent. Add a bank account to pay bills in a batch.", href: "#accounts" }
-        : { name: "Accounts and Tax Rates", status: "Not Chosen", tone: "warn", detail: "Nothing can be sent to Xero until these are chosen.", href: "#accounts" },
+        ? { name: "Accounts and Tax", status: "Ready", state: "ready", href: "#accounts", icon: Landmark }
+        : { name: "Accounts and Tax", status: "Needs Setting Up", state: "todo", href: "#accounts", icon: Landmark },
     !cardsOn
-      ? { name: "Card Payments", status: "Not Set Up", tone: "neutral", detail: "Clients pay through the Xero link on their invoices.", href: "#what-is-needed-cards" }
-      : { name: "Card Payments", status: cardsTest ? "Test Mode" : "Live", tone: cardsTest ? "brand" : "good", detail: !webhookConfigured() ? "The webhook signing secret is missing, so payments cannot be confirmed." : cardsTest ? "No real money is taken." : "Clients can pay approved invoices by card.", href: "#cards" },
-    {
-      name: "GST and Invoice Defaults",
-      status: finance.saved ? "Saved" : "Using Defaults",
-      tone: finance.saved ? "good" : "neutral",
-      detail: `${finance.gstRegistered ? `Registered for GST, BAS ${finance.basPeriod}` : "Not registered for GST"}. Year starts ${fyMonth}. ${finance.paymentTermsDays} day terms, ${percentText(finance.depositPercentBps)}% deposit.`,
-      href: "#finance-settings",
-    },
+      ? { name: "Card Payments", status: "Not Set Up", state: "waiting", href: "#cards", icon: CreditCard }
+      : { name: "Card Payments", status: cardsTest ? "Test Mode" : "Ready", state: cardsTest || !webhookConfigured() ? "todo" : "ready", href: "#cards", icon: CreditCard },
+    { name: "GST and Invoice Defaults", status: finance.saved ? "Ready" : "Using Defaults", state: finance.saved ? "ready" : "waiting", href: "#finance-settings", icon: Percent },
   ];
-  const done = checklist.filter((c) => c.tone === "good").length;
+  const ready = steps.filter((s) => s.state === "ready").length;
+  const xeroStatus = !connection ? null : live ? (mapped ? "Connected" : "Connected, Accounts Not Chosen") : "Needs Reconnecting";
 
   return (
     <>
-      <PageHeader title="Accounting" intro="Connect your Xero organisation so client invoices and supplier bills are sent there, and payments show here." route="/settings/accounting">
-        <Link href="/finance" className="inline-flex h-11 items-center rounded-md px-4 ring-1 ring-foreground/10 transition-colors hover:bg-card pointer-fine:h-10">
-          Open Finance
-        </Link>
-      </PageHeader>
+      <SectionHeader title="Accounting" intro="Xero, card payments, GST and the defaults for invoices and orders." route="/settings/accounting">
+        <QuietHeaderLink href="/finance">Open Finance</QuietHeaderLink>
+      </SectionHeader>
 
       {notice ? (
-        <p role="status" className={`rise mb-8 max-w-4xl rounded-2xl px-6 py-4 ${notice.good ? "bg-card ring-1 ring-foreground/[0.06]" : "bg-destructive/10 font-medium text-destructive"}`}>
+        <p role="status" className={cn("rise mb-5 rounded-xl px-5 py-3 text-sm", notice.good ? "bg-card ring-1 ring-foreground/[0.06]" : "bg-destructive/10 font-medium text-destructive")}>
           {notice.text}
         </p>
       ) : null}
 
-      <div className="grid max-w-4xl gap-6 sm:gap-8">
-        <section className="rise" aria-label="Setup checklist">
-          <Panel as="div" title="Setup Checklist" description="What is in place for invoicing, payments and GST." action={<Pill tone={done === checklist.length ? "good" : "neutral"}>{`${done} of ${checklist.length} Done`}</Pill>} flush>
-            <ol className="divide-y divide-border/70">
-              {checklist.map((item, i) => (
-                <li key={item.name}>
-                  <a href={item.href} className="grid grid-cols-[2rem_minmax(0,1fr)] items-start gap-x-3 gap-y-1 px-6 py-4 transition-colors hover:bg-background/40 sm:grid-cols-[2rem_minmax(0,1fr)_auto] sm:items-center sm:px-8">
-                    <span aria-hidden className="flex size-8 items-center justify-center rounded-full bg-muted text-sm font-medium text-foreground/70">
-                      {i + 1}
-                    </span>
-                    <span className="min-w-0">
-                      <span className="block font-medium">{item.name}</span>
-                      <span className="block text-sm text-muted-foreground">{item.detail}</span>
-                    </span>
-                    <span className="col-start-2 sm:col-start-3">
-                      <Pill tone={item.tone}>{item.status}</Pill>
-                    </span>
-                  </a>
-                </li>
-              ))}
-            </ol>
-          </Panel>
-        </section>
+      <nav aria-label="Accounting setup" className="rise mb-6 rounded-2xl bg-card px-5 py-3.5 shadow-[var(--shadow-soft)] ring-1 ring-foreground/[0.06] sm:px-6">
+        <p className="text-sm font-medium">
+          Accounting Setup, <span className="tabular-nums lining-nums">{ready}</span> of {steps.length} Ready
+        </p>
+        <ol className="mt-2.5 grid grid-cols-2 gap-x-4 gap-y-3 lg:flex lg:items-center lg:gap-0">
+          {steps.map((step, i) => (
+            <li key={step.name} className="flex min-w-0 items-center lg:flex-1">
+              {i > 0 ? <span aria-hidden className="mx-3 hidden h-px min-w-4 flex-1 bg-border lg:block" /> : null}
+              <a href={step.href} className="group flex min-w-0 items-center gap-2.5 rounded-md py-1 pointer-coarse:min-h-11">
+                <span aria-hidden className="flex size-8 shrink-0 items-center justify-center rounded-full bg-muted text-foreground/70 transition-colors group-hover:bg-foreground group-hover:text-background">
+                  <step.icon className="size-4" strokeWidth={1.7} />
+                </span>
+                <span className="min-w-0">
+                  <span className="block truncate text-sm font-medium group-hover:underline group-hover:underline-offset-4">{step.name}</span>
+                  <span className={cn("flex items-center gap-1 text-xs font-medium", stateText[step.state])}>
+                    <StateIcon state={step.state} />
+                    {step.status}
+                  </span>
+                </span>
+              </a>
+            </li>
+          ))}
+        </ol>
+      </nav>
 
-        {!xeroReady ? (
-          <section className="rise scroll-mt-6" aria-label="What is needed for Xero" id="what-is-needed">
-            <Panel as="div" title="What Is Needed for Xero" description="Xero lets each platform connect through an app registered with Xero. It is free and takes about five minutes.">
-              <Needed>
-                <NeededStep title="Create a Xero App">
-                  Sign in at{" "}
-                  <a href="https://developer.xero.com/app/manage" target="_blank" rel="noreferrer" className="underline underline-offset-4">
-                    developer.xero.com
-                  </a>{" "}
-                  with the Xero login you use for your books, choose New App, and pick Web App. Any name works, such as {ctx.studio.name}.
-                </NeededStep>
-                <NeededStep title="Add the Redirect Address">
-                  <span className="mb-3 block">Xero sends you back to this address after you approve the connection. Paste it exactly.</span>
-                  <CopyValue label="Redirect URI" value={`${origin}/api/xero/callback`} />
-                </NeededStep>
-                <NeededStep title="Send the Client ID and Secret">
-                  Under Configuration, generate a client secret. Send the Client ID and the secret to the Studio Anju team through{" "}
-                  <Link href="/help/support" className="underline underline-offset-4">
-                    Contact Support
-                  </Link>
-                  . We add them to the platform, then the Connect button appears here.
-                </NeededStep>
-              </Needed>
-            </Panel>
-          </section>
-        ) : null}
-
-        <section className="rise scroll-mt-6" aria-label="Xero connection" id="xero">
-          <Panel as="div" title="Xero">
+      <div className="grid items-start gap-5 xl:grid-cols-2">
+        <div className="grid min-w-0 gap-5">
+          <Card id="xero" label="Xero connection" title="Xero Connection" description="Client invoices and supplier bills are sent to Xero, and payments recorded there show here.">
             {!xeroReady ? (
-              <p className="max-w-2xl text-muted-foreground">Xero has not been set up for Studio Anju yet. Once the steps under What Is Needed are done, a studio admin can connect the studio&apos;s Xero organisation here.</p>
+              <p className="text-sm text-muted-foreground">Xero has not been set up for Studio Anju yet. Follow How to Connect Xero below, then a studio admin can connect here.</p>
             ) : connection ? (
-              <div className="grid gap-4 sm:grid-cols-2">
-                <div className="rounded-xl bg-background/60 p-5 ring-1 ring-foreground/[0.06] sm:p-6">
-                  <p className="text-sm text-muted-foreground">Organisation</p>
-                  <p className="mt-1.5 font-heading text-3xl leading-tight">{connection.tenantName}</p>
+              <dl className="grid gap-3 text-sm sm:grid-cols-2">
+                <div>
+                  <dt className="text-muted-foreground">Organisation</dt>
+                  <dd className="mt-0.5 text-base font-medium">{connection.tenantName}</dd>
                 </div>
-                <div className="rounded-xl bg-background/60 p-5 ring-1 ring-foreground/[0.06] sm:p-6">
-                  <p className="text-sm text-muted-foreground">Status</p>
-                  <p className={`mt-1.5 font-heading text-3xl leading-tight ${live ? "" : "text-destructive"}`}>{live ? (mapped ? "Connected" : "Connected, Accounts Not Chosen") : "Needs Reconnecting"}</p>
-                  <p className="mt-1.5 text-sm text-muted-foreground">{live ? `Connected ${formatTimestamp(connection.connectedAt)}` : "Xero stopped accepting the saved connection. Connect again to carry on. Nothing is lost."}</p>
+                <div>
+                  <dt className="text-muted-foreground">Status</dt>
+                  <dd className={cn("mt-0.5 flex items-center gap-1.5 text-base font-medium", live ? (mapped ? stateText.ready : stateText.todo) : "text-destructive")}>
+                    <StateIcon state={live && mapped ? "ready" : "todo"} />
+                    {xeroStatus}
+                  </dd>
+                  <dd className="mt-0.5 text-muted-foreground">{live ? `Connected ${formatTimestamp(connection.connectedAt)}` : "Xero stopped accepting the saved connection. Connect again to carry on. Nothing is lost."}</dd>
                 </div>
-              </div>
+              </dl>
             ) : (
-              <p className="max-w-2xl text-muted-foreground">Not connected. You will be taken to Xero to sign in and choose the organisation, then brought back here.</p>
+              <p className="text-sm text-muted-foreground">Not connected. You will be taken to Xero to sign in and choose the organisation, then brought back here.</p>
             )}
             {xeroReady ? <AccountingForms connected={Boolean(connection)} live={live} /> : null}
-          </Panel>
-        </section>
+            {!xeroReady ? (
+              <Explain summary="How to Connect Xero" className="mt-3">
+                <div id="what-is-needed" className="grid gap-3">
+                  <p>Xero lets a platform connect through an app registered with Xero. It is free and takes about five minutes.</p>
+                  <Needed>
+                    <NeededStep title="Create a Xero App">
+                      Sign in at{" "}
+                      <a href="https://developer.xero.com/app/manage" target="_blank" rel="noreferrer" className="underline underline-offset-4">
+                        developer.xero.com
+                      </a>{" "}
+                      with the Xero login you use for your books. Choose New App, then Web App. Any name works, such as {ctx.studio.name}.
+                    </NeededStep>
+                    <NeededStep title="Add the Redirect Address">
+                      <span className="mb-2 block">Paste this address into the app exactly.</span>
+                      <CopyValue label="Redirect URI" value={`${origin}/api/xero/callback`} />
+                    </NeededStep>
+                    <NeededStep title="Send the Client ID and Secret">
+                      Under Configuration, make a client secret. Send the Client ID and the secret to the Studio Anju team through{" "}
+                      <Link href="/help/support" className="underline underline-offset-4">
+                        Contact Support
+                      </Link>
+                      . Then Connect Xero appears here.
+                    </NeededStep>
+                  </Needed>
+                </div>
+              </Explain>
+            ) : null}
+          </Card>
 
-        {live ? (
-          <section className="rise scroll-mt-6" aria-label="Accounts and tax" id="accounts">
-            <Panel
-              as="div"
-              title="Accounts and Tax"
-              description="Which of your Xero accounts and tax rates to use. Ask your bookkeeper if you are not sure. Nothing can be sent to Xero until the first four are chosen."
-            >
-              {choices ? (
-                <MappingForm
-                  choices={choices}
-                  initial={{
-                    salesAccountCode: connection.salesAccountCode ?? "",
-                    salesTaxType: connection.salesTaxType ?? "",
-                    purchasesAccountCode: connection.purchasesAccountCode ?? "",
-                    purchasesTaxType: connection.purchasesTaxType ?? "",
-                    bankAccountId: connection.bankAccountId ?? "",
-                    trackingCategoryName: connection.trackingCategoryName ?? "",
-                    brandingThemeId: connection.brandingThemeId ?? "",
-                    approveInvoices: connection.approveInvoices,
-                  }}
-                />
-              ) : (
-                <p role="alert" className="rounded-xl bg-destructive/10 px-4 py-3 font-medium text-destructive">
-                  {choicesProblem}
-                </p>
-              )}
-            </Panel>
-          </section>
-        ) : null}
+          <Card id="accounts" label="Accounts and tax" title="Accounts and Tax Rates" description="Which Xero accounts and tax rates to use. Ask your bookkeeper if you are not sure. The first four are needed before anything is sent.">
+            {!live ? (
+              <p className="flex items-center gap-1.5 text-sm text-muted-foreground">
+                <Clock aria-hidden className="size-3.5 shrink-0" strokeWidth={2} />
+                Connect Xero first. Its accounts and tax rates then show here to choose from.
+              </p>
+            ) : choices ? (
+              <MappingForm
+                choices={choices}
+                initial={{
+                  salesAccountCode: connection.salesAccountCode ?? "",
+                  salesTaxType: connection.salesTaxType ?? "",
+                  purchasesAccountCode: connection.purchasesAccountCode ?? "",
+                  purchasesTaxType: connection.purchasesTaxType ?? "",
+                  bankAccountId: connection.bankAccountId ?? "",
+                  trackingCategoryName: connection.trackingCategoryName ?? "",
+                  brandingThemeId: connection.brandingThemeId ?? "",
+                  approveInvoices: connection.approveInvoices,
+                }}
+              />
+            ) : (
+              <p role="alert" className="rounded-lg bg-destructive/10 px-4 py-3 text-sm font-medium text-destructive">
+                {choicesProblem}
+              </p>
+            )}
+          </Card>
 
-        <section className="rise scroll-mt-6" aria-label="Margin guardrails" id="margin-guardrails">
-          <Panel
-            as="div"
-            title="Margin Guardrails"
-            description="When a designer commits prices to a client, such as publishing a presentation or creating an invoice, the project's margin is checked. Below Warn Below they are warned and can continue with a reason. Below Block Below only a studio admin can continue."
-            action={marginSettings.saved ? null : <Pill>Using Defaults</Pill>}
+          <Card
+            id="cards"
+            label="Card payments"
+            title="Card Payments"
+            description="Clients can pay invoices by card from their portal. Card details stay on the payment provider's secure page."
+            status={cardsOn ? <StatusText state="ready">Connected</StatusText> : <StatusText state="waiting">Not Set Up</StatusText>}
           >
-            <MarginSettingsForm initial={{ warnBelow: marginSettings.warnBelowBps == null ? "" : percentText(marginSettings.warnBelowBps), blockBelow: marginSettings.blockBelowBps == null ? "" : percentText(marginSettings.blockBelowBps) }} />
-          </Panel>
-        </section>
+            {cardsOn ? (
+              <div className="grid gap-4 text-sm">
+                {cardsTest ? (
+                  <p role="status" className="rounded-lg bg-brand/[0.06] px-4 py-2.5 leading-relaxed ring-1 ring-brand/20">
+                    <span className="font-semibold">Test mode.</span> No real money is taken. Use a test card to try it out.
+                  </p>
+                ) : null}
+                {webhookConfigured() ? null : (
+                  <div className="grid gap-3 rounded-lg bg-destructive/10 px-4 py-3">
+                    <p role="alert" className="font-medium text-destructive">
+                      Payments cannot be confirmed yet because the webhook signing secret is missing. Contact support before clients pay by card.
+                    </p>
+                    <CopyValue label="Webhook Endpoint" value={`${origin}/api/webhooks/stripe`} />
+                  </div>
+                )}
+                {live && choices ? (
+                  <CardAccountForm options={choices.paymentAccounts} initial={{ cardAccountId: connection.cardAccountId ?? "" }} />
+                ) : (
+                  <p className="text-muted-foreground">Connect Xero to choose the account card payments are recorded against. Until then, payments are kept and sent to Xero once it is connected.</p>
+                )}
+                {live && !connection.cardAccountId ? <p className="text-muted-foreground">Until an account is chosen, card payments are marked paid here and wait to be recorded in Xero.</p> : null}
+              </div>
+            ) : (
+              <>
+                <p className="text-sm text-muted-foreground">Not set up yet, so clients pay through the Xero link on their invoices.</p>
+                <Explain summary="How to Turn On Card Payments" className="mt-2">
+                  <div id="what-is-needed-cards">
+                    <Needed>
+                      <NeededStep title="A Stripe Account">
+                        Open or sign in to a{" "}
+                        <a href="https://dashboard.stripe.com/register" target="_blank" rel="noreferrer" className="underline underline-offset-4">
+                          Stripe account
+                        </a>{" "}
+                        in the studio&apos;s name, with the bank account payouts go to. Stripe takes a fee on each payment.
+                      </NeededStep>
+                      <NeededStep title="Add a Webhook">
+                        <span className="mb-2 block">In Stripe, under Developers then Webhooks, add an endpoint at this address, sending these events:</span>
+                        <CopyValue label="Webhook Endpoint" value={`${origin}/api/webhooks/stripe`} />
+                        <ul className="mt-2 grid gap-1">
+                          {stripeEvents.map((e) => (
+                            <li key={e}>
+                              <code className="rounded bg-background px-1.5 py-0.5 text-[13px] ring-1 ring-foreground/10">{e}</code>
+                            </li>
+                          ))}
+                        </ul>
+                      </NeededStep>
+                      <NeededStep title="Send the Keys Securely">
+                        Send the secret key and the webhook signing secret to the Studio Anju team through{" "}
+                        <Link href="/help/support" className="underline underline-offset-4">
+                          Contact Support
+                        </Link>
+                        . Start with test keys, then switch to live keys.
+                      </NeededStep>
+                    </Needed>
+                  </div>
+                </Explain>
+              </>
+            )}
+          </Card>
+        </div>
 
-        <section className="rise scroll-mt-6" aria-label="Finance settings" id="finance-settings">
-          <Panel
-            as="div"
+        <div className="grid min-w-0 gap-5">
+          <Card
+            id="finance-settings"
+            label="Finance settings"
             title="GST and Invoice Defaults"
-            description="How your studio reports GST, when its financial year starts, and the terms suggested on new client invoices. Used on the Finance page and when you create an invoice."
-            action={finance.saved ? null : <Pill>Using Defaults</Pill>}
+            description="How the studio reports GST, when its year starts, and the terms suggested on new client invoices."
+            status={finance.saved ? <StatusText state="ready">Saved</StatusText> : <StatusText state="waiting">Using Defaults</StatusText>}
           >
             <FinanceSettingsForm
               initial={{
@@ -239,112 +303,93 @@ export default async function AccountingPage({ searchParams }: { searchParams: P
                 financialYearStartMonth: String(finance.financialYearStartMonth),
               }}
             />
-          </Panel>
-        </section>
+            <section id="deposit-defaults" aria-label="Deposit defaults" className="mt-6 scroll-mt-24 border-t border-border/70 pt-5">
+              <div className="mb-3 flex items-baseline justify-between gap-3">
+                <h3 className="text-base font-medium">Deposit Defaults</h3>
+                {deposits.saved ? <StatusText state="ready">Saved</StatusText> : <StatusText state="waiting">Using Defaults</StatusText>}
+              </div>
+              <p className="mb-3 text-sm text-muted-foreground">What suppliers want up front, and what a client pays before their items are ordered. Used on a new order until you enter its own terms.</p>
+              <DeliverySettingsForm key={`${deposits.customDepositBps}-${deposits.standardDepositBps}-${deposits.clientShareBps}`} initial={{ customDepositPercent: percentText(deposits.customDepositBps), standardDepositPercent: percentText(deposits.standardDepositBps), clientSharePercent: percentText(deposits.clientShareBps) }} />
+            </section>
+          </Card>
 
-        <section className="rise scroll-mt-6" aria-label="Hourly rate settings" id="hourly-rate">
-          <Panel as="div" title="Hourly Rate and Revisions" description="The defaults for new projects: what an hour of work outside the design fee costs, and how many revision rounds the fee includes. Each project can change them on its Time tab." action={timeSettings.saved ? null : <Pill>Using Defaults</Pill>}>
-            <StudioTimeSettingsForm initial={{ hourlyRate: moneyInputValue(timeSettings.hourlyRateCents), revisionRounds: String(timeSettings.revisionRoundsIncluded) }} />
-          </Panel>
-        </section>
-
-        <section className="rise scroll-mt-6" aria-label="Card payments" id="cards">
-          <Panel
-            as="div"
-            title="Card Payments"
-            description="Clients can pay their invoices by card from their portal. Card details are entered on the payment provider's secure page and never reach Studio Anju. Each payment is marked paid here and recorded in Xero."
-            action={cardsOn ? <Pill tone="good">Connected</Pill> : <Pill>Not Set Up</Pill>}
+          <Card
+            id="margin-guardrails"
+            label="Margin guardrails"
+            title="Margin Guardrails"
+            description="Checked when prices go to a client. Below Warn Below a designer is warned and can carry on with a reason. Below Block Below only a studio admin can carry on."
+            status={marginSettings.saved ? null : <StatusText state="waiting">Using Defaults</StatusText>}
           >
-            {cardsOn ? (
-              <div className="grid gap-5">
-                {cardsTest ? (
-                  <p role="status" className="rounded-xl bg-brand/[0.06] px-4 py-3 leading-relaxed ring-1 ring-brand/20">
-                    <span className="font-semibold">Test mode.</span> No real money is taken. Use a test card to try it out.
-                  </p>
-                ) : null}
-                {webhookConfigured() ? null : (
-                  <div className="grid gap-3 rounded-xl bg-destructive/10 px-4 py-3">
-                    <p role="alert" className="font-medium text-destructive">
-                      Payments cannot be confirmed yet because the webhook signing secret is missing. Contact support before clients pay by card.
-                    </p>
-                    <CopyValue label="Webhook Endpoint" value={`${origin}/api/webhooks/stripe`} />
-                  </div>
-                )}
-                {live && choices ? (
-                  <CardAccountForm options={choices.paymentAccounts} initial={{ cardAccountId: connection.cardAccountId ?? "" }} />
-                ) : (
-                  <p className="max-w-2xl text-muted-foreground">Connect Xero to choose the account card payments are recorded against. Until then, payments are kept and sent to Xero once it is connected.</p>
-                )}
-                {live && !connection.cardAccountId ? <p className="max-w-2xl text-sm text-muted-foreground">Until an account is chosen, card payments are marked paid here and wait to be recorded in Xero.</p> : null}
-              </div>
-            ) : (
-              <div className="grid gap-5" id="what-is-needed-cards">
-                <p className="max-w-2xl text-muted-foreground">Card payments have not been set up for Studio Anju yet, so clients see only the Xero link on their invoices. This is what is needed to turn them on.</p>
-                <Needed>
-                  <NeededStep title="A Stripe Account">
-                    Open or sign in to a{" "}
-                    <a href="https://dashboard.stripe.com/register" target="_blank" rel="noreferrer" className="underline underline-offset-4">
-                      Stripe account
-                    </a>{" "}
-                    in the studio&apos;s name, with the bank account payouts go to. Stripe takes a fee on each payment.
-                  </NeededStep>
-                  <NeededStep title="Add a Webhook">
-                    <span className="mb-3 block">In Stripe, under Developers then Webhooks, add an endpoint at this address, sending these events:</span>
-                    <CopyValue label="Webhook Endpoint" value={`${origin}/api/webhooks/stripe`} />
-                    <ul className="mt-3 grid gap-1 text-sm">
-                      {stripeEvents.map((e) => (
-                        <li key={e}>
-                          <code className="rounded bg-background px-1.5 py-0.5 ring-1 ring-foreground/10">{e}</code>
-                        </li>
-                      ))}
-                    </ul>
-                  </NeededStep>
-                  <NeededStep title="Send the Keys Securely">
-                    Send the secret key and the webhook signing secret to the Studio Anju team through{" "}
-                    <Link href="/help/support" className="underline underline-offset-4">
-                      Contact Support
-                    </Link>
-                    . Start with test keys to try it out, then switch to live keys.
-                  </NeededStep>
-                </Needed>
-              </div>
-            )}
-          </Panel>
-        </section>
+            <MarginSettingsForm initial={{ warnBelow: marginSettings.warnBelowBps == null ? "" : percentText(marginSettings.warnBelowBps), blockBelow: marginSettings.blockBelowBps == null ? "" : percentText(marginSettings.blockBelowBps) }} />
+          </Card>
 
-        {log.length ? (
-          <section className="rise" aria-label="Xero activity">
-            <Panel as="div" title="Recent Activity" flush className="overflow-hidden">
-              <ul className="divide-y divide-border/70">
-                {log.map((entry) => (
-                  <li key={entry.id} className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1 px-6 py-4 sm:px-8">
-                    <span className={entry.ok ? "" : "font-medium text-destructive"}>
-                      {entry.ok ? "" : "Problem: "}
-                      {entry.message}
-                    </span>
-                    <span className="shrink-0 text-sm text-muted-foreground">{formatTimestamp(entry.createdAt)}</span>
-                  </li>
-                ))}
-              </ul>
-            </Panel>
-          </section>
-        ) : null}
+          <Card
+            id="hourly-rate"
+            label="Hourly rate settings"
+            title="Hourly Rate and Revisions"
+            description="Defaults for new projects: the rate for work outside the design fee, and the revision rounds the fee includes."
+            status={timeSettings.saved ? null : <StatusText state="waiting">Using Defaults</StatusText>}
+          >
+            <StudioTimeSettingsForm initial={{ hourlyRate: moneyInputValue(timeSettings.hourlyRateCents), revisionRounds: String(timeSettings.revisionRoundsIncluded) }} />
+          </Card>
+        </div>
       </div>
+
+      {log.length ? (
+        <section className="rise mt-5 overflow-hidden rounded-2xl bg-card shadow-[var(--shadow-soft)] ring-1 ring-foreground/[0.06]" aria-label="Xero activity">
+          <h2 className="px-5 pt-4 pb-2 text-lg leading-tight sm:px-6">Recent Activity</h2>
+          <ul className="divide-y divide-border/70 border-t border-border/70 text-sm">
+            {log.map((entry) => (
+              <li key={entry.id} className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1 px-5 py-3 sm:px-6">
+                <span className={entry.ok ? "" : "font-medium text-destructive"}>
+                  {entry.ok ? "" : "Problem: "}
+                  {entry.message}
+                </span>
+                <span className="shrink-0 text-muted-foreground">{formatTimestamp(entry.createdAt)}</span>
+              </li>
+            ))}
+          </ul>
+        </section>
+      ) : null}
     </>
   );
 }
 
+/** A state as coloured text with an icon, never a coloured dot. */
+function StatusText({ state, children }: { state: State; children: ReactNode }) {
+  return (
+    <span className={cn("inline-flex shrink-0 items-center gap-1 text-xs font-medium", stateText[state])}>
+      <StateIcon state={state} />
+      {children}
+    </span>
+  );
+}
+
+/** One compact settings card: a small heading, one line about it, an optional state, then its form. */
+function Card({ id, label, title, description, status, children }: { id: string; label: string; title: string; description: string; status?: ReactNode; children: ReactNode }) {
+  return (
+    <section id={id} aria-label={label} className="rise min-w-0 scroll-mt-24 rounded-2xl bg-card px-6 py-5 shadow-[var(--shadow-soft)] ring-1 ring-foreground/[0.06] sm:px-8">
+      <div className="flex items-baseline justify-between gap-3">
+        <h2 className="text-lg leading-tight">{title}</h2>
+        {status}
+      </div>
+      <p className="mt-1 mb-4 text-sm text-muted-foreground">{description}</p>
+      {children}
+    </section>
+  );
+}
+
 function Needed({ children }: { children: ReactNode }) {
-  return <ol className="grid gap-5 [counter-reset:needed]">{children}</ol>;
+  return <ol className="grid gap-3 [counter-reset:needed]">{children}</ol>;
 }
 
 function NeededStep({ title, children }: { title: string; children: ReactNode }) {
   return (
-    <li className="grid grid-cols-[2rem_minmax(0,1fr)] gap-x-3 [counter-increment:needed]">
-      <span aria-hidden className="flex size-8 items-center justify-center rounded-full bg-foreground text-sm font-medium text-background before:content-[counter(needed)]" />
+    <li className="grid grid-cols-[1.5rem_minmax(0,1fr)] gap-x-2.5 [counter-increment:needed]">
+      <span aria-hidden className="flex size-6 items-center justify-center rounded-full bg-muted text-xs font-medium text-foreground/70 before:content-[counter(needed)]" />
       <div className="min-w-0">
-        <p className="font-medium">{title}</p>
-        <div className="mt-1 text-[15px] leading-relaxed text-muted-foreground">{children}</div>
+        <p className="font-medium text-foreground">{title}</p>
+        <div className="mt-0.5 text-sm leading-relaxed">{children}</div>
       </div>
     </li>
   );

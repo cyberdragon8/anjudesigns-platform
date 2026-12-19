@@ -1,6 +1,6 @@
 // What a studio needs to set up for its own email addresses, shown on Settings, Email with copy buttons.
-// The mail provider (Resend) shows the exact values for each domain, which vary by region, so where a value
-// must be copied from there it says so. Pure, unit tested.
+// The exact values for some records vary by region and are given when the domain is added for sending, so where a
+// value must be copied from there it says so. The screen never names the mail provider. Pure, unit tested.
 
 export type DnsRecord = { purpose: string; type: "MX" | "TXT" | "CNAME"; host: string; value: string; priority?: number; copyFromProvider?: boolean };
 
@@ -25,15 +25,15 @@ export function requiredRecords(input: { fromAddress: string | null; replyDomain
   if (sendDomain) {
     const zone = parentZone(sendDomain);
     records.push(
-      { purpose: "Sending: proves the studio may send from this domain (DKIM)", type: "TXT", host: relativeHost(`resend._domainkey.${sendDomain}`, zone), value: "Copy the DKIM value Resend shows for this domain", copyFromProvider: true },
-      { purpose: "Sending: bounce handling (SPF)", type: "MX", host: relativeHost(`send.${sendDomain}`, zone), value: "Copy the MX value Resend shows for this domain", priority: 10, copyFromProvider: true },
+      { purpose: "Sending: proves the studio may send from this domain (DKIM)", type: "TXT", host: relativeHost(`resend._domainkey.${sendDomain}`, zone), value: "Copy the DKIM value given for your email domain", copyFromProvider: true },
+      { purpose: "Sending: bounce handling (SPF)", type: "MX", host: relativeHost(`send.${sendDomain}`, zone), value: "Copy the MX value given for your email domain", priority: 10, copyFromProvider: true },
       { purpose: "Sending: authorises the mail provider (SPF)", type: "TXT", host: relativeHost(`send.${sendDomain}`, zone), value: "v=spf1 include:amazonses.com ~all", copyFromProvider: true },
       { purpose: "Sending: tells inboxes how to treat failed checks (DMARC, recommended)", type: "TXT", host: relativeHost(`_dmarc.${sendDomain}`, zone), value: "v=DMARC1; p=none;" },
     );
   }
   if (input.replyDomain) {
     const zone = parentZone(input.replyDomain);
-    records.push({ purpose: "Receiving: delivers replies to the platform", type: "MX", host: relativeHost(input.replyDomain, zone), value: "Copy the receiving MX value Resend shows for this domain", priority: 10, copyFromProvider: true });
+    records.push({ purpose: "Receiving: delivers replies to the platform", type: "MX", host: relativeHost(input.replyDomain, zone), value: "Copy the receiving MX value given for your email domain", priority: 10, copyFromProvider: true });
   }
   return records;
 }

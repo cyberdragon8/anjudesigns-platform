@@ -8,8 +8,8 @@ type Links = { slug: string; input: ReportInput; compare: boolean; keep?: Record
 /** One report table with its sort links and its Download CSV link, both keeping the period and any filter. */
 export function ReportTableBlock({ table, links, footnote, className }: { table: ReportTable; links: Links; footnote?: string; className?: string }) {
   const { slug, input, compare, keep = {} } = links;
-  const base = `/reports/${slug}`;
-  const sortHref = (column: string, dir: "asc" | "desc") => `${base}?${periodQuery(input.period, { ...keep, compare: compare ? undefined : "off", sort: `${table.key}:${column}`, dir })}#${table.key}`;
+  // Each report is a tab of the Reports page, so sorting keeps the tab, the period and any filter.
+  const sortHref = (column: string, dir: "asc" | "desc") => `/reports?${periodQuery(input.period, { ...keep, compare: compare ? undefined : "off", sort: `${table.key}:${column}`, dir, tab: slug })}#${table.key}`;
   const csvHref = `/api/reports/${slug}?${periodQuery(input.period, { ...keep, table: table.key })}`;
   // Without the comparison, the columns that only hold the previous period are left out.
   const shown = compare ? table : { ...table, columns: table.columns.filter((c) => !c.key.startsWith("previous") && c.key !== "change") };

@@ -110,11 +110,12 @@ export function MemberRole({ membershipId, name, role, disabled }: { membershipI
   );
 }
 
-export function ResendInviteButton({ membershipId, email }: { membershipId: string; email: string }) {
+export function ResendInviteButton({ membershipId, email, label }: { membershipId: string; email: string; label?: string }) {
   const [busy, setBusy] = useState(false);
   return (
     <button
       type="button"
+      aria-label={label}
       className={quietButton}
       disabled={busy}
       onClick={async () => {

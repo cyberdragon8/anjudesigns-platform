@@ -1,35 +1,44 @@
-**Reports** show how the studio is doing over any period: what it earned and kept, how each project is tracking, who you buy from, what you choose most, how quickly clients decide, what the team got through and what the AI did for you. Choose **Reports** in the side menu, under Studio. Studio admins and designers can open it. Clients never see it.
+**Reports** show how the studio is doing over any period. You can see what it earned and kept, how each project is tracking, who you buy from, what you choose most, how fast clients decide, what the team got through and what the AI did for you. Choose **Reports** in the side menu, under Studio. Studio admins and designers can open it. Clients never see it.
 
 <Flow label="How Reports work" steps={[
   { title: "Choose a Period", text: "This month, quarter or financial year, or your own dates.", icon: "calendar" },
-  { title: "Read the Cards", text: "Each report's headline, how it moved, and twelve months of trend.", icon: "layout-grid" },
-  { title: "Open a Report", text: "Figures, charts and tables for one question.", icon: "eye" },
+  { title: "Read the Overview", text: "Four headline figures, a chart and three short lists.", icon: "layout-grid" },
+  { title: "Open a Tab", text: "Each report has its own tab with its figures and tables.", icon: "eye" },
   { title: "Download or Print", text: "Any table as a spreadsheet, or the whole report on paper.", icon: "download" },
 ]} />
 
 ## The Reports Page
 
-Each card answers one question. It shows the report's headline figure for the period, how that figure moved against the period before, and a small line of the last twelve months, with the latest month marked. Choose a card to open the full report.
+The page has one tab for each report, plus **Overview** first. The tabs sit in a bar under the period. On a phone, swipe the bar sideways to see them all. Each tab has its own address, so you can bookmark a report or send it to someone in the studio.
 
-<UiMock title="Reports" caption="The Reports page. Each card shows a headline figure, how it moved, and a small trend line for the last twelve months.">
+**Overview** shows:
+
+- **Four headline figures**, one from each of the most important reports, such as Revenue and Projects Started. Under each figure, a quiet line says how it moved against the period before. Choose the report name under a figure to open its tab.
+- **Revenue and Profit by Month**, a chart of the period.
+- **Three short lists**: Projects to Watch (late or at risk), Waiting on Clients, and Top Suppliers. Each shows the top three. Choose **See All** to open the full report.
+
+<UiMock title="Reports" caption="The Reports page. The period sits on one line, then the tabs, then the Overview figures.">
   <MockRow>
-    <MockButton variant="primary">This Financial Year</MockButton>
     <MockButton>This Month</MockButton>
     <MockButton>This Quarter</MockButton>
+    <MockButton variant="primary">This Financial Year</MockButton>
+    <MockButton>Custom</MockButton>
   </MockRow>
   <MockCards>
-    <MockCard title="Studio Performance" lines={["Revenue $184,200", "Up 12% on $164,400"]} highlight />
-    <MockCard title="Projects" lines={["Projects Started 6", "1 at risk, none late"]} />
-    <MockCard title="Client Decisions" lines={["Presentations Shared 9", "2 days to a first decision"]} />
+    <MockCard title="Revenue" lines={["$184,200", "Up 12% on $164,400"]} highlight />
+    <MockCard title="Projects Started" lines={["6", "Up 2 from 4"]} />
+    <MockCard title="Presentations Shared" lines={["9", "Same as 9"]} />
   </MockCards>
 </UiMock>
 
+Older links to a single report, such as a bookmark or the monthly email, still work. They open that report's tab.
+
 ## Choosing a Period
 
-Along the top, choose **This Month**, **This Quarter**, **This Financial Year** or **Last Financial Year**, or enter your own **From** and **To** dates and choose **Show Period**. The period is kept in the page address, so you can bookmark a report or send it to someone in the studio.
+Along the top, choose **This Month**, **This Quarter**, **This Financial Year** or **Last Financial Year**. For your own dates, choose **Custom** and fill in **From** and **To**. The page updates as soon as both dates are in. The line under the period shows the dates and what they are compared with. Hover over the small **i** for the detail.
 
 <Callout type="note" title="Fair Comparisons Part Way Through a Period">
-While a period is still running, it is compared with the same number of days of the period before. On 18 December, This Month compares 1 to 18 December with 1 to 18 November, not with all of November. Choose **Hide the Comparison** on any report to see the figures on their own.
+While a period is still running, it is compared with the same number of days of the period before. On 18 December, This Month compares 1 to 18 December with 1 to 18 November, not with all of November. On a report tab, choose **Hide the Comparison** on the period line to see the figures on their own.
 </Callout>
 
 ## The Reports
@@ -44,7 +53,7 @@ While a period is still running, it is compared with the same number of days of 
 | Team Workload | For each person, running projects, items chosen, renders, room schemes, presentations shared, site visits and when they were last active | Studio admins |
 | AI Usage | Renders, room schemes, Ask AI questions, documents and plans read, and other AI work, month by month | Admins and designers |
 
-Money is before GST, by invoice and bill date, the same as the [Finance page](/help/finance). For who owes what, GST and payments, use Finance.
+Money is before GST, by invoice and bill date, the same as the [Finance page](/help/finance). For who owes what, GST, payments and the cash flow forecast, use Finance.
 
 ## Projects: On Time and Time in Each Stage
 
@@ -57,7 +66,7 @@ Money is before GST, by invoice and bill date, the same as the [Finance page](/h
 
 A project is **Late** once its target date has passed. It is **At Risk** when the target date is within 30 days and it has not reached Ordering, or within 7 days and it is not complete. Set the target date under the project's **Project**, then **Details**.
 
-**Time in Each Stage** counts the days a project spent at each stage, from when it was created and each time its stage changed, whether you changed it or it moved on by itself. The current stage counts up to today. Use the stage buttons above the table to see only the projects at one stage.
+**Time in Each Stage** counts the days a project spent at each stage, from when it was created and each time its stage changed, whether you changed it or it moved on by itself. The current stage counts up to today. Use the stage switch above the table to see only the projects at one stage.
 
 ## Suppliers, Products and Margin
 
@@ -83,4 +92,4 @@ Choose a column heading to sort by it. Choose it again to sort the other way. Th
 
 ## The Monthly Summary Email
 
-On the first of each month, studio admins get an email with last month's headline figures, how each moved against the month before, and a link back to Reports. To stop it, use the switch under **Monthly Summary Email** at the foot of the Reports page, or the link at the bottom of the email. The switch only changes your own email, and you can turn it back on at any time.
+On the first of each month, studio admins get an email with last month's headline figures, how each moved against the month before, and a link back to Reports. To stop it, use the switch under **Monthly Summary Email** at the foot of the Overview tab, or the link at the bottom of the email. The switch only changes your own email, and you can turn it back on at any time.

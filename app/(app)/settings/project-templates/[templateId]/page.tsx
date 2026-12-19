@@ -3,7 +3,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { z } from "zod";
-import { PageHeader } from "@/components/shell/page-header";
+import { SectionHeader } from "@/components/shell/page-header";
 import { TemplateEditor } from "@/components/tasks/template-editor";
 import { requirePermission } from "@/lib/auth/session";
 import { listDesigners } from "@/lib/projects/designers";
@@ -30,7 +30,7 @@ export default async function ProjectTemplatePage({ params }: PageProps<"/settin
         <ArrowLeft aria-hidden className="size-3.5 transition-transform group-hover:-translate-x-0.5" strokeWidth={1.8} />
         Project Templates
       </Link>
-      <PageHeader title={template ? template.name : "New Template"} intro="Phases and the tasks in each. A task's due date is counted in days from the start of its phase or the start of the project, so the same template fits a project starting on any day." route="/settings/project-templates/[templateId]" />
+      <SectionHeader title={template ? template.name : "New Template"} intro="Phases and their tasks. Due dates count in days from the start of the phase or the project." route="/settings/project-templates/[templateId]" back={{ href: "/settings/project-templates", label: "Project Templates" }} />
       <div className="rise">
         <TemplateEditor key={template ? `${template.id}:${template.updatedAt.getTime()}` : "new"} templateId={template?.id ?? null} initial={template ? { name: template.name, description: template.description ?? "", content: template.content } : blank} team={team} />
       </div>

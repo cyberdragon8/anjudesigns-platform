@@ -19,7 +19,7 @@ export default async function ClientsPage() {
   return (
     <>
       <PageHeader title="Clients" intro="Everyone your studio works for." route="/clients">
-        <Link href="/clients/new" className="inline-flex h-10 items-center gap-2 rounded-md bg-primary px-5 font-medium text-primary-foreground shadow-sm transition-colors hover:bg-primary/85">
+        <Link href="/clients/new" className="inline-flex h-10 items-center gap-2 rounded-md bg-primary px-5 font-medium text-primary-foreground shadow-sm transition-colors hover:bg-primary/85 pointer-coarse:h-11">
           <Plus aria-hidden className="size-4" />
           Add Client
         </Link>

@@ -115,11 +115,14 @@ test("deliveries: client share, deposits, receiving, a claim, the calendar and t
   await expect(payments.getByText("Deposit Paid", { exact: true })).toBeVisible();
 
   // The studio list shows the balance still to pay, with no date yet.
+  // The old Supplier Payments page now opens its view on Finance's Money Out tab.
   await page.goto("/supplier-payments");
-  await expect(page.getByRole("heading", { level: 1 }).filter(shown)).toHaveText("Supplier Payments");
-  const undated = page.getByRole("list", { name: "No Date Yet" }).filter(shown);
-  await expect(undated.getByRole("listitem").filter({ hasText: "Delivery Check" })).toContainText("Balance");
-  await expect(undated.getByRole("listitem").filter({ hasText: "Delivery Check" })).toContainText("$1,980");
+  await expect(page).toHaveURL(/\/finance\?tab=money-out&view=supplier-payments$/);
+  await expect(page.getByRole("link", { name: "Supplier Payments" }).filter(shown).first()).toHaveAttribute("aria-current", "page");
+  const due = page.getByRole("region", { name: "Supplier payments" }).filter(shown);
+  const row = due.getByRole("row").filter({ hasText: "Delivery Check" }).filter({ hasText: "No Date Yet" });
+  await expect(row).toContainText("Balance");
+  await expect(row).toContainText("$1,980");
 
   // Receiving: set a supplier date in the past, and the item is flagged late.
   await page.goto(projectUrl);
