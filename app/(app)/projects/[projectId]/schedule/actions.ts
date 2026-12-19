@@ -1,15 +1,17 @@
 "use server";
 
-import { and, eq, inArray, max, ne } from "drizzle-orm";
+import { and, eq, inArray, isNull, max, ne } from "drizzle-orm";
 import { can } from "@/lib/auth/permissions";
 import { requirePermission } from "@/lib/auth/session";
 import { db } from "@/lib/db";
-import { productVariants, rooms, roomSlots, savedViews, scheduleCustomFields, slotComponents, slotLocations } from "@/lib/db/schema";
+import { products, productVariants, rooms, roomSlots, savedViews, scheduleCustomFields, slotComponents, slotLocations, slotOptions, suppliers } from "@/lib/db/schema";
 import { parseMilli } from "@/lib/pricing/components";
 import { parseMoney } from "@/lib/pricing/money";
-import { assignMissingCodes } from "@/lib/selection/codes";
+import { assignMissingCodes, nextCode } from "@/lib/selection/codes";
 import { customFieldSchema, fieldKey, splitChoices } from "@/lib/selection/custom-fields";
+import { emptyMapping, importRequestSchema, matchProduct, MAX_IMPORT_ROWS, readRows, roomsInFile } from "@/lib/selection/import";
 import { fromRoomQuantities } from "@/lib/selection/locations";
+import { codePrefix, defaultCategory } from "@/lib/selection/schedule-types";
 import { fail, ids, invalid, log, missing, projectScope, slotScope } from "@/lib/selection/scope";
 import { projectCodes } from "@/lib/selection/server";
 import { savedViewSchema, viewConfigSchema } from "@/lib/selection/views";
@@ -174,4 +176,95 @@ export async function saveMakingCost(projectId: string, slotId: string, input: u
   if (!s) return missing;
   await db.update(roomSlots).set({ makingCostCents: parseMoney(parsed.data.makingCost) }).where(and(eq(roomSlots.studioId, s.ctx.studio.id), eq(roomSlots.projectId, projectId), eq(roomSlots.id, slotId)));
   return { ok: true as const };
+}
+
+// ----- Import from a spreadsheet -----
+
+/**
+ * Imports a schedule read from a spreadsheet. The rows are read again here with the same rules the preview used, so
+ * what is saved is what was shown. Rows that cannot be imported are skipped, new rooms are made only when asked for,
+ * and products are matched to the catalogue by supplier code or name when that is switched on.
+ */
+export async function importSchedule(projectId: string, input: unknown) {
+  const parsed = importRequestSchema.safeParse(input);
+  if (!parsed.success) return fail("That import could not be read. Start again from the file.");
+  const s = await projectScope(projectId);
+  if (!s) return missing;
+  const studioId = s.ctx.studio.id;
+  const data = parsed.data;
+  const mapping = { ...emptyMapping(), ...data.mapping };
+  if (mapping.item == null) return fail("Choose which column holds the item.");
+
+  const existingRooms = await db.select({ id: rooms.id, name: rooms.name, sortOrder: rooms.sortOrder }).from(rooms).where(and(eq(rooms.studioId, studioId), eq(rooms.projectId, projectId)));
+  const read = readRows(data.rows, mapping, { headerRow: data.headerRow, defaultRoom: data.defaultRoom, defaultType: data.defaultType });
+  const rows = read.filter((r) => r.errors.length === 0);
+  if (rows.length > MAX_IMPORT_ROWS) return fail(`A file can bring in up to ${MAX_IMPORT_ROWS.toLocaleString("en-AU")} items at once. Split it and import each part.`);
+
+  // Rooms: ones already on the project are used as they are. New ones are made only if they were ticked.
+  const wanted = new Set(data.createRooms.map((n) => n.trim().toLowerCase()));
+  const roomIds = new Map<string, string>();
+  let nextOrder = existingRooms.reduce((n, r) => Math.max(n, r.sortOrder), -1) + 1;
+  let roomsCreated = 0;
+  for (const found of roomsInFile(rows, existingRooms)) {
+    const key = found.name.trim().toLowerCase();
+    if (found.existingId) roomIds.set(key, found.existingId);
+    else if (wanted.has(key)) {
+      const [created] = await db.insert(rooms).values({ studioId, projectId, name: found.name, sortOrder: nextOrder++ }).returning({ id: rooms.id });
+      roomIds.set(key, created.id);
+      roomsCreated += 1;
+    }
+  }
+  const ready = rows.filter((r) => roomIds.has(r.room.trim().toLowerCase()));
+  if (!ready.length) return fail("None of the rows can be imported. Tick the rooms to create, or check the column choices.");
+
+  const codes = await projectCodes(studioId, projectId);
+  const used = codes.map((c) => c.docCode);
+  const catalogue = data.matchProducts ? await catalogueEntries(studioId) : [];
+  const lastOrder = new Map<string, number>();
+  for (const roomId of new Set(roomIds.values())) {
+    const [{ last }] = await db.select({ last: max(roomSlots.sortOrder) }).from(roomSlots).where(and(eq(roomSlots.studioId, studioId), eq(roomSlots.roomId, roomId)));
+    lastOrder.set(roomId, last ?? -1);
+  }
+
+  let matched = 0;
+  const values = ready.map((row) => {
+    const roomId = roomIds.get(row.room.trim().toLowerCase())!;
+    const order = lastOrder.get(roomId)! + 1;
+    lastOrder.set(roomId, order);
+    const category = row.category ?? defaultCategory[row.scheduleType];
+    // A code from the file is kept. A row without one takes the next for its prefix.
+    const docCode = row.code ?? nextCode(codePrefix({ scheduleType: row.scheduleType, category }), used);
+    used.push(docCode);
+    const product = [row.product, row.supplier].filter(Boolean).join(", ");
+    return {
+      row,
+      slot: { studioId, projectId, roomId, name: row.item, quantity: row.quantity, sortOrder: order, scheduleType: row.scheduleType, category, docCode, revision: row.revision, sellOverrideCents: row.clientPriceCents, searchTerms: row.product ? row.product.slice(0, 120) : null, notes: [row.notes, product && !data.matchProducts ? `Specified: ${product}` : ""].filter(Boolean).join(". ").slice(0, 500) || null },
+    };
+  });
+  // A client price in the file is a pricing decision, so it is only kept for people who may see costs.
+  const mayPrice = can({ platformRole: s.ctx.user.platformRole, role: s.ctx.role }, "projects.view_costs");
+  for (let i = 0; i < values.length; i += 100) {
+    const batch = values.slice(i, i + 100);
+    const created = await db.insert(roomSlots).values(batch.map((v) => (mayPrice ? v.slot : { ...v.slot, sellOverrideCents: null }))).returning({ id: roomSlots.id });
+    const options = batch.flatMap((v, j) => {
+      const match = data.matchProducts ? matchProduct(v.row, catalogue) : null;
+      if (!match) return [];
+      matched += 1;
+      return [{ studioId, slotId: created[j].id, variantId: match.variantId, fitScore: 85, source: "import", reason: match.by === "sku" ? "Matched on supplier code from the imported schedule." : "Matched on product name from the imported schedule.", selected: data.selectMatched }];
+    });
+    if (options.length) await db.insert(slotOptions).values(options).onConflictDoNothing();
+  }
+  await log(s.ctx, "schedule.imported", projectId, { count: values.length, rooms: roomsCreated, matched });
+  return { ok: true as const, imported: values.length, roomsCreated, matched, skipped: read.length - values.length };
+}
+
+// Current products with a price, for matching imported rows by supplier code or name.
+async function catalogueEntries(studioId: string) {
+  return db
+    .select({ variantId: productVariants.id, sku: productVariants.sku, name: products.name, supplier: suppliers.name })
+    .from(productVariants)
+    .innerJoin(products, eq(productVariants.productId, products.id))
+    .innerJoin(suppliers, eq(products.supplierId, suppliers.id))
+    .where(and(eq(productVariants.studioId, studioId), isNull(products.discontinuedAt), eq(suppliers.active, true)))
+    .limit(20000);
 }

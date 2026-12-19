@@ -1,3 +1,4 @@
+import { z } from "zod";
 import { parseMoney } from "@/lib/pricing/money";
 import { normaliseCode } from "./codes";
 import { MAX_QUANTITY } from "./locations";
@@ -244,3 +245,18 @@ export function importSummary(rows: ImportRow[]) {
   const ready = rows.filter((r) => r.errors.length === 0);
   return { rows: rows.length, ready: ready.length, skipped: rows.length - ready.length, flagged: ready.filter((r) => r.warnings.length > 0).length };
 }
+
+const column = z.number().int().min(0).max(59).nullable();
+
+// What the import screen sends to be saved: the file's rows as text and the choices made on the way.
+export const importRequestSchema = z.object({
+  rows: z.array(z.array(z.string().max(500)).max(60)).min(2).max(MAX_IMPORT_ROWS + 20),
+  headerRow: z.number().int().min(0).max(19),
+  mapping: z.object(Object.fromEntries(importFields.map((f) => [f, column])) as Record<ImportField, typeof column>),
+  defaultRoom: z.string().trim().max(60),
+  defaultType: z.enum(scheduleTypes),
+  createRooms: z.array(z.string().trim().min(1).max(60)).max(200),
+  matchProducts: z.boolean(),
+  selectMatched: z.boolean(),
+});
+export type ImportRequest = z.infer<typeof importRequestSchema>;

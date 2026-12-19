@@ -588,6 +588,7 @@ export const routeHelp: Record<string, string> = {
   "/projects/[projectId]/alerts": "price-alerts",
   "/projects/[projectId]/fit": "fit-check",
   "/projects/[projectId]/schedule": "selections",
+  "/projects/[projectId]/schedule/import": "selections",
   "/projects/[projectId]/rooms/[roomId]/schemes": "room-schemes",
   "/projects/[projectId]/schemes/[schemeId]": "room-schemes",
   "/projects/[projectId]/presentations": "presentations",

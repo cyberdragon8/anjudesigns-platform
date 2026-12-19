@@ -3,6 +3,8 @@ import { buildUp, componentNeedMilli, componentTotalCost, componentUnitCost, for
 import { assignMissingCodes, duplicateCodes, formatCode, isDuplicateCode, nextCode, normaliseCode, parseCode } from "@/lib/selection/codes";
 import { availableColumns, fieldColumnKey, financialColumns, MAX_LIST_FIELDS, resolveColumns, scheduleColumns, tableMinWidth } from "@/lib/selection/columns";
 import { allFields, builtInFields, customFieldSchema, fieldInputValue, fieldKey, fieldsForCategory, formatFieldValue, parseFieldValue, parseFieldValues, splitChoices, visibleTo, visibleValues, type FieldDef } from "@/lib/selection/custom-fields";
+import { buildWorkbook, sheetName } from "@/lib/selection/export";
+import { readWorkbook, writeWorkbook } from "@/lib/selection/export-xlsx";
 import { optionFigures } from "@/lib/selection/figures";
 import { clashingCodes, findHeaderRow, guessMapping, importSummary, matchProduct, readCategory, readRows, readScheduleType, roomsInFile } from "@/lib/selection/import";
 import { fitPlacements, fromRoomQuantities, homeQuantity, quantitiesByRoom, quantityInRoom, setRoomQuantity, shareByRoom } from "@/lib/selection/locations";
@@ -482,5 +484,73 @@ describe("view configuration", () => {
     expect(initialView([v({ id: "a" })])).toBeNull();
     expect(initialView([v({ id: "team", scope: "team", isDefault: true, mine: false }), v({ id: "own", isDefault: true })])?.id).toBe("own");
     expect(initialView([v({ id: "team", scope: "team", isDefault: true, mine: false }), v({ id: "own" })])?.id).toBe("team");
+  });
+});
+
+describe("excel export", () => {
+  const option = (over: Partial<OptionView> = {}): OptionView => ({ id: "o", productId: "p", variantId: "v", title: "Woven Chair", brand: null, category: null, supplierName: "Coast", sku: "WC-1", leadTimeDays: 42, imageUrl: null, sellCents: 110_000, costCents: 66_000, marginCents: 40_000, priced: true, fitScore: 80, reason: null, selected: true, locked: false, warning: null, late: null, fit: null, ...over });
+  const item = (id: string, roomId: string, over: Partial<ItemView> = {}): ItemView => ({ id, roomId, name: id, quantity: 1, searchTerms: "", notes: "", clientPrice: "", approved: false, ordered: false, options: [option()], scheduleType: "ffe", category: null, docCode: null, revision: null, custom: {}, placements: [], components: [], makingCost: "", buildUpCents: null, ...over });
+  const view: ScheduleView = {
+    projectId: "p",
+    budgetCents: 2_000_000,
+    gstInclusive: true,
+    targetMarginBps: 2500,
+    rooms: [
+      { id: "r1", name: "Dining / Kitchen", budgetCents: 1_000_000, items: [item("Chair", "r1", { quantity: 10, docCode: "FF-01", placements: [{ roomId: "r2", quantity: 4 }] }), item("Pendant", "r1", { scheduleType: "lighting", category: "lighting", custom: { "spec.lighting.wattage": 9 } })] },
+      { id: "r2", name: "Dining : Kitchen", budgetCents: null, items: [] },
+      { id: "r3", name: "Study", budgetCents: null, items: [] },
+    ],
+  };
+
+  it("makes sheet names Excel accepts and never repeats one", () => {
+    const used = new Set<string>(["summary"]);
+    expect(sheetName("Dining / Kitchen", used)).toBe("Dining Kitchen");
+    expect(sheetName("Dining : Kitchen", used)).toBe("Dining Kitchen 2");
+    expect(sheetName("Summary", used)).toBe("Summary 2");
+    expect(sheetName("A very long room name that goes on and on and on", used)).toHaveLength(31);
+    expect(sheetName("[]", used)).toBe("Sheet");
+  });
+  it("has a summary sheet and one sheet for each room with something in it", () => {
+    const sheets = buildWorkbook(view, { costs: true, fields: builtInFields, scheduleType: "all" });
+    expect(sheets.map((s) => s.name)).toEqual(["Summary", "Dining Kitchen", "Dining Kitchen 2"]);
+    const [summary, dining, kitchen] = sheets;
+    // Rooms add up to the project, with the chairs split six and four.
+    expect(summary.rows.map((r) => r[0])).toEqual(["Dining / Kitchen", "Dining : Kitchen", "Study"]);
+    const client = summary.columns.findIndex((c) => c.header === "Client Total Including GST");
+    expect(summary.rows.map((r) => r[client])).toEqual([7700, 4400, 0]);
+    expect(summary.totals?.[client]).toBe(12_100);
+    expect(summary.totals?.[1]).toBe(2);
+    const qty = dining.columns.findIndex((c) => c.header === "Qty");
+    expect(dining.rows.map((r) => r[qty])).toEqual([6, 1]);
+    expect(kitchen.rows.map((r) => [r[1], r[qty]])).toEqual([["Chair (also used here)", 4]]);
+    // Only specification columns with a value appear.
+    expect(dining.columns.map((c) => c.header)).toContain("Wattage (W)");
+    expect(kitchen.columns.map((c) => c.header)).not.toContain("Wattage (W)");
+    expect(dining.totals?.[dining.columns.findIndex((c) => c.header === "Client Total")]).toBe(7700);
+  });
+  it("leaves trade cost and margin out unless they are asked for", () => {
+    const withCosts = buildWorkbook(view, { costs: true, fields: [], scheduleType: "all" });
+    const without = buildWorkbook(view, { costs: false, fields: [], scheduleType: "all" });
+    const headers = (sheets: typeof without) => sheets.flatMap((s) => s.columns.map((c) => c.header));
+    expect(headers(withCosts)).toContain("Cost Total");
+    for (const header of headers(without)) expect(header).not.toMatch(/cost|margin/i);
+  });
+  it("exports one schedule on its own", () => {
+    const sheets = buildWorkbook(view, { costs: false, fields: builtInFields, scheduleType: "lighting" });
+    expect(sheets.map((s) => s.name)).toEqual(["Summary", "Dining Kitchen"]);
+    expect(sheets[1].rows).toHaveLength(1);
+    expect(sheets[0].title).toBe("Lighting Summary");
+  });
+  it("writes a real workbook that reads back as the same rows", async () => {
+    const sheets = buildWorkbook(view, { costs: true, fields: builtInFields, scheduleType: "all" });
+    const file = await writeWorkbook(sheets, { projectName: "Test Project", studioName: "Test Studio" });
+    expect(file.subarray(0, 2).toString()).toBe("PK");
+    const rows = await readWorkbook(file.buffer.slice(file.byteOffset, file.byteOffset + file.byteLength) as ArrayBuffer, 100);
+    expect(rows[0][0]).toBe("Test Project, Summary");
+    expect(rows[2].slice(0, 3)).toEqual(["Room", "Items", "Chosen"]);
+    expect(rows[3][0]).toBe("Dining / Kitchen");
+    // The heading row is found under the two title rows, and its columns are guessed.
+    expect(findHeaderRow(rows)).toBe(2);
+    expect(guessMapping(rows[2]).room).toBe(0);
   });
 });
