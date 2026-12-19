@@ -34,7 +34,7 @@ export default async function ClaimPage({ params }: PageProps<"/projects/[projec
         <Pill tone={holding ? "warn" : "neutral"}>{claimStatusLabel(claim.status)}</Pill>
       </SectionHeader>
 
-      <p className={`rise mb-6 max-w-3xl rounded-2xl border-l-4 bg-card px-6 py-5 shadow-[var(--shadow-soft)] ring-1 ring-foreground/[0.06] ${holding ? "border-destructive" : "border-foreground/20"}`}>
+      <p className={`rise mb-4 max-w-3xl rounded-xl border-l-4 bg-card px-4 py-3 text-sm shadow-[var(--shadow-soft)] ring-1 ring-foreground/[0.06] ${holding ? "border-destructive" : "border-foreground/20"}`}>
         {holding ? (
           <>
             <span className="font-semibold">This item is held as not delivered.</span> When the replacement arrives, tick it off on the Receiving page and set this claim to Closed. If the supplier gives a credit instead, set it to Credited.
@@ -50,14 +50,15 @@ export default async function ClaimPage({ params }: PageProps<"/projects/[projec
         )}
       </p>
 
-      <div className="grid gap-6">
+      <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.25fr)] lg:items-start">
+        <div className="grid min-w-0 gap-4">
         <Panel className="rise" title="What Is Wrong" description="Change the status as the supplier responds.">
           <ClaimStatusForm key={`${claim.status}-${claim.updatedAt.getTime()}`} claimId={claim.id} initial={{ status: (claimStatuses as readonly string[]).includes(claim.status) ? (claim.status as ClaimStatus) : "open", description: claim.description }} />
         </Panel>
 
         <Panel title="Photos" description={photos.length ? "Taken when the goods were received." : undefined}>
           {photos.length ? (
-            <ul aria-label="Claim photos" className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
+            <ul aria-label="Claim photos" className="grid grid-cols-2 gap-2 sm:grid-cols-3">
               {photos.map((photo, i) => (
                 <li key={photo.id}>
                   <a href={`/api/receiving/photos/${photo.id}`} target="_blank" rel="noreferrer" className="block aspect-square overflow-hidden rounded-xl ring-1 ring-foreground/10">
@@ -68,11 +69,12 @@ export default async function ClaimPage({ params }: PageProps<"/projects/[projec
               ))}
             </ul>
           ) : (
-            <p className="text-muted-foreground">No photos were added when this was received.</p>
+            <p className="text-sm text-muted-foreground">No photos were added when this was received.</p>
           )}
         </Panel>
+        </div>
 
-        <Panel title="Email to the Supplier" description={sentText ? `Sent ${sentText}. It is kept with the order's messages.` : "Drafted for you. Read it, change anything you like, then send it. Nothing has been sent yet."}>
+        <Panel className="min-w-0" title="Email to the Supplier" description={sentText ? `Sent ${sentText}. It is kept with the order's messages.` : "Drafted for you. Read it, change anything you like, then send it. Nothing has been sent yet."}>
           <ClaimEmailForm key={`${claim.emailedAt?.getTime() ?? 0}-${claim.updatedAt.getTime()}`} claimId={claim.id} initial={{ toEmail: claim.emailTo ?? "", subject: claim.emailSubject, body: claim.emailBody }} sentText={sentText} finished={!holding} photoCount={photos.length} />
         </Panel>
       </div>

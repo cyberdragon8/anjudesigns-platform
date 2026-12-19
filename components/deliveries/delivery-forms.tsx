@@ -202,7 +202,7 @@ export function LineDatesForm({ lineId, label, initial, otherLines }: { lineId: 
   });
   return (
     <FormProvider {...form}>
-      <form onSubmit={submit} noValidate aria-label={`Dates for ${label}`} className="grid gap-x-4 gap-y-2 sm:grid-cols-2 lg:grid-cols-4">
+      <form onSubmit={submit} noValidate aria-label={`Dates for ${label}`} className="grid gap-x-3 gap-y-0.5 sm:grid-cols-2 lg:grid-cols-4">
         <TextField<LineDatesInput> name="expectedShipDate" label="Expected Ship Date" type="date" />
         <TextField<LineDatesInput> name="expectedDeliveryDate" label="Expected Delivery Date" type="date" hint="The date the supplier has given" />
         <SelectField<LineDatesInput> name="destination" label="Deliver To" placeholder="Choose Where" options={options(destinations, destinationLabels)} />
