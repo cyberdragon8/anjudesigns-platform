@@ -60,7 +60,7 @@ flowchart TD
 | `lib/tour/ready.ts` | `photoTourReady`, the switch that hides the feature until the tables exist |
 | `workflows/jobs.ts` | `photoTourWorkflow` and its steps |
 | `app/(app)/projects/tour-actions.ts` | `startPanoramas`, `setStandingPoint`, `setStartRoom`, `choosePlan` |
-| `components/tour/tour-scene.tsx` | The 3D scene the views are captured from (an adapter, see below) |
+| `components/tour/tour-scene.tsx` | The shared `PlanScene`, set up for capturing from inside |
 | `components/tour/panorama-capture.tsx` | Cube camera to equirectangular capture |
 | `components/tour/capture-stage.tsx` | The hidden 3D canvas on the Photo Tour page |
 | `components/tour/tour-viewer.tsx` | The 360 degree viewer (plain three.js sphere and shader, no new dependency) |
@@ -86,7 +86,7 @@ The tables are added by migration `0034_photo_tour`, which also adds `tour` to `
 
 The Photo Tour page loads a small hidden 3D canvas of the plan (`capture-stage.tsx`). For each room, `PanoramaCapture` places a cube camera at the standing point at 1.6 metres, renders the six faces, and unwraps them in one shader pass into a 2048 by 1024 equirectangular JPEG. The middle of the picture looks up the page and turning right is clockwise on the plan, the same formula the viewer uses (`directionFromYawPitch` and `uvFromDirection`). The browser uploads it to the project's folder, then `startPanoramas` checks the path and the file and starts the job.
 
-The scene is `components/tour/tour-scene.tsx`: walls split around openings, floors and ceilings in each room's true shape, placed furniture as blocks, and a pale sky behind windows. It is a stand in for the shared `<PlanScene>` (Track 1). When `components/plans/plan-scene.tsx` lands, replace the body of `TourScene` with `return <PlanScene plan={plan} pieces={pieces} />;`. The ceiling and sky are added by the tour's own lighting component, so they stay.
+The scene is the shared plan scene: `components/tour/tour-scene.tsx` builds `buildSceneModel(plan, placedPieces, sceneFinishes)` and draws `<PlanScene showCeiling timeOfDay="midday" />`, the same model, finishes, furniture shapes and daylight as the studio's 3D view, seen from inside with ceilings. Only furniture placed on the plan is drawn. The capture applies the same filmic tone curve and exposure the 3D view uses on screen, and the cube camera reaches 1 kilometre so the sky dome shows through windows.
 
 ### Making the Picture
 

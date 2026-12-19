@@ -6,6 +6,7 @@ import { finishesForRender } from "@/lib/finishes/queries";
 import { getStyleProfile } from "@/lib/inspiration/queries";
 import type { PlanGeometry } from "@/lib/plans/geometry";
 import { layoutForPlan } from "@/lib/plans/placements";
+import { sceneFinishes } from "@/lib/plans/scene-data";
 import { loadSchedule, type ScheduleSlot } from "@/lib/selection/queries";
 import { inputsKey } from "./status";
 import { buildTourView, type TourView } from "./view";
@@ -113,9 +114,9 @@ export async function loadTourWorkspace(studioId: string, projectId: string) {
   const plan = plans.find((p) => p.id === tour?.planId) ?? plans.find((p) => p.status === "ready") ?? plans[0];
   const geometry = plan.geometry as PlanGeometry;
   const [rows, schedule] = await Promise.all([tour && tour.planId === plan.id ? listTourRooms(studioId, tour.id) : Promise.resolve([] as TourRoomRow[]), loadSchedule(studioId, projectId)]);
-  const { pieces } = await layoutForPlan(studioId, projectId, plan.id, geometry);
+  const [{ pieces }, finishes] = await Promise.all([layoutForPlan(studioId, projectId, plan.id, geometry), sceneFinishes(studioId, projectId, "studio").catch(() => [])]);
   const projectRooms = new Set(schedule.rooms.map((r) => r.id));
   const inputs = await Promise.all(geometry.rooms.map((space) => roomInputs(studioId, projectId, space.roomId && projectRooms.has(space.roomId) ? space.roomId : null, schedule)));
   const spaces = geometry.rooms.map((space, i) => ({ space, row: rows.find((r) => r.planRoomId === space.id) ?? null, inputs: inputs[i], linked: Boolean(space.roomId && projectRooms.has(space.roomId)) }));
-  return { plans: plans.map((p) => ({ id: p.id, name: p.name })), plan: { id: plan.id, name: plan.name, status: plan.status, geometry }, pieces, tour: tour && tour.planId === plan.id ? tour : null, spaces };
+  return { plans: plans.map((p) => ({ id: p.id, name: p.name })), plan: { id: plan.id, name: plan.name, status: plan.status, geometry }, pieces, finishes, tour: tour && tour.planId === plan.id ? tour : null, spaces };
 }

@@ -79,7 +79,7 @@ export default async function PhotoTourPage({ params }: { params: Promise<{ proj
           <TourViewerLoader view={view} caption={RENDER_CAPTION} />
         </Panel>
       ) : null}
-      <TourStudio projectId={project.id} planId={workspace.plan.id} plans={workspace.plans} plan={workspace.plan.geometry} pieces={workspace.pieces} rooms={rooms} startPlanRoomId={workspace.tour?.startPlanRoomId ?? null} />
+      <TourStudio projectId={project.id} planId={workspace.plan.id} plans={workspace.plans} plan={workspace.plan.geometry} pieces={workspace.pieces} finishes={workspace.finishes} rooms={rooms} startPlanRoomId={workspace.tour?.startPlanRoomId ?? null} />
       <p className="mt-6 max-w-3xl text-[13px] leading-relaxed text-muted-foreground">
         Each room takes about a minute and is made in the background, so you can leave this page. Furniture you place on the plan is kept where you put it. Rooms without placed furniture are arranged the way a designer would. Doorway markers come from the doors on the plan.
       </p>

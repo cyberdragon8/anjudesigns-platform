@@ -207,7 +207,7 @@ describe("panorama prompt", () => {
     expect(parts.filter((p) => "image" in p)).toEqual([{ image: 0 }, { image: 1 }]);
     expect(prompt).toContain("Image 2 is this exact product");
     expect(prompt).toContain("Count check before you finish: one armchair, one sofa.");
-    expect(prompt).toContain("Plain blocks in image 1");
+    expect(prompt).toContain("furniture shapes in image 1 mark where furniture stands");
     expect(prompt).toContain("Designer's notes: Evening light");
     expect(prompt).toContain("equirectangular");
     expect(/[–—]/.test(prompt)).toBe(false);

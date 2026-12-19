@@ -19,7 +19,7 @@ export type PanoramaPromptInput = {
   items: RenderItem[];
   finishes?: string[];
   notes: string | null;
-  // Whether plain blocks in the 3D view mark where furniture has been placed on the plan.
+  // Whether plain furniture shapes in the 3D view mark where furniture has been placed on the plan.
   blocks: boolean;
 };
 
@@ -61,7 +61,7 @@ export function buildPanoramaPrompt(input: PanoramaPromptInput): { prompt: strin
   if (input.items.length) {
     say(
       input.blocks
-        ? "Plain blocks in image 1 mark where furniture stands and its true size. Replace each block with the matching piece below, in exactly that place, facing the same way, at that size. A piece without a block goes where an interior designer would put it."
+        ? "Plain, untextured furniture shapes in image 1 mark where furniture stands and its true size. Replace each shape with the matching piece below, in exactly that place, facing the same way, at that size. A piece without a shape goes where an interior designer would put it."
         : "Arrange the pieces below the way an interior designer would for this room, at true scale, against the walls and around the room rather than all in one spot.",
       "Furnish the room with exactly these pieces and nothing else. Each is a real product the studio will supply. Show each one exactly as many times as its quantity, never more.",
       "Reproduce each product faithfully from its photo: the same shape, proportions, legs or base, materials, colours and details. Do not restyle, simplify or substitute any of them.",

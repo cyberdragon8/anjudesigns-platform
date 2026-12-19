@@ -15,6 +15,7 @@ import { Pill } from "@/components/ui/panel";
 import { Textarea } from "@/components/ui/textarea";
 import type { PlanGeometry } from "@/lib/plans/geometry";
 import type { Piece } from "@/lib/plans/layout";
+import type { SceneFinish } from "@/lib/plans/scene";
 import { defaultStandingPoint, distanceToEdge, insidePolygon, roomPolygon, WALL_CLEARANCE_MM, type Point } from "@/lib/tour/geometry";
 import { stateLabel, type PanoramaState } from "@/lib/tour/status";
 import { cn } from "@/lib/utils";
@@ -49,7 +50,7 @@ export function TourWatcher() {
   return null;
 }
 
-export function TourStudio({ projectId, planId, plans, plan, pieces, rooms, startPlanRoomId }: { projectId: string; planId: string; plans: { id: string; name: string }[]; plan: PlanGeometry; pieces: Piece[]; rooms: StudioTourRoom[]; startPlanRoomId: string | null }) {
+export function TourStudio({ projectId, planId, plans, plan, pieces, finishes, rooms, startPlanRoomId }: { projectId: string; planId: string; plans: { id: string; name: string }[]; plan: PlanGeometry; pieces: Piece[]; finishes: SceneFinish[]; rooms: StudioTourRoom[]; startPlanRoomId: string | null }) {
   const router = useRouter();
   const planField = useId();
   const [capture, setCapture] = useState<PanoramaCaptureHandle | null>(null);
@@ -96,7 +97,7 @@ export function TourStudio({ projectId, planId, plans, plan, pieces, rooms, star
 
   return (
     <div className="grid gap-4">
-      <CaptureStage plan={plan} pieces={pieces} onReady={onReady} />
+      <CaptureStage plan={plan} pieces={pieces} finishes={finishes} onReady={onReady} />
 
       <div className="flex flex-wrap items-end justify-between gap-4 rounded-2xl bg-card px-5 py-4 shadow-[var(--shadow-soft)] ring-1 ring-foreground/[0.06]">
         <div className="grid gap-1">
