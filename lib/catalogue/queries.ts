@@ -149,7 +149,7 @@ export function shapeCondition(shape: Shape) {
     sql`${products.name} ~* ${pattern}`,
     sql`${products.lookDescription} ~* ${pattern}`,
     sql`array_to_string(${products.styleTags}, ' ') ~* ${pattern}`,
-    shape === "round" ? sql`(${products.widthMm} > 0 and ${products.depthMm} > 0 and abs(${products.widthMm} - ${products.depthMm}) <= ${ROUND_RATIO} * greatest(${products.widthMm}, ${products.depthMm}))` : undefined,
+    shape === "round" ? sql`(${products.widthMm} > 0 and ${products.depthMm} > 0 and abs(${products.widthMm} - ${products.depthMm}) <= ${ROUND_RATIO}::numeric * greatest(${products.widthMm}, ${products.depthMm}))` : undefined,
   );
 }
 
