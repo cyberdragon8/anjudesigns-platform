@@ -102,6 +102,7 @@ export async function decide(presentationId: string, sectionId: string, slotId: 
   const { presentation, viewer } = access;
   if (viewer.kind === "studio") return fail("Only the client can approve or decline. You are previewing.");
   if (section.kind === "note") return fail("There is nothing to approve on a note.");
+  if (section.kind === "walkthrough") return fail("There is nothing to approve on the walkthrough. Leave a comment instead.");
 
   let itemName: string | null = null;
   let snapshot: { variantId: string | null; productName: string | null; clientPriceCents: number | null } = { variantId: null, productName: null, clientPriceCents: null };

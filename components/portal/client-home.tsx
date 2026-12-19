@@ -258,6 +258,22 @@ export async function ClientHome({ ctx, projectId, basePath }: { ctx: StudioCont
         )}
       </section>
 
+      {current.walk ? (
+        <section aria-labelledby="home-walk" className="mt-14">
+          <Link href={current.walk.href} className="card-link group flex flex-col gap-4 rounded-2xl bg-card p-7 shadow-[var(--shadow-soft)] ring-1 ring-foreground/[0.06] sm:flex-row sm:items-center sm:justify-between sm:p-9">
+            <span>
+              <h2 id="home-walk" className="text-[2rem] leading-tight">
+                Walk Your Home in 3D
+              </h2>
+              <span className="mt-2 block max-w-xl text-[15px] leading-relaxed text-muted-foreground">Step inside and walk from room to room, with the finishes and furniture chosen for you. From {current.walk.title}.</span>
+            </span>
+            <span aria-hidden className="flex size-11 shrink-0 items-center justify-center rounded-full bg-background text-brand transition-colors group-hover:bg-foreground group-hover:text-background">
+              <ArrowUpRight className="size-5" strokeWidth={1.6} />
+            </span>
+          </Link>
+        </section>
+      ) : null}
+
       {current.renders.length ? (
         <section aria-labelledby="home-renders" className="mt-14">
           <h2 id="home-renders" className="mb-1.5 text-[2rem]">

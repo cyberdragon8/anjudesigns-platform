@@ -16,10 +16,12 @@ export const sectionKinds = [
   { value: "note", label: "A Note From You" },
   { value: "tour", label: "Photo Tour of the Home" },
 ] as const;
+// Offered only once the database has the section kind for it. See lib/presentations/walkthrough.ts.
+export const walkthroughSectionKind = { value: "walkthrough", label: "Walk the Home" } as const;
 
 export const sectionSchema = z
   .object({
-    kind: z.enum(["note", "moodboard", "render", "items", "tour"], "Choose what to add"),
+    kind: z.enum(["note", "moodboard", "render", "items", "tour", "walkthrough"], "Choose what to add"),
     title: z.string().trim().max(120, "Keep the heading under 120 characters"),
     body: text(3000),
     // "" means the whole project (moodboard only).

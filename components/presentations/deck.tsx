@@ -21,6 +21,7 @@ import { TourViewerLoader } from "@/components/tour/tour-viewer-loader";
 import { BeforeAfter } from "./before-after";
 import { Lightbox, useFocusReturn } from "./lightbox";
 import { FollowBar, JoinCard, PresenterBar, useLivePoll, type LiveProps } from "./live";
+import { WalkTheHome } from "./walk-the-home";
 
 type Props = { presentationId: string; title: string; intro: string | null; studioName: string; logoUrl: string | null; projectName: string; viewerName: string; canDecide: boolean; preview: boolean; sections: Section[]; initialScreen?: number; live?: LiveProps };
 type Zoom = (src: string, alt: string) => void;
@@ -271,7 +272,7 @@ function ZoomableImage({ src, alt, onZoom, className, label }: { src: string; al
   );
 }
 
-function Slide({ section, props, onDone, onZoom, onOpenItem }: { section: Section; props: Props; onDone: () => void; onZoom: Zoom; onOpenItem: (slotId: string) => void }) {
+function Slide({ section, props, onDone, onZoom, onOpenItem, onWalking }: { section: Section; props: Props; onDone: () => void; onZoom: Zoom; onOpenItem: (slotId: string) => void; onWalking: (open: boolean) => void }) {
   const { presentationId, canDecide } = props;
   return (
     <div>
@@ -355,6 +356,8 @@ function Slide({ section, props, onDone, onZoom, onOpenItem }: { section: Sectio
           <p className="mt-8 text-muted-foreground">This render is no longer available.</p>
         )
       ) : null}
+
+      {section.kind === "walkthrough" ? <WalkTheHome levels={section.levels} finishes={section.finishes} onOpenChange={onWalking} /> : null}
 
       {section.kind === "items" ? (
         section.items.length ? (
@@ -493,7 +496,7 @@ function Contents({ props, index, onJump, onClose }: { props: Props; index: numb
           : s.kind === "tour"
             ? (s.tour?.rooms[0]?.src ?? null)
             : null;
-  const screens = [{ title: "Opening", kind: "Welcome", src: null as string | null }, ...props.sections.map((s) => ({ title: s.title, kind: { note: "Note", moodboard: "Style", render: "Render", items: "Furniture", tour: "Photo Tour" }[s.kind], src: thumb(s) })), { title: "Summary", kind: "Where things stand", src: null }];
+  const screens = [{ title: "Opening", kind: "Welcome", src: null as string | null }, ...props.sections.map((s) => ({ title: s.title, kind: { note: "Note", moodboard: "Style", render: "Render", items: "Furniture", tour: "Photo Tour", walkthrough: "Walk the Home" }[s.kind], src: thumb(s) })), { title: "Summary", kind: "Where things stand", src: null }];
   return (
     <div role="dialog" aria-modal="true" aria-labelledby={headingId} className="fixed inset-0 z-40 overflow-y-auto bg-background/97 backdrop-blur-md" onTouchStart={(e) => e.stopPropagation()} onTouchEnd={(e) => e.stopPropagation()}>
       <div className="sticky top-0 z-10 flex items-center justify-between gap-4 border-b border-foreground/[0.06] bg-background/90 px-5 py-3 backdrop-blur-md sm:px-10">
@@ -547,7 +550,8 @@ export function Deck(props: Props) {
   const [contents, setContents] = useState(false);
   const [zoom, setZoom] = useState<{ src: string; alt: string } | null>(null);
   const [sheet, setSheet] = useState<{ sectionId: string; slotId: string } | null>(null);
-  const overlay = contents || zoom !== null || sheet !== null;
+  const [walking, setWalking] = useState(false);
+  const overlay = contents || zoom !== null || sheet !== null || walking;
   const refresh = () => router.refresh();
 
   // Presenting live. The presenter's screen is sent to the server as it changes. A follower's deck jumps to the
@@ -720,7 +724,7 @@ export function Deck(props: Props) {
       <div ref={frame} className="flex-1 overflow-y-auto px-5 py-10 sm:px-10 sm:py-16">
         <main key={index} className="rise mx-auto max-w-6xl" aria-live="polite">
           {section ? (
-            <Slide section={section} props={props} onDone={refresh} onZoom={(src, alt) => setZoom({ src, alt })} onOpenItem={(slotId) => setSheet({ sectionId: section.id, slotId })} />
+            <Slide section={section} props={props} onDone={refresh} onZoom={(src, alt) => setZoom({ src, alt })} onOpenItem={(slotId) => setSheet({ sectionId: section.id, slotId })} onWalking={setWalking} />
           ) : index === total - 1 ? (
             <Summary props={props} targets={targets} onJump={go} onDone={refresh} />
           ) : (

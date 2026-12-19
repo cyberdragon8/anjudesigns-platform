@@ -11,10 +11,11 @@ import { copyProductImages } from "@/lib/catalogue/upsert";
 import { db } from "@/lib/db";
 import { audit } from "@/lib/db/audit";
 import { marginGate } from "@/lib/finance/margin-guard";
-import { memberships, presentationComments, presentations, presentationSections, projectMembers, renders, shareLinks, users } from "@/lib/db/schema";
+import { floorPlans, memberships, presentationComments, presentations, presentationSections, projectMembers, renders, shareLinks, users } from "@/lib/db/schema";
 import { appOrigin, notifyClients } from "@/lib/presentations/notify";
 import { loadSchedule } from "@/lib/selection/queries";
 import { expiryFromDays, newToken } from "@/lib/presentations/tokens";
+import { walkthroughSupported } from "@/lib/presentations/walkthrough";
 import { getProject, getRoom } from "@/lib/projects/queries";
 import { advanceStage } from "@/lib/projects/stage";
 import { normaliseMobile } from "@/lib/sms";
@@ -58,7 +59,7 @@ export async function updatePresentation(presentationId: string, input: unknown)
   return { ok: true as const };
 }
 
-const defaultTitles = { moodboard: "Style and Moodboard", render: "Render", items: "Furniture and Finishes", note: "", tour: "Walk Through Your Home" };
+const defaultTitles = { moodboard: "Style and Moodboard", render: "Render", items: "Furniture and Finishes", note: "", tour: "Walk Through Your Home", walkthrough: "Walk the Home" };
 
 export async function addSection(presentationId: string, input: unknown) {
   const parsed = sectionSchema.safeParse(input);
@@ -75,6 +76,10 @@ export async function addSection(presentationId: string, input: unknown) {
     // The tour section shows the project's photo tour, so it needs at least one finished room.
     const view = (await photoTourReady()) ? await loadTourView(ctx.studio.id, presentation.projectId, () => "") : null;
     if (!view) return { ok: false as const, fieldErrors: { kind: ["Make at least one room on the Photo Tour page first"] } };
+  } else if (d.kind === "walkthrough") {
+    if (!(await walkthroughSupported())) return { ok: false as const, fieldErrors: { kind: ["Walk the Home is not available yet"] } };
+    const plans = await db.select({ geometry: floorPlans.geometry, status: floorPlans.status }).from(floorPlans).where(and(eq(floorPlans.studioId, ctx.studio.id), eq(floorPlans.projectId, presentation.projectId)));
+    if (!plans.some((p) => (p.status === "ready" || p.status === "draft") && p.geometry.walls.length > 0)) return { ok: false as const, fieldErrors: { kind: ["Draw or upload a floor plan for this project first"] } };
   } else if (d.kind === "render") {
     const [render] = await db.select().from(renders).where(and(eq(renders.studioId, ctx.studio.id), eq(renders.projectId, presentation.projectId), eq(renders.id, d.renderId))).limit(1);
     if (!render || render.status !== "ready") return { ok: false as const, fieldErrors: { renderId: ["Choose a finished render from this project"] } };
