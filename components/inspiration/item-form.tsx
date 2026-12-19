@@ -66,12 +66,12 @@ export function ItemForm({ projectId, itemId, rooms, initial, backHref }: { proj
 
   return (
     <FormProvider {...form}>
-      <form onSubmit={onSubmit} noValidate aria-label="Image details" className="grid gap-5">
+      <form onSubmit={onSubmit} noValidate aria-label="Image details" className="grid gap-1">
         <SelectField<ItemInput> name="roomId" label="For" tip="inspiration.room" placeholder="Whole Project" allowEmpty options={rooms.map((r) => ({ value: r.id, label: r.name }))} />
         <TextAreaField<ItemInput> name="note" label="Your Note" rows={3} hint="What you like about it, or what to take from it" />
         <CheckboxField<ItemInput> name="onMoodboard" label="Show on the Moodboard" tip="inspiration.moodboard" />
         <FormError message={formError} />
-        <div className="flex flex-wrap items-center gap-5 border-t border-border/70 pt-5">
+        <div className="mt-3 flex flex-wrap items-center gap-4">
           <Button type="submit" disabled={form.formState.isSubmitting || !form.formState.isDirty}>
             {form.formState.isSubmitting ? "Saving" : "Save"}
           </Button>

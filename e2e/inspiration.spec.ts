@@ -91,7 +91,7 @@ test("inspiration: upload, AI concepts, style profile, moodboard and privacy", a
   const profile = form(page, "Style profile");
   await expect(profile.getByRole("button", { name: "Save Style Profile" })).toBeDisabled();
   await profile.getByRole("button", { name: "Draft From Inspiration" }).click();
-  await expect(page.getByText(/Drafted by AI from the brief and 3 images/).filter(shown)).toBeVisible({ timeout: 30_000 });
+  await expect(page.getByText(/Drafted from the brief and 3 images/).filter(shown)).toBeVisible({ timeout: 30_000 });
   await expect(profile.getByLabel("Design Direction")).toHaveValue(/relaxed coastal scheme/);
   await profile.getByLabel("Colour Palette").fill("sand\n#8a9a8b Sage");
   await profile.getByLabel("Colour Palette").blur();
