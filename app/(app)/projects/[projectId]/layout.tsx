@@ -116,7 +116,9 @@ export default async function ProjectLayout({ children, params }: LayoutProps<"/
 
       <ProjectTabs base={base} tabs={tabs} more={more} />
 
-      {children}
+      {/* Always at least a screen tall, so a short page or the loading placeholder cannot shrink the page and
+          pull the pinned tab bar up and down while moving between tabs. */}
+      <div className="min-h-dvh">{children}</div>
     </div>
   );
 }
