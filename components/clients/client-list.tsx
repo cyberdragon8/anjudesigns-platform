@@ -7,15 +7,16 @@ import { useState } from "react";
 import { Autocomplete } from "@/components/ui/autocomplete";
 import { EmptyState, Panel } from "@/components/ui/panel";
 import { matchScore, rankSuggestions } from "@/lib/search/suggest";
+import { formatAuPhone } from "@/lib/validation/common";
 
 export type ClientRow = { id: string; name: string; email: string | null; phone: string | null; projectCount: number };
 
 // A search box shows once the list is long enough to need one.
 const SEARCH_FROM = 8;
 
-const contact = (c: ClientRow) => [c.email, c.phone].filter(Boolean).join(", ");
-// Phone numbers match with or without their spaces.
-const texts = (c: ClientRow) => [c.name, c.email ?? "", c.phone ?? "", (c.phone ?? "").replace(/\s+/g, "")];
+const contact = (c: ClientRow) => [c.email, formatAuPhone(c.phone)].filter(Boolean).join(", ");
+// Phone numbers match as stored, as shown, and with or without their spaces.
+const texts = (c: ClientRow) => [c.name, c.email ?? "", c.phone ?? "", formatAuPhone(c.phone), formatAuPhone(c.phone).replace(/\s+/g, "")];
 
 /** The studio's clients, with a search by name, email or phone when there are many. */
 export function ClientList({ rows }: { rows: ClientRow[] }) {

@@ -8,6 +8,7 @@ import { audit } from "@/lib/db/audit";
 import { clients, projectMembers, projects, users } from "@/lib/db/schema";
 import { emailPortalWelcome } from "@/lib/portal/access";
 import { blank, clientSchema } from "@/lib/validation/projects";
+import { isEmailAddress } from "@/lib/validation/common";
 
 export async function saveClient(clientId: string | null, input: unknown) {
   const ctx = await requirePermission("projects.manage");
@@ -69,7 +70,7 @@ export async function removePortalAccess(clientId: string, userId: string) {
 // Sends the welcome email after someone is given access from the client page.
 export async function sendPortalWelcomeFor(clientId: string, email: string) {
   const ctx = await requirePermission("projects.manage");
-  if (!z.uuid().safeParse(clientId).success || !z.email().safeParse(email).success) return { ok: false as const };
+  if (!z.uuid().safeParse(clientId).success || !isEmailAddress(email)) return { ok: false as const };
   const [user] = await db.select({ id: users.id }).from(users).where(eq(users.email, email.toLowerCase())).limit(1);
   if (!user) return { ok: false as const };
   const s = await portalScope(clientId, user.id);

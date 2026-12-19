@@ -20,6 +20,7 @@ import { latestRequestByAgreement, listAgreements, requestsForAgreements } from 
 import { isProposalType, proposalTypeLabels } from "@/lib/proposals/types";
 import { accentSoft } from "@/lib/ui/accents";
 import { cn } from "@/lib/utils";
+import { formatAuPhone, telHref } from "@/lib/validation/common";
 
 // Every screen here needs the signed-in session, so it renders on the server per request.
 export const instant = false;
@@ -99,9 +100,9 @@ export default async function LeadPage({ params }: { params: Promise<{ leadId: s
                   <Pill tone="warn">No Email</Pill>
                 )}
                 {lead.phone ? (
-                  <a href={`tel:${lead.phone.replace(/\s+/g, "")}`} className="inline-flex items-center gap-1.5 hover:text-foreground">
+                  <a href={telHref(lead.phone)} className="inline-flex items-center gap-1.5 hover:text-foreground">
                     <Phone aria-hidden className="size-3.5" />
-                    {lead.phone}
+                    {formatAuPhone(lead.phone)}
                   </a>
                 ) : null}
                 {lead.siteAddress ? (

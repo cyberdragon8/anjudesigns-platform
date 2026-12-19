@@ -6,9 +6,10 @@ import { useEffect, useState } from "react";
 import { FormProvider, useFieldArray, useForm } from "react-hook-form";
 import { toast } from "sonner";
 import { acceptDraft, retryExtraction } from "@/app/(app)/projects/actions";
-import { CheckboxField, FormError, genericFailure, TextAreaField, TextField } from "@/components/form/field";
+import { CheckboxField, EmailField, FormError, genericFailure, PhoneField, TextAreaField, TextField } from "@/components/form/field";
 import { Button } from "@/components/ui/button";
 import { draftSchema, type DraftInput } from "@/lib/validation/projects";
+import { formatAuPhone } from "@/lib/validation/common";
 
 // Refreshes the page every few seconds while the document is being read.
 export function ExtractionWatcher() {
@@ -43,7 +44,7 @@ export function RetryButton({ projectId, documentId }: { projectId: string; docu
 export function DraftReview({ projectId, documentId, initial }: { projectId: string; documentId: string; initial: DraftInput }) {
   const router = useRouter();
   const [formError, setFormError] = useState<string | null>(null);
-  const form = useForm<DraftInput>({ resolver: zodResolver(draftSchema), mode: "onTouched", defaultValues: initial });
+  const form = useForm<DraftInput>({ resolver: zodResolver(draftSchema), mode: "onTouched", defaultValues: { ...initial, clientPhone: formatAuPhone(initial.clientPhone) } });
   const rooms = useFieldArray({ control: form.control, name: "rooms" });
 
   const onSubmit = form.handleSubmit(
@@ -73,8 +74,8 @@ export function DraftReview({ projectId, documentId, initial }: { projectId: str
           <TextField<DraftInput> name="name" label="Project Name" maxLength={120} autoComplete="off" />
           <div className="grid gap-6 sm:grid-cols-3">
             <TextField<DraftInput> name="clientName" label="Client Name" maxLength={120} autoComplete="off" />
-            <TextField<DraftInput> name="clientEmail" label="Client Email" type="email" autoComplete="off" />
-            <TextField<DraftInput> name="clientPhone" label="Client Phone" type="tel" autoComplete="off" />
+            <EmailField<DraftInput> name="clientEmail" label="Client Email" />
+            <PhoneField<DraftInput> name="clientPhone" label="Client Phone" />
           </div>
           <TextField<DraftInput> name="siteAddress" label="Site Address" maxLength={300} autoComplete="off" />
           <div className="grid gap-6 sm:grid-cols-2">

@@ -10,6 +10,7 @@ import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import type { ComposeInitial, ComposeKit } from "@/lib/mail/compose-types";
 import { followUpChoices } from "@/lib/mail/labels";
+import { noteSchema } from "@/lib/validation/mail";
 import { Composer } from "./composer";
 
 const selectClass = "h-10 rounded-full border border-input bg-card px-3.5 text-sm pointer-coarse:h-11";
@@ -181,6 +182,13 @@ export function NoteForm({ threadId }: { threadId: string }) {
       className="grid gap-2"
       onSubmit={async (e) => {
         e.preventDefault();
+        // The same check the server makes, shown under the note before anything is sent.
+        const checked = noteSchema.safeParse({ text });
+        if (!checked.success) {
+          setError(checked.error.issues[0]?.message ?? "Write the note");
+          document.getElementById(id)?.focus();
+          return;
+        }
         setError(null);
         setBusy(true);
         const result = await addNote(threadId, { text }).catch(() => null);
@@ -194,8 +202,23 @@ export function NoteForm({ threadId }: { threadId: string }) {
       <label htmlFor={id} className="text-sm font-medium">
         Internal Note
       </label>
-      <Textarea id={id} rows={2} value={text} maxLength={5000} onChange={(e) => setText(e.target.value)} placeholder="Only the studio team sees this. It is never sent." className="bg-card" />
-      <FormError message={error} />
+      <Textarea
+        id={id}
+        rows={2}
+        value={text}
+        maxLength={5000}
+        aria-invalid={error ? true : undefined}
+        aria-describedby={error ? `${id}-error` : undefined}
+        onChange={(e) => {
+          setText(e.target.value);
+          if (error) setError(null);
+        }}
+        placeholder="Only the studio team sees this. It is never sent."
+        className="bg-card"
+      />
+      <span id={`${id}-error`}>
+        <FormError message={error} />
+      </span>
       <div>
         <Button type="submit" variant="outline" disabled={busy || !text.trim()}>
           {busy ? "Adding" : "Add Note"}

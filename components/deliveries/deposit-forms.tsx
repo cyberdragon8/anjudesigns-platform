@@ -7,6 +7,7 @@ import { FormProvider, useForm, useWatch } from "react-hook-form";
 import { toast } from "sonner";
 import { recordPaymentOverride, saveDeliverySettings, saveDeposit } from "@/app/(app)/projects/delivery-actions";
 import { applyServerErrors, CheckboxField, FormError, genericFailure, SelectField, TextAreaField, TextField } from "@/components/form/field";
+import { FormPage } from "@/components/form/form-page";
 import { Button } from "@/components/ui/button";
 import { deliverySettingsSchema, depositSchema, overrideSchema, type DeliverySettingsInput, type DepositInput, type OverrideInput } from "@/lib/validation/deliveries";
 
@@ -31,8 +32,7 @@ export function DepositForm({ requestId, initial, customPercent, bills }: { requ
     router.refresh();
   });
   return (
-    <FormProvider {...form}>
-      <form onSubmit={submit} noValidate aria-label="Supplier deposit" className="grid max-w-3xl gap-x-4 gap-y-2 sm:grid-cols-2">
+    <FormPage form={form} onSubmit={submit} label="Supplier deposit" embedded bodyClassName="grid max-w-3xl gap-x-4 gap-y-2 sm:grid-cols-2">
         <div className="flex flex-wrap items-center gap-x-4 gap-y-2 sm:col-span-2">
           <CheckboxField<DepositInput> name="customOrder" label="Custom or Made to Order" />
           <button
@@ -56,9 +56,9 @@ export function DepositForm({ requestId, initial, customPercent, bills }: { requ
             { value: "amount", label: "A Dollar Amount" },
           ]}
         />
-        {kind === "amount" ? <TextField<DepositInput> name="depositAmount" label="Deposit Amount (AUD)" inputMode="decimal" autoComplete="off" /> : <TextField<DepositInput> name="depositPercent" label="Deposit Percentage" inputMode="decimal" autoComplete="off" hint="Enter 0 when the supplier asks for no deposit" />}
+        {kind === "amount" ? <TextField<DepositInput> name="depositAmount" label="Deposit Amount (AUD)" before="$" inputMode="decimal" autoComplete="off" /> : <TextField<DepositInput> name="depositPercent" label="Deposit Percentage" after="%" inputMode="decimal" autoComplete="off" hint="Enter 0 when the supplier asks for no deposit" />}
 
-        <TextField<DepositInput> name="depositPaid" label="Deposit Paid (AUD)" inputMode="decimal" autoComplete="off" hint="Leave empty until it is paid" />
+        <TextField<DepositInput> name="depositPaid" label="Deposit Paid (AUD)" before="$" inputMode="decimal" autoComplete="off" hint="Leave empty until it is paid" />
         <TextField<DepositInput> name="depositPaidOn" label="Date Deposit Paid" type="date" />
         <TextField<DepositInput> name="depositReference" label="Deposit Payment Reference" maxLength={100} autoComplete="off" />
         <SelectField<DepositInput> name="depositBillId" label="Bill the Deposit Was Paid Against" placeholder={bills.length ? "No Bill Linked" : "No Bills From This Supplier Yet"} allowEmpty options={bills} hint="Optional" />
@@ -73,7 +73,7 @@ export function DepositForm({ requestId, initial, customPercent, bills }: { requ
           ]}
         />
         <TextField<DepositInput> name="balanceDueDate" label="Balance Due Date" type="date" hint="Leave empty to follow the ship or delivery date" />
-        <TextField<DepositInput> name="balancePaid" label="Balance Paid (AUD)" inputMode="decimal" autoComplete="off" hint="Leave empty until it is paid" />
+        <TextField<DepositInput> name="balancePaid" label="Balance Paid (AUD)" before="$" inputMode="decimal" autoComplete="off" hint="Leave empty until it is paid" />
         <TextField<DepositInput> name="balancePaidOn" label="Date Balance Paid" type="date" />
         <div className="sm:col-span-2">
           <TextField<DepositInput> name="balanceReference" label="Balance Payment Reference" maxLength={100} autoComplete="off" />
@@ -86,8 +86,7 @@ export function DepositForm({ requestId, initial, customPercent, bills }: { requ
             {form.formState.isSubmitting ? "Saving" : "Save Supplier Payments"}
           </Button>
         </div>
-      </form>
-    </FormProvider>
+    </FormPage>
   );
 }
 
@@ -139,11 +138,10 @@ export function DeliverySettingsForm({ initial }: { initial: DeliverySettingsInp
     router.refresh();
   });
   return (
-    <FormProvider {...form}>
-      <form onSubmit={submit} noValidate aria-label="Deposit defaults" className="grid max-w-3xl gap-x-4 gap-y-2 sm:grid-cols-3">
-        <TextField<DeliverySettingsInput> name="customDepositPercent" label="Supplier Deposit, Custom Orders (%)" inputMode="decimal" autoComplete="off" />
-        <TextField<DeliverySettingsInput> name="standardDepositPercent" label="Supplier Deposit, Other Orders (%)" inputMode="decimal" autoComplete="off" />
-        <TextField<DeliverySettingsInput> name="clientSharePercent" label="Client Pays Before Ordering (%)" inputMode="decimal" autoComplete="off" />
+    <FormPage form={form} onSubmit={submit} label="Deposit defaults" embedded bodyClassName="grid max-w-3xl gap-x-4 gap-y-2 sm:grid-cols-3">
+        <TextField<DeliverySettingsInput> name="customDepositPercent" label="Supplier Deposit, Custom Orders (%)" after="%" inputMode="decimal" autoComplete="off" />
+        <TextField<DeliverySettingsInput> name="standardDepositPercent" label="Supplier Deposit, Other Orders (%)" after="%" inputMode="decimal" autoComplete="off" />
+        <TextField<DeliverySettingsInput> name="clientSharePercent" label="Client Pays Before Ordering (%)" after="%" inputMode="decimal" autoComplete="off" />
         <div className="sm:col-span-3">
           <FormError message={formError} />
         </div>
@@ -152,7 +150,6 @@ export function DeliverySettingsForm({ initial }: { initial: DeliverySettingsInp
             {form.formState.isSubmitting ? "Saving" : "Save Defaults"}
           </Button>
         </div>
-      </form>
-    </FormProvider>
+    </FormPage>
   );
 }

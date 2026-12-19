@@ -23,10 +23,10 @@ test("email is validated in the browser before anything is sent", async ({ page 
   });
   await page.goto("/sign-in");
   await page.getByRole("button", { name: "Email Me a Code" }).filter({ visible: true }).click();
-  await expect(page.locator("p[role=alert]:visible")).toHaveText("Enter your email address");
+  await expect(page.locator("p[role=alert]:visible")).toHaveText("Enter an email address like name@example.com");
   await page.getByLabel("Email Address").filter({ visible: true }).fill("not-an-email");
   await page.getByLabel("Email Address").filter({ visible: true }).blur();
-  await expect(page.locator("p[role=alert]:visible")).toContainText("Enter a valid email address");
+  await expect(page.locator("p[role=alert]:visible")).toContainText("Enter an email address like name@example.com");
   await expect(page.getByLabel("Email Address").filter({ visible: true })).toHaveAttribute("aria-invalid", "true");
   expect(authCalls).toEqual([]);
 });

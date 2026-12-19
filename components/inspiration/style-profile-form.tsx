@@ -3,10 +3,11 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { FormProvider, useForm } from "react-hook-form";
+import { useForm } from "react-hook-form";
 import { toast } from "sonner";
 import { draftProfile, saveProfile } from "@/app/(app)/projects/inspiration-actions";
-import { applyServerErrors, FormError, genericFailure, TextAreaField } from "@/components/form/field";
+import { applyServerErrors, genericFailure, TextAreaField } from "@/components/form/field";
+import { FormActions, FormPage } from "@/components/form/form-page";
 import { Button } from "@/components/ui/button";
 import { profileSchema, profileToForm, type ProfileInput } from "@/lib/validation/inspiration";
 
@@ -16,7 +17,7 @@ export function StyleProfileForm({ projectId, roomId, initial, hasSaved }: { pro
   const [notice, setNotice] = useState<string | null>(null);
   const [drafting, setDrafting] = useState(false);
   const form = useForm<ProfileInput>({ resolver: zodResolver(profileSchema), mode: "onTouched", defaultValues: initial });
-  const { isSubmitting, isDirty } = form.formState;
+  const { isSubmitting } = form.formState;
 
   async function draft() {
     setFormError(null);
@@ -50,8 +51,7 @@ export function StyleProfileForm({ projectId, roomId, initial, hasSaved }: { pro
   });
 
   return (
-    <FormProvider {...form}>
-      <form onSubmit={onSubmit} noValidate aria-label="Style profile" className="grid max-w-4xl gap-5">
+    <FormPage form={form} onSubmit={onSubmit} label="Style profile" embedded bodyClassName="grid max-w-4xl gap-5">
         <div className="flex flex-wrap items-center gap-4">
           <Button type="button" variant="outline" onClick={draft} disabled={drafting || isSubmitting}>
             {drafting ? "Drafting" : hasSaved ? "Redraft From Inspiration" : "Draft From Inspiration"}
@@ -74,14 +74,7 @@ export function StyleProfileForm({ projectId, roomId, initial, hasSaved }: { pro
           <TextAreaField<ProfileInput> name="materials" label="Materials and Finishes" rows={5} className="min-h-28" hint="One per line" />
           <TextAreaField<ProfileInput> name="avoid" label="Things to Avoid" tip="profile.avoid" rows={5} className="min-h-28" hint="One per line" />
         </div>
-        <FormError message={formError} />
-        <div className="flex flex-wrap items-center gap-4 border-t border-border/70 pt-5">
-          <Button type="submit" size="lg" disabled={isSubmitting || !isDirty}>
-            {isSubmitting ? "Saving" : "Save Style Profile"}
-          </Button>
-          {isDirty ? <p className="text-sm text-muted-foreground">You have unsaved changes.</p> : null}
-        </div>
-      </form>
-    </FormProvider>
+        <FormActions submitLabel="Save Style Profile" error={formError} sticky={false} requireChanges />
+    </FormPage>
   );
 }

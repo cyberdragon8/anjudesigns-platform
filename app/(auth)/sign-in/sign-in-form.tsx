@@ -4,7 +4,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { useRouter } from "next/navigation";
 import { useEffect, useId, useState } from "react";
 import { Controller, FormProvider, useForm } from "react-hook-form";
-import { TextField } from "@/components/form/field";
+import { EmailField } from "@/components/form/field";
 import { HelpTip } from "@/components/help-tip";
 import { Button } from "@/components/ui/button";
 import { InputOTP, InputOTPGroup, InputOTPSlot } from "@/components/ui/input-otp";
@@ -85,7 +85,7 @@ export function SignInForm() {
             <h1 className="text-4xl">Sign In</h1>
             <p className="mt-2 text-muted-foreground">Enter your email and we will send you a one time code. No password needed.</p>
           </div>
-          <TextField<SignInEmailInput> name="email" label="Email Address" tip="auth.email" type="email" autoComplete="email" inputMode="email" autoFocus placeholder="name@example.com" />
+          <EmailField<SignInEmailInput> name="email" label="Email Address" tip="auth.email" autoComplete="email" autoFocus placeholder="name@example.com" />
           <Button type="submit" size="lg" disabled={emailForm.formState.isSubmitting}>
             {emailForm.formState.isSubmitting ? "Sending Code" : "Email Me a Code"}
           </Button>

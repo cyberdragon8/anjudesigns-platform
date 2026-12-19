@@ -18,7 +18,7 @@ export function TokenManager({ tokens }: { tokens: TokenRow[] }) {
   const [formError, setFormError] = useState<string | null>(null);
   const [fresh, setFresh] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
-  const form = useForm<TokenNameInput>({ resolver: zodResolver(tokenNameSchema), mode: "onSubmit", defaultValues: { name: "" } });
+  const form = useForm<TokenNameInput>({ resolver: zodResolver(tokenNameSchema), mode: "onTouched", defaultValues: { name: "" } });
 
   const onSubmit = form.handleSubmit(async (values) => {
     setFormError(null);

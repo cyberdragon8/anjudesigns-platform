@@ -72,7 +72,7 @@ export function SignForm({ signRef, suggestedName, agreement = false }: { signRe
 function DeclineForm({ signRef, onBack }: { signRef: Ref; onBack: () => void }) {
   const router = useRouter();
   const [formError, setFormError] = useState<string | null>(null);
-  const form = useForm<DeclineInput>({ resolver: zodResolver(declineSchema), defaultValues: { reason: "" } });
+  const form = useForm<DeclineInput>({ resolver: zodResolver(declineSchema), mode: "onTouched", defaultValues: { reason: "" } });
   const submit = form.handleSubmit(async (values) => {
     setFormError(null);
     const result = await declineDocument(signRef, values).catch(() => null);

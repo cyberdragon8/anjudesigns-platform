@@ -1,31 +1,17 @@
 import { z } from "zod";
 import { leadSources } from "@/lib/leads/pipeline";
-import { parseMoney } from "@/lib/pricing/money";
 import { proposalTypes } from "@/lib/proposals/types";
+import { optionalAuPhone, optionalEmail, optionalMoney } from "./common";
 
 const text = (max: number) => z.string().trim().max(max, `Keep this under ${max.toLocaleString("en-AU")} characters`);
 
-const optionalEmail = z
-  .string()
-  .trim()
-  .max(254)
-  .refine((v) => v === "" || z.email().safeParse(v).success, "Enter a valid email address, like name@example.com");
-
-const optionalPhone = z
-  .string()
-  .trim()
-  .refine((v) => v === "" || /^[+()\d\s-]{6,20}$/.test(v), "Enter a phone number using digits, spaces, + or brackets");
-
-const moneyText = z
-  .string()
-  .trim()
-  .refine((v) => v === "" || parseMoney(v) !== null, "Enter an amount like 45000 or 45,000.50");
+const moneyText = optionalMoney("Enter an amount like 45000 or 45,000.50");
 
 export const leadSchema = z.object({
   clientName: z.string().trim().min(2, "Enter who the work is for").max(120, "Keep the name under 120 characters"),
   contactName: text(120),
   email: optionalEmail,
-  phone: optionalPhone,
+  phone: optionalAuPhone,
   siteAddress: text(300),
   source: z.enum(leadSources.map((s) => s.value) as [string, ...string[]], "Choose how they found you"),
   proposalType: z.enum([...proposalTypes, ""], "Choose the kind of proposal"),

@@ -6,11 +6,12 @@ import { useState } from "react";
 import { FormProvider, useForm, useWatch } from "react-hook-form";
 import { toast } from "sonner";
 import { addSection, createPresentation, createShareLink, deletePresentation, inviteClient, moveSection, removeClient, removeSection, replyAsStudio, revokeShareLink, setPublished, updatePresentation } from "@/app/(app)/projects/presentation-actions";
-import { applyServerErrors, FormError, genericFailure, SelectField, TextAreaField, TextField } from "@/components/form/field";
+import { applyServerErrors, EmailField, FormError, genericFailure, PhoneField, SelectField, TextAreaField, TextField } from "@/components/form/field";
 import { startLiveSession } from "@/app/present/live/actions";
 import { Button } from "@/components/ui/button";
 import { ConfirmInline } from "@/components/ui/confirm-inline";
 import { inviteSchema, presentationSchema, sectionKinds, sectionSchema, shareLinkSchema, type InviteInput, type PresentationInput, type SectionInput, type ShareLinkInput } from "@/lib/validation/presentations";
+import { formatAuMobile } from "@/lib/validation/common";
 
 const link = "text-sm underline underline-offset-4 disabled:text-muted-foreground disabled:no-underline";
 type Result = { ok: true } | { ok: false; fieldErrors: Record<string, string[] | undefined> } | { ok: false; formError: string } | null;
@@ -301,7 +302,7 @@ export function Clients({ projectId, members }: { projectId: string; members: Me
             <li key={m.id} className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 px-4 py-3 sm:px-5">
               <span className="min-w-0 break-words">
                 <span className="font-medium">{m.name}</span>
-                <span className="text-sm text-muted-foreground">, {[m.email, m.phone].filter(Boolean).join(", ")}</span>
+                <span className="text-sm text-muted-foreground">, {[m.email, formatAuMobile(m.phone)].filter(Boolean).join(", ")}</span>
               </span>
               <ConfirmInline
                 label="Remove Access"
@@ -325,8 +326,8 @@ export function Clients({ projectId, members }: { projectId: string; members: Me
         <form onSubmit={onSubmit} noValidate aria-label="Invite a client" className="grid gap-4">
           <div className="grid gap-4 sm:grid-cols-3 xl:grid-cols-2 2xl:grid-cols-3">
             <TextField<InviteInput> name="name" label="Client Name" maxLength={120} autoComplete="off" />
-            <TextField<InviteInput> name="email" label="Email Address" tip="presentation.invite" type="email" inputMode="email" autoComplete="off" />
-            <TextField<InviteInput> name="phone" label="Mobile for Texts" tip="presentation.sms" type="tel" inputMode="tel" autoComplete="off" />
+            <EmailField<InviteInput> name="email" label="Email Address" tip="presentation.invite" />
+            <PhoneField<InviteInput> name="phone" label="Mobile for Texts" tip="presentation.sms" kind="mobile" />
           </div>
           <FormError message={formError} />
           <div>

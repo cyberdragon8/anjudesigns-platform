@@ -8,6 +8,7 @@ import { FormProvider, useForm } from "react-hook-form";
 import { toast } from "sonner";
 import { addRevisionRound, deleteRevisionRound, deleteTimeEntry, discardTimer, invoiceExtraHours, saveFeeSettings, saveStudioTimeSettings, saveTimeEntry, startTimer, stopTimer } from "@/app/(app)/projects/time-actions";
 import { applyServerErrors, CheckboxField, FormError, genericFailure, SelectField, TextField } from "@/components/form/field";
+import { FormActions, FormPage } from "@/components/form/form-page";
 import { Button } from "@/components/ui/button";
 import { ConfirmInline } from "@/components/ui/confirm-inline";
 import { PanelList, PanelRow, Pill, quietButton } from "@/components/ui/panel";
@@ -51,7 +52,7 @@ export function TimerBar({ running, now, projects, fixedProjectId }: { running: 
   const router = useRouter();
   const [busy, setBusy] = useState<"stop" | "discard" | null>(null);
   const [formError, setFormError] = useState<string | null>(null);
-  const form = useForm<StartTimerInput>({ resolver: zodResolver(startTimerSchema), defaultValues: { projectId: fixedProjectId ?? (projects.length === 1 ? projects[0].value : ""), category: "design", note: "", billable: false } });
+  const form = useForm<StartTimerInput>({ resolver: zodResolver(startTimerSchema), mode: "onTouched", defaultValues: { projectId: fixedProjectId ?? (projects.length === 1 ? projects[0].value : ""), category: "design", note: "", billable: false } });
 
   const start = form.handleSubmit(async (values) => {
     setFormError(null);
@@ -292,26 +293,20 @@ export function FeeSettingsForm({ projectId, initial }: { projectId: string; ini
     const result = (await saveFeeSettings(projectId, values).catch(() => null)) as Result | null;
     if (!result) return setFormError(genericFailure);
     if (!result.ok) return result.fieldErrors ? applyServerErrors<FeeSettingsInput>(form.setError, result.fieldErrors) : setFormError(result.formError ?? genericFailure);
+    form.reset(form.getValues());
     toast.success("Fee settings saved");
     router.refresh();
   });
   return (
-    <FormProvider {...form}>
-      <form onSubmit={submit} noValidate aria-label="Fee settings" className="grid gap-x-5 gap-y-1 sm:grid-cols-2 lg:grid-cols-4">
-        <TextField<FeeSettingsInput> name="designFee" label="Design Fee Before GST (AUD)" inputMode="decimal" autoComplete="off" hint="The fixed fee in the agreement" />
-        <TextField<FeeSettingsInput> name="hoursAllowed" label="Hours Allowed for the Fee" inputMode="decimal" autoComplete="off" hint="Leave empty for no limit" />
-        <TextField<FeeSettingsInput> name="hourlyRate" label="Hourly Rate for Extra Work (AUD)" inputMode="decimal" autoComplete="off" hint="Before GST" />
+    <FormPage form={form} onSubmit={submit} label="Fee settings" embedded bodyClassName="grid gap-x-5 gap-y-1 sm:grid-cols-2 lg:grid-cols-4">
+        <TextField<FeeSettingsInput> name="designFee" label="Design Fee Before GST (AUD)" inputMode="decimal" before="$" hint="The fixed fee in the agreement" />
+        <TextField<FeeSettingsInput> name="hoursAllowed" label="Hours Allowed for the Fee" inputMode="decimal" after="hours" hint="Leave empty for no limit" />
+        <TextField<FeeSettingsInput> name="hourlyRate" label="Hourly Rate for Extra Work (AUD)" inputMode="decimal" before="$" hint="Before GST" />
         <TextField<FeeSettingsInput> name="revisionRounds" label="Revision Rounds Included" inputMode="numeric" autoComplete="off" />
-        <div className="grid gap-3 sm:col-span-2 lg:col-span-4">
-          <FormError message={formError} />
-          <div>
-            <Button type="submit" disabled={form.formState.isSubmitting}>
-              {form.formState.isSubmitting ? "Saving" : "Save Fee Settings"}
-            </Button>
-          </div>
+        <div className="sm:col-span-2 lg:col-span-4">
+          <FormActions submitLabel="Save Fee Settings" error={formError} sticky={false} />
         </div>
-      </form>
-    </FormProvider>
+    </FormPage>
   );
 }
 
@@ -324,24 +319,18 @@ export function StudioTimeSettingsForm({ initial }: { initial: StudioTimeSetting
     const result = (await saveStudioTimeSettings(values).catch(() => null)) as Result | null;
     if (!result) return setFormError(genericFailure);
     if (!result.ok) return result.fieldErrors ? applyServerErrors<StudioTimeSettingsInput>(form.setError, result.fieldErrors) : setFormError(result.formError ?? genericFailure);
+    form.reset(form.getValues());
     toast.success("Hourly rate settings saved");
     router.refresh();
   });
   return (
-    <FormProvider {...form}>
-      <form onSubmit={submit} noValidate aria-label="Hourly rate settings" className="grid max-w-2xl gap-x-5 gap-y-1 sm:grid-cols-2">
-        <TextField<StudioTimeSettingsInput> name="hourlyRate" label="Hourly Rate for Extra Work (AUD)" inputMode="decimal" autoComplete="off" hint="Before GST" />
+    <FormPage form={form} onSubmit={submit} label="Hourly rate settings" embedded bodyClassName="grid max-w-2xl gap-x-5 gap-y-1 sm:grid-cols-2">
+        <TextField<StudioTimeSettingsInput> name="hourlyRate" label="Hourly Rate for Extra Work (AUD)" inputMode="decimal" before="$" hint="Before GST" />
         <TextField<StudioTimeSettingsInput> name="revisionRounds" label="Revision Rounds Included" inputMode="numeric" autoComplete="off" />
-        <div className="grid gap-3 sm:col-span-2">
-          <FormError message={formError} />
-          <div>
-            <Button type="submit" disabled={form.formState.isSubmitting}>
-              {form.formState.isSubmitting ? "Saving" : "Save Hourly Rate Settings"}
-            </Button>
-          </div>
+        <div className="sm:col-span-2">
+          <FormActions submitLabel="Save Hourly Rate Settings" error={formError} sticky={false} />
         </div>
-      </form>
-    </FormProvider>
+    </FormPage>
   );
 }
 

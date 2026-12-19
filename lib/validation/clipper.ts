@@ -1,21 +1,15 @@
 import { z } from "zod";
 import { productSchema } from "./catalogue";
+import { isWebUrl, url } from "./common";
 
 // Shared by the Add From a Link form, the Web Clipper settings page and the clipper API, so the browser,
 // the extension and the server all check the same things.
 
 const text = (max: number) => z.string().trim().max(max, `Keep this under ${max.toLocaleString("en-AU")} characters`);
 
-export const isWebUrl = (value: string) => {
-  try {
-    const url = new URL(value);
-    return (url.protocol === "http:" || url.protocol === "https:") && Boolean(url.hostname);
-  } catch {
-    return false;
-  }
-};
+export { isWebUrl };
 
-const webUrl = (message: string) => z.string().trim().min(1, message).max(1000, "That link is too long").refine(isWebUrl, message);
+const webUrl = url;
 
 export const linkSchema = z.object({ url: webUrl("Paste the full link to the product's page, starting with https://") });
 export type LinkInput = z.infer<typeof linkSchema>;

@@ -11,6 +11,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { pollDelay, RENDERING, STARTING, stateSignature, stillWorking, type SchemeState } from "@/lib/schemes/compare";
 import { cn } from "@/lib/utils";
+import { steerSchema } from "@/lib/validation/schemes";
 
 const failure = "That did not work. Check your connection and try again.";
 
@@ -99,7 +100,8 @@ function SteerForm({ label, hint, button, busyText, onSubmit }: { label: string;
   const [steer, setSteer] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const tooLong = steer.length > 300 ? "Keep this under 300 characters" : null;
+  const checked = steerSchema.safeParse({ steer });
+  const tooLong = checked.success ? null : (checked.error.issues[0]?.message ?? "Keep this under 300 characters");
   return (
     <form
       noValidate

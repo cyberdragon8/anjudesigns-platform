@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { parseMoney } from "@/lib/pricing/money";
+import { money as amount, percent } from "./common";
 
 const choice = (message: string) => z.string().trim().min(1, message).max(120);
 const optionalChoice = z.string().trim().max(120);
@@ -18,7 +19,7 @@ export type MappingInput = z.infer<typeof mappingSchema>;
 
 const isDate = (value: string) => /^\d{4}-\d{2}-\d{2}$/.test(value) && !Number.isNaN(Date.parse(`${value}T00:00:00Z`));
 const dateField = (message: string) => z.string().trim().refine(isDate, message);
-const money = (message: string) => z.string().trim().refine((v) => (parseMoney(v) ?? 0) > 0, message);
+const money = (message: string) => amount(message, { positive: true });
 
 export const invoiceKinds = [
   { value: "deposit", label: "Deposit" },
@@ -66,10 +67,7 @@ export const financeSettingsSchema = z.object({
     .string()
     .trim()
     .refine((v) => /^\d{1,3}$/.test(v) && Number(v) >= 0 && Number(v) <= 120, "Enter a number of days from 0 to 120"),
-  depositPercent: z
-    .string()
-    .trim()
-    .refine((v) => /^\d{1,3}(\.\d{1,2})?$/.test(v) && Number(v) > 0 && Number(v) <= 100, "Enter a percentage between 1 and 100"),
+  depositPercent: percent({ min: 0.01, message: "Enter a percentage between 1 and 100" }),
   financialYearStartMonth: z
     .string()
     .trim()

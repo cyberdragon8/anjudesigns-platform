@@ -7,7 +7,7 @@ import { useDeferredValue, useId, useMemo, useRef, useState, type ReactNode } fr
 import { FormProvider, get, useFieldArray, useForm, useFormContext, useWatch, type Path } from "react-hook-form";
 import { toast } from "sonner";
 import { deleteAgreement, redraftAgreement, refreshStudioDetails, saveAgreement } from "@/app/(app)/proposals/actions";
-import { applyServerErrors, FormError, genericFailure, SelectField, TextField } from "@/components/form/field";
+import { applyServerErrors, EmailField, FormError, genericFailure, PhoneField, SelectField, TextField } from "@/components/form/field";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
@@ -22,6 +22,7 @@ import { agreementFormSchema } from "@/lib/validation/proposals";
 import { cn } from "@/lib/utils";
 import { AgreementView } from "./agreement-view";
 import { SendAgreementForm, type DayChoice } from "./send-panel";
+import { formatAuPhone } from "@/lib/validation/common";
 
 type Props = {
   agreementId: string;
@@ -306,7 +307,7 @@ export function AgreementBuilder({ agreementId, initial, base, types, suggestedF
   const [busy, setBusy] = useState<"redraft" | "studio" | "delete" | null>(null);
   const [redraftNotes, setRedraftNotes] = useState("");
   const [confirmDelete, setConfirmDelete] = useState(false);
-  const form = useForm<AgreementForm>({ resolver: zodResolver(agreementFormSchema), mode: "onTouched", defaultValues: initial });
+  const form = useForm<AgreementForm>({ resolver: zodResolver(agreementFormSchema), mode: "onTouched", defaultValues: { ...initial, client: { ...initial.client, phone: formatAuPhone(initial.client.phone) } } });
   const { isDirty, isSubmitting } = form.formState;
   const type = useWatch({ control: form.control, name: "type" });
 
@@ -319,7 +320,7 @@ export function AgreementBuilder({ agreementId, initial, base, types, suggestedF
         if ("fieldErrors" in result) applyServerErrors<AgreementForm>(form.setError, result.fieldErrors);
         return setFormError("formError" in result ? result.formError : "Some parts need fixing. Check the fields marked in red.");
       }
-      form.reset(values);
+      form.reset(form.getValues());
       toast.success("Proposal saved");
       router.refresh();
     },
@@ -378,8 +379,8 @@ export function AgreementBuilder({ agreementId, initial, base, types, suggestedF
             <div className="grid gap-x-4 sm:grid-cols-2">
               <TextField<AgreementForm> name="client.name" label="Client Name" maxLength={160} autoComplete="off" />
               <TextField<AgreementForm> name="client.attention" label="Attention" maxLength={160} autoComplete="off" hint="Optional. The person to address" />
-              <TextField<AgreementForm> name="client.email" label="Client Email" type="email" inputMode="email" autoComplete="off" />
-              <TextField<AgreementForm> name="client.phone" label="Client Phone" type="tel" inputMode="tel" autoComplete="off" />
+              <EmailField<AgreementForm> name="client.email" label="Client Email" />
+              <PhoneField<AgreementForm> name="client.phone" label="Client Phone" />
               <div className="sm:col-span-2">
                 <TextField<AgreementForm> name="siteAddress" label="Site Address" maxLength={300} autoComplete="off" />
               </div>

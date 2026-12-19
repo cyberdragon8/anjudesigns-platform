@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { emailField } from "./auth";
+import { email, optionalAuMobile } from "./common";
 
 const text = (max: number) => z.string().trim().max(max, `Keep this under ${max.toLocaleString("en-AU")} characters`);
 
@@ -33,8 +33,8 @@ export type SectionInput = z.infer<typeof sectionSchema>;
 
 export const inviteSchema = z.object({
   name: z.string().trim().min(2, "Enter the client's name").max(120, "Keep the name under 120 characters"),
-  email: emailField,
-  phone: z.string().trim().refine((v) => v === "" || /^(\+?61|0)4\d{8}$/.test(v.replace(/[\s()-]/g, "")), "Enter an Australian mobile, like 0412 345 678, or leave it empty"),
+  email,
+  phone: optionalAuMobile,
 });
 export type InviteInput = z.infer<typeof inviteSchema>;
 

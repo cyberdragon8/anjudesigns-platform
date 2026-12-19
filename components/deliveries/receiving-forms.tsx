@@ -8,7 +8,7 @@ import { useId, useRef, useState } from "react";
 import { FormProvider, useForm, useWatch } from "react-hook-form";
 import { toast } from "sonner";
 import { recordReceipt, removeReceipt, saveClaimEmail, sendClaimEmail, updateClaim } from "@/app/(app)/projects/delivery-actions";
-import { applyServerErrors, FormError, genericFailure, SelectField, TextAreaField, TextField } from "@/components/form/field";
+import { applyServerErrors, EmailField, FormError, genericFailure, SelectField, TextAreaField, TextField } from "@/components/form/field";
 import { Button } from "@/components/ui/button";
 import { destinationLabels, destinations, type Destination } from "@/lib/deliveries/calendar";
 import { claimStatusLabels, claimStatuses, conditionLabels, conditions } from "@/lib/deliveries/receiving";
@@ -220,7 +220,7 @@ export function ClaimEmailForm({ claimId, initial, sentText, finished, photoCoun
   return (
     <FormProvider {...form}>
       <form onSubmit={save} noValidate aria-label="Claim email to supplier" className="grid max-w-3xl gap-4">
-        <TextField<ClaimEmailInput> name="toEmail" label="Send To" type="email" inputMode="email" autoComplete="off" />
+        <EmailField<ClaimEmailInput> name="toEmail" label="Send To" />
         <TextField<ClaimEmailInput> name="subject" label="Subject" maxLength={200} autoComplete="off" />
         <TextAreaField<ClaimEmailInput> name="body" label="Message" rows={14} className="min-h-72" hint={photoCount ? `Up to 5 of the photos are attached when you send${sentText ? `. Last sent ${sentText}` : ""}` : sentText ? `Last sent ${sentText}` : undefined} />
         <FormError message={formError} />

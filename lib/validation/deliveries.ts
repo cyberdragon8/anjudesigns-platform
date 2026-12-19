@@ -2,7 +2,7 @@ import { z } from "zod";
 import { destinations, eventKinds, eventStatuses, isIsoDay, isTime } from "@/lib/deliveries/calendar";
 import { claimStatuses, conditions } from "@/lib/deliveries/receiving";
 import { parseMoney } from "@/lib/pricing/money";
-import { emailField } from "./auth";
+import { email, optionalAuPhone, optionalEmail, optionalMoney as optionalAmount, percent as percentOf, percentToBps } from "./common";
 
 // Shared by the forms and the server actions, so both check the same things and say the same words.
 
@@ -10,11 +10,10 @@ const optionalDate = (message = "Enter a date") => z.string().trim().refine((v) 
 const requiredDate = (message: string) => z.string().trim().refine(isIsoDay, message);
 const optionalTime = z.string().trim().refine((v) => v === "" || isTime(v), "Enter a time, such as 09:30");
 const shortText = (max: number, label: string) => z.string().trim().max(max, `Keep ${label} under ${max} characters`);
-const optionalMoney = z.string().trim().refine((v) => v === "" || parseMoney(v) != null, "Enter an amount in dollars, such as 2500");
-const percent = (message: string) => z.string().trim().refine((v) => /^\d{1,3}(\.\d{1,2})?$/.test(v) && Number(v) >= 0 && Number(v) <= 100, message);
-const optionalEmail = z.string().trim().max(254, "That email address is too long").refine((v) => v === "" || z.email().safeParse(v).success, "Enter a valid email address, like name@example.com");
+const optionalMoney = optionalAmount("Enter an amount in dollars, such as 2500");
+const percent = (message: string) => percentOf({ message });
 
-export const percentToBps = (value: string) => Math.round(Number(value) * 100);
+export { percentToBps };
 export const moneyOrZero = (value: string) => parseMoney(value) ?? 0;
 
 const windowOrder = (from: string, to: string) => !from || !to || !isTime(from) || !isTime(to) || to > from;
@@ -50,7 +49,7 @@ export const eventSchema = z
     tradeName: shortText(120, "the name"),
     tradeCompany: shortText(120, "the company"),
     tradeEmail: optionalEmail,
-    tradePhone: shortText(40, "the phone number"),
+    tradePhone: optionalAuPhone,
   })
   .refine((v) => windowOrder(v.startTime, v.endTime), { path: ["endTime"], message: "The end time must be after the start" })
   .refine((v) => v.endTime === "" || v.startTime !== "", { path: ["startTime"], message: "Enter a start time as well" });
@@ -60,7 +59,7 @@ export const emptyEvent: EventInput = { kind: "delivery", title: "", eventDate: 
 // Emailing a booking to a trade, or a delivery notice to the client.
 export const eventEmailSchema = z.object({
   audience: z.enum(["trade", "client"]),
-  toEmail: emailField,
+  toEmail: email,
   message: shortText(2000, "the message"),
 });
 export type EventEmailInput = z.infer<typeof eventEmailSchema>;
@@ -81,7 +80,7 @@ export const receiptSchema = z
 export type ReceiptInput = z.infer<typeof receiptSchema>;
 
 export const claimEmailSchema = z.object({
-  toEmail: emailField,
+  toEmail: email,
   subject: z.string().trim().min(3, "Enter a subject").max(200, "Keep the subject under 200 characters"),
   body: z.string().trim().min(20, "Write the message, at least a sentence").max(8000, "Keep the message under 8,000 characters"),
 });
