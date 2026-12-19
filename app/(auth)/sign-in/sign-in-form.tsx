@@ -6,7 +6,7 @@ import { useEffect, useId, useState } from "react";
 import { Controller, FormProvider, useForm } from "react-hook-form";
 import { EmailField } from "@/components/form/field";
 import { HelpTip } from "@/components/help-tip";
-import { Fingerprint } from "lucide-react";
+import { Fingerprint, Mail } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { InputOTP, InputOTPGroup, InputOTPSlot } from "@/components/ui/input-otp";
 import { Label } from "@/components/ui/label";
@@ -81,14 +81,15 @@ export function SignInForm() {
   if (!email) {
     return (
       <FormProvider {...emailForm}>
-        <form onSubmit={submitEmail} noValidate className="grid gap-5">
+        <form onSubmit={submitEmail} noValidate className="grid gap-4 [@media(max-height:860px)]:gap-3">
           <div>
-            <h1 className="text-[2rem] leading-tight">Sign In to Your Project</h1>
+            <h1 className="text-[1.75rem] leading-tight sm:text-[2rem] [@media(max-height:860px)]:text-[1.75rem]">Sign In to Your Project</h1>
             <p className="mt-1.5 text-sm text-muted-foreground">We will email you a one time code. No password needed.</p>
           </div>
           <div className="grid gap-3">
             <EmailField<SignInEmailInput> name="email" label="Email Address" autoComplete="email" autoFocus placeholder="name@example.com" className="h-10" />
             <Button type="submit" className="w-full" disabled={emailForm.formState.isSubmitting}>
+              <Mail aria-hidden />
               {emailForm.formState.isSubmitting ? "Sending Code" : "Email Me a Code"}
             </Button>
           </div>
@@ -108,11 +109,10 @@ export function SignInForm() {
                   {passkeyError}
                 </p>
               ) : (
-                <p className="text-[12px] text-muted-foreground">Face, fingerprint or device PIN, if you have signed in on this device before.</p>
+                <p className="text-[12px] text-muted-foreground">Face, fingerprint or device PIN on a device you have used before.</p>
               )}
             </div>
           ) : null}
-          <p className="text-[13px] text-muted-foreground">Your designer sends your invitation when your project begins.</p>
         </form>
       </FormProvider>
     );
