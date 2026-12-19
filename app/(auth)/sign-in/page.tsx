@@ -53,7 +53,7 @@ export default function SignInPage() {
         <div className="flex flex-1 items-center py-6 lg:py-6 [@media(max-height:860px)]:py-4">
           <div className="rise w-full max-w-[22rem]">
             <SignInForm />
-            <div className="mt-5 grid gap-1.5 border-t border-border pt-4 text-[13px] [@media(max-height:860px)]:mt-4 [@media(max-height:860px)]:pt-3">
+            <div className="mt-5 grid gap-1 border-t border-border pt-4 text-[12px] [@media(max-height:860px)]:mt-4 [@media(max-height:860px)]:pt-3">
               <p className="text-muted-foreground">No account yet? Your designer sends an invitation when your project begins.</p>
               <a href="https://studioanju.com.au/contact" className="inline-flex w-fit items-center gap-1 font-medium text-foreground underline-offset-4 hover:underline">
                 Start a new project
@@ -67,7 +67,7 @@ export default function SignInPage() {
             </div>
           </div>
         </div>
-        <footer className="flex flex-col gap-1 border-t border-border pt-3 text-[12px] text-muted-foreground xl:flex-row xl:items-center xl:justify-between xl:gap-6 xl:whitespace-nowrap">
+        <footer className="grid w-full max-w-[22rem] gap-0.5 border-t border-border pt-3 text-[11px] text-muted-foreground">
           <p>
             &copy; <CopyrightYear /> Studio Anju. All rights reserved.
           </p>

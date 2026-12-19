@@ -81,17 +81,18 @@ export function SignInForm() {
   if (!email) {
     return (
       <FormProvider {...emailForm}>
-        <form onSubmit={submitEmail} noValidate className="grid gap-4 [@media(max-height:860px)]:gap-3">
+        <form onSubmit={submitEmail} noValidate className="grid gap-4 [&_label]:text-[13px] [&_p[role=alert]]:text-[12px] [@media(max-height:860px)]:gap-3">
           <div>
-            <h1 className="text-[1.75rem] leading-tight sm:text-[2rem] [@media(max-height:860px)]:text-[1.75rem]">Sign In to Your Project</h1>
-            <p className="mt-1.5 text-sm text-muted-foreground">We will email you a one time code. No password needed.</p>
+            <h1 className="text-[1.6rem] leading-tight">Sign In to Your Project</h1>
+            <p className="mt-1 text-[13px] text-muted-foreground">We will email you a one time code. No password needed.</p>
           </div>
           <div className="grid gap-3">
             <EmailField<SignInEmailInput> name="email" label="Email Address" autoComplete="email" autoFocus placeholder="name@example.com" className="h-10" />
-            <Button type="submit" className="w-full" disabled={emailForm.formState.isSubmitting}>
-              <Mail aria-hidden />
+            <Button type="submit" variant="outline" className="h-10 w-full text-[13px]" disabled={emailForm.formState.isSubmitting}>
+              <Mail aria-hidden className="size-4" strokeWidth={1.7} />
               {emailForm.formState.isSubmitting ? "Sending Code" : "Email Me a Code"}
             </Button>
+            <p className="-mt-1 text-[11px] text-muted-foreground">We email you a 6 digit code to enter here. Works on any device.</p>
           </div>
           {passkeys ? (
             <div className="grid gap-3">
@@ -100,7 +101,7 @@ export function SignInForm() {
                 or
                 <span className="h-px flex-1 bg-border" />
               </div>
-              <Button type="button" variant="outline" className="w-full" disabled={passkeyBusy} onClick={signInWithPasskey}>
+              <Button type="button" variant="outline" className="h-10 w-full text-[13px]" disabled={passkeyBusy} onClick={signInWithPasskey}>
                 <Fingerprint aria-hidden className="size-4" strokeWidth={1.7} />
                 {passkeyBusy ? "Waiting for Your Device" : "Use a Passkey"}
               </Button>
@@ -109,7 +110,7 @@ export function SignInForm() {
                   {passkeyError}
                 </p>
               ) : (
-                <p className="text-[12px] text-muted-foreground">Face, fingerprint or device PIN on a device you have used before.</p>
+                <p className="-mt-1 text-[11px] text-muted-foreground">Face ID, Touch ID or your device PIN. Add one under Security.</p>
               )}
             </div>
           ) : null}
@@ -121,10 +122,10 @@ export function SignInForm() {
   const codeError = codeForm.formState.errors.code?.message;
 
   return (
-    <form onSubmit={submitCode} noValidate className="grid gap-5">
+    <form onSubmit={submitCode} noValidate className="grid gap-4 [&_label]:text-[13px] [&_p[role=alert]]:text-[12px]">
       <div>
-        <h1 className="text-[2rem] leading-tight">Check Your Email</h1>
-        <p className="mt-1.5 text-sm text-muted-foreground">
+        <h1 className="text-[1.6rem] leading-tight">Check Your Email</h1>
+        <p className="mt-1 text-[13px] text-muted-foreground">
           If <span className="font-medium text-foreground">{email}</span> has an account, a 6 digit code is on its way.
         </p>
       </div>
@@ -167,7 +168,7 @@ export function SignInForm() {
           </p>
         ) : null}
       </div>
-      <Button type="submit" className="w-full" disabled={codeForm.formState.isSubmitting}>
+      <Button type="submit" variant="outline" className="h-10 w-full text-[13px]" disabled={codeForm.formState.isSubmitting}>
         {codeForm.formState.isSubmitting ? "Signing In" : "Sign In"}
       </Button>
       {notice ? (
