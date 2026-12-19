@@ -2,6 +2,7 @@ import { LayoutTemplate } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Breadcrumbs } from "@/components/shell/breadcrumbs";
+import { CatalogueTabs } from "@/components/catalogue/catalogue-tabs";
 import { PageHeader } from "@/components/shell/page-header";
 import { EmptyState, Pill } from "@/components/ui/panel";
 import { requirePermission } from "@/lib/auth/session";
@@ -21,6 +22,7 @@ export default async function TemplatesPage() {
       <Breadcrumbs items={[{ label: "Catalogue", href: "/catalogue" }, { label: "Room Templates" }]} />
       <div>
         <PageHeader eyebrow="Sourcing" title="Room Templates" intro="Rooms your studio has furnished before, saved to start the next one from. Apply a template to a room in any project." route="/catalogue/templates" />
+        <CatalogueTabs current="templates" />
       </div>
 
       {templates.length === 0 ? (

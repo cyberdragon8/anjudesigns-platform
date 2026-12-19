@@ -1,5 +1,8 @@
 import type { Metadata } from "next";
+import { Heart } from "lucide-react";
 import Link from "next/link";
+import { AddProductsMenu } from "@/components/catalogue/add-products-menu";
+import { CatalogueTabs } from "@/components/catalogue/catalogue-tabs";
 import { z } from "zod";
 import { cookies } from "next/headers";
 import { CatalogueBrowser, Pager, PendingResults, ResultsBar } from "@/components/catalogue/browser";
@@ -140,15 +143,7 @@ export default async function CataloguePage({ searchParams }: { searchParams: Pr
     <>
       <PageHeader title="Catalogue" intro="Every product from your suppliers, with what it costs you and what you keep." route="/catalogue">
         {suppliers.length ? <PhotoSearch types={typeOptions} suppliers={suppliers.map((s) => ({ id: s.supplier.id, name: s.supplier.name }))} /> : null}
-        <Link href="/catalogue/import" className="underline underline-offset-4">
-          Import a Price List
-        </Link>
-        <Link href="/catalogue/add-from-link" className="underline underline-offset-4">
-          Add From a Link
-        </Link>
-        <Link href="/catalogue/new" className="bg-primary px-4 py-2 text-primary-foreground">
-          Add Product
-        </Link>
+        <AddProductsMenu />
       </PageHeader>
 
       {suppliers.length === 0 ? (
@@ -161,20 +156,20 @@ export default async function CataloguePage({ searchParams }: { searchParams: Pr
         </div>
       ) : (
         <CatalogueBrowser>
-          <nav aria-label="Sourcing tools" className="rise mb-6 flex flex-wrap items-center gap-2 text-sm">
-            <Link href={favLink} aria-current={filter.favouritesOnly ? "true" : undefined} className="inline-flex h-10 items-center rounded-md px-4 font-medium ring-1 ring-inset ring-foreground/15 transition-colors hover:ring-foreground/35 aria-[current]:bg-foreground aria-[current]:text-background pointer-coarse:h-11">
-              {filter.favouritesOnly ? "Showing Favourites Only" : "Favourites Only"}
+          {/* Where to look: the whole catalogue, or the studio's saved favourites, templates and alerts. Favourites Only
+              is a switch on this view, so it sits apart at the end. */}
+          <CatalogueTabs current="all">
+            <Link
+              href={favLink}
+              role="switch"
+              aria-checked={filter.favouritesOnly}
+              data-guide="catalogue.favourites-only"
+              className="mb-2 inline-flex h-8 items-center gap-2 rounded-md px-3 text-[13px] ring-1 ring-inset ring-foreground/15 transition-colors hover:ring-foreground/35 aria-checked:ring-brand/60 aria-checked:text-foreground pointer-coarse:h-11"
+            >
+              <Heart aria-hidden className={filter.favouritesOnly ? "size-3.5 fill-brand text-brand" : "size-3.5 text-muted-foreground"} strokeWidth={1.8} />
+              Favourites Only
             </Link>
-            <Link href="/catalogue/favourites" className="inline-flex h-10 items-center rounded-md px-4 underline-offset-4 hover:underline pointer-coarse:h-11">
-              Favourites and Collections
-            </Link>
-            <Link href="/catalogue/templates" className="inline-flex h-10 items-center rounded-md px-4 underline-offset-4 hover:underline pointer-coarse:h-11">
-              Room Templates
-            </Link>
-            <Link href="/catalogue/alerts" className="inline-flex h-10 items-center rounded-md px-4 underline-offset-4 hover:underline pointer-coarse:h-11">
-              Price and Stock Alerts
-            </Link>
-          </nav>
+          </CatalogueTabs>
           <CatalogueFilters suppliers={suppliers.map((s) => ({ id: s.supplier.id, name: s.supplier.name }))} types={PRODUCT_TYPES.filter((t) => categories.includes(t.key)).map((t) => ({ key: t.key, name: t.name }))} sort={filter.sort} canSeeCosts={showCosts} />
           <ResultsBar
             count={`${products}${result.pages > 1 && result.rows.length ? `, showing ${first.toLocaleString("en-AU")} to ${(first + result.rows.length - 1).toLocaleString("en-AU")}` : ""}`}

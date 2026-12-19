@@ -161,10 +161,10 @@ test("sourcing: fit check, find similar, favourites, room templates, price alert
   await button(page, "Add Harbour Console to Favourites").click();
   await expect(text(page, "Added to Favourites")).toBeVisible();
   await expect(button(page, "Remove Harbour Console from Favourites")).toHaveAttribute("aria-pressed", "true");
-  await link(page, "Favourites Only").click();
+  await page.getByRole("switch", { name: "Favourites Only" }).filter({ visible: true }).click();
   await page.waitForURL(/fav=1/);
   await expect(page.getByRole("status").filter(shown).filter({ hasText: /product/ })).toContainText("1 product");
-  await expect(link(page, "Showing Favourites Only")).toBeVisible();
+  await expect(page.getByRole("switch", { name: "Favourites Only" }).filter({ visible: true })).toHaveAttribute("aria-checked", "true");
 
   await page.goto("/catalogue/favourites");
   await expect(page.getByRole("heading", { name: "Favourites", level: 1 }).filter(shown)).toBeVisible();
