@@ -120,7 +120,7 @@ function RequestItem({ row, days, defaultDays }: { row: AgreementRequestRow; day
         <div className="flex flex-wrap items-end gap-3 rounded-xl bg-background/60 p-4 ring-1 ring-foreground/[0.06]">
           <label className="grid gap-1 text-sm">
             <span className="font-medium">New Link Expires After</span>
-            <select value={resendDays} onChange={(e) => setResendDays(e.target.value)} className="h-11 rounded-xl border border-input bg-card px-3.5 text-sm">
+            <select value={resendDays} onChange={(e) => setResendDays(e.target.value)} className="h-11 rounded-md border border-input bg-card px-3.5 text-sm">
               {days.map((d) => (
                 <option key={d.value} value={d.value}>
                   {d.label}

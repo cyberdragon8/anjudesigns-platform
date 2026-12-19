@@ -16,7 +16,7 @@ import { quietLink } from "./bits";
 type FileData = { fileName: string; rows: string[][]; truncated: boolean };
 type Done = { imported: number; roomsCreated: number; matched: number; skipped: number };
 
-const select = "h-11 w-full rounded-xl border border-input bg-card px-3 text-sm outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50";
+const select = "h-11 w-full rounded-md border border-input bg-card px-3 text-sm outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50";
 const step = "rounded-2xl bg-card p-5 shadow-[var(--shadow-soft)] ring-1 ring-foreground/[0.06] sm:p-7";
 const heading = "font-heading text-[1.5rem] leading-tight";
 const plural = (n: number, one: string, many: string) => `${n.toLocaleString("en-AU")} ${n === 1 ? one : many}`;
@@ -87,7 +87,7 @@ export function ImportWizard({ projectId, rooms, codes }: { projectId: string; r
           {done.skipped ? ` ${plural(done.skipped, "row was", "rows were")} left out.` : ""}
         </p>
         <div className="mt-5 flex flex-wrap items-center gap-4">
-          <Link href={`/projects/${projectId}/schedule`} className="inline-flex h-11 items-center rounded-full bg-primary px-5 text-sm font-medium text-primary-foreground">
+          <Link href={`/projects/${projectId}/schedule`} className="inline-flex h-11 items-center rounded-md bg-primary px-5 text-sm font-medium text-primary-foreground">
             Open Selections
           </Link>
           <button

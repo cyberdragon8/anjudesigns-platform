@@ -9,7 +9,7 @@ import { ChooseScheme, RenderAgain, SchemeProgress } from "./scheme-forms";
 
 /** A status word laid over a picture, on its own light backing so it reads on any image. */
 export function OverPicture({ children }: { children: ReactNode }) {
-  return <span className="inline-flex rounded-full bg-card shadow-[var(--shadow-soft)]">{children}</span>;
+  return <span className="inline-flex rounded-md bg-card shadow-[var(--shadow-soft)]">{children}</span>;
 }
 
 export const schemeSettled = (status: SchemeView["status"]) => status === "ready" || status === "chosen" || status === "set_aside";
@@ -72,7 +72,7 @@ export function SchemePicture({ scheme, size = "card" }: { scheme: SchemeView; s
 export function PaletteStrip({ palette, className }: { palette: SchemeView["palette"]; className?: string }) {
   if (!palette.length) return null;
   return (
-    <ul aria-label="Palette" className={cn("flex h-4 overflow-hidden rounded-full ring-1 ring-foreground/10", className)}>
+    <ul aria-label="Palette" className={cn("flex h-4 overflow-hidden rounded-sm ring-1 ring-foreground/10", className)}>
       {palette.map((c) => (
         <li key={c.hex} title={c.name} className="flex-1" style={{ backgroundColor: c.hex }}>
           <span className="sr-only">{c.name}</span>
@@ -143,7 +143,7 @@ export function SchemeCard({ scheme, budgetCents, gstInclusive }: { scheme: Sche
         {settled ? (
           <div className="mt-auto grid gap-2 pt-2">
             <ChooseScheme projectId={scheme.projectId} schemeId={scheme.id} chosen={scheme.status === "chosen"} className="w-full" />
-            <Link href={href} className="inline-flex h-10 items-center justify-center rounded-full px-4 text-sm font-medium ring-1 ring-inset ring-foreground/15 transition-colors hover:bg-muted hover:ring-foreground/30 pointer-coarse:h-11">
+            <Link href={href} className="inline-flex h-10 items-center justify-center rounded-md px-4 text-sm font-medium ring-1 ring-inset ring-foreground/15 transition-colors hover:bg-muted hover:ring-foreground/30 pointer-coarse:h-11">
               Open and Fine Tune
             </Link>
           </div>

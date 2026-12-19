@@ -15,10 +15,10 @@ export default async function MailPage({ searchParams }: { searchParams: Promise
   return (
     <>
       <PageHeader title="Mail" intro="Every email with clients, suppliers and trades, filed by project and kept out of your own inbox." route="/mail">
-        <Link href="/mail/contacts" className="inline-flex h-11 items-center rounded-full px-4 ring-1 ring-foreground/10 transition-colors hover:bg-card pointer-fine:h-10">
+        <Link href="/mail/contacts" className="inline-flex h-11 items-center rounded-md px-4 ring-1 ring-foreground/10 transition-colors hover:bg-card pointer-fine:h-10">
           Trade Contacts
         </Link>
-        <Link href="/settings/email" className="inline-flex h-11 items-center rounded-full px-4 ring-1 ring-foreground/10 transition-colors hover:bg-card pointer-fine:h-10">
+        <Link href="/settings/email" className="inline-flex h-11 items-center rounded-md px-4 ring-1 ring-foreground/10 transition-colors hover:bg-card pointer-fine:h-10">
           Email Settings
         </Link>
       </PageHeader>

@@ -11,8 +11,8 @@ export const metadata = privateLinkPage("Unsubscribe");
 type PageProps = { params: Promise<{ token: string }>; searchParams: Promise<{ done?: string | string[] }> };
 
 const lead = "mt-5 text-lg leading-relaxed text-foreground/80";
-const primary = "inline-flex h-12 items-center rounded-full bg-primary px-7 text-[15px] font-medium text-primary-foreground";
-const quiet = "inline-flex h-12 items-center rounded-full bg-card px-7 text-[15px] font-medium ring-1 ring-foreground/12 hover:ring-foreground/30";
+const primary = "inline-flex h-12 items-center rounded-md bg-primary px-7 text-[15px] font-medium text-primary-foreground";
+const quiet = "inline-flex h-12 items-center rounded-md bg-card px-7 text-[15px] font-medium ring-1 ring-foreground/12 hover:ring-foreground/30";
 
 function Message({ title, children }: { title: string; children: React.ReactNode }) {
   return (

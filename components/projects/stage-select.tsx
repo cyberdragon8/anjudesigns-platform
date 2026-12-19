@@ -57,7 +57,7 @@ export function StageSelect({ projectId, stage, dates }: { projectId: string; st
               aria-checked={on}
               onClick={() => choose(s.value)}
               className={cn(
-                "group relative flex h-10 min-w-0 items-center gap-2 overflow-hidden rounded-lg px-3 text-left text-[13px] transition-colors max-sm:min-w-32 pointer-coarse:h-11",
+                "group relative flex h-10 min-w-0 items-center gap-2 overflow-hidden rounded-md px-3 text-left text-[13px] transition-colors max-sm:min-w-32 pointer-coarse:h-11",
                 on && cn(accentSolid[stageAccent[s.value]], "shadow-[var(--shadow-soft)]"),
                 done && cn(accentSoft[stageAccent[s.value]], "hover:brightness-95"),
                 !on && !done && "text-muted-foreground ring-1 ring-inset ring-border hover:text-foreground hover:ring-foreground/25",

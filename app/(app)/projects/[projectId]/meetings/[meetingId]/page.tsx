@@ -17,7 +17,7 @@ export const instant = false;
 
 export const metadata: Metadata = { title: "Meeting Notes" };
 
-const card = "rise max-w-2xl rounded-[0.875rem] bg-card p-5 shadow-[var(--shadow-soft)] ring-1";
+const card = "rise max-w-2xl rounded-xl bg-card p-5 shadow-[var(--shadow-soft)] ring-1";
 const minutes = (seconds: number) => (seconds < 60 ? `${seconds} seconds` : `${Math.round(seconds / 60)} ${Math.round(seconds / 60) === 1 ? "minute" : "minutes"}`);
 
 export default async function MeetingPage({ params }: { params: Promise<{ projectId: string; meetingId: string }> }) {

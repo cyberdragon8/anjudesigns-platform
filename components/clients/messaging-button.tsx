@@ -15,7 +15,7 @@ export function MessagingButton({ clientId, channel, address, allow, label, done
       type="button"
       disabled={busy}
       aria-label={`${label}: ${address}`}
-      className="inline-flex h-10 items-center rounded-full bg-card px-4 text-sm font-medium ring-1 ring-foreground/12 hover:ring-foreground/30 disabled:opacity-50 pointer-coarse:h-11"
+      className="inline-flex h-10 items-center rounded-md bg-card px-4 text-sm font-medium ring-1 ring-foreground/12 hover:ring-foreground/30 disabled:opacity-50 pointer-coarse:h-11"
       onClick={async () => {
         setBusy(true);
         const result = await setClientOptionalMessages(clientId, channel, address, allow).catch(() => null);

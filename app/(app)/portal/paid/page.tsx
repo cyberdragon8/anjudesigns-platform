@@ -45,7 +45,7 @@ export default async function PaidPage({ searchParams }: { searchParams: Promise
           : "Your payment is being confirmed. It usually shows as paid within a minute."}
       </p>
       <p className="mt-4 leading-relaxed text-muted-foreground">Your card details went straight to our payment provider. We never see or keep them.</p>
-      <Link href="/portal" className="mt-10 inline-flex h-12 items-center rounded-full bg-foreground px-7 text-[15px] font-medium text-background transition-opacity hover:opacity-90">
+      <Link href="/portal" className="mt-10 inline-flex h-12 items-center rounded-md bg-foreground px-7 text-[15px] font-medium text-background transition-opacity hover:opacity-90">
         Back to Your Invoices
       </Link>
     </div>

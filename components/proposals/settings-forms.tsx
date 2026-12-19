@@ -17,7 +17,7 @@ import { cn } from "@/lib/utils";
 import { clauseLibrarySchema, openingWordingSchema, type ClauseLibraryInput, type OpeningWordingInput } from "@/lib/validation/proposals";
 
 type Result = { ok: true } | { ok: false; fieldErrors: Record<string, string[] | undefined> } | { ok: false; formError: string };
-const iconButton = "flex size-9 items-center justify-center rounded-lg text-muted-foreground ring-1 ring-inset ring-foreground/10 transition-colors hover:bg-muted hover:text-foreground disabled:opacity-40 pointer-coarse:size-11";
+const iconButton = "flex size-9 items-center justify-center rounded-md text-muted-foreground ring-1 ring-inset ring-foreground/10 transition-colors hover:bg-muted hover:text-foreground disabled:opacity-40 pointer-coarse:size-11";
 
 // The detailed terms page: the opening and payment wording, and every term on its own. The page holds two forms,
 // so each ends with the shared action bar (FormActions) in place, not stuck to the screen.

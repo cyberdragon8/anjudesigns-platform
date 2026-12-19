@@ -220,9 +220,9 @@ function ItemSheet({ item, sectionId, props, onClose, onDone, onZoom }: { item: 
   return (
     <div className="fixed inset-0 z-40 flex items-end justify-center sm:items-center sm:p-6" onTouchStart={(e) => e.stopPropagation()} onTouchEnd={(e) => e.stopPropagation()}>
       <button type="button" tabIndex={-1} aria-hidden className="absolute inset-0 bg-black/50 backdrop-blur-sm" onClick={onClose} />
-      <div role="dialog" aria-modal="true" aria-labelledby={headingId} className="rise relative max-h-[92dvh] w-full overflow-y-auto rounded-t-3xl bg-background pb-[max(1.5rem,env(safe-area-inset-bottom))] shadow-[var(--shadow-lift)] sm:max-w-4xl sm:rounded-3xl">
+      <div role="dialog" aria-modal="true" aria-labelledby={headingId} className="rise relative max-h-[92dvh] w-full overflow-y-auto rounded-t-2xl bg-background pb-[max(1.5rem,env(safe-area-inset-bottom))] shadow-[var(--shadow-lift)] sm:max-w-4xl sm:rounded-2xl">
         <div className="sticky top-0 z-10 flex justify-end bg-gradient-to-b from-background via-background/90 to-transparent px-4 pt-3 sm:px-6">
-          <button ref={close} type="button" className="h-11 rounded-full bg-card px-5 text-sm font-medium ring-1 ring-foreground/12" onClick={onClose}>
+          <button ref={close} type="button" className="h-11 rounded-md bg-card px-5 text-sm font-medium ring-1 ring-foreground/12" onClick={onClose}>
             Close
           </button>
         </div>
@@ -263,7 +263,7 @@ function ItemSheet({ item, sectionId, props, onClose, onDone, onZoom }: { item: 
 
 function ZoomableImage({ src, alt, onZoom, className, label }: { src: string; alt: string; onZoom: Zoom; className?: string; label: string }) {
   return (
-    <button type="button" aria-label={label} aria-haspopup="dialog" onClick={() => onZoom(src, alt)} className="block w-full cursor-zoom-in outline-none focus-visible:ring-3 focus-visible:ring-ring/50 sm:rounded-3xl">
+    <button type="button" aria-label={label} aria-haspopup="dialog" onClick={() => onZoom(src, alt)} className="block w-full cursor-zoom-in outline-none focus-visible:ring-3 focus-visible:ring-ring/50 sm:rounded-2xl">
       {/* eslint-disable-next-line @next/next/no-img-element -- private file served by our own route */}
       <img src={src} alt={alt} loading="lazy" className={className} />
     </button>
@@ -331,7 +331,7 @@ function Slide({ section, props, onDone, onZoom, onOpenItem }: { section: Sectio
                 alt={`Render of ${section.roomName ?? "the room"}`}
                 label={`View render of ${section.roomName ?? "the room"} larger`}
                 onZoom={onZoom}
-                className="max-h-[78vh] w-full bg-foreground/[0.04] object-contain shadow-[var(--shadow-lift)] sm:rounded-3xl"
+                className="max-h-[78vh] w-full bg-foreground/[0.04] object-contain shadow-[var(--shadow-lift)] sm:rounded-2xl"
               />
             )}
             <figcaption className="mt-3 px-5 text-sm text-muted-foreground sm:px-0">{RENDER_CAPTION}</figcaption>
@@ -483,7 +483,7 @@ function Contents({ props, index, onJump, onClose }: { props: Props; index: numb
         <h2 id={headingId} className="font-heading text-[1.6rem] leading-none">
           Contents
         </h2>
-        <button ref={close} type="button" className="h-11 rounded-full bg-card px-5 text-sm font-medium ring-1 ring-foreground/12" onClick={onClose}>
+        <button ref={close} type="button" className="h-11 rounded-md bg-card px-5 text-sm font-medium ring-1 ring-foreground/12" onClick={onClose}>
           Close
         </button>
       </div>
@@ -675,7 +675,7 @@ export function Deck(props: Props) {
         <div className="flex items-center justify-between gap-4 px-5 py-2 sm:px-10">
           <span className="min-w-0 truncate font-heading text-[1.4rem] leading-none">{props.studioName}</span>
           <div className="flex shrink-0 items-center gap-5 text-sm">
-            {props.preview && !presenter ? <span className="rounded-full bg-foreground px-3 py-1 text-xs font-medium text-background">Preview</span> : null}
+            {props.preview && !presenter ? <span className="rounded-md bg-foreground px-3 py-1 text-xs font-medium text-background">Preview</span> : null}
             <button type="button" className={cn(link, "min-h-11")} aria-haspopup="dialog" aria-expanded={contents} onClick={() => setContents(true)}>
               Contents
             </button>
@@ -710,7 +710,7 @@ export function Deck(props: Props) {
             <div className={cn("grid min-h-[60vh] items-center gap-10", cover && "lg:grid-cols-[1fr_1.15fr] lg:gap-16")}>
               {cover ? (
                 // eslint-disable-next-line @next/next/no-img-element -- private file served by our own route
-                <img src={cover} alt="" className="-mx-5 aspect-[4/3] w-[calc(100%+2.5rem)] max-w-none bg-muted object-cover shadow-[var(--shadow-lift)] sm:mx-0 sm:w-full sm:rounded-3xl lg:order-2 lg:aspect-[4/5] lg:max-h-[72vh]" />
+                <img src={cover} alt="" className="-mx-5 aspect-[4/3] w-[calc(100%+2.5rem)] max-w-none bg-muted object-cover shadow-[var(--shadow-lift)] sm:mx-0 sm:w-full sm:rounded-2xl lg:order-2 lg:aspect-[4/5] lg:max-h-[72vh]" />
               ) : null}
               <div className="flex flex-col justify-center">
                 {props.logoUrl ? (

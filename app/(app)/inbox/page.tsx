@@ -16,7 +16,7 @@ export const instant = false;
 
 export const metadata: Metadata = { title: "Inbox" };
 
-const sideLink = "flex h-9 items-center justify-between gap-3 rounded-lg px-3 text-[14px] transition-colors pointer-coarse:h-11";
+const sideLink = "flex h-9 items-center justify-between gap-3 rounded-md px-3 text-[14px] transition-colors pointer-coarse:h-11";
 
 export default async function InboxPage({ searchParams }: { searchParams: Promise<{ type?: string; project?: string }> }) {
   const ctx = await requirePermission("projects.manage");

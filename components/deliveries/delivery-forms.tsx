@@ -53,7 +53,7 @@ export function EventForm({ projectId, projects, people, eventId, initial, doneH
             <label htmlFor={projectFieldId} className="flex min-h-6 items-center text-sm font-medium">
               Project
             </label>
-            <select id={projectFieldId} value={project} onChange={(e) => setProject(e.target.value)} className="h-11 w-full rounded-xl border border-input bg-card px-3.5 text-sm">
+            <select id={projectFieldId} value={project} onChange={(e) => setProject(e.target.value)} className="h-11 w-full rounded-md border border-input bg-card px-3.5 text-sm">
               <option value="">Choose a Project</option>
               {projects.map((p) => (
                 <option key={p.id} value={p.id}>
@@ -256,7 +256,7 @@ export function FeedLink({ url }: { url: string | null }) {
         <label htmlFor={id} className="text-sm font-medium">
           Your Calendar Link
         </label>
-        <input id={id} readOnly value={url} onFocus={(e) => e.currentTarget.select()} className="h-11 w-full rounded-xl border border-input bg-background/60 px-3.5 text-sm" />
+        <input id={id} readOnly value={url} onFocus={(e) => e.currentTarget.select()} className="h-11 w-full rounded-md border border-input bg-background/60 px-3.5 text-sm" />
       </div>
       <div className="flex flex-wrap items-center gap-3">
         <Button

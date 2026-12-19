@@ -103,7 +103,7 @@ export function NewPlan({ projectId }: { projectId: string }) {
           accept=".pdf,.jpg,.jpeg,.png,.webp,application/pdf,image/jpeg,image/png,image/webp"
           aria-invalid={fileError ? true : undefined}
           aria-describedby={`${fileId}-msg`}
-          className="block w-full rounded-xl border border-dashed border-foreground/20 bg-background/60 p-1.5 text-sm text-muted-foreground transition-colors file:mr-3 file:h-9 file:rounded-full file:border-0 file:bg-primary file:px-5 file:text-sm file:font-medium file:text-primary-foreground hover:border-foreground/40 aria-invalid:border-destructive"
+          className="block w-full rounded-xl border border-dashed border-foreground/20 bg-background/60 p-1.5 text-sm text-muted-foreground transition-colors file:mr-3 file:h-9 file:rounded-md file:border-0 file:bg-primary file:px-5 file:text-sm file:font-medium file:text-primary-foreground hover:border-foreground/40 aria-invalid:border-destructive"
           onChange={(e) => {
             const chosen = e.target.files?.[0] ?? null;
             setFile(chosen);
@@ -121,7 +121,7 @@ export function NewPlan({ projectId }: { projectId: string }) {
         <Button type="submit" disabled={progress !== null}>
           {progress ?? "Upload and Read Plan"}
         </Button>
-        <button type="button" className="inline-flex h-9 cursor-pointer items-center rounded-full px-4 text-sm font-medium ring-1 ring-inset ring-foreground/15 transition-colors hover:ring-foreground/35 disabled:pointer-events-none disabled:opacity-50 pointer-coarse:h-11" disabled={progress !== null} onClick={drawBlank}>
+        <button type="button" className="inline-flex h-9 cursor-pointer items-center rounded-md px-4 text-sm font-medium ring-1 ring-inset ring-foreground/15 transition-colors hover:ring-foreground/35 disabled:pointer-events-none disabled:opacity-50 pointer-coarse:h-11" disabled={progress !== null} onClick={drawBlank}>
           Or Draw the Plan Yourself
         </button>
       </div>
@@ -173,7 +173,7 @@ export function DeletePlan({ projectId, planId }: { projectId: string; planId: s
     <span className="flex items-center gap-5 text-sm">
       <button
         type="button"
-        className="inline-flex h-9 items-center rounded-full bg-destructive px-4 text-sm font-medium text-white transition-opacity hover:opacity-90 pointer-coarse:h-11 dark:text-[#1c1a18]"
+        className="inline-flex h-9 items-center rounded-md bg-destructive px-4 text-sm font-medium text-white transition-opacity hover:opacity-90 pointer-coarse:h-11 dark:text-[#1c1a18]"
         onClick={async () => {
           const result = await deletePlan(projectId, planId).catch(() => null);
           if (!result?.ok) return void toast.error("The plan could not be deleted. Try again.");

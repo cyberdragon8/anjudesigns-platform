@@ -99,7 +99,7 @@ export default async function ProposalSettingsPage({ searchParams }: { searchPar
         <ol className="mt-4 grid gap-1 sm:grid-cols-5">
           {steps.map((step) => (
             <li key={step.key}>
-              <Link href={`/settings/proposals?section=${step.key}`} className="flex min-h-11 items-start gap-2 rounded-xl px-2 py-1.5 transition-colors hover:bg-muted">
+              <Link href={`/settings/proposals?section=${step.key}`} className="flex min-h-11 items-start gap-2 rounded-md px-2 py-1.5 transition-colors hover:bg-muted">
                 <span aria-hidden className={cn("mt-0.5 flex size-5 shrink-0 items-center justify-center rounded-full ring-1", step.done ? "bg-[var(--success)] text-white ring-[var(--success)]" : "ring-foreground/25")}>
                   {step.done ? <Check className="size-3.5" strokeWidth={2.5} /> : null}
                 </span>
@@ -125,7 +125,7 @@ export default async function ProposalSettingsPage({ searchParams }: { searchPar
                 key={item.key}
                 href={`/settings/proposals?section=${item.key}`}
                 aria-current={on ? "page" : undefined}
-                className={cn("flex min-h-11 shrink-0 flex-col justify-center rounded-xl px-3.5 py-2 transition-colors", on ? "bg-foreground text-background" : "hover:bg-muted")}
+                className={cn("flex min-h-11 shrink-0 flex-col justify-center rounded-md px-3.5 py-2 transition-colors", on ? "bg-foreground text-background" : "hover:bg-muted")}
               >
                 <span className="text-[14.5px] font-medium">{item.label}</span>
                 <span className={cn("hidden text-xs leading-snug lg:block", on ? "text-background/70" : "text-muted-foreground")}>{item.text}</span>
@@ -173,7 +173,7 @@ export default async function ProposalSettingsPage({ searchParams }: { searchPar
                   ))}
                 </ul>
                 <div className="mt-5 flex flex-wrap items-center gap-3 sm:pl-[3.25rem]">
-                  <Link href="/settings/proposals/preview" className="inline-flex h-10 items-center gap-2 rounded-full bg-primary px-5 text-sm font-medium text-primary-foreground pointer-coarse:h-11">
+                  <Link href="/settings/proposals/preview" className="inline-flex h-10 items-center gap-2 rounded-md bg-primary px-5 text-sm font-medium text-primary-foreground pointer-coarse:h-11">
                     <Eye aria-hidden className="size-4" />
                     Preview the Full Terms
                   </Link>

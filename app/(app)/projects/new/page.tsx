@@ -102,7 +102,7 @@ export default async function NewProjectPage({ searchParams }: PageProps<"/proje
           icon={Handshake}
           title="No Signed Leads Waiting"
           action={
-            <Link href="/leads" className="inline-flex h-10 items-center rounded-full px-5 text-sm font-medium ring-1 ring-inset ring-foreground/15 hover:ring-foreground/35 pointer-coarse:h-11">
+            <Link href="/leads" className="inline-flex h-10 items-center rounded-md px-5 text-sm font-medium ring-1 ring-inset ring-foreground/15 hover:ring-foreground/35 pointer-coarse:h-11">
               Go to Leads
             </Link>
           }

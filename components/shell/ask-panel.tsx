@@ -168,7 +168,7 @@ function AssistantMessage({ message, live, onNavigate }: { message: AskUIMessage
       {actions.length ? (
         <div className="flex flex-wrap gap-2">
           {actions.slice(0, 3).map((a) => (
-            <Link key={a.href} href={a.href} onClick={onNavigate} className="inline-flex h-10 items-center gap-2 rounded-full bg-foreground px-4 text-sm font-medium text-background transition-opacity hover:opacity-90 pointer-coarse:h-11">
+            <Link key={a.href} href={a.href} onClick={onNavigate} className="inline-flex h-10 items-center gap-2 rounded-md bg-foreground px-4 text-sm font-medium text-background transition-opacity hover:opacity-90 pointer-coarse:h-11">
               {a.label}
               <ArrowRight aria-hidden className="size-4" />
             </Link>
@@ -202,7 +202,7 @@ export function AskConversation({ chat, starters, onNavigate }: { chat: AskChat;
         <ul aria-label="Suggested questions" className="grid gap-1.5">
           {starters.map((s) => (
             <li key={s}>
-              <button type="button" onClick={() => ask(s)} className="flex min-h-11 w-full items-center gap-3 rounded-xl px-3 py-2 text-left transition-colors hover:bg-muted/60">
+              <button type="button" onClick={() => ask(s)} className="flex min-h-11 w-full items-center gap-3 rounded-md px-3 py-2 text-left transition-colors hover:bg-muted/60">
                 <span className="min-w-0 flex-1">{s}</span>
                 <ArrowRight aria-hidden className="size-4 shrink-0 text-muted-foreground" />
               </button>

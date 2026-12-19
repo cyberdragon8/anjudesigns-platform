@@ -109,7 +109,7 @@ export function FinishForm({
                 type="file"
                 accept="image/jpeg,image/png,image/webp"
                 aria-invalid={fileError ? true : undefined}
-                className="block min-h-11 w-full text-sm file:mr-3 file:h-11 file:rounded-full file:border-0 file:bg-muted file:px-4 file:font-medium"
+                className="block min-h-11 w-full text-sm file:mr-3 file:h-11 file:rounded-md file:border-0 file:bg-muted file:px-4 file:font-medium"
                 onChange={(e) => {
                   const file = e.target.files?.[0];
                   if (file) void upload(file);
@@ -149,7 +149,7 @@ export function FinishForm({
                   type="color"
                   value={validHex ?? "#e8e2d6"}
                   onChange={(e) => form.setValue("colourHex", e.target.value.toUpperCase(), { shouldDirty: true, shouldValidate: true })}
-                  className="h-11 w-14 cursor-pointer rounded-xl border border-input bg-card p-1"
+                  className="h-11 w-14 cursor-pointer rounded-md border border-input bg-card p-1"
                 />
               </div>
             </div>

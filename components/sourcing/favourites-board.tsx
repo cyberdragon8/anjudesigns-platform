@@ -15,7 +15,7 @@ import { CollectionPicker, FavouriteButton } from "./favourite-button";
 
 export type FavouriteCard = { id: string; name: string; image: string | null; detail: string; size: string | null; price: string | null; discontinued: boolean; collectionIds: string[] };
 
-const chip = "inline-flex h-10 items-center gap-2 rounded-full px-4 text-sm font-medium ring-1 ring-inset ring-foreground/15 transition-colors hover:ring-foreground/35 aria-[current]:bg-foreground aria-[current]:text-background aria-[current]:ring-foreground pointer-coarse:h-11";
+const chip = "inline-flex h-10 items-center gap-2 rounded-md px-4 text-sm font-medium ring-1 ring-inset ring-foreground/15 transition-colors hover:ring-foreground/35 aria-[current]:bg-foreground aria-[current]:text-background aria-[current]:ring-foreground pointer-coarse:h-11";
 
 function NewCollection({ onDone }: { onDone: () => void }) {
   const router = useRouter();

@@ -254,7 +254,7 @@ function OrderEmails({ suppliers, onSaved }: { suppliers: SupplierRowData[]; onS
                   onBlur={() => setTouched((t) => ({ ...t, [s.id]: true }))}
                   aria-invalid={error ? true : undefined}
                   aria-describedby={error ? `${id}-error` : undefined}
-                  className="h-9 rounded-lg"
+                  className="h-9 rounded-md"
                 />
                 {error ? (
                   <p id={`${id}-error`} role="alert" className="mt-1 text-[13px] font-medium text-destructive">
@@ -282,7 +282,7 @@ const caption =
   "@max-4xl:before:mb-1 @max-4xl:before:block @max-4xl:before:text-[0.68rem] @max-4xl:before:font-semibold @max-4xl:before:uppercase @max-4xl:before:tracking-[0.12em] @max-4xl:before:text-muted-foreground @max-4xl:before:content-[attr(data-label)]";
 const fact = cn(cell, caption, "basis-1/2 pr-3 @xl:basis-1/4");
 const head = "px-3 py-2.5 text-left text-[0.68rem] font-semibold uppercase tracking-[0.12em] whitespace-nowrap text-muted-foreground";
-const menuItem = "min-h-9 gap-2.5 rounded-lg px-2.5 text-[13.5px] pointer-coarse:min-h-11";
+const menuItem = "min-h-9 gap-2.5 rounded-md px-2.5 text-[13.5px] pointer-coarse:min-h-11";
 
 function Row({
   s,
@@ -389,11 +389,11 @@ function Row({
           <DropdownMenu>
           <DropdownMenuTrigger
             aria-label={`Actions for ${s.name}`}
-            className="flex size-8 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-muted hover:text-foreground aria-expanded:bg-muted aria-expanded:text-foreground pointer-coarse:size-11"
+            className="flex size-8 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-muted hover:text-foreground aria-expanded:bg-muted aria-expanded:text-foreground pointer-coarse:size-11"
           >
             {importing ? <RefreshCw aria-hidden className="size-4 animate-spin" /> : <Ellipsis aria-hidden className="size-4" />}
           </DropdownMenuTrigger>
-          <DropdownMenuContent align="end" sideOffset={6} className="w-60 rounded-xl p-1.5">
+          <DropdownMenuContent align="end" sideOffset={6} className="w-60 rounded-lg p-1.5">
             <DropdownMenuItem disabled={!s.canImport || running || importing} onClick={() => onImport(s)} className={menuItem}>
               <RefreshCw aria-hidden className="text-muted-foreground" />
               <span className="grid">
@@ -406,11 +406,11 @@ function Row({
               {s.active ? "Pause Supplier" : "Resume Supplier"}
             </DropdownMenuItem>
             <DropdownMenuSeparator />
-            <Menu.LinkItem closeOnClick render={<Link href={`/suppliers/${s.id}`} />} className={cn("flex items-center rounded-lg outline-none focus:bg-accent [&_svg]:size-4", menuItem)}>
+            <Menu.LinkItem closeOnClick render={<Link href={`/suppliers/${s.id}`} />} className={cn("flex items-center rounded-md outline-none focus:bg-accent [&_svg]:size-4", menuItem)}>
               <ArrowUpRight aria-hidden className="text-muted-foreground" />
               Open Supplier
             </Menu.LinkItem>
-            <Menu.LinkItem closeOnClick render={<Link href={`/catalogue?supplier=${s.id}`} />} className={cn("flex items-center rounded-lg outline-none focus:bg-accent [&_svg]:size-4", menuItem)}>
+            <Menu.LinkItem closeOnClick render={<Link href={`/catalogue?supplier=${s.id}`} />} className={cn("flex items-center rounded-md outline-none focus:bg-accent [&_svg]:size-4", menuItem)}>
               <Package aria-hidden className="text-muted-foreground" />
               View Products
             </Menu.LinkItem>
@@ -491,16 +491,16 @@ export function SupplierList({ rows, week }: { rows: SupplierRowData[]; week: { 
           listLabel="Supplier names"
           placeholder="Find a supplier"
           wrapperClassName="w-full @xl:w-72"
-          className="h-10 rounded-full bg-card pl-9 pr-10 text-sm pointer-coarse:h-11 [&::-webkit-search-cancel-button]:hidden"
+          className="h-10 rounded-md bg-card pl-9 pr-10 text-sm pointer-coarse:h-11 [&::-webkit-search-cancel-button]:hidden"
         >
           <Search aria-hidden className="pointer-events-none absolute left-3.5 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
           {query ? (
-            <button type="button" aria-label="Clear the search" onClick={() => setQuery("")} className="absolute right-1 top-1/2 flex size-8 -translate-y-1/2 items-center justify-center rounded-full text-muted-foreground hover:bg-muted pointer-coarse:size-11">
+            <button type="button" aria-label="Clear the search" onClick={() => setQuery("")} className="absolute right-1 top-1/2 flex size-8 -translate-y-1/2 items-center justify-center rounded-md text-muted-foreground hover:bg-muted pointer-coarse:size-11">
               <X aria-hidden className="size-4" />
             </button>
           ) : null}
         </Autocomplete>
-        <div role="group" aria-label="Show suppliers" className="flex max-w-full overflow-x-auto rounded-full bg-muted p-1 [scrollbar-width:none]">
+        <div role="group" aria-label="Show suppliers" className="flex max-w-full overflow-x-auto rounded-lg bg-muted p-1 [scrollbar-width:none]">
           {filters.map((f) => (
             <button
               key={f.key}
@@ -508,7 +508,7 @@ export function SupplierList({ rows, week }: { rows: SupplierRowData[]; week: { 
               aria-pressed={filter === f.key}
               onClick={() => setFilter(f.key)}
               className={cn(
-                "inline-flex h-8 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full px-3 text-[13px] transition-colors pointer-coarse:h-11 pointer-coarse:px-3.5",
+                "inline-flex h-8 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-md px-3 text-[13px] transition-colors pointer-coarse:h-11 pointer-coarse:px-3.5",
                 filter === f.key ? "bg-card font-medium shadow-[var(--shadow-soft)]" : "text-muted-foreground hover:text-foreground",
               )}
             >
@@ -534,7 +534,7 @@ export function SupplierList({ rows, week }: { rows: SupplierRowData[]; week: { 
                 setQuery("");
                 setFilter("all");
               }}
-              className="inline-flex h-10 items-center rounded-full px-4 text-sm font-medium ring-1 ring-inset ring-foreground/15 hover:ring-foreground/35 pointer-coarse:h-11"
+              className="inline-flex h-10 items-center rounded-md px-4 text-sm font-medium ring-1 ring-inset ring-foreground/15 hover:ring-foreground/35 pointer-coarse:h-11"
             >
               Show All Suppliers
             </button>

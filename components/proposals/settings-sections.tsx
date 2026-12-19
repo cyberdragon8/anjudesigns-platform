@@ -39,7 +39,7 @@ import {
 // groups of fields on cards, and one Save bar that stays in view. There is no second Save anywhere in a section.
 
 type Result = { ok: true } | { ok: false; fieldErrors: Record<string, string[] | undefined> } | { ok: false; formError: string };
-const iconButton = "flex size-9 items-center justify-center rounded-lg text-muted-foreground ring-1 ring-inset ring-foreground/10 transition-colors hover:bg-muted hover:text-foreground disabled:opacity-40 pointer-coarse:size-11";
+const iconButton = "flex size-9 items-center justify-center rounded-md text-muted-foreground ring-1 ring-inset ring-foreground/10 transition-colors hover:bg-muted hover:text-foreground disabled:opacity-40 pointer-coarse:size-11";
 
 function Section<T extends FieldValues>({ label, form, action, done, children }: { label: string; form: UseFormReturn<T>; action: (values: T) => Promise<Result>; done: string; children: ReactNode }) {
   const router = useRouter();
@@ -96,7 +96,7 @@ function UnitField<T extends FieldValues>({ name, label, hint, prefix, suffix, i
           aria-invalid={error ? true : undefined}
           aria-describedby={error ? `${id}-error` : hint ? `${id}-hint` : undefined}
           className={cn(
-            "h-11 w-full rounded-xl border border-input bg-card text-base outline-none transition-colors focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 aria-invalid:border-destructive md:text-sm",
+            "h-11 w-full rounded-md border border-input bg-card text-base outline-none transition-colors focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 aria-invalid:border-destructive md:text-sm",
             prefix ? "pl-8" : "pl-3.5",
             suffix ? "pr-20" : "pr-3.5",
           )}
@@ -287,7 +287,7 @@ function PointList({ name, label }: { name: `${ProposalType}.deliverables.items`
         {points.fields.map((f, i) => (
           <li key={f.id} className="flex items-center gap-1.5">
             <span aria-hidden className="text-muted-foreground">•</span>
-            <input aria-label={`${label}, point ${i + 1}`} className="h-10 min-w-0 flex-1 rounded-lg border border-input bg-card px-3 text-sm pointer-coarse:h-11" {...register(`${name}.${i}.text` as Path<TypesSectionInput>)} />
+            <input aria-label={`${label}, point ${i + 1}`} className="h-10 min-w-0 flex-1 rounded-md border border-input bg-card px-3 text-sm pointer-coarse:h-11" {...register(`${name}.${i}.text` as Path<TypesSectionInput>)} />
             <button type="button" className={iconButton} disabled={i === 0} onClick={() => points.move(i, i - 1)} aria-label={`Move point ${i + 1} up`}>
               <ArrowUp aria-hidden className="size-4" />
             </button>
@@ -400,7 +400,7 @@ export function TypesSection({ initial, revisionRounds }: { initial: TypesSectio
             role="tab"
             aria-selected={type === t}
             onClick={() => setType(t)}
-            className={cn("h-10 rounded-full px-4 text-sm font-medium ring-1 ring-inset transition-colors pointer-coarse:h-11", type === t ? "bg-foreground text-background ring-foreground" : "bg-card ring-foreground/15 hover:ring-foreground/35")}
+            className={cn("h-10 rounded-md px-4 text-sm font-medium ring-1 ring-inset transition-colors pointer-coarse:h-11", type === t ? "bg-foreground text-background ring-foreground" : "bg-card ring-foreground/15 hover:ring-foreground/35")}
           >
             {proposalTypeLabels[t]}
           </button>

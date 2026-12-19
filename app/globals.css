@@ -49,13 +49,15 @@
   --color-popover: var(--popover);
   --color-card-foreground: var(--card-foreground);
   --color-card: var(--card);
-  --radius-sm: calc(var(--radius) * 0.6);
-  --radius-md: calc(var(--radius) * 0.8);
+  /* One precise scale: controls (buttons, fields, chips, tabs, menu rows) are md, 6px; menus and small surfaces
+     lg, 8px; cards xl, 10px; large panels 2xl, 12px. */
+  --radius-sm: calc(var(--radius) * 0.5);
+  --radius-md: calc(var(--radius) * 0.75);
   --radius-lg: var(--radius);
-  --radius-xl: calc(var(--radius) * 1.4);
-  --radius-2xl: calc(var(--radius) * 1.8);
-  --radius-3xl: calc(var(--radius) * 2.2);
-  --radius-4xl: calc(var(--radius) * 2.6);
+  --radius-xl: calc(var(--radius) * 1.25);
+  --radius-2xl: calc(var(--radius) * 1.5);
+  --radius-3xl: calc(var(--radius) * 2);
+  --radius-4xl: calc(var(--radius) * 2.5);
 }
 
 :root {
@@ -87,7 +89,7 @@
   --chart-3: #8a8378;
   --chart-4: #bdb5a8;
   --chart-5: #e2ded6;
-  --radius: 0.75rem;
+  --radius: 0.5rem;
   /* The side rail is ink, so the work on the canvas stands out. */
   --sidebar: #141311;
   --sidebar-foreground: #f4f2ee;
@@ -183,12 +185,12 @@
   }
   /* Panels across the app share one surface: white, a hairline edge, rounded corners and soft depth. */
   [class~="bg-card"][class~="border"]:not(select, input, textarea, button) {
-    border-radius: 1rem;
+    border-radius: var(--radius-xl);
     box-shadow: var(--shadow-soft);
   }
   /* Grids of figures drawn with hairlines between cells become one rounded panel. */
   [class~="gap-px"][class~="bg-border"] {
-    border-radius: 1rem;
+    border-radius: var(--radius-2xl);
     overflow: hidden;
     box-shadow: var(--shadow-soft);
   }
@@ -300,7 +302,7 @@
    headings and padding, dense tables with headers that stay in view, smaller figures, a state shown as quiet
    coloured words instead of a badge, and an empty block as one calm line with its action. These sit outside the
    layers so they apply over the roomier sizes the same parts use elsewhere in the app. */
-.workspace [data-slot="panel"] { border-radius: 0.875rem; }
+.workspace [data-slot="panel"] { border-radius: var(--radius-xl); }
 .workspace [data-slot="panel-head"] { padding: 1rem 1.25rem 0; gap: 0.5rem 1.25rem; }
 .workspace [data-slot="panel-head"][data-flush] { padding-bottom: 0.875rem; }
 .workspace [data-slot="panel-head"]:last-child { padding-bottom: 1rem; }
@@ -315,7 +317,7 @@
 .workspace .panel th:first-child, .workspace .panel td:first-child { padding-left: 1.25rem; }
 .workspace .panel th:last-child, .workspace .panel td:last-child { padding-right: 1.25rem; }
 .workspace .panel tbody tr:hover { background: color-mix(in oklch, var(--muted), transparent 55%); }
-.workspace [data-slot="stat-grid"] { border-radius: 0.875rem; }
+.workspace [data-slot="stat-grid"] { border-radius: var(--radius-xl); }
 .workspace [data-slot="stat"] { padding: 0.875rem 1.25rem; }
 .workspace [data-slot="stat"] dt { font-size: 0.8125rem; }
 .workspace [data-slot="stat-value"] { margin-top: 0.25rem; font-size: 1.5rem; }
@@ -340,10 +342,10 @@
 
 /* Outside the layers on purpose, so per-link shadow and hover utilities cannot water it down. */
   /* Main actions: ink with a soft top light and a long low shadow, lifting a touch on hover. Links styled as
-     buttons and the default button share it. A leading icon sits in a small terracotta disc. */
+     buttons and the default button share it. A leading icon sits on a small terracotta tile. */
   a[class~="bg-primary"],
   [data-slot="button"][class~="bg-primary"] {
-    border-radius: 9999px;
+    border-radius: var(--radius-md);
     font-weight: 500;
     background-image: linear-gradient(180deg, color-mix(in oklch, var(--primary), white 9%), var(--primary));
     box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.13), 0 1px 2px rgb(20 19 17 / 0.22), 0 10px 24px -12px rgb(20 19 17 / 0.55);
@@ -364,7 +366,7 @@
     height: 1.375rem;
     padding: 0.25rem;
     margin-left: -0.5rem;
-    border-radius: 9999px;
+    border-radius: var(--radius-sm);
     background: var(--brand);
     color: #fff;
     stroke-width: 2.4;
@@ -433,7 +435,7 @@ select option { color: var(--foreground); background: var(--popover); }
     overscroll-behavior: contain;
     scrollbar-width: thin;
     border: 0;
-    border-radius: 0.875rem;
+    border-radius: var(--radius-lg);
     background: var(--popover);
     color: var(--popover-foreground);
     color-scheme: light;
@@ -458,7 +460,7 @@ select option { color: var(--foreground); background: var(--popover); }
     gap: 0.75rem;
     min-height: 2.25rem;
     padding: 0.4rem 0.625rem;
-    border-radius: 0.5rem;
+    border-radius: var(--radius-md);
     background: transparent;
     color: inherit;
     line-height: 1.3;

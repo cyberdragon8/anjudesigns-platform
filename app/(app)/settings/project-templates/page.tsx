@@ -21,7 +21,7 @@ export default async function ProjectTemplatesPage() {
   return (
     <>
       <PageHeader title="Project Templates" intro="Named sets of phases and tasks to start a project from, with due dates worked out from the day the project starts." route="/settings/project-templates">
-        <Link href="/settings/project-templates/new" className="inline-flex h-11 items-center rounded-full bg-foreground px-5 font-medium text-background transition-opacity hover:opacity-90 pointer-fine:h-10">
+        <Link href="/settings/project-templates/new" className="inline-flex h-11 items-center rounded-md bg-foreground px-5 font-medium text-background transition-opacity hover:opacity-90 pointer-fine:h-10">
           New Template
         </Link>
       </PageHeader>
@@ -58,7 +58,7 @@ export default async function ProjectTemplatesPage() {
           icon={LayoutTemplate}
           title="No Templates Yet"
           action={
-            <Link href="/settings/project-templates/new" className="inline-flex h-11 items-center rounded-full px-5 text-sm font-medium ring-1 ring-inset ring-foreground/15 hover:ring-foreground/35 pointer-fine:h-10">
+            <Link href="/settings/project-templates/new" className="inline-flex h-11 items-center rounded-md px-5 text-sm font-medium ring-1 ring-inset ring-foreground/15 hover:ring-foreground/35 pointer-fine:h-10">
               New Template
             </Link>
           }

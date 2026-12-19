@@ -235,7 +235,7 @@ export function TemplateEditor({ templateId, initial, team }: { templateId: stri
                       <label htmlFor={`steps-${pi}-${ti}`} className="text-sm font-medium">
                         Checklist
                       </label>
-                      <textarea id={`steps-${pi}-${ti}`} rows={3} value={task.subtasks.join("\n")} className="min-h-20 w-full rounded-xl border border-input bg-card px-3.5 py-2.5 text-sm" aria-describedby={`steps-${pi}-${ti}-hint`} onChange={(e) => setTask(pi, ti, { subtasks: e.target.value.split("\n").slice(0, 30) })} />
+                      <textarea id={`steps-${pi}-${ti}`} rows={3} value={task.subtasks.join("\n")} className="min-h-20 w-full rounded-md border border-input bg-card px-3.5 py-2.5 text-sm" aria-describedby={`steps-${pi}-${ti}-hint`} onChange={(e) => setTask(pi, ti, { subtasks: e.target.value.split("\n").slice(0, 30) })} />
                       <p id={`steps-${pi}-${ti}-hint`} className="text-[13px] text-muted-foreground">
                         One step per line
                       </p>

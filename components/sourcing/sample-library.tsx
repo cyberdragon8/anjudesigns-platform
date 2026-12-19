@@ -40,7 +40,7 @@ export type SampleCardView = {
 
 const dateText = new Intl.DateTimeFormat("en-AU", { day: "numeric", month: "short", timeZone: "Australia/Brisbane" });
 const dayText = (day: string) => dateText.format(new Date(`${day}T12:00:00+10:00`));
-const chip = "inline-flex h-10 items-center gap-2 rounded-full px-4 text-sm font-medium ring-1 ring-inset ring-foreground/15 transition-colors hover:ring-foreground/35 aria-pressed:bg-foreground aria-pressed:text-background aria-pressed:ring-foreground pointer-coarse:h-11";
+const chip = "inline-flex h-10 items-center gap-2 rounded-md px-4 text-sm font-medium ring-1 ring-inset ring-foreground/15 transition-colors hover:ring-foreground/35 aria-pressed:bg-foreground aria-pressed:text-background aria-pressed:ring-foreground pointer-coarse:h-11";
 const link = "inline-flex items-center text-sm underline underline-offset-4 pointer-coarse:min-h-11";
 const locationTone = { in_studio: "good", with_client: "plum", with_supplier: "slate", lost: "warn" } as const;
 
@@ -183,7 +183,7 @@ export function SampleLibrary({
           <label htmlFor={searchId} className="text-sm font-medium">
             Find a Sample
           </label>
-          <input id={searchId} type="search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Label or name" autoComplete="off" className="h-11 w-full rounded-xl border border-input bg-card px-3.5 text-sm" />
+          <input id={searchId} type="search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Label or name" autoComplete="off" className="h-11 w-full rounded-md border border-input bg-card px-3.5 text-sm" />
         </div>
         {projectId ? null : (
           <Button type="button" className="h-11" onClick={() => setSheet({ kind: "add" })}>
@@ -210,7 +210,7 @@ export function SampleLibrary({
           {shown.map((s) => {
             const actions = actionsFrom(s.location);
             return (
-              <li key={s.id} aria-label={s.label ? `${s.label}, ${s.name}` : s.name} className="flex flex-col gap-2.5 rounded-[0.875rem] bg-card p-4 shadow-[var(--shadow-soft)] ring-1 ring-foreground/[0.06]">
+              <li key={s.id} aria-label={s.label ? `${s.label}, ${s.name}` : s.name} className="flex flex-col gap-2.5 rounded-xl bg-card p-4 shadow-[var(--shadow-soft)] ring-1 ring-foreground/[0.06]">
                 <div className="flex items-start gap-3">
                   {s.swatch ? (
                     <span className="w-12 shrink-0 overflow-hidden rounded-lg">

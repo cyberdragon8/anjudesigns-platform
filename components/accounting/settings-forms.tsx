@@ -25,7 +25,7 @@ export function AccountingForms({ connected, live }: { connected: boolean; live:
       <div className="flex flex-wrap items-center gap-x-8 gap-y-3">
         {/* A plain link, because connecting leaves the app for Xero and comes back. */}
         {live ? null : (
-          <a href="/api/xero/connect" className="inline-flex h-10 items-center rounded-full bg-foreground px-5 text-sm font-medium text-background shadow-sm transition-colors hover:bg-foreground/85">
+          <a href="/api/xero/connect" className="inline-flex h-10 items-center rounded-md bg-foreground px-5 text-sm font-medium text-background shadow-sm transition-colors hover:bg-foreground/85">
             {connected ? "Reconnect Xero" : "Connect Xero"}
           </a>
         )}
@@ -201,7 +201,7 @@ export function CopyValue({ label, value }: { label: string; value: string }) {
         <code className="min-w-0 rounded-lg bg-background px-3 py-2 text-sm break-all ring-1 ring-foreground/10">{value}</code>
         <button
           type="button"
-          className="inline-flex h-10 items-center rounded-full px-4 text-sm font-medium ring-1 ring-inset ring-foreground/15 transition-colors hover:ring-foreground/35 pointer-coarse:h-11"
+          className="inline-flex h-10 items-center rounded-md px-4 text-sm font-medium ring-1 ring-inset ring-foreground/15 transition-colors hover:ring-foreground/35 pointer-coarse:h-11"
           aria-label={`Copy ${label}`}
           onClick={async () => {
             try {

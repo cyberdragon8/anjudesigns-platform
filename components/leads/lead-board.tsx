@@ -61,7 +61,7 @@ function Board({ rows }: { rows: LeadCard[] }) {
           <section key={status} aria-label={leadStatusLabels[status]} className={cn("flex min-h-48 flex-col rounded-2xl bg-muted/40 p-3 ring-1 ring-foreground/[0.04]", status === "lost" && "opacity-80")}>
             <header className="mb-3 flex items-baseline justify-between gap-2 px-1">
               <h2 className={cn("font-heading text-[1.25rem] leading-tight", accentText[leadStatusAccent[status]])}>{leadStatusLabels[status]}</h2>
-              <span className={cn("rounded-full px-2 py-0.5 text-xs font-medium", accentSoft[leadStatusAccent[status]])}>{items.length}</span>
+              <span className={cn("rounded-md px-2 py-0.5 text-xs font-medium", accentSoft[leadStatusAccent[status]])}>{items.length}</span>
             </header>
             {items.length ? (
               <ul className="grid gap-3">
@@ -176,20 +176,20 @@ export function LeadBoard({ rows, view }: { rows: LeadCard[]; view: "board" | "l
         >
           <Search aria-hidden className="pointer-events-none absolute left-3.5 top-[22px] size-4 -translate-y-1/2 text-muted-foreground" />
           {query ? (
-            <button type="button" aria-label="Clear the search" onClick={() => setQuery("")} className="absolute right-1 top-[22px] flex size-10 -translate-y-1/2 items-center justify-center rounded-lg text-muted-foreground hover:bg-muted">
+            <button type="button" aria-label="Clear the search" onClick={() => setQuery("")} className="absolute right-1 top-[22px] flex size-10 -translate-y-1/2 items-center justify-center rounded-md text-muted-foreground hover:bg-muted">
               <X aria-hidden className="size-4" />
             </button>
           ) : null}
         </Autocomplete>
         <div className="flex items-center gap-3">
           {q ? <p className="text-sm text-muted-foreground">{shown.length === 1 ? "1 lead matches" : `${shown.length} leads match`}</p> : null}
-          <nav aria-label="View" className="flex rounded-full bg-card p-1 shadow-[var(--shadow-soft)] ring-1 ring-foreground/[0.06]">
+          <nav aria-label="View" className="flex rounded-lg bg-card p-1 shadow-[var(--shadow-soft)] ring-1 ring-foreground/[0.06]">
             {(["board", "list"] as const).map((v) => (
               <Link
                 key={v}
                 href={v === "board" ? "/leads" : "/leads?view=list"}
                 aria-current={view === v ? "page" : undefined}
-                className={cn("flex h-9 items-center rounded-full px-4 text-sm font-medium transition-colors pointer-coarse:h-11", view === v ? "bg-foreground text-background" : "text-foreground/70 hover:text-foreground")}
+                className={cn("flex h-9 items-center rounded-md px-4 text-sm font-medium transition-colors pointer-coarse:h-11", view === v ? "bg-foreground text-background" : "text-foreground/70 hover:text-foreground")}
               >
                 {v === "board" ? "Board" : "List"}
               </Link>

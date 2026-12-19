@@ -17,7 +17,7 @@ export default async function FinishesPage() {
   return (
     <>
       <PageHeader eyebrow="Sourcing" title="Finishes" intro="Your library of paints, tiles, floors, fabrics, stone, timber and wallpaper. Add them to project rooms and request samples." route="/finishes">
-        <Link href="/finishes/samples" className="inline-flex h-11 items-center rounded-full bg-card px-5 font-medium ring-1 ring-foreground/12 transition-colors hover:ring-foreground/30 pointer-fine:h-10">
+        <Link href="/finishes/samples" className="inline-flex h-11 items-center rounded-md bg-card px-5 font-medium ring-1 ring-foreground/12 transition-colors hover:ring-foreground/30 pointer-fine:h-10">
           Open Samples
         </Link>
       </PageHeader>

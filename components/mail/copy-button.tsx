@@ -12,7 +12,7 @@ export function CopyButton({ value, label, className }: { value: string; label: 
       type="button"
       aria-label={`Copy ${label}`}
       title={`Copy ${label}`}
-      className={cn("inline-flex size-9 shrink-0 items-center justify-center rounded-full text-muted-foreground ring-1 ring-foreground/10 transition-colors hover:bg-muted hover:text-foreground pointer-coarse:size-11", className)}
+      className={cn("inline-flex size-9 shrink-0 items-center justify-center rounded-md text-muted-foreground ring-1 ring-foreground/10 transition-colors hover:bg-muted hover:text-foreground pointer-coarse:size-11", className)}
       onClick={async () => {
         try {
           await navigator.clipboard.writeText(value);

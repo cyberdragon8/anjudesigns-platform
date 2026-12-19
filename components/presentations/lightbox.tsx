@@ -73,11 +73,11 @@ export function Lightbox({ src, alt, onClose }: { src: string; alt: string; onCl
         <p className="min-w-0 truncate text-sm text-white/75">{view.scale > 1 ? "Drag to look around. Double tap to zoom out." : "Pinch or double tap to zoom. Swipe down to close."}</p>
         <div className="flex shrink-0 items-center gap-2">
           {view.scale > 1 ? (
-            <button type="button" className="h-11 rounded-full px-4 text-sm font-medium text-white ring-1 ring-white/30 hover:ring-white/60" onClick={() => setView({ scale: 1, x: 0, y: 0 })}>
+            <button type="button" className="h-11 rounded-md px-4 text-sm font-medium text-white ring-1 ring-white/30 hover:ring-white/60" onClick={() => setView({ scale: 1, x: 0, y: 0 })}>
               Fit to Screen
             </button>
           ) : null}
-          <button ref={close} type="button" className="h-11 rounded-full bg-white px-5 text-sm font-medium text-black" onClick={onClose}>
+          <button ref={close} type="button" className="h-11 rounded-md bg-white px-5 text-sm font-medium text-black" onClick={onClose}>
             Close
           </button>
         </div>

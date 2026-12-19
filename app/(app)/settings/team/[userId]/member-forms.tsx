@@ -58,7 +58,7 @@ export function NameEditor({ userId, name }: { userId: string; name: string }) {
           setEditing(true);
           requestAnimationFrame(() => input.current?.select());
         }}
-        className="group/edit -mx-2 inline-flex min-h-9 items-center gap-2 rounded-lg px-2 text-left transition-colors hover:bg-muted pointer-coarse:min-h-11"
+        className="group/edit -mx-2 inline-flex min-h-9 items-center gap-2 rounded-md px-2 text-left transition-colors hover:bg-muted pointer-coarse:min-h-11"
       >
         {name}
         <Pencil aria-hidden className="size-3.5 text-muted-foreground opacity-60 transition-opacity group-hover/edit:opacity-100" />
@@ -91,7 +91,7 @@ export function NameEditor({ userId, name }: { userId: string; name: string }) {
             setEditing(false);
           }
         }}
-        className="h-10 w-full max-w-sm rounded-lg border border-input bg-card px-3 text-[15px] aria-invalid:border-destructive pointer-coarse:h-11"
+        className="h-10 w-full max-w-sm rounded-md border border-input bg-card px-3 text-[15px] aria-invalid:border-destructive pointer-coarse:h-11"
       />
       <span id={errorId}>
         <FormError message={error} />

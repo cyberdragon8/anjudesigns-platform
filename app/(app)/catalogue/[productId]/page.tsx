@@ -77,12 +77,12 @@ export default async function ProductPage({ params }: { params: Promise<{ produc
       <div>
         <PageHeader title={product.name} intro={[supplier.name, product.brand, product.category].filter(Boolean).join(", ")} route="/catalogue/[productId]">
           <FavouriteButton productId={product.id} name={product.name} on={starred} variant="button" />
-          <Link href={`/catalogue/similar?product=${product.id}`} className="inline-flex h-10 items-center rounded-full border border-input bg-card px-5 font-medium transition-colors hover:bg-muted pointer-coarse:h-11">
+          <Link href={`/catalogue/similar?product=${product.id}`} className="inline-flex h-10 items-center rounded-md border border-input bg-card px-5 font-medium transition-colors hover:bg-muted pointer-coarse:h-11">
             Find Similar
           </Link>
           <RequestSampleButton source={{ productId: product.id }} description="Fabric or finish sample" title={product.name} projects={projects} />
           {product.url ? (
-            <a href={product.url} target="_blank" rel="noreferrer" className="inline-flex h-10 items-center gap-1.5 rounded-full border border-input bg-card px-5 font-medium transition-colors hover:bg-muted">
+            <a href={product.url} target="_blank" rel="noreferrer" className="inline-flex h-10 items-center gap-1.5 rounded-md border border-input bg-card px-5 font-medium transition-colors hover:bg-muted">
               Open on Supplier Site
               <ArrowUpRight aria-hidden className="size-4" />
             </a>
@@ -116,9 +116,9 @@ export default async function ProductPage({ params }: { params: Promise<{ produc
         <figure className="rise lg:sticky lg:top-8">
           {productImageSrc(product) ? (
             // eslint-disable-next-line @next/next/no-img-element -- supplier's own product image
-            <img src={productImageSrc(product)!} alt={product.name} referrerPolicy="no-referrer" className="aspect-square w-full rounded-[1.75rem] bg-white object-contain p-6 shadow-[var(--shadow-soft)] ring-1 ring-foreground/[0.06] sm:p-10" />
+            <img src={productImageSrc(product)!} alt={product.name} referrerPolicy="no-referrer" className="aspect-square w-full rounded-2xl bg-white object-contain p-6 shadow-[var(--shadow-soft)] ring-1 ring-foreground/[0.06] sm:p-10" />
           ) : (
-            <div className="flex aspect-square items-center justify-center rounded-[1.75rem] bg-[linear-gradient(135deg,#ebe7df,#d9d2c5)] text-sm text-muted-foreground">No image</div>
+            <div className="flex aspect-square items-center justify-center rounded-2xl bg-[linear-gradient(135deg,#ebe7df,#d9d2c5)] text-sm text-muted-foreground">No image</div>
           )}
           {product.imageBlobPathname || product.imageUrl ? (
             <figcaption className="mt-4 px-1 text-sm leading-relaxed text-muted-foreground">{product.imageBlobPathname ? "The picture is stored in your library." : "The picture is shown from the supplier's site until a copy is stored."}</figcaption>

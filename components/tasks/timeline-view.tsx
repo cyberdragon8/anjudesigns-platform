@@ -200,14 +200,14 @@ export function TaskTimeline({ projectId, tasks, phases, milestones, today }: { 
     return [{ key: task.id, d: `M ${a.left + a.width} ${y1} h 8 V ${y2} H ${b.left - 2}` }];
   });
 
-  const segmented = "inline-flex h-11 items-center rounded-full px-4 font-medium transition-colors pointer-fine:h-9";
+  const segmented = "inline-flex h-11 items-center rounded-md px-4 font-medium transition-colors pointer-fine:h-9";
   const picked = "bg-card text-foreground shadow-[var(--shadow-soft)]";
   const unpicked = "text-muted-foreground hover:text-foreground";
 
   return (
     <section aria-label="Timeline">
       <div className="mb-4 flex flex-wrap items-center gap-x-6 gap-y-3">
-        <div role="group" aria-label="Show the timeline as" className="inline-flex rounded-full bg-muted p-1 text-sm">
+        <div role="group" aria-label="Show the timeline as" className="inline-flex rounded-lg bg-muted p-1 text-sm">
           {(["chart", "table"] as const).map((m) => (
             <button key={m} type="button" aria-pressed={mode === m} className={cn(segmented, mode === m ? picked : unpicked)} onClick={() => setMode(m)}>
               {m === "chart" ? "Chart" : "Table"}
@@ -216,7 +216,7 @@ export function TaskTimeline({ projectId, tasks, phases, milestones, today }: { 
         </div>
         {mode === "chart" ? (
           <>
-            <div role="group" aria-label="Zoom" className="inline-flex rounded-full bg-muted p-1 text-sm">
+            <div role="group" aria-label="Zoom" className="inline-flex rounded-lg bg-muted p-1 text-sm">
               {zooms.map((z) => (
                 <button key={z} type="button" aria-pressed={zoom === z} className={cn(segmented, zoom === z ? picked : unpicked)} onClick={() => setZoom(z)}>
                   {zoomLabels[z]}
@@ -325,7 +325,7 @@ export function TaskTimeline({ projectId, tasks, phases, milestones, today }: { 
                             <span aria-hidden className={cn("size-4 rotate-45 rounded-[3px]", barTone[task.status], isOverdue(task, today) && "ring-2 ring-destructive")} />
                           </div>
                         ) : (
-                          <div role="button" tabIndex={0} aria-label={label} aria-roledescription="Timeline bar" title={`${task.title}, ${span(start, end)}`} style={{ left: box.left, width: box.width }} className={cn("absolute top-1/2 h-7 -translate-y-1/2 cursor-grab touch-none rounded-full outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 pointer-coarse:h-11", barTone[task.status], isOverdue(task, today) && "ring-2 ring-destructive")} onKeyDown={(e) => nudgeTask(e, task)} {...dragProps("task", task.id, { startDate: original(task.id).startDate, dueDate: original(task.id).dueDate })}>
+                          <div role="button" tabIndex={0} aria-label={label} aria-roledescription="Timeline bar" title={`${task.title}, ${span(start, end)}`} style={{ left: box.left, width: box.width }} className={cn("absolute top-1/2 h-7 -translate-y-1/2 cursor-grab touch-none rounded-md outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 pointer-coarse:h-11", barTone[task.status], isOverdue(task, today) && "ring-2 ring-destructive")} onKeyDown={(e) => nudgeTask(e, task)} {...dragProps("task", task.id, { startDate: original(task.id).startDate, dueDate: original(task.id).dueDate })}>
                             {ends}
                           </div>
                         )}
@@ -341,11 +341,11 @@ export function TaskTimeline({ projectId, tasks, phases, milestones, today }: { 
                     <div key={row.key} style={{ height: ROW }} className="relative border-b border-border/50 bg-muted/30">
                       {phase && box && drawn ? (
                         planned ? (
-                          <div role="button" tabIndex={0} aria-label={`${phase.name} phase, ${span(drawn.start, drawn.end)}${phase.current ? ", the current stage" : ""}. ${keyHelp}`} aria-roledescription="Phase bar" title={`${phase.name}, ${span(drawn.start, drawn.end)}`} style={{ left: box.left, width: box.width }} className={cn("absolute top-1/2 h-4 -translate-y-1/2 cursor-grab touch-none rounded-full outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 pointer-coarse:h-11", phase.current ? "bg-brand" : "bg-foreground/70")} onKeyDown={(e) => nudgePhase(e, phase)} {...dragProps("phase", phase.id, { startDate: phases.find((p) => p.id === phase.id)!.plannedStart, dueDate: phases.find((p) => p.id === phase.id)!.plannedEnd })}>
+                          <div role="button" tabIndex={0} aria-label={`${phase.name} phase, ${span(drawn.start, drawn.end)}${phase.current ? ", the current stage" : ""}. ${keyHelp}`} aria-roledescription="Phase bar" title={`${phase.name}, ${span(drawn.start, drawn.end)}`} style={{ left: box.left, width: box.width }} className={cn("absolute top-1/2 h-4 -translate-y-1/2 cursor-grab touch-none rounded-sm outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 pointer-coarse:h-11", phase.current ? "bg-brand" : "bg-foreground/70")} onKeyDown={(e) => nudgePhase(e, phase)} {...dragProps("phase", phase.id, { startDate: phases.find((p) => p.id === phase.id)!.plannedStart, dueDate: phases.find((p) => p.id === phase.id)!.plannedEnd })}>
                             {ends}
                           </div>
                         ) : (
-                          <div role="img" aria-label={`${phase.name} phase, ${span(drawn.start, drawn.end)}, taken from its tasks. Give it planned dates in the Table to move it.`} title={`${phase.name}, ${span(drawn.start, drawn.end)}, from its tasks`} style={{ left: box.left, width: box.width }} className="absolute top-1/2 h-3 -translate-y-1/2 rounded-full border-2 border-dashed border-foreground/40" />
+                          <div role="img" aria-label={`${phase.name} phase, ${span(drawn.start, drawn.end)}, taken from its tasks. Give it planned dates in the Table to move it.`} title={`${phase.name}, ${span(drawn.start, drawn.end)}, from its tasks`} style={{ left: box.left, width: box.width }} className="absolute top-1/2 h-3 -translate-y-1/2 rounded-sm border-2 border-dashed border-foreground/40" />
                         )
                       ) : null}
                     </div>
@@ -357,16 +357,16 @@ export function TaskTimeline({ projectId, tasks, phases, milestones, today }: { 
           <ul aria-label="What the bars mean" className="mt-4 flex flex-wrap gap-x-5 gap-y-1.5 text-sm text-muted-foreground">
             {(["todo", "in_progress", "waiting", "done"] as const).map((s) => (
               <li key={s} className="inline-flex items-center gap-2">
-                <span aria-hidden className={cn("h-2 w-6 rounded-full", barTone[s])} />
+                <span aria-hidden className={cn("h-2 w-6 rounded-sm", barTone[s])} />
                 {statusLabels[s]}
               </li>
             ))}
             <li className="inline-flex items-center gap-2">
-              <span aria-hidden className="h-2 w-6 rounded-full bg-brand" />
+              <span aria-hidden className="h-2 w-6 rounded-sm bg-brand" />
               Current Stage and Today
             </li>
             <li className="inline-flex items-center gap-2">
-              <span aria-hidden className="h-2 w-6 rounded-full ring-2 ring-destructive" />
+              <span aria-hidden className="h-2 w-6 rounded-sm ring-2 ring-destructive" />
               Overdue
             </li>
           </ul>

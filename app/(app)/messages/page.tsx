@@ -42,7 +42,7 @@ export default async function MessagesPage({ searchParams }: PageProps<"/message
                 <Link
                   href={`/messages?project=${p.id}`}
                   aria-current={p.id === project.id ? "page" : undefined}
-                  className={cn("inline-flex min-h-11 items-center gap-2 rounded-full px-4 text-sm font-medium ring-1 ring-inset transition-colors", p.id === project.id ? "bg-foreground text-background ring-foreground" : "bg-card ring-foreground/15 hover:ring-foreground/35")}
+                  className={cn("inline-flex min-h-11 items-center gap-2 rounded-md px-4 text-sm font-medium ring-1 ring-inset transition-colors", p.id === project.id ? "bg-foreground text-background ring-foreground" : "bg-card ring-foreground/15 hover:ring-foreground/35")}
                 >
                   {p.name}
                   {unread.get(p.id) ? <span className={p.id === project.id ? "text-background/75" : "text-brand"}>{unreadText(unread.get(p.id) ?? 0)}</span> : null}

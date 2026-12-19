@@ -47,7 +47,7 @@ export default async function ClipperSettingsPage() {
             ))}
           </ol>
           <div className="mt-6 flex flex-wrap items-center gap-4 border-t border-border/70 pt-6">
-            <a href={DOWNLOAD} download className="inline-flex h-11 items-center gap-2 rounded-full bg-primary px-6 text-sm font-medium text-primary-foreground transition-opacity hover:opacity-90">
+            <a href={DOWNLOAD} download className="inline-flex h-11 items-center gap-2 rounded-md bg-primary px-6 text-sm font-medium text-primary-foreground transition-opacity hover:opacity-90">
               <Download aria-hidden className="size-4" strokeWidth={1.8} />
               Download the Web Clipper
             </a>

@@ -57,7 +57,7 @@ export function OptimisePanel({ projectId }: { projectId: string }) {
           <select
             id={id}
             value={minFit}
-            className="h-10 min-w-56 rounded-full border border-input bg-background px-4 text-sm"
+            className="h-10 min-w-56 rounded-md border border-input bg-background px-4 text-sm"
             onChange={(e) => {
               setMinFit(e.target.value);
               setPreview(null);

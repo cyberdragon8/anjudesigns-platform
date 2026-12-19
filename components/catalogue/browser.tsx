@@ -60,7 +60,7 @@ export function PendingResults({ children }: { children: ReactNode }) {
   return <PendingArea pending={pending}>{children}</PendingArea>;
 }
 
-const step = "inline-flex h-9 items-center rounded-full px-3 text-sm font-medium underline-offset-4 transition-colors hover:bg-muted hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-foreground/60 pointer-coarse:h-11";
+const step = "inline-flex h-9 items-center rounded-md px-3 text-sm font-medium underline-offset-4 transition-colors hover:bg-muted hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-foreground/60 pointer-coarse:h-11";
 const stepOff = "inline-flex h-9 items-center px-3 text-sm text-muted-foreground/70 pointer-coarse:h-11";
 
 /**
@@ -124,7 +124,7 @@ export function Pager({ page, pages, per, total, place }: { page: number; pages:
             rememberView({ per: Number(e.target.value) });
             apply({ per: e.target.value });
           }}
-          className="h-9 rounded-full border border-input bg-card px-3.5 text-sm pointer-coarse:h-11"
+          className="h-9 rounded-md border border-input bg-card px-3.5 text-sm pointer-coarse:h-11"
         >
           {PAGE_SIZES.map((n) => (
             <option key={n} value={n}>
@@ -161,7 +161,7 @@ export function Pager({ page, pages, per, total, place }: { page: number; pages:
               inputMode="numeric"
               autoComplete="off"
               enterKeyHint="go"
-              className="h-9 w-16 rounded-full border border-input bg-card px-3 text-center text-sm pointer-coarse:h-11"
+              className="h-9 w-16 rounded-md border border-input bg-card px-3 text-center text-sm pointer-coarse:h-11"
             />
             <button type="submit" className={step}>
               Go

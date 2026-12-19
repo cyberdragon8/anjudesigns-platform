@@ -41,7 +41,7 @@ export function FavouriteButton({ productId, name, on: initial, variant = "icon"
       disabled={busy}
       onClick={toggle}
       className={cn(
-        "inline-flex shrink-0 items-center justify-center gap-2 rounded-full text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-ring/50",
+        "inline-flex shrink-0 items-center justify-center gap-2 rounded-md text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-ring/50",
         variant === "icon" ? "size-10 bg-card/95 shadow-[var(--shadow-soft)] ring-1 ring-foreground/10 hover:ring-foreground/30 pointer-coarse:size-11" : "h-10 bg-card px-5 ring-1 ring-foreground/12 hover:ring-foreground/30 pointer-coarse:h-11",
         on ? "text-ochre" : "text-foreground/70",
       )}

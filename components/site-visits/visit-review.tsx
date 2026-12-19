@@ -10,7 +10,7 @@ import { CheckboxField, FormError, genericFailure, TextAreaField, TextField } fr
 import { Button } from "@/components/ui/button";
 import { visitDraftFormSchema, type VisitDraftForm } from "@/lib/validation/site-visits";
 
-const section = "grid min-w-0 gap-2 rounded-[0.875rem] bg-card p-5 shadow-[var(--shadow-soft)] ring-1 ring-foreground/[0.06]";
+const section = "grid min-w-0 gap-2 rounded-xl bg-card p-5 shadow-[var(--shadow-soft)] ring-1 ring-foreground/[0.06]";
 const legend = "float-left mb-1 w-full font-heading text-xl leading-tight";
 
 export function StartVisitButton({ projectId, label = "Start a Site Visit" }: { projectId: string; label?: string }) {

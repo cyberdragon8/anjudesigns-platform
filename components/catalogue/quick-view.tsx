@@ -11,7 +11,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import type { CatalogueCard } from "./product-grid";
 
-const selectClass = "h-11 w-full rounded-xl border border-input bg-card px-3.5 text-sm";
+const selectClass = "h-11 w-full rounded-md border border-input bg-card px-3.5 text-sm";
 const NEW_ITEM = "__new__";
 
 type Room = { id: string; name: string; slots: { id: string; name: string }[] };
@@ -64,7 +64,7 @@ export function QuickViewPanel({ card, canAddToRoom, onClose }: { card: Catalogu
         // A click on the dimmed backdrop closes the panel.
         if (e.target === e.currentTarget) e.currentTarget.close();
       }}
-      className="m-0 ml-auto h-dvh max-h-none w-full max-w-xl bg-background p-0 text-foreground shadow-2xl backdrop:bg-foreground/35 open:flex open:flex-col sm:rounded-l-[1.75rem]"
+      className="m-0 ml-auto h-dvh max-h-none w-full max-w-xl bg-background p-0 text-foreground shadow-2xl backdrop:bg-foreground/35 open:flex open:flex-col sm:rounded-l-2xl"
     >
       {card ? (
         <>
@@ -76,7 +76,7 @@ export function QuickViewPanel({ card, canAddToRoom, onClose }: { card: Catalogu
               </h2>
               <p className="mt-1 truncate text-sm text-muted-foreground">{product?.detail ?? card.detail}</p>
             </div>
-            <button type="button" onClick={() => dialog.current?.close()} className="-mr-2 inline-flex size-11 shrink-0 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-muted hover:text-foreground">
+            <button type="button" onClick={() => dialog.current?.close()} className="-mr-2 inline-flex size-11 shrink-0 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-muted hover:text-foreground">
               <X aria-hidden className="size-5" />
               <span className="sr-only">Close</span>
             </button>
@@ -85,9 +85,9 @@ export function QuickViewPanel({ card, canAddToRoom, onClose }: { card: Catalogu
           <div className="min-h-0 flex-1 overflow-y-auto px-6 pb-[max(2rem,env(safe-area-inset-bottom))] pt-6 sm:px-8">
             {card.image ? (
               // eslint-disable-next-line @next/next/no-img-element -- supplier's own product image
-              <img src={card.image} alt={card.name} referrerPolicy="no-referrer" className="aspect-square w-full rounded-[1.5rem] bg-white object-contain p-6 shadow-[var(--shadow-soft)] ring-1 ring-foreground/[0.06]" />
+              <img src={card.image} alt={card.name} referrerPolicy="no-referrer" className="aspect-square w-full rounded-2xl bg-white object-contain p-6 shadow-[var(--shadow-soft)] ring-1 ring-foreground/[0.06]" />
             ) : (
-              <div className="flex aspect-[4/3] items-center justify-center rounded-[1.5rem] bg-muted text-sm text-muted-foreground">No image</div>
+              <div className="flex aspect-[4/3] items-center justify-center rounded-2xl bg-muted text-sm text-muted-foreground">No image</div>
             )}
 
             {current?.error ? (

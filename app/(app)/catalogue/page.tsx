@@ -162,16 +162,16 @@ export default async function CataloguePage({ searchParams }: { searchParams: Pr
       ) : (
         <CatalogueBrowser>
           <nav aria-label="Sourcing tools" className="rise mb-6 flex flex-wrap items-center gap-2 text-sm">
-            <Link href={favLink} aria-current={filter.favouritesOnly ? "true" : undefined} className="inline-flex h-10 items-center rounded-full px-4 font-medium ring-1 ring-inset ring-foreground/15 transition-colors hover:ring-foreground/35 aria-[current]:bg-foreground aria-[current]:text-background pointer-coarse:h-11">
+            <Link href={favLink} aria-current={filter.favouritesOnly ? "true" : undefined} className="inline-flex h-10 items-center rounded-md px-4 font-medium ring-1 ring-inset ring-foreground/15 transition-colors hover:ring-foreground/35 aria-[current]:bg-foreground aria-[current]:text-background pointer-coarse:h-11">
               {filter.favouritesOnly ? "Showing Favourites Only" : "Favourites Only"}
             </Link>
-            <Link href="/catalogue/favourites" className="inline-flex h-10 items-center rounded-full px-4 underline-offset-4 hover:underline pointer-coarse:h-11">
+            <Link href="/catalogue/favourites" className="inline-flex h-10 items-center rounded-md px-4 underline-offset-4 hover:underline pointer-coarse:h-11">
               Favourites and Collections
             </Link>
-            <Link href="/catalogue/templates" className="inline-flex h-10 items-center rounded-full px-4 underline-offset-4 hover:underline pointer-coarse:h-11">
+            <Link href="/catalogue/templates" className="inline-flex h-10 items-center rounded-md px-4 underline-offset-4 hover:underline pointer-coarse:h-11">
               Room Templates
             </Link>
-            <Link href="/catalogue/alerts" className="inline-flex h-10 items-center rounded-full px-4 underline-offset-4 hover:underline pointer-coarse:h-11">
+            <Link href="/catalogue/alerts" className="inline-flex h-10 items-center rounded-md px-4 underline-offset-4 hover:underline pointer-coarse:h-11">
               Price and Stock Alerts
             </Link>
           </nav>
@@ -195,7 +195,7 @@ export default async function CataloguePage({ searchParams }: { searchParams: Pr
                   <div className="mt-6 flex flex-wrap justify-center gap-2">
                     <span className="sr-only">Try searching for</span>
                     {suggestions.map((t) => (
-                      <Link key={t.key} href={`/catalogue?q=${encodeURIComponent(t.name.toLowerCase())}`} className="inline-flex h-10 items-center rounded-full bg-muted px-4 text-sm transition-colors hover:bg-foreground hover:text-background pointer-coarse:h-11">
+                      <Link key={t.key} href={`/catalogue?q=${encodeURIComponent(t.name.toLowerCase())}`} className="inline-flex h-10 items-center rounded-md bg-muted px-4 text-sm transition-colors hover:bg-foreground hover:text-background pointer-coarse:h-11">
                         {t.name}
                       </Link>
                     ))}

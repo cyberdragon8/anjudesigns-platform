@@ -115,7 +115,7 @@ export default async function SupplierPage({ params }: { params: Promise<{ suppl
             </div>
           </div>
           <div className="flex flex-wrap items-center gap-2.5 text-sm">
-            <Link href={`/catalogue?supplier=${supplier.id}`} className="inline-flex h-10 items-center gap-1.5 rounded-full bg-primary px-5 font-medium text-primary-foreground pointer-coarse:h-11">
+            <Link href={`/catalogue?supplier=${supplier.id}`} className="inline-flex h-10 items-center gap-1.5 rounded-md bg-primary px-5 font-medium text-primary-foreground pointer-coarse:h-11">
               View Products
               <span aria-hidden>
                 <ArrowUpRight className="size-4" />

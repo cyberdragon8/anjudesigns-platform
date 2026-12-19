@@ -14,7 +14,7 @@ export function Disclosure({ title, summary, tone, open, children, className }: 
           <span className="block text-[15px] font-medium leading-snug">{title}</span>
           {summary ? <span className={cn("mt-0.5 block truncate text-[13px] leading-snug", tone === "warn" ? "text-destructive" : "text-muted-foreground")}>{summary}</span> : null}
         </span>
-        <span aria-hidden className="flex size-7 shrink-0 items-center justify-center rounded-full text-muted-foreground transition-colors group-hover/disclosure:bg-muted group-hover/disclosure:text-foreground">
+        <span aria-hidden className="flex size-7 shrink-0 items-center justify-center rounded-md text-muted-foreground transition-colors group-hover/disclosure:bg-muted group-hover/disclosure:text-foreground">
           <ChevronDown className="size-4 transition-transform duration-200 group-open/disclosure:rotate-180" />
         </span>
       </summary>

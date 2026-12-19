@@ -86,7 +86,7 @@ export default async function VariationPage({ params }: { params: Promise<{ proj
                 </div>
               ))}
             </dl>
-            <div className="rounded-b-[0.875rem] border-t border-border/70 px-5 py-3 text-sm">
+            <div className="rounded-b-xl border-t border-border/70 px-5 py-3 text-sm">
               {status === "approved" && variation.appliedAt ? (
                 <p>
                   <span className="font-medium">Effect on the Budget:</span> The schedule was changed on {formatTimestamp(variation.appliedAt)}, so the project&apos;s Selected and Margin figures above already include this variation.

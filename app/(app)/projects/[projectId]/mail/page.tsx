@@ -16,7 +16,7 @@ export const instant = false;
 
 export const metadata: Metadata = { title: "Project Mail" };
 
-const chip = "inline-flex h-9 items-center gap-1.5 rounded-full bg-card px-3.5 text-sm ring-1 ring-foreground/10 transition-colors hover:ring-foreground/30 pointer-coarse:h-11";
+const chip = "inline-flex h-9 items-center gap-1.5 rounded-md bg-card px-3.5 text-sm ring-1 ring-foreground/10 transition-colors hover:ring-foreground/30 pointer-coarse:h-11";
 
 export default async function ProjectMailPage({ params, searchParams }: { params: Promise<{ projectId: string }>; searchParams: Promise<MailParams> }) {
   const { ctx, project } = await loadProject(params);
@@ -53,7 +53,7 @@ export default async function ProjectMailPage({ params, searchParams }: { params
           </div>
         ) : null}
         {logAddress ? (
-          <div className="grid gap-x-5 gap-y-2 rounded-[0.875rem] bg-card px-5 py-3 shadow-[var(--shadow-soft)] ring-1 ring-foreground/[0.06] sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] sm:items-center">
+          <div className="grid gap-x-5 gap-y-2 rounded-xl bg-card px-5 py-3 shadow-[var(--shadow-soft)] ring-1 ring-foreground/[0.06] sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] sm:items-center">
             <div>
               <p className="flex items-center gap-2 font-medium">
                 Log Mail From Outlook or Gmail <ProjectCode code={code} />

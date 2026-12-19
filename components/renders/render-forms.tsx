@@ -14,7 +14,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { cn } from "@/lib/utils";
 
 const failure = "That did not work. Check your connection and try again.";
-const selectClass = "h-11 w-full rounded-xl border border-input bg-card px-3.5 text-sm";
+const selectClass = "h-11 w-full rounded-md border border-input bg-card px-3.5 text-sm";
 
 export type RenderRoom = { id: string; name: string; selected: number; photos: { id: string; label: string }[] };
 

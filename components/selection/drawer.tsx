@@ -17,7 +17,7 @@ export function Drawer({ open, onClose, eyebrow, title, description, children, f
         <Dialog.Backdrop className="fixed inset-0 z-40 bg-foreground/30 transition-opacity duration-200 data-ending-style:opacity-0 data-starting-style:opacity-0 dark:bg-black/55" />
         <Dialog.Popup
           className={cn(
-            "fixed inset-y-0 right-0 z-50 flex w-full flex-col bg-background text-foreground shadow-2xl outline-none transition-transform duration-200 ease-out data-ending-style:translate-x-full data-starting-style:translate-x-full sm:rounded-l-[1.5rem] sm:ring-1 sm:ring-foreground/10 motion-reduce:transition-none",
+            "fixed inset-y-0 right-0 z-50 flex w-full flex-col bg-background text-foreground shadow-2xl outline-none transition-transform duration-200 ease-out data-ending-style:translate-x-full data-starting-style:translate-x-full sm:rounded-l-2xl sm:ring-1 sm:ring-foreground/10 motion-reduce:transition-none",
             wide ? "sm:max-w-[46rem]" : "sm:max-w-[38rem]",
           )}
         >
@@ -27,7 +27,7 @@ export function Drawer({ open, onClose, eyebrow, title, description, children, f
               <Dialog.Title className="mt-0.5 font-heading text-[1.6rem] leading-tight">{title}</Dialog.Title>
               {description ? <Dialog.Description render={<div />} className="mt-1 text-sm text-muted-foreground">{description}</Dialog.Description> : null}
             </div>
-            <Dialog.Close className="-mr-2 inline-flex size-11 shrink-0 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none">
+            <Dialog.Close className="-mr-2 inline-flex size-11 shrink-0 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none">
               <X aria-hidden className="size-5" />
               <span className="sr-only">Close</span>
             </Dialog.Close>

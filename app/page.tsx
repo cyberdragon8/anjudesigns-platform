@@ -17,7 +17,7 @@ export default function HomePage() {
       <div className="absolute inset-0 bg-[linear-gradient(180deg,rgb(20_19_17/0.6)_0%,rgb(20_19_17/0.1)_40%,rgb(20_19_17/0.85)_100%)]" />
       <header className="relative flex items-center justify-between px-6 py-6 sm:px-12">
         <Logo tone="light" className="h-9" />
-        <Link href={`${appUrl}/sign-in`} className="rounded-full border border-[#f4f2ee]/50 px-6 py-2.5 text-sm font-medium backdrop-blur transition-colors hover:bg-[#f4f2ee] hover:text-[#141311]">
+        <Link href={`${appUrl}/sign-in`} className="rounded-md border border-[#f4f2ee]/50 px-6 py-2.5 text-sm font-medium backdrop-blur transition-colors hover:bg-[#f4f2ee] hover:text-[#141311]">
           Sign In
         </Link>
       </header>

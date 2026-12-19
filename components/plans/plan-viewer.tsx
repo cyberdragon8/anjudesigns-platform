@@ -211,7 +211,7 @@ export default function PlanViewer({ plan, furniture, pieces = [] }: { plan: Pla
   const cameraFov = walk ? 70 : 45;
   // Labels grow with the plan so they stay readable from above.
   const labelHeight = Math.max(0.3, span * 0.045);
-  const walkButton = "h-11 min-w-24 rounded-full px-5 text-sm font-medium transition-colors hover:bg-muted active:bg-muted";
+  const walkButton = "h-11 min-w-24 rounded-md px-5 text-sm font-medium transition-colors hover:bg-muted active:bg-muted";
 
   return (
     <div>
@@ -220,7 +220,7 @@ export default function PlanViewer({ plan, furniture, pieces = [] }: { plan: Pla
           <label htmlFor={selectId} className="text-sm font-medium">
             View
           </label>
-          <select id={selectId} value={inside} onChange={(e) => enter(e.target.value)} className="h-10 rounded-full border border-input bg-background px-4 text-sm">
+          <select id={selectId} value={inside} onChange={(e) => enter(e.target.value)} className="h-10 rounded-md border border-input bg-background px-4 text-sm">
             <option value="">Whole Plan From Above</option>
             {plan.rooms.map((r) => (
               <option key={r.id} value={r.id}>
@@ -299,7 +299,7 @@ export default function PlanViewer({ plan, furniture, pieces = [] }: { plan: Pla
         </p>
       ) : null}
       {walk ? (
-        <div role="group" aria-label="Walk controls" className="mt-4 inline-flex max-w-full flex-wrap gap-1 rounded-3xl bg-card p-1.5 shadow-[var(--shadow-soft)] ring-1 ring-foreground/[0.06] sm:rounded-full">
+        <div role="group" aria-label="Walk controls" className="mt-4 inline-flex max-w-full flex-wrap gap-1 rounded-xl bg-card p-1.5 shadow-[var(--shadow-soft)] ring-1 ring-foreground/[0.06]">
           <button type="button" className={walkButton} onClick={() => move(0, -TURN)}>
             Turn Left
           </button>

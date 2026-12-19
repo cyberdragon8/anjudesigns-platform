@@ -49,7 +49,7 @@ export function SigningView({ access, signRef, after }: { access: SigningAccess;
               <p className="mt-1.5 leading-relaxed text-muted-foreground">
                 It shows where your project is up to, presentations to review, documents to sign, invoices and messages with your designer. Sign in at any time with {after.portal.email}. There is no password, we email you a one time code. We have also sent you an email with the link.
               </p>
-              <a href="/sign-in" className="mt-4 inline-flex h-11 items-center rounded-full bg-primary px-5 text-sm font-medium text-primary-foreground">
+              <a href="/sign-in" className="mt-4 inline-flex h-11 items-center rounded-md bg-primary px-5 text-sm font-medium text-primary-foreground">
                 Open Your Client Portal
               </a>
             </div>
@@ -69,7 +69,7 @@ export function SigningView({ access, signRef, after }: { access: SigningAccess;
             ))}
           </ol>
           {after?.pdfHref ? (
-            <a href={after.pdfHref} className="mt-5 inline-flex h-11 items-center gap-2 rounded-full bg-card px-5 text-sm font-medium ring-1 ring-foreground/15 hover:ring-foreground/30">
+            <a href={after.pdfHref} className="mt-5 inline-flex h-11 items-center gap-2 rounded-md bg-card px-5 text-sm font-medium ring-1 ring-foreground/15 hover:ring-foreground/30">
               <Download aria-hidden className="size-4" />
               Download Your Signed Copy
             </a>

@@ -49,7 +49,7 @@ export function CaptureView({ projectId, rooms, children }: { projectId: string;
     <div>
       <div ref={holder}>{children}</div>
       {rooms.length ? (
-        <div className="mt-5 max-w-3xl rounded-[0.875rem] bg-card p-5 shadow-[var(--shadow-soft)] ring-1 ring-foreground/[0.06]">
+        <div className="mt-5 max-w-3xl rounded-xl bg-card p-5 shadow-[var(--shadow-soft)] ring-1 ring-foreground/[0.06]">
           <h2 className="flex items-center gap-2 text-xl leading-tight">
             Turn This View Into a Render <HelpTip tip="render.fromView" />
           </h2>
@@ -59,7 +59,7 @@ export function CaptureView({ projectId, rooms, children }: { projectId: string;
               <label htmlFor={roomField} className="text-sm font-medium">
                 This View Shows
               </label>
-              <select id={roomField} value={roomId} onChange={(e) => setRoomId(e.target.value)} aria-invalid={error && !roomId ? true : undefined} className="h-10 min-w-48 rounded-xl border border-input bg-card px-3 text-sm aria-invalid:border-destructive pointer-coarse:h-11">
+              <select id={roomField} value={roomId} onChange={(e) => setRoomId(e.target.value)} aria-invalid={error && !roomId ? true : undefined} className="h-10 min-w-48 rounded-md border border-input bg-card px-3 text-sm aria-invalid:border-destructive pointer-coarse:h-11">
                 <option value="" disabled>
                   Choose a room
                 </option>

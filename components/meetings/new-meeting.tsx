@@ -291,7 +291,7 @@ export function NewMeeting({ projectId, uploadPrefix, defaultTitle }: { projectI
           </div>
           <div className="grid gap-1.5">
             <Label htmlFor={`${id}-kind`}>Kind of Meeting</Label>
-            <select id={`${id}-kind`} value={kind} disabled={live} className="h-11 w-full rounded-xl border border-input bg-card px-3.5 text-sm" onChange={(e) => setKind(e.target.value as typeof kind)}>
+            <select id={`${id}-kind`} value={kind} disabled={live} className="h-11 w-full rounded-md border border-input bg-card px-3.5 text-sm" onChange={(e) => setKind(e.target.value as typeof kind)}>
               {meetingKinds.map((k) => (
                 <option key={k.value} value={k.value}>
                   {k.label}

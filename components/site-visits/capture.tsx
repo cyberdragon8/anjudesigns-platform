@@ -65,7 +65,7 @@ const clock = (s: number) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2,
 const bigButton =
   "flex min-h-24 flex-col items-center justify-center gap-2 rounded-2xl bg-card px-3 py-4 text-base font-medium shadow-[var(--shadow-soft)] ring-1 ring-foreground/[0.08] transition-colors hover:ring-foreground/30 aria-pressed:bg-foreground aria-pressed:text-background disabled:opacity-50";
 const chip =
-  "inline-flex min-h-11 shrink-0 items-center rounded-full border border-input bg-background px-4 text-sm font-medium transition-colors aria-pressed:border-foreground aria-pressed:bg-foreground aria-pressed:text-background";
+  "inline-flex min-h-11 shrink-0 items-center rounded-md border border-input bg-background px-4 text-sm font-medium transition-colors aria-pressed:border-foreground aria-pressed:bg-foreground aria-pressed:text-background";
 
 export function VisitCapture({ projectId, visitId, uploadPrefix, rooms, items }: Props) {
   const router = useRouter();
@@ -384,7 +384,7 @@ function RetagSelect({ item, rooms, extraNames }: { item: TimelineItem; rooms: R
       <select
         id={id}
         value={value}
-        className="h-11 max-w-48 rounded-xl border border-input bg-card px-3 text-sm"
+        className="h-11 max-w-48 rounded-md border border-input bg-card px-3 text-sm"
         onChange={async (e) => {
           const v = e.target.value;
           const t = v.startsWith("id:") ? { roomId: v.slice(3), roomName: "" } : { roomId: "", roomName: v.startsWith("name:") ? v.slice(5) : "" };

@@ -82,7 +82,7 @@ export function ProductGrid({ cards, canAddToRoom }: { cards: CatalogueCard[]; c
               aria-label={`Quick View for ${p.name}`}
               title="Quick View"
               onClick={() => setOpen(p)}
-              className="absolute right-2.5 top-2.5 inline-flex h-10 items-center gap-1.5 rounded-full bg-card/95 px-3.5 text-xs font-medium text-foreground shadow-[var(--shadow-soft)] ring-1 ring-foreground/10 backdrop-blur transition-opacity hover:ring-foreground/30 focus-visible:opacity-100 focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-ring/50 pointer-fine:opacity-0 pointer-fine:group-hover/card:opacity-100 pointer-fine:group-focus-within/card:opacity-100 pointer-coarse:h-11 pointer-coarse:px-4"
+              className="absolute right-2.5 top-2.5 inline-flex h-10 items-center gap-1.5 rounded-md bg-card/95 px-3.5 text-xs font-medium text-foreground shadow-[var(--shadow-soft)] ring-1 ring-foreground/10 backdrop-blur transition-opacity hover:ring-foreground/30 focus-visible:opacity-100 focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-ring/50 pointer-fine:opacity-0 pointer-fine:group-hover/card:opacity-100 pointer-fine:group-focus-within/card:opacity-100 pointer-coarse:h-11 pointer-coarse:px-4"
             >
               <Eye aria-hidden className="size-3.5" />
               Quick View

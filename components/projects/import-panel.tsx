@@ -94,14 +94,14 @@ export function ImportPanel({ projectId }: { projectId: string | null }) {
           <SelectField<ImportTextInput> name="kind" label="Document Type" tip="import.kind" placeholder="Choose a type" options={documentKinds} />
         </div>
 
-        <div role="tablist" aria-label="How to add the document" className="inline-flex gap-1 justify-self-start rounded-full bg-muted p-1">
+        <div role="tablist" aria-label="How to add the document" className="inline-flex gap-1 justify-self-start rounded-lg bg-muted p-1">
           {(["upload", "paste"] as const).map((m) => (
             <button
               key={m}
               type="button"
               role="tab"
               aria-selected={mode === m}
-              className={cn("h-11 rounded-full px-4 text-sm transition-colors pointer-fine:h-9", mode === m ? "bg-card font-semibold text-foreground shadow-sm" : "text-muted-foreground hover:text-foreground")}
+              className={cn("h-11 rounded-md px-4 text-sm transition-colors pointer-fine:h-9", mode === m ? "bg-card font-semibold text-foreground shadow-sm" : "text-muted-foreground hover:text-foreground")}
               onClick={() => {
                 setMode(m);
                 setFormError(null);
@@ -122,7 +122,7 @@ export function ImportPanel({ projectId }: { projectId: string | null }) {
               accept=".pdf,.docx,.txt,.md,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document,text/plain,text/markdown"
               aria-invalid={fileError ? true : undefined}
               aria-describedby={fileError ? `${fileId}-error` : `${fileId}-hint`}
-              className="block w-full rounded-xl border border-dashed border-foreground/20 bg-background/60 p-3 text-sm file:mr-4 file:rounded-full file:border-0 file:bg-primary file:px-4 file:py-2 file:text-sm file:font-medium file:text-primary-foreground aria-invalid:border-destructive"
+              className="block w-full rounded-xl border border-dashed border-foreground/20 bg-background/60 p-3 text-sm file:mr-4 file:rounded-md file:border-0 file:bg-primary file:px-4 file:py-2 file:text-sm file:font-medium file:text-primary-foreground aria-invalid:border-destructive"
               onChange={(e) => {
                 const chosen = e.target.files?.[0] ?? null;
                 setFile(chosen);
