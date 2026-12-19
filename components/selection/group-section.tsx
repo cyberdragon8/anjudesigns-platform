@@ -12,6 +12,8 @@ import { budgetUse } from "@/components/projects/budget-bar";
 import { SaveTemplate } from "@/components/sourcing/save-template";
 import { Button } from "@/components/ui/button";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuGroup, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
+import { formatDate } from "@/lib/format";
+import { scheduleOrderBy } from "@/lib/planning/rules";
 import { formatMoney, formatPercent } from "@/lib/pricing/money";
 import { ACTIONS_WIDTH, columnDefs, fieldKeyOfColumn, tableMinWidth, type ColumnDef } from "@/lib/selection/columns";
 import { formatFieldValue } from "@/lib/selection/custom-fields";
@@ -114,6 +116,8 @@ function ItemRow({ line, columns, layout, byRoom }: { line: Line; columns: Colum
   const f = lineFigures(item, line.quantity);
   const status = itemStatus(item);
   const chosen = f.chosen;
+  // The last day to order it and still have it for installation. Worked out here so a new choice shows at once.
+  const orderBy = scheduleOrderBy({ chosen: Boolean(chosen), ordered: item.ordered, leadTimeDays: chosen?.leadTimeDays ?? null, shiftDays: item.orderByShift, planning: view.planning });
   const count = item.options.length;
   const action = lineAction(line);
   const dense = layout === "list";
@@ -153,6 +157,8 @@ function ItemRow({ line, columns, layout, byRoom }: { line: Line; columns: Colum
         return item.revision ?? "";
       case "lead":
         return leadText(chosen?.leadTimeDays);
+      case "orderBy":
+        return orderBy.text;
       case "notes":
         return item.notes;
       case "each":
@@ -296,6 +302,12 @@ function ItemRow({ line, columns, layout, byRoom }: { line: Line; columns: Colum
             {f.marginBps != null && !dense && !columns.some((c) => c.key === "marginRate") ? <span className="block text-xs text-muted-foreground">{formatPercent(f.marginBps)}</span> : null}
           </>
         );
+      case "orderBy":
+        return orderBy.text ? (
+          <span data-guide="planning.order-by" title={orderBy.date ? `Order by ${formatDate(orderBy.date)} to arrive by installation` : undefined} className={cn("block text-[13px]", orderBy.state === "passed" || orderBy.state === "soon" ? "font-medium text-foreground" : "text-foreground/75")}>
+            {orderBy.text}
+          </span>
+        ) : null;
       case "status":
         return <StatusText status={status} />;
       default: {
@@ -413,7 +425,7 @@ export function ScheduleHead({ columns }: { columns: ColumnDef[] }) {
           <tr className="h-9 text-muted-foreground">
             {columns.map((c, i) =>
               merged && i === 1 ? null : (
-                <th key={c.key} colSpan={merged && i === 0 ? 2 : undefined} className={cn("truncate px-2.5 font-medium whitespace-nowrap", i === 0 && "pl-5", alignClass(c))}>
+                <th key={c.key} colSpan={merged && i === 0 ? 2 : undefined} data-guide={c.key === "orderBy" ? "planning.order-by-column" : undefined} className={cn("truncate px-2.5 font-medium whitespace-nowrap", i === 0 && "pl-5", alignClass(c))}>
                   {merged && i === 0 ? "Item" : c.hideLabel ? null : c.label}
                 </th>
               ),
