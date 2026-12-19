@@ -293,6 +293,41 @@
 }
 }
 
+/* Project workspace. Every page under a project's navigation shares one tighter look: panels with modest
+   headings and padding, dense tables with headers that stay in view, smaller figures, a state shown as quiet
+   coloured words instead of a badge, and an empty block as one calm line with its action. These sit outside the
+   layers so they apply over the roomier sizes the same parts use elsewhere in the app. */
+.workspace [data-slot="panel"] { border-radius: 0.875rem; }
+.workspace [data-slot="panel-head"] { padding: 1rem 1.25rem 0; gap: 0.5rem 1.25rem; }
+.workspace [data-slot="panel-head"][data-flush] { padding-bottom: 0.875rem; }
+.workspace [data-slot="panel-title"] { font-size: 1.25rem; line-height: 1.2; }
+.workspace [data-slot="panel-description"] { margin-top: 0.25rem; font-size: 0.875rem; line-height: 1.5; }
+.workspace [data-slot="panel-body"]:not([data-flush]) { padding: 0.875rem 1.25rem 1.25rem; }
+.workspace [data-slot="panel-body"][data-bare]:not([data-flush]) { padding-top: 1.25rem; }
+.workspace [data-slot="panel-body"] { font-size: 0.875rem; line-height: 1.55; }
+.workspace [data-slot="panel-row"] { padding: 0.7rem 1.25rem; }
+.workspace .panel thead th { padding: 0.55rem 0.75rem; font-size: 0.6875rem; letter-spacing: 0.08em; background: var(--card); white-space: nowrap; }
+.workspace .panel tbody td { padding: 0.6rem 0.75rem; font-size: 0.875rem; }
+.workspace .panel th:first-child, .workspace .panel td:first-child { padding-left: 1.25rem; }
+.workspace .panel th:last-child, .workspace .panel td:last-child { padding-right: 1.25rem; }
+.workspace .panel tbody tr:hover { background: color-mix(in oklch, var(--muted), transparent 55%); }
+.workspace [data-slot="stat-grid"] { border-radius: 0.875rem; }
+.workspace [data-slot="stat"] { padding: 0.875rem 1.25rem; }
+.workspace [data-slot="stat"] dt { font-size: 0.8125rem; }
+.workspace [data-slot="stat-value"] { margin-top: 0.25rem; font-size: 1.5rem; }
+.workspace [data-slot="pill"] { padding: 0; border-radius: 0; background: none; font-size: 0.8125rem; }
+.workspace [data-slot="pill"][data-tone="neutral"] { color: var(--muted-foreground); }
+.workspace [data-slot="pill"][data-tone="ink"] { color: var(--foreground); font-weight: 600; }
+.workspace [data-slot="empty-state"] { gap: 0.625rem; padding: 0.25rem 0; border: 0; border-radius: 0; background: none; }
+.workspace [data-slot="panel-body"][data-flush] > [data-slot="empty-state"] { padding: 1rem 1.25rem; }
+.workspace [data-slot="empty-icon"] { display: none; }
+.workspace [data-slot="empty-title"] { font-family: var(--font-sans); font-size: 0.9375rem; font-weight: 500; line-height: 1.4; letter-spacing: 0; }
+.workspace [data-slot="empty-text"] { margin-top: 0.125rem; font-size: 0.875rem; line-height: 1.5; }
+@media (min-width: 641px) {
+  /* Column headers stay under the project navigation while a long table scrolls. */
+  .workspace .panel thead th { position: sticky; top: calc(var(--tabs-top) + var(--tabs-h) + 1px); z-index: 1; }
+}
+
 /* Outside the layers on purpose, so per-link shadow and hover utilities cannot water it down. */
   /* Main actions: ink with a soft top light and a long low shadow, lifting a touch on hover. Links styled as
      buttons and the default button share it. A leading icon sits in a small terracotta disc. */

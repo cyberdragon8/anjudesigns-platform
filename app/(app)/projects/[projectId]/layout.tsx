@@ -2,6 +2,7 @@ import { Pencil } from "lucide-react";
 import Link from "next/link";
 import { DesignerPicker } from "@/components/projects/workspace/designer-picker";
 import { OnOverview, ProjectCrumbs, ProjectTabs, ProjectTitle, type ProjectGroup } from "@/components/projects/workspace/project-chrome";
+import { WorkspaceBody } from "@/components/projects/workspace/workspace-body";
 import { HelpLink } from "@/components/shell/page-header";
 import { can } from "@/lib/auth/permissions";
 import { formatDate } from "@/lib/format";
@@ -145,9 +146,7 @@ export default async function ProjectLayout({ children, params }: LayoutProps<"/
 
       <ProjectTabs base={base} groups={groups} />
 
-      {/* Always at least a screen tall, so a short page or the loading placeholder cannot shrink the page and
-          pull the pinned navigation up and down while moving between pages. */}
-      <div className="min-h-dvh">{children}</div>
+      <WorkspaceBody base={base}>{children}</WorkspaceBody>
     </div>
   );
 }

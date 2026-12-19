@@ -38,18 +38,18 @@ export function Panel({
 }) {
   const hasHead = title || description || action || eyebrow;
   return (
-    <Tag id={id} className={cn("panel rounded-2xl bg-card shadow-[var(--shadow-soft)] ring-1 ring-foreground/[0.06]", className)}>
+    <Tag id={id} data-slot="panel" className={cn("panel rounded-2xl bg-card shadow-[var(--shadow-soft)] ring-1 ring-foreground/[0.06]", className)}>
       {hasHead ? (
-        <header className={cn("flex flex-wrap items-start justify-between gap-x-6 gap-y-3 px-6 pt-6 sm:px-8 sm:pt-7", flush ? "pb-5" : "pb-0")}>
+        <header data-slot="panel-head" data-flush={flush ? "" : undefined} className={cn("flex flex-wrap items-start justify-between gap-x-6 gap-y-3 px-6 pt-6 sm:px-8 sm:pt-7", flush ? "pb-5" : "pb-0")}>
           <div className="min-w-0 max-w-2xl">
             {eyebrow ? <p className="eyebrow mb-2">{eyebrow}</p> : null}
-            {title ? <h2 className="text-[1.75rem] leading-tight">{title}</h2> : null}
-            {description ? <div className="mt-1.5 text-[15px] leading-relaxed text-muted-foreground">{description}</div> : null}
+            {title ? <h2 data-slot="panel-title" className="text-[1.75rem] leading-tight">{title}</h2> : null}
+            {description ? <div data-slot="panel-description" className="mt-1.5 text-[15px] leading-relaxed text-muted-foreground">{description}</div> : null}
           </div>
           {action ? <div className={cn("flex flex-wrap items-center gap-3 text-sm", actionClassName)}>{action}</div> : null}
         </header>
       ) : null}
-      {children != null ? <div className={cn(flush ? "border-t border-border/70" : "px-6 pb-6 pt-5 sm:px-8 sm:pb-8", !hasHead && !flush && "pt-6 sm:pt-7", bodyClassName)}>{children}</div> : null}
+      {children != null ? <div data-slot="panel-body" data-flush={flush ? "" : undefined} data-bare={hasHead ? undefined : ""} className={cn(flush ? "border-t border-border/70" : "px-6 pb-6 pt-5 sm:px-8 sm:pb-8", !hasHead && !flush && "pt-6 sm:pt-7", bodyClassName)}>{children}</div> : null}
     </Tag>
   );
 }
@@ -64,21 +64,21 @@ export function PanelList({ children, className, label }: { children: ReactNode;
 }
 
 export function PanelRow({ children, className }: { children: ReactNode; className?: string }) {
-  return <li className={cn("flex flex-wrap items-center justify-between gap-x-6 gap-y-2 px-6 py-4 sm:px-8", className)}>{children}</li>;
+  return <li data-slot="panel-row" className={cn("flex flex-wrap items-center justify-between gap-x-6 gap-y-2 px-6 py-4 sm:px-8", className)}>{children}</li>;
 }
 
 /** What a block shows when it has nothing in it yet, with the next step. */
 export function EmptyState({ icon: IconC, title, children, action, className }: { icon?: Icon; title: string; children?: ReactNode; action?: ReactNode; className?: string }) {
   return (
-    <div className={cn("flex flex-col items-start gap-3 rounded-2xl border border-dashed border-foreground/15 bg-background/60 px-6 py-8 sm:px-8", className)}>
+    <div data-slot="empty-state" className={cn("flex flex-col items-start gap-3 rounded-2xl border border-dashed border-foreground/15 bg-background/60 px-6 py-8 sm:px-8", className)}>
       {IconC ? (
-        <span className="flex size-11 items-center justify-center rounded-full bg-card text-brand shadow-[var(--shadow-soft)]">
+        <span data-slot="empty-icon" className="flex size-11 items-center justify-center rounded-full bg-card text-brand shadow-[var(--shadow-soft)]">
           <IconC aria-hidden className="size-5" strokeWidth={1.6} />
         </span>
       ) : null}
       <div>
-        <p className="font-heading text-2xl leading-tight">{title}</p>
-        {children ? <div className="mt-1.5 max-w-xl text-[15px] leading-relaxed text-muted-foreground">{children}</div> : null}
+        <p data-slot="empty-title" className="font-heading text-2xl leading-tight">{title}</p>
+        {children ? <div data-slot="empty-text" className="mt-1.5 max-w-xl text-[15px] leading-relaxed text-muted-foreground">{children}</div> : null}
       </div>
       {action ? <div className="mt-1 flex flex-wrap items-center gap-3">{action}</div> : null}
     </div>
@@ -109,11 +109,11 @@ export function ToolCard({ href, icon: IconC, title, description, meta, tone = "
 /** One figure with its label, for rows of key numbers. */
 export function Stat({ label, value, sub, tone, help }: { label: ReactNode; value: ReactNode; sub?: ReactNode; tone?: "warn" | "good"; help?: ReactNode }) {
   return (
-    <div className="flex flex-col bg-card p-4 sm:p-6">
+    <div data-slot="stat" className="flex flex-col bg-card p-4 sm:p-6">
       <dt className="mb-auto flex items-center gap-1.5 text-sm text-muted-foreground">
         {label} {help}
       </dt>
-      <dd className={cn("mt-1.5 font-heading text-[1.7rem] leading-none sm:text-[2rem]", tone === "warn" && "text-destructive", tone === "good" && "text-[var(--success)]")}>{value}</dd>
+      <dd data-slot="stat-value" className={cn("mt-1.5 font-heading text-[1.7rem] leading-none sm:text-[2rem]", tone === "warn" && "text-destructive", tone === "good" && "text-[var(--success)]")}>{value}</dd>
       {sub ? <p className="mt-2 text-xs text-muted-foreground">{sub}</p> : null}
     </div>
   );
@@ -121,7 +121,7 @@ export function Stat({ label, value, sub, tone, help }: { label: ReactNode; valu
 
 /** Rows of Stat tiles joined into one rounded panel. */
 export function StatGrid({ children, className }: { children: ReactNode; className?: string }) {
-  return <dl className={cn("grid grid-cols-2 gap-px overflow-hidden rounded-2xl bg-border shadow-[var(--shadow-soft)] ring-1 ring-foreground/[0.06] max-sm:[&>*:last-child:nth-child(odd)]:col-span-2 lg:grid-cols-3", className)}>{children}</dl>;
+  return <dl data-slot="stat-grid" className={cn("grid grid-cols-2 gap-px overflow-hidden rounded-2xl bg-border shadow-[var(--shadow-soft)] ring-1 ring-foreground/[0.06] max-sm:[&>*:last-child:nth-child(odd)]:col-span-2 lg:grid-cols-3", className)}>{children}</dl>;
 }
 
 /** A plain word label for a state. Text only, never a coloured dot. */
@@ -134,7 +134,7 @@ export function Pill({ children, tone = "neutral" }: { children: ReactNode; tone
     good: "bg-[var(--success)]/12 text-[var(--success)]",
     ...accentSoft,
   };
-  return <span className={cn("inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-medium whitespace-nowrap", tones[tone])}>{children}</span>;
+  return <span data-slot="pill" data-tone={tone} className={cn("inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-medium whitespace-nowrap", tones[tone])}>{children}</span>;
 }
 
 /**
