@@ -1,7 +1,9 @@
 import Link from "next/link";
+import type { ReactNode } from "react";
 import { Panel, Pill } from "@/components/ui/panel";
 import { marginHealthLabels, marginPercent, type MarginHealth } from "@/lib/pricing/guardrail";
-import { formatMoney } from "@/lib/pricing/money";
+import { figures } from "@/components/finance/ui";
+import { wholeDollars } from "@/lib/finance/format";
 
 // Margin Watch: projects whose selections earn less than their target, worst first. Studio only.
 
@@ -14,8 +16,8 @@ export function marginWatchRow(input: { id: string; name: string; clientName: st
   return { id: input.id, name: input.name, clientName: input.clientName, marginBps: input.plannedMarginBps, targetBps: input.targetBps, marginExGstCents: input.plannedMarginExGstCents, health: minimum != null && input.plannedMarginBps < minimum ? "below_minimum" : "below_target" };
 }
 
-export function MarginWatch({ rows, canChangeGuardrails }: { rows: MarginWatchRow[]; canChangeGuardrails: boolean }) {
-  const sorted = [...rows].sort((a, b) => a.marginBps - a.targetBps - (b.marginBps - b.targetBps) || a.name.localeCompare(b.name));
+export function MarginWatch({ rows, canChangeGuardrails, limit, footer }: { rows: MarginWatchRow[]; canChangeGuardrails: boolean; limit?: number; footer?: ReactNode }) {
+  const sorted = [...rows].sort((a, b) => a.marginBps - a.targetBps - (b.marginBps - b.targetBps) || a.name.localeCompare(b.name)).slice(0, limit);
   return (
     <Panel
       as="div"
@@ -33,18 +35,18 @@ export function MarginWatch({ rows, canChangeGuardrails }: { rows: MarginWatchRo
       {sorted.length ? (
         <ul aria-label="Projects below their target margin" className="divide-y divide-border/70">
           {sorted.map((row) => (
-            <li key={row.id} className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2 px-6 py-4 sm:px-8">
+            <li key={row.id} className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2 px-6 py-3 text-sm sm:px-8">
               <span className="min-w-0">
                 <Link href={`/projects/${row.id}/schedule`} className="font-medium underline-offset-4 hover:underline">
                   {row.name}
                 </Link>
                 <span className="block text-sm text-muted-foreground">
-                  {row.clientName ?? "No client yet"}, planned margin {formatMoney(row.marginExGstCents)}
+                  {row.clientName ?? "No client yet"}, planned margin {wholeDollars(row.marginExGstCents)}
                 </span>
               </span>
               <span className="flex flex-wrap items-center gap-2">
-                <Pill tone="warn">{marginHealthLabels[row.health]}</Pill>
-                <span className="text-sm text-muted-foreground">
+                {row.health === "below_minimum" ? <Pill tone="warn">{marginHealthLabels[row.health]}</Pill> : <span className="text-sm text-muted-foreground">{marginHealthLabels[row.health]}</span>}
+                <span className={`text-sm text-muted-foreground ${figures}`}>
                   <span className="font-medium text-destructive">{marginPercent(row.marginBps)}</span> against {marginPercent(row.targetBps)}
                 </span>
               </span>
@@ -52,8 +54,9 @@ export function MarginWatch({ rows, canChangeGuardrails }: { rows: MarginWatchRo
           ))}
         </ul>
       ) : (
-        <p className="px-6 py-6 text-muted-foreground sm:px-8">Every running project is at or above its target margin. A project appears here when its selections earn less than its target.</p>
+        <p className="px-6 py-6 text-sm leading-relaxed text-muted-foreground sm:px-8">Every running project is at or above its target margin. A project appears here when its selections earn less than its target.</p>
       )}
+      {sorted.length ? footer : null}
     </Panel>
   );
 }

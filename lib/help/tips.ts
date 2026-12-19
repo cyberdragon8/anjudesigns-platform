@@ -324,6 +324,26 @@ export const tips = {
     text: "Ticked, invoices arrive in Xero approved and the client gets a page to pay on. Unticked, they arrive as drafts for your bookkeeper to approve.",
     article: "connecting-xero",
   },
+  "finance.accruals": {
+    text: "Revenue and cost of sales count each invoice and bill on its own date, whether or not it has been paid. This is the accruals basis. Cash Received and Cash Paid Out count payments on the day they were made.",
+    article: "finance",
+  },
+  "finance.g1": {
+    text: "G1 on your BAS: total sales for the period, including GST.",
+    article: "finance",
+  },
+  "finance.1a": {
+    text: "1A on your BAS: the GST you charged on sales in the period.",
+    article: "finance",
+  },
+  "finance.1b": {
+    text: "1B on your BAS: the GST you paid on purchases in the period, which you claim back.",
+    article: "finance",
+  },
+  "finance.margin": {
+    text: "Gross profit as a share of revenue, before GST. Early in a project it can look high, because a deposit is invoiced before supplier bills arrive.",
+    article: "finance",
+  },
   "money.invoice_kind": {
     text: "A deposit or progress payment is one line for an amount. A final invoice lists every selected item, less what has already been invoiced.",
     article: "invoices-and-bills",

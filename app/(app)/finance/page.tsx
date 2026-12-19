@@ -1,19 +1,23 @@
 import { Landmark } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
+import type { ReactNode } from "react";
 import { MarginWatch, marginWatchRow } from "@/components/finance/margin-watch";
 import { PeriodSwitcher } from "@/components/finance/period-switcher";
 import { TrendChart } from "@/components/finance/trend-chart";
+import { actionButton, Amount, EmptyNote, FigureGrid, FigureTile, figures, finTable, groupHeading, moneyCol, nameCol, num, SectionNav, ShowAll, TableScroll, totalsRow } from "@/components/finance/ui";
+import { HelpTip } from "@/components/help-tip";
+import { PrintButton } from "@/components/reports/print-button";
 import { PageHeader } from "@/components/shell/page-header";
-import { EmptyState, Panel, PanelList, PanelRow, Pill, Stat, StatGrid } from "@/components/ui/panel";
+import { EmptyState, Panel, Pill } from "@/components/ui/panel";
 import { can } from "@/lib/auth/permissions";
 import { requirePermission } from "@/lib/auth/session";
 import { ageDocuments, basSummary, formatMarginBps, isLive, monthlyTrend, payablesDue, projectPnl, sortPnl, summarisePeriod, totalPnl, type PnlSort } from "@/lib/finance/figures";
-import { inRange, lastMonths, resolvePeriod } from "@/lib/finance/periods";
+import { changeFrom, dollarsAndCents, periodBefore, wholeDollars } from "@/lib/finance/format";
 import { getMarginSettings } from "@/lib/finance/margin-guard";
+import { inRange, lastMonths, resolvePeriod } from "@/lib/finance/periods";
 import { getFinanceSettings, loadStudioFinance, projectPlan } from "@/lib/finance/queries";
 import { formatDate } from "@/lib/format";
-import { formatMoney } from "@/lib/pricing/money";
 import { cn } from "@/lib/utils";
 import { todayInBrisbane } from "@/lib/xero/drafts";
 
@@ -22,11 +26,13 @@ export const instant = false;
 
 export const metadata: Metadata = { title: "Finance" };
 
-type Search = { period?: string; from?: string; to?: string; sort?: string; dir?: string };
+type Search = { period?: string; from?: string; to?: string; sort?: string; dir?: string; all?: string };
 
 const sorts: PnlSort[] = ["margin", "profit", "invoiced", "name"];
 const kindLabels: Record<string, string> = { deposit: "Deposit", progress: "Progress Payment", final: "Final Invoice", time: "Extra Design Hours", variation: "Variation" };
-const num = "text-right whitespace-nowrap";
+// How many rows a long table shows before Show All.
+const SHORT = 10;
+const days = (n: number) => (n === 1 ? "1 day" : `${n} days`);
 
 export default async function FinancePage({ searchParams }: { searchParams: Promise<Search> }) {
   const ctx = await requirePermission("projects.view_costs");
@@ -37,8 +43,11 @@ export default async function FinancePage({ searchParams }: { searchParams: Prom
   const dir = params.dir === "desc" ? "desc" : params.dir === "asc" ? "asc" : sort === "name" || sort === "margin" ? "asc" : "desc";
   const admin = can({ platformRole: ctx.user.platformRole, role: ctx.role }, "studio.manage_accounting");
   const gst = settings.gstRegistered;
+  const expanded = new Set((params.all ?? "").split(",").filter(Boolean));
 
   const summary = summarisePeriod({ invoices: data.invoices, bills: data.bills, movements: data.movements, range: period, gstRegistered: gst });
+  // The period of the same length just before, for the small comparison under each figure.
+  const before = summarisePeriod({ invoices: data.invoices, bills: data.bills, movements: data.movements, range: periodBefore(period), gstRegistered: gst });
 
   // Projects still running, and any with an invoice or bill in the period. Their figures are to date.
   const activeIn = (projectId: string) => [...data.invoices, ...data.bills].some((d) => d.projectId === projectId && isLive(d) && inRange(d.issueDate, period));
@@ -74,140 +83,182 @@ export default async function FinancePage({ searchParams }: { searchParams: Prom
   const invoiceById = new Map(data.invoices.map((i) => [i.id, i]));
   const billById = new Map(data.bills.map((b) => [b.id, b]));
   const keep: Record<string, string> = params.period === "custom" && params.from && params.to ? { period: "custom", from: params.from, to: params.to } : { period: period.key };
-  const sortHref = (key: PnlSort) => `/finance?${new URLSearchParams({ ...keep, sort: key, dir: sort === key ? (dir === "asc" ? "desc" : "asc") : key === "name" || key === "margin" ? "asc" : "desc" }).toString()}#profit-and-loss`;
+  const sorted: Record<string, string> = params.sort ? { sort, dir } : {};
+  const sortHref = (key: PnlSort) => `/finance?${new URLSearchParams({ ...keep, ...(params.all ? { all: params.all } : {}), sort: key, dir: sort === key ? (dir === "asc" ? "desc" : "asc") : key === "name" || key === "margin" ? "asc" : "desc" }).toString()}#profit-and-loss`;
   const ariaSort = (key: PnlSort) => (sort === key ? (dir === "asc" ? "ascending" : "descending") : undefined);
+  // Show All for one table keeps the period, the sort and any other table already opened.
+  const allHref = (key: string, on: boolean) => {
+    const next = new Set(expanded);
+    if (on) next.add(key);
+    else next.delete(key);
+    return `/finance?${new URLSearchParams({ ...keep, ...sorted, ...(next.size ? { all: [...next].join(",") } : {}) }).toString()}#${key}`;
+  };
+  const cut = <T,>(key: string, list: T[]) => (expanded.has(key) ? list : list.slice(0, SHORT));
   const csvHref = `/api/finance/gst?${new URLSearchParams({ from: period.from, to: period.to }).toString()}`;
 
-  const headline: { label: string; value: number; sub: string; tone?: "warn" | "good" }[] = [
-    { label: "Revenue", value: summary.revenue.exGst, sub: gst ? "Invoiced to clients, before GST" : "Invoiced to clients" },
-    { label: "Cost of Sales", value: summary.costOfSales.exGst, sub: gst ? "Supplier bills, before GST" : "Supplier bills" },
-    { label: "Gross Profit", value: summary.grossProfitCents, sub: summary.marginBps == null ? "No revenue in this period" : `${formatMarginBps(summary.marginBps)} margin`, tone: summary.grossProfitCents < 0 ? "warn" : undefined },
-    { label: "Cash Received", value: summary.cashReceivedCents, sub: "Client payments in this period" },
-    { label: "Cash Paid Out", value: summary.cashPaidCents, sub: "Supplier payments in this period" },
-    { label: "Owed to You", value: summary.owedToYouCents, sub: ageing.buckets[0].totalCents === ageing.totalCents ? "As of today, none overdue" : `As of today, ${formatMoney(ageing.totalCents - ageing.buckets[0].totalCents)} overdue`, tone: ageing.totalCents > ageing.buckets[0].totalCents ? "warn" : undefined },
-    { label: "You Owe", value: summary.youOweCents, sub: payables.overdue.length ? `As of today, ${formatMoney(payables.overdueCents)} overdue` : "As of today, to suppliers", tone: payables.overdue.length ? "warn" : undefined },
+  const overdueCents = ageing.totalCents - ageing.buckets[0].totalCents;
+  const headline: { label: string; value: string; sub: string; tone?: "warn"; change?: ReturnType<typeof changeFrom>; tip?: "finance.accruals" | "finance.margin" }[] = [
+    { label: "Revenue", value: wholeDollars(summary.revenue.exGst), sub: gst ? "Invoiced to clients, before GST" : "Invoiced to clients", change: changeFrom(summary.revenue.exGst, before.revenue.exGst), tip: "finance.accruals" },
+    { label: "Cost of Sales", value: wholeDollars(summary.costOfSales.exGst), sub: gst ? "Supplier bills, before GST" : "Supplier bills", change: changeFrom(summary.costOfSales.exGst, before.costOfSales.exGst) },
+    { label: "Gross Profit", value: wholeDollars(summary.grossProfitCents), sub: "Revenue less cost of sales", tone: summary.grossProfitCents < 0 ? "warn" : undefined, change: changeFrom(summary.grossProfitCents, before.grossProfitCents) },
+    { label: "Gross Margin", value: formatMarginBps(summary.marginBps), sub: summary.marginBps == null ? "No revenue in this period" : before.marginBps == null ? "Profit as a share of revenue" : `${formatMarginBps(before.marginBps)} in the period before`, tone: summary.marginBps != null && summary.marginBps < 0 ? "warn" : undefined, tip: "finance.margin" },
+    { label: "Cash Received", value: wholeDollars(summary.cashReceivedCents), sub: "Client payments in this period", change: changeFrom(summary.cashReceivedCents, before.cashReceivedCents) },
+    { label: "Cash Paid Out", value: wholeDollars(summary.cashPaidCents), sub: "Supplier payments in this period", change: changeFrom(summary.cashPaidCents, before.cashPaidCents) },
+    { label: "Owed to You", value: wholeDollars(summary.owedToYouCents), sub: overdueCents > 0 ? `As of today, ${wholeDollars(overdueCents)} overdue` : "As of today, none overdue", tone: overdueCents > 0 ? "warn" : undefined },
+    { label: "You Owe", value: wholeDollars(summary.youOweCents), sub: payables.overdue.length ? `As of today, ${wholeDollars(payables.overdueCents)} overdue` : "As of today, to suppliers", tone: payables.overdue.length ? "warn" : undefined },
   ];
 
+  const owed = ageing.buckets.flatMap((b) => b.docs.map((d) => ({ ...d, bucket: b })));
+  const owedShown = cut("owed", owed);
+  const billsDue = [...payables.overdue.map((b) => ({ ...b, group: "Overdue" })), ...payables.dueSoon.map((b) => ({ ...b, group: "Due in the Next 14 Days" }))];
+  const billsShown = cut("bills", billsDue);
+  const rowsShown = cut("profit-and-loss", rows);
+  const movementsShown = cut("payments", movements);
+
   return (
-    <>
+    <div data-report>
       <PageHeader title="Finance" intro="Profit and loss by project, GST for your BAS, who owes what, and the money that has come in and gone out." route="/finance">
-        <Link href="/finance/cash-flow" className="inline-flex h-11 items-center rounded-full px-4 ring-1 ring-foreground/10 transition-colors hover:bg-card pointer-fine:h-10">
+        <Link href="/finance/cash-flow" className={actionButton}>
           Cash Flow Forecast
         </Link>
-        <Link href="/finance/reminders" className="inline-flex h-11 items-center rounded-full px-4 ring-1 ring-foreground/10 transition-colors hover:bg-card pointer-fine:h-10">
+        <Link href="/finance/reminders" className={actionButton}>
           Payment Reminders
         </Link>
         {admin ? (
-          <Link href="/settings/accounting" className="inline-flex h-11 items-center rounded-full px-4 ring-1 ring-foreground/10 transition-colors hover:bg-card pointer-fine:h-10">
+          <Link href="/settings/accounting" className={actionButton}>
             Accounting Settings
           </Link>
         ) : null}
+        <PrintButton className={actionButton} />
       </PageHeader>
 
-      <PeriodSwitcher period={period} />
-      <p className="mt-3 text-sm text-muted-foreground">
-        Showing {period.label}, {formatDate(period.from)} to {formatDate(period.to)}. Drafts and voided documents are not counted.
+      <PeriodSwitcher period={period} className="print:hidden" />
+      <p className={cn("mt-3 text-sm text-muted-foreground", figures)}>
+        Showing <span className="font-medium text-foreground">{period.label}</span>, {formatDate(period.from)} to {formatDate(period.to)}. Drafts and voided documents are not counted. Changes compare with the {days(inclusiveDays(period.from, period.to))} before.
       </p>
 
-      <section className="rise mt-8" aria-label="Finance summary">
-        <StatGrid className="grid-cols-2 lg:grid-cols-4">
+      <SectionNav
+        label="Sections of this page"
+        items={[
+          { href: "#overview", label: "Overview" },
+          { href: "#profit-and-loss", label: "Profit and Loss by Project" },
+          { href: "#margin-watch", label: "Margin Watch" },
+          { href: "#gst", label: "GST and BAS" },
+          { href: "#owed", label: "Owed to You" },
+          { href: "#bills", label: "Bills to Pay" },
+          { href: "#payments", label: "Payments" },
+          { href: "#trend", label: "Trend" },
+          { href: "/finance/cash-flow", label: "Cash Flow", page: true },
+          { href: "/finance/reminders", label: "Reminders", page: true },
+        ]}
+      />
+
+      <section className="rise mt-4 scroll-mt-16" aria-label="Finance summary" id="overview">
+        <FigureGrid className="lg:grid-cols-4">
           {headline.map((f) => (
-            <Stat key={f.label} label={f.label} value={formatMoney(f.value)} sub={f.sub} tone={f.tone} />
+            <FigureTile key={f.label} label={f.label} value={f.value} sub={f.sub} tone={f.tone} change={f.change} help={f.tip ? <HelpTip tip={f.tip} /> : null} />
           ))}
-        </StatGrid>
+        </FigureGrid>
       </section>
 
-      <section className="rise mt-10 scroll-mt-6" aria-label="Profit and loss by project" id="profit-and-loss">
+      <section className="rise mt-6 scroll-mt-16" aria-label="Profit and loss by project" id="profit-and-loss">
         <Panel
           as="div"
           title="Profit and Loss by Project"
-          description={`Each project's figures to date, before GST, for projects still running and any invoiced or billed in this period. Received and Owing include GST. Margin so far compares invoices with supplier bills, so it moves as deposits go out and bills come in.`}
+          description="Each project's figures to date, before GST, for projects still running and any invoiced or billed in this period. Received and Owing include GST. Margin so far compares invoices with supplier bills, so it moves as deposits go out and bills come in."
           action={belowTarget ? <Pill tone="warn">{belowTarget === 1 ? "1 Project Below Target" : `${belowTarget} Projects Below Target`}</Pill> : null}
           flush
         >
           {rows.length ? (
-            <div className="overflow-x-auto">
-              <table className="min-w-[68rem]">
-                <caption className="sr-only">Profit and loss by project. Sort by a column with the links in its heading.</caption>
-                <thead>
-                  <tr>
-                    <th scope="col" aria-sort={ariaSort("name")}>
-                      <SortLink href={sortHref("name")} active={sort === "name"} dir={dir}>
-                        Project
-                      </SortLink>
-                    </th>
-                    <th scope="col" className={num}>Budget</th>
-                    <th scope="col" className={num}>Planned Sell</th>
-                    <th scope="col" className={num}>Planned Margin</th>
-                    <th scope="col" className={num} aria-sort={ariaSort("invoiced")}>
-                      <SortLink href={sortHref("invoiced")} active={sort === "invoiced"} dir={dir}>
-                        Invoiced
-                      </SortLink>
-                    </th>
-                    <th scope="col" className={num}>Billed</th>
-                    <th scope="col" className={num} aria-sort={ariaSort("profit")}>
-                      <SortLink href={sortHref("profit")} active={sort === "profit"} dir={dir}>
-                        Gross Profit
-                      </SortLink>
-                    </th>
-                    <th scope="col" className={num} aria-sort={ariaSort("margin")}>
-                      <SortLink href={sortHref("margin")} active={sort === "margin"} dir={dir}>
-                        Margin
-                      </SortLink>
-                    </th>
-                    <th scope="col" className={num}>Received</th>
-                    <th scope="col" className={num}>Owing</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {rows.map(({ id, name, clientName, pnl }) => (
-                    <tr key={id}>
-                      <th scope="row" className="py-4 pr-4 text-left font-normal">
-                        <Link href={`/projects/${id}/money`} className="font-medium underline-offset-4 hover:underline">
-                          {name}
-                        </Link>
-                        <span className="block text-sm text-muted-foreground">{clientName ?? "No client yet"}</span>
+            <>
+              <TableScroll label="Profit and loss by project table" tall={expanded.has("profit-and-loss")}>
+                <table className={cn(finTable, "min-w-[64rem]")}>
+                  <caption className="sr-only">Profit and loss by project. Sort by a column with the links in its heading.</caption>
+                  <thead>
+                    <tr>
+                      <th scope="col" className={nameCol} aria-sort={ariaSort("name")}>
+                        <SortLink href={sortHref("name")} active={sort === "name"} dir={dir}>
+                          Project
+                        </SortLink>
                       </th>
-                      <td className={num}>{pnl.budgetExGstCents == null ? <span className="text-muted-foreground">Not Set</span> : formatMoney(pnl.budgetExGstCents)}</td>
-                      <td className={num}>{formatMoney(pnl.plannedSellExGstCents)}</td>
-                      <td className={num}>
-                        {formatMoney(pnl.plannedMarginExGstCents)}
-                        <span className="block text-sm text-muted-foreground">{formatMarginBps(pnl.plannedMarginBps)}</span>
-                      </td>
-                      <td className={num}>{formatMoney(pnl.invoiced.exGst)}</td>
-                      <td className={num}>{formatMoney(pnl.billed.exGst)}</td>
-                      <td className={cn(num, pnl.grossProfitCents < 0 && "text-destructive")}>{formatMoney(pnl.grossProfitCents)}</td>
-                      <td className={num}>
-                        <span className={cn(pnl.belowTarget && "font-medium text-destructive")}>{formatMarginBps(pnl.marginBps)}</span>
-                        {pnl.belowTarget ? (
-                          <span className="mt-1 block">
-                            <Pill tone="warn">Below {formatMarginBps(pnl.targetMarginBps)} Target</Pill>
-                          </span>
-                        ) : null}
-                      </td>
-                      <td className={num}>{formatMoney(pnl.receivedCents)}</td>
-                      <td className={num}>{formatMoney(pnl.owingCents)}</td>
+                      <th scope="col" className={cn(num, moneyCol)}>Budget</th>
+                      <th scope="col" className={cn(num, moneyCol)}>Planned Sell</th>
+                      <th scope="col" className={cn(num, moneyCol)}>Planned Margin</th>
+                      <th scope="col" className={cn(num, moneyCol)} aria-sort={ariaSort("invoiced")}>
+                        <SortLink href={sortHref("invoiced")} active={sort === "invoiced"} dir={dir}>
+                          Invoiced
+                        </SortLink>
+                      </th>
+                      <th scope="col" className={cn(num, moneyCol)}>Billed</th>
+                      <th scope="col" className={cn(num, moneyCol)} aria-sort={ariaSort("profit")}>
+                        <SortLink href={sortHref("profit")} active={sort === "profit"} dir={dir}>
+                          Gross Profit
+                        </SortLink>
+                      </th>
+                      <th scope="col" className={cn(num, "w-[7.5rem]")} aria-sort={ariaSort("margin")}>
+                        <SortLink href={sortHref("margin")} active={sort === "margin"} dir={dir}>
+                          Margin
+                        </SortLink>
+                      </th>
+                      <th scope="col" className={cn(num, moneyCol)}>Received</th>
+                      <th scope="col" className={cn(num, moneyCol)}>Owing</th>
                     </tr>
-                  ))}
-                </tbody>
-                <tfoot>
-                  <tr className="border-t border-border font-medium [&>*]:px-4 [&>*]:py-4 [&>*:first-child]:pl-6 sm:[&>*:first-child]:pl-8 [&>*:last-child]:pr-6 sm:[&>*:last-child]:pr-8">
-                    <th scope="row" className="text-left">
-                      Total
-                    </th>
-                    <td className={num}>{formatMoney(totals.budgetExGstCents)}</td>
-                    <td className={num}>{formatMoney(totals.plannedSellExGstCents)}</td>
-                    <td className={num}>{formatMoney(totals.plannedMarginExGstCents)}</td>
-                    <td className={num}>{formatMoney(totals.invoiced.exGst)}</td>
-                    <td className={num}>{formatMoney(totals.billed.exGst)}</td>
-                    <td className={cn(num, totals.grossProfitCents < 0 && "text-destructive")}>{formatMoney(totals.grossProfitCents)}</td>
-                    <td className={num}>{formatMarginBps(totals.marginBps)}</td>
-                    <td className={num}>{formatMoney(totals.receivedCents)}</td>
-                    <td className={num}>{formatMoney(totals.owingCents)}</td>
-                  </tr>
-                </tfoot>
-              </table>
-            </div>
+                  </thead>
+                  <tbody>
+                    {rowsShown.map(({ id, name, clientName, pnl }) => (
+                      <tr key={id}>
+                        <th scope="row">
+                          <Link href={`/projects/${id}/money`} className="font-medium underline-offset-4 hover:underline">
+                            {name}
+                          </Link>
+                          <span className="block text-xs text-muted-foreground">{clientName ?? "No client yet"}</span>
+                        </th>
+                        <td className={num}>{pnl.budgetExGstCents == null ? <span className="text-muted-foreground">Not Set</span> : wholeDollars(pnl.budgetExGstCents)}</td>
+                        <td className={num}>{wholeDollars(pnl.plannedSellExGstCents)}</td>
+                        <td className={num}>
+                          <Amount cents={pnl.plannedMarginExGstCents} />
+                          <span className="block text-xs text-muted-foreground">{formatMarginBps(pnl.plannedMarginBps)}</span>
+                        </td>
+                        <td className={num}>{wholeDollars(pnl.invoiced.exGst)}</td>
+                        <td className={num}>{wholeDollars(pnl.billed.exGst)}</td>
+                        <td className={num}>
+                          <Amount cents={pnl.grossProfitCents} />
+                        </td>
+                        <td className={num}>
+                          <span className={cn(pnl.belowTarget && "font-medium text-destructive")}>{formatMarginBps(pnl.marginBps)}</span>
+                          {pnl.belowTarget ? (
+                            <span className="mt-1 block">
+                              <Pill tone="warn">Below {formatMarginBps(pnl.targetMarginBps)} Target</Pill>
+                            </span>
+                          ) : null}
+                        </td>
+                        <td className={num}>{wholeDollars(pnl.receivedCents)}</td>
+                        <td className={num}>{wholeDollars(pnl.owingCents)}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                  <tfoot>
+                    <tr className={totalsRow}>
+                      <th scope="row">Total</th>
+                      <td className={num}>{wholeDollars(totals.budgetExGstCents)}</td>
+                      <td className={num}>{wholeDollars(totals.plannedSellExGstCents)}</td>
+                      <td className={num}>
+                        <Amount cents={totals.plannedMarginExGstCents} />
+                      </td>
+                      <td className={num}>{wholeDollars(totals.invoiced.exGst)}</td>
+                      <td className={num}>{wholeDollars(totals.billed.exGst)}</td>
+                      <td className={num}>
+                        <Amount cents={totals.grossProfitCents} />
+                      </td>
+                      <td className={num}>{formatMarginBps(totals.marginBps)}</td>
+                      <td className={num}>{wholeDollars(totals.receivedCents)}</td>
+                      <td className={num}>{wholeDollars(totals.owingCents)}</td>
+                    </tr>
+                  </tfoot>
+                </table>
+              </TableScroll>
+              <ShowAll href={allHref("profit-and-loss", true)} less={expanded.has("profit-and-loss") ? allHref("profit-and-loss", false) : ""} shown={rowsShown.length} total={rows.length} noun="projects" />
+            </>
           ) : (
             <div className="p-6 sm:p-8">
               <EmptyState icon={Landmark} title="No Projects to Show">
@@ -218,11 +269,11 @@ export default async function FinancePage({ searchParams }: { searchParams: Prom
         </Panel>
       </section>
 
-      <section className="rise mt-6 scroll-mt-6" aria-label="Margin watch" id="margin-watch">
-        <MarginWatch rows={watch} canChangeGuardrails={admin} />
+      <section className="rise mt-6 scroll-mt-16" aria-label="Margin watch" id="margin-watch">
+        <MarginWatch rows={watch} canChangeGuardrails={admin} limit={expanded.has("margin-watch") ? undefined : 6} footer={<ShowAll href={allHref("margin-watch", true)} less={expanded.has("margin-watch") ? allHref("margin-watch", false) : ""} shown={Math.min(watch.length, expanded.has("margin-watch") ? watch.length : 6)} total={watch.length} noun="projects" />} />
       </section>
 
-      <section className="rise mt-6" aria-label="GST">
+      <section className="rise mt-6 scroll-mt-16" aria-label="GST" id="gst">
         <Panel
           as="div"
           title="GST and BAS"
@@ -233,7 +284,7 @@ export default async function FinancePage({ searchParams }: { searchParams: Prom
           }
           action={
             gst ? (
-              <a href={csvHref} download className="inline-flex h-10 items-center rounded-full px-4 font-medium ring-1 ring-inset ring-foreground/15 transition-colors hover:ring-foreground/35 pointer-coarse:h-11">
+              <a href={csvHref} download className={actionButton}>
                 Download GST CSV
               </a>
             ) : admin ? (
@@ -247,54 +298,67 @@ export default async function FinancePage({ searchParams }: { searchParams: Prom
           {gst ? (
             <>
               <dl className="grid gap-px border-b border-border/70 bg-border/70 sm:grid-cols-3">
-                <Figure label="GST Collected" value={formatMoney(bas.totals.gstOnSalesCents)} sub="On client invoices" />
-                <Figure label="GST Paid" value={formatMoney(bas.totals.gstOnPurchasesCents)} sub="On supplier bills" />
-                <Figure label={bas.totals.netGstCents < 0 ? "Net GST Refund" : "Net GST to Pay"} value={formatMoney(Math.abs(bas.totals.netGstCents))} sub="For this period" />
+                <FigureTile compact label="GST Collected" value={wholeDollars(bas.totals.gstOnSalesCents)} sub="On client invoices" />
+                <FigureTile compact label="GST Paid" value={wholeDollars(bas.totals.gstOnPurchasesCents)} sub="On supplier bills" />
+                <FigureTile compact label={bas.totals.netGstCents < 0 ? "Net GST Refund" : "Net GST to Pay"} value={wholeDollars(Math.abs(bas.totals.netGstCents))} sub="For this period" />
               </dl>
-              <div className="overflow-x-auto">
-                <table className="min-w-[44rem]">
+              <TableScroll label="BAS summary table">
+                <table className={cn(finTable, "min-w-[44rem]")}>
                   <caption className="sr-only">BAS summary by period</caption>
                   <thead>
                     <tr>
-                      <th scope="col">{settings.basPeriod === "monthly" ? "Month" : "Quarter"}</th>
-                      <th scope="col" className={num}>G1 Total Sales</th>
-                      <th scope="col" className={num}>1A GST on Sales</th>
-                      <th scope="col" className={num}>1B GST on Purchases</th>
-                      <th scope="col" className={num}>Net GST</th>
+                      <th scope="col" className={nameCol}>{settings.basPeriod === "monthly" ? "Month" : "Quarter"}</th>
+                      <th scope="col" className={cn(num, "w-[10rem]")}>
+                        <span className="inline-flex items-center justify-end gap-0.5">
+                          G1 Total Sales <HelpTip tip="finance.g1" />
+                        </span>
+                      </th>
+                      <th scope="col" className={cn(num, "w-[10rem]")}>
+                        <span className="inline-flex items-center justify-end gap-0.5">
+                          1A GST on Sales <HelpTip tip="finance.1a" />
+                        </span>
+                      </th>
+                      <th scope="col" className={cn(num, "w-[11rem]")}>
+                        <span className="inline-flex items-center justify-end gap-0.5">
+                          1B GST on Purchases <HelpTip tip="finance.1b" />
+                        </span>
+                      </th>
+                      <th scope="col" className={cn(num, moneyCol)}>Net GST</th>
                     </tr>
                   </thead>
                   <tbody>
                     {bas.rows.map((r) => (
                       <tr key={r.key}>
-                        <th scope="row" className="py-4 pr-4 text-left font-normal">
+                        <th scope="row">
                           {r.label}
-                          <span className="block text-sm text-muted-foreground">
+                          <span className={cn("block text-xs text-muted-foreground", figures)}>
                             {formatDate(r.from)} to {formatDate(r.to)}
                           </span>
                         </th>
-                        <td className={num}>{formatMoney(r.g1Cents)}</td>
-                        <td className={num}>{formatMoney(r.gstOnSalesCents)}</td>
-                        <td className={num}>{formatMoney(r.gstOnPurchasesCents)}</td>
+                        <td className={num}>{dollarsAndCents(r.g1Cents)}</td>
+                        <td className={num}>{dollarsAndCents(r.gstOnSalesCents)}</td>
+                        <td className={num}>{dollarsAndCents(r.gstOnPurchasesCents)}</td>
                         <td className={num}>
-                          {formatMoney(Math.abs(r.netGstCents))}
-                          <span className="block text-sm text-muted-foreground">{r.netGstCents < 0 ? "Refund" : r.netGstCents > 0 ? "To Pay" : "Nil"}</span>
+                          {dollarsAndCents(Math.abs(r.netGstCents))}
+                          <span className="block text-xs text-muted-foreground">{r.netGstCents < 0 ? "Refund" : r.netGstCents > 0 ? "To Pay" : "Nil"}</span>
                         </td>
                       </tr>
                     ))}
                   </tbody>
                   <tfoot>
-                    <tr className="border-t border-border font-medium [&>*]:px-4 [&>*]:py-4 [&>*:first-child]:pl-6 sm:[&>*:first-child]:pl-8 [&>*:last-child]:pr-6 sm:[&>*:last-child]:pr-8">
-                      <th scope="row" className="text-left">
-                        Total
-                      </th>
-                      <td className={num}>{formatMoney(bas.totals.g1Cents)}</td>
-                      <td className={num}>{formatMoney(bas.totals.gstOnSalesCents)}</td>
-                      <td className={num}>{formatMoney(bas.totals.gstOnPurchasesCents)}</td>
-                      <td className={num}>{formatMoney(Math.abs(bas.totals.netGstCents))}</td>
+                    <tr className={totalsRow}>
+                      <th scope="row">Total</th>
+                      <td className={num}>{dollarsAndCents(bas.totals.g1Cents)}</td>
+                      <td className={num}>{dollarsAndCents(bas.totals.gstOnSalesCents)}</td>
+                      <td className={num}>{dollarsAndCents(bas.totals.gstOnPurchasesCents)}</td>
+                      <td className={num}>
+                        {dollarsAndCents(Math.abs(bas.totals.netGstCents))}
+                        <span className="block text-xs font-normal text-muted-foreground">{bas.totals.netGstCents < 0 ? "Refund" : bas.totals.netGstCents > 0 ? "To Pay" : "Nil"}</span>
+                      </td>
                     </tr>
                   </tfoot>
                 </table>
-              </div>
+              </TableScroll>
               <p className="border-t border-border/70 px-6 py-4 text-sm leading-relaxed text-muted-foreground sm:px-8">
                 GST is worked out as one eleventh of each invoice and bill total, which include GST. Items that are GST free, and studios that report on a cash basis, will differ. Xero holds the tax rate on every line, so its GST reports are the ones to lodge from.
               </p>
@@ -303,168 +367,210 @@ export default async function FinancePage({ searchParams }: { searchParams: Prom
         </Panel>
       </section>
 
-      <div className="mt-6 grid items-start gap-6 xl:grid-cols-2">
-        <section className="rise min-w-0" aria-label="Money owed to you">
+      <div className="mt-6 grid items-start gap-6 2xl:grid-cols-2">
+        <section className="rise min-w-0 scroll-mt-16" aria-label="Money owed to you" id="owed">
           <Panel as="div" title="Owed to You" description="Client invoices with money still owing, by how far past due they are. As of today." flush>
-            <dl className="grid grid-cols-2 gap-px bg-border/70 sm:grid-cols-5">
+            <dl className="grid grid-cols-2 gap-px border-b border-border/70 bg-border/70 sm:grid-cols-5">
               {ageing.buckets.map((b) => (
-                <div key={b.key} className="bg-card px-4 py-3 max-sm:last:col-span-2">
-                  <dt className="text-xs text-muted-foreground">{b.label}</dt>
-                  <dd className={cn("mt-0.5 font-medium", b.key !== "current" && b.totalCents > 0 && "text-destructive")}>{formatMoney(b.totalCents)}</dd>
-                </div>
+                <FigureTile key={b.key} compact label={b.label} value={wholeDollars(b.totalCents)} tone={b.key !== "current" && b.totalCents > 0 ? "warn" : undefined} />
               ))}
             </dl>
-            {ageing.totalCents ? (
-              <div className="border-t border-border/70">
-                {ageing.buckets
-                  .filter((b) => b.docs.length)
-                  .map((b) => (
-                    <div key={b.key}>
-                      <h3 className="bg-background/50 px-6 py-2 text-xs font-semibold tracking-[0.12em] text-muted-foreground uppercase sm:px-8">{b.key === "current" ? "Not Yet Due" : `${b.label} Overdue`}</h3>
-                      <PanelList label={b.key === "current" ? "Invoices not yet due" : `Invoices ${b.label.toLowerCase()} overdue`}>
-                        {b.docs.map((d) => (
-                          <PanelRow key={d.id}>
-                            <span className="min-w-0">
-                              <Link href={`/projects/${d.projectId}/money`} className="font-medium underline-offset-4 hover:underline">
-                                {kindLabels[d.kind] ?? "Invoice"}
-                                {d.xeroNumber ? ` ${d.xeroNumber}` : ""}, {projectName.get(d.projectId) ?? "Project"}
-                              </Link>
-                              <span className="block text-sm text-muted-foreground">
-                                {d.clientName}, due {formatDate(d.dueDate)}
-                                {d.daysOverdue ? `, ${d.daysOverdue === 1 ? "1 day" : `${d.daysOverdue} days`} overdue` : ""}
-                              </span>
-                            </span>
-                            <span className="font-medium">{formatMoney(d.owingCents)}</span>
-                          </PanelRow>
-                        ))}
-                      </PanelList>
-                    </div>
-                  ))}
-              </div>
+            {owed.length ? (
+              <>
+                <TableScroll label="Invoices owed to you">
+                  <table className={cn(finTable, "min-w-[38rem]")}>
+                    <caption className="sr-only">Client invoices with money owing, oldest first within each age group</caption>
+                    <thead>
+                      <tr>
+                        <th scope="col" className={nameCol}>Invoice</th>
+                        <th scope="col" className="w-[8rem]">Due</th>
+                        <th scope="col" className={cn(num, "w-[7rem]")}>Overdue</th>
+                        <th scope="col" className={cn(num, moneyCol)}>Owing</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {owedShown.map((d, i) => (
+                        <GroupedRow key={d.id} heading={i === 0 || owedShown[i - 1].bucket.key !== d.bucket.key ? (d.bucket.key === "current" ? "Not Yet Due" : `${d.bucket.label} Overdue`) : null} columns={4}>
+                          <th scope="row">
+                            <Link href={`/projects/${d.projectId}/money`} className="font-medium underline-offset-4 hover:underline">
+                              {kindLabels[d.kind] ?? "Invoice"}
+                              {d.xeroNumber ? ` ${d.xeroNumber}` : ""}, {projectName.get(d.projectId) ?? "Project"}
+                            </Link>
+                            <span className="block text-xs text-muted-foreground">{d.clientName}</span>
+                          </th>
+                          <td className={cn("whitespace-nowrap", figures)}>{formatDate(d.dueDate)}</td>
+                          <td className={cn(num, d.daysOverdue > 0 && "text-destructive")}>{d.daysOverdue ? days(d.daysOverdue) : "Not Yet"}</td>
+                          <td className={cn(num, "font-medium")}>{dollarsAndCents(d.owingCents)}</td>
+                        </GroupedRow>
+                      ))}
+                    </tbody>
+                    <tfoot>
+                      <tr className={totalsRow}>
+                        <th scope="row" colSpan={3}>
+                          Total Owed to You
+                        </th>
+                        <td className={num}>{dollarsAndCents(ageing.totalCents)}</td>
+                      </tr>
+                    </tfoot>
+                  </table>
+                </TableScroll>
+                <ShowAll href={allHref("owed", true)} less={expanded.has("owed") ? allHref("owed", false) : ""} shown={owedShown.length} total={owed.length} noun="invoices" />
+              </>
             ) : (
-              <p className="border-t border-border/70 px-6 py-6 text-muted-foreground sm:px-8">Nothing is owing on client invoices.</p>
+              <EmptyNote>Nothing is owing on client invoices. Invoices sent to Xero appear here until they are paid in full.</EmptyNote>
             )}
           </Panel>
         </section>
 
-        <section className="rise min-w-0" aria-label="Bills to pay">
+        <section className="rise min-w-0 scroll-mt-16" aria-label="Bills to pay" id="bills">
           <Panel as="div" title="Bills to Pay" description="Supplier bills that are overdue or due in the next 14 days. As of today." flush>
-            <dl className="grid grid-cols-2 gap-px bg-border/70">
-              <div className="bg-card px-4 py-3 sm:px-6">
-                <dt className="text-xs text-muted-foreground">Overdue</dt>
-                <dd className={cn("mt-0.5 font-medium", payables.overdueCents > 0 && "text-destructive")}>{formatMoney(payables.overdueCents)}</dd>
-              </div>
-              <div className="bg-card px-4 py-3 sm:px-6">
-                <dt className="text-xs text-muted-foreground">Due in 14 Days</dt>
-                <dd className="mt-0.5 font-medium">{formatMoney(payables.dueSoonCents)}</dd>
-              </div>
+            <dl className="grid grid-cols-2 gap-px border-b border-border/70 bg-border/70">
+              <FigureTile compact label="Overdue" value={wholeDollars(payables.overdueCents)} tone={payables.overdueCents > 0 ? "warn" : undefined} />
+              <FigureTile compact label="Due in 14 Days" value={wholeDollars(payables.dueSoonCents)} />
             </dl>
-            {payables.overdue.length || payables.dueSoon.length ? (
-              <div className="border-t border-border/70">
-                {[
-                  { key: "overdue", title: "Overdue", list: payables.overdue },
-                  { key: "soon", title: "Due in the Next 14 Days", list: payables.dueSoon },
-                ]
-                  .filter((g) => g.list.length)
-                  .map((g) => (
-                    <div key={g.key}>
-                      <h3 className="bg-background/50 px-6 py-2 text-xs font-semibold tracking-[0.12em] text-muted-foreground uppercase sm:px-8">{g.title}</h3>
-                      <PanelList label={`Bills ${g.title.toLowerCase()}`}>
-                        {g.list.map((b) => (
-                          <PanelRow key={b.id}>
-                            <span className="min-w-0">
-                              <Link href={`/projects/${b.projectId}/money`} className="font-medium underline-offset-4 hover:underline">
-                                {b.supplierName}, {b.supplierReference}
-                              </Link>
-                              <span className="block text-sm text-muted-foreground">
-                                {projectName.get(b.projectId) ?? "Project"}, due {formatDate(b.dueDate)}
-                                {b.days < 0 ? `, ${-b.days === 1 ? "1 day" : `${-b.days} days`} overdue` : b.days === 0 ? ", today" : ""}
-                              </span>
+            {billsDue.length ? (
+              <>
+                <TableScroll label="Supplier bills to pay">
+                  <table className={cn(finTable, "min-w-[38rem]")}>
+                    <caption className="sr-only">Supplier bills overdue or due in the next 14 days</caption>
+                    <thead>
+                      <tr>
+                        <th scope="col" className={nameCol}>Bill</th>
+                        <th scope="col" className="w-[8rem]">Due</th>
+                        <th scope="col" className={cn(num, "w-[7rem]")}>Overdue</th>
+                        <th scope="col" className={cn(num, moneyCol)}>Owing</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {billsShown.map((b, i) => (
+                        <GroupedRow key={b.id} heading={i === 0 || billsShown[i - 1].group !== b.group ? b.group : null} columns={4}>
+                          <th scope="row">
+                            <Link href={`/projects/${b.projectId}/money`} className="font-medium underline-offset-4 hover:underline">
+                              {b.supplierName}, {b.supplierReference}
+                            </Link>
+                            <span className="block text-xs text-muted-foreground">
+                              {projectName.get(b.projectId) ?? "Project"}
+                              {b.status === "approved" ? ", approved to pay" : ""}
                             </span>
-                            <span className="flex items-center gap-2">
-                              {b.status === "approved" ? <Pill tone="sage">Approved to Pay</Pill> : null}
-                              <span className="font-medium">{formatMoney(b.owingCents)}</span>
-                            </span>
-                          </PanelRow>
-                        ))}
-                      </PanelList>
-                    </div>
-                  ))}
-              </div>
+                          </th>
+                          <td className={cn("whitespace-nowrap", figures)}>{formatDate(b.dueDate)}</td>
+                          <td className={cn(num, b.days < 0 && "text-destructive")}>{b.days < 0 ? days(-b.days) : b.days === 0 ? "Due Today" : "Not Yet"}</td>
+                          <td className={cn(num, "font-medium")}>{dollarsAndCents(b.owingCents)}</td>
+                        </GroupedRow>
+                      ))}
+                    </tbody>
+                    <tfoot>
+                      <tr className={totalsRow}>
+                        <th scope="row" colSpan={3}>
+                          Total to Pay
+                        </th>
+                        <td className={num}>{dollarsAndCents(payables.overdueCents + payables.dueSoonCents)}</td>
+                      </tr>
+                    </tfoot>
+                  </table>
+                </TableScroll>
+                <ShowAll href={allHref("bills", true)} less={expanded.has("bills") ? allHref("bills", false) : ""} shown={billsShown.length} total={billsDue.length} noun="bills" />
+              </>
             ) : (
-              <p className="border-t border-border/70 px-6 py-6 text-muted-foreground sm:px-8">No supplier bills are overdue or due in the next 14 days.</p>
+              <EmptyNote>No supplier bills are overdue or due in the next 14 days. Bills recorded on a project appear here as their due date comes up.</EmptyNote>
             )}
           </Panel>
         </section>
       </div>
 
-      <section className="rise mt-6" aria-label="Payments">
+      <section className="rise mt-6 scroll-mt-16" aria-label="Payments" id="payments">
         <Panel
           as="div"
           title="Payments"
           description="Money received from clients and paid to suppliers in this period. Card payments were taken here. Xero payments were recorded in Xero, such as bank transfers. Bank payments went out in a Xero batch payment."
           action={
-            <span className="text-muted-foreground">
-              {formatMoney(summary.cashReceivedCents)} in, {formatMoney(summary.cashPaidCents)} out
+            <span className={cn("text-muted-foreground", figures)}>
+              {wholeDollars(summary.cashReceivedCents)} in, {wholeDollars(summary.cashPaidCents)} out
             </span>
           }
           flush
         >
           {movements.length ? (
-            <PanelList label="Payments in this period">
-              {movements.slice(0, 100).map((m) => {
-                const invoice = m.direction === "in" ? invoiceById.get(m.documentId) : undefined;
-                const bill = m.direction === "out" ? billById.get(m.documentId) : undefined;
-                const what = invoice ? `${kindLabels[invoice.kind] ?? "Invoice"}${invoice.xeroNumber ? ` ${invoice.xeroNumber}` : ""}, ${invoice.clientName}` : bill ? `${bill.supplierName}, ${bill.supplierReference}` : "Payment";
-                return (
-                  <PanelRow key={m.id}>
-                    <span className="min-w-0">
-                      <span className="font-medium">{what}</span>
-                      <span className="block text-sm text-muted-foreground">
-                        {formatDate(m.date)}, {projectName.get(m.projectId) ?? "Project"}
-                      </span>
-                    </span>
-                    <span className="flex flex-wrap items-center gap-2">
-                      <Pill tone={m.direction === "in" ? "good" : "neutral"}>{m.direction === "in" ? "Received" : "Paid Out"}</Pill>
-                      <Pill tone={m.method === "Card" ? "plum" : m.method === "Bank" ? "slate" : "neutral"}>{m.method}</Pill>
-                      <span className="ml-1 font-medium">{formatMoney(m.amountCents)}</span>
-                    </span>
-                  </PanelRow>
-                );
-              })}
-            </PanelList>
+            <>
+              <TableScroll label="Payments in this period" tall={expanded.has("payments")}>
+                <table className={cn(finTable, "min-w-[46rem]")}>
+                  <caption className="sr-only">Payments in this period, newest first</caption>
+                  <thead>
+                    <tr>
+                      <th scope="col" className={nameCol}>Payment</th>
+                      <th scope="col" className="w-[8rem]">Date</th>
+                      <th scope="col" className="w-[7.5rem]">Direction</th>
+                      <th scope="col" className="w-[6rem]">Method</th>
+                      <th scope="col" className={cn(num, moneyCol)}>Amount</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {movementsShown.map((m) => {
+                      const invoice = m.direction === "in" ? invoiceById.get(m.documentId) : undefined;
+                      const bill = m.direction === "out" ? billById.get(m.documentId) : undefined;
+                      const what = invoice ? `${kindLabels[invoice.kind] ?? "Invoice"}${invoice.xeroNumber ? ` ${invoice.xeroNumber}` : ""}, ${invoice.clientName}` : bill ? `${bill.supplierName}, ${bill.supplierReference}` : "Payment";
+                      return (
+                        <tr key={m.id}>
+                          <th scope="row">
+                            <span className="font-medium">{what}</span>
+                            <span className="block text-xs text-muted-foreground">{projectName.get(m.projectId) ?? "Project"}</span>
+                          </th>
+                          <td className={cn("whitespace-nowrap", figures)}>{formatDate(m.date)}</td>
+                          <td>{m.direction === "in" ? "Received" : "Paid Out"}</td>
+                          <td className="text-muted-foreground">{m.method}</td>
+                          <td className={cn(num, "font-medium")}>{dollarsAndCents(m.amountCents)}</td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </TableScroll>
+              <ShowAll href={allHref("payments", true)} less={expanded.has("payments") ? allHref("payments", false) : ""} shown={movementsShown.length} total={movements.length} noun="payments" />
+            </>
           ) : (
-            <p className="px-6 py-6 text-muted-foreground sm:px-8">No payments in this period.</p>
+            <EmptyNote>No payments in this period. Payments recorded in Xero and card payments taken here appear as they are made.</EmptyNote>
           )}
-          {movements.length > 100 ? <p className="border-t border-border/70 px-6 py-4 text-sm text-muted-foreground sm:px-8">Showing the latest 100 of {movements.length} payments. Choose a shorter period to see the rest.</p> : null}
         </Panel>
       </section>
 
-      <section className="rise mt-6" aria-label="Monthly trend">
+      <section className="rise mt-6 scroll-mt-16" aria-label="Monthly trend" id="trend">
         <Panel as="div" title="Last Twelve Months" description={gst ? "Revenue, cost of sales and gross profit each month, before GST, by invoice and bill date." : "Revenue, cost of sales and gross profit each month, by invoice and bill date."}>
           <TrendChart months={trend} />
         </Panel>
       </section>
-    </>
+    </div>
   );
+}
+
+// Both ends of a period count, so 1 July to 30 September is 92 days.
+function inclusiveDays(from: string, to: string) {
+  return Math.round((Date.parse(`${to}T00:00:00Z`) - Date.parse(`${from}T00:00:00Z`)) / 86_400_000) + 1;
 }
 
 function SortLink({ href, active, dir, children }: { href: string; active: boolean; dir: "asc" | "desc"; children: string }) {
   return (
-    <Link href={href} className={cn("inline-flex items-center gap-1 underline-offset-4 hover:underline pointer-coarse:py-2", active && "text-foreground")}>
+    <Link href={href} scroll={false} className={cn("inline-flex items-center gap-1 underline-offset-4 hover:underline pointer-coarse:min-h-11", active ? "font-semibold text-foreground" : "")}>
       {children}
-      {active ? <span aria-hidden>{dir === "asc" ? "↑" : "↓"}</span> : null}
+      <span aria-hidden className={cn("text-[0.7rem]", active ? "text-foreground" : "text-muted-foreground/50")}>
+        {active ? (dir === "asc" ? "↑" : "↓") : "↕"}
+      </span>
       <span className="sr-only">{active ? `, sorted ${dir === "asc" ? "lowest first" : "highest first"}. Sort the other way.` : `, sort by ${children.toLowerCase()}`}</span>
     </Link>
   );
 }
 
-function Figure({ label, value, sub }: { label: string; value: string; sub: string }) {
+// A table row, with a ruled heading row above it when it starts a new group.
+function GroupedRow({ heading, columns, children }: { heading: string | null; columns: number; children: ReactNode }) {
   return (
-    <div className="bg-card px-6 py-4 sm:px-8">
-      <dt className="text-sm text-muted-foreground">{label}</dt>
-      <dd className="mt-1 font-heading text-[1.6rem] leading-none">{value}</dd>
-      <p className="mt-1.5 text-xs text-muted-foreground">{sub}</p>
-    </div>
+    <>
+      {heading ? (
+        <tr className="hover:bg-transparent!">
+          <th scope="colgroup" colSpan={columns} className={cn(groupHeading, "py-2!")}>
+            {heading}
+          </th>
+        </tr>
+      ) : null}
+      <tr>{children}</tr>
+    </>
   );
 }

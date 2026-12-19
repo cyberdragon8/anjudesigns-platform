@@ -46,7 +46,7 @@ function RowBody({ row, children, extra }: { row: Row; children: React.ReactNode
             {extra}
           </span>
         </p>
-        <p className="font-heading text-[1.75rem] leading-none">{row.total}</p>
+        <p className="text-lg font-semibold tabular-nums lining-nums">{row.total}</p>
       </div>
       <details className="text-sm">
         <summary className="cursor-pointer text-muted-foreground underline-offset-4 hover:underline">{row.lines.length === 1 ? "1 line" : `${row.lines.length} lines`}</summary>

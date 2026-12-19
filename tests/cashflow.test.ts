@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { addDays, balanceToday, brisbaneToday, buildForecast, businessDaysBefore, forecastCsv, monthBuckets, nextFourWeeks, resolveReceivable, weekBuckets, weekStart, withoutBilledOrders, type FlowItem } from "@/lib/finance/cashflow";
+import { changeFrom, dollarsAndCents, periodBefore, wholeDollars } from "@/lib/finance/format";
 import { holidayName, holidaysKnownUntil, isBusinessDay } from "@/lib/finance/holidays";
 import { composeReminder, currentStep, decideReminder, defaultReminderSteps, firstNameOf, manualReminderKey, mergeValues, nextReminder, reminderKey, reminderStepsFrom, renderTemplate, timelineText, unknownMergeFields, type ReminderInvoice, type ReminderRecord } from "@/lib/finance/reminders";
 import { assessMargin, canContinuePast, marginSettingsFrom, type MarginLine } from "@/lib/pricing/guardrail";
@@ -474,5 +475,38 @@ describe("form rules shared with the server", () => {
     expect(reminderSettingsSchema.safeParse({ ...input, copyTo: "not an email" }).success).toBe(false);
     expect(reminderSettingsSchema.safeParse({ ...input, steps: input.steps.slice(1) }).success).toBe(false);
     expect(splitEmails("A@Example.test; b@example.test")).toEqual(["a@example.test", "b@example.test"]);
+  });
+});
+
+describe("one way of writing money and change", () => {
+  it("writes whole dollars in summaries and cents in tables, with a minus sign for negatives", () => {
+    expect(wholeDollars(1_234_560)).toBe("$12,346");
+    expect(wholeDollars(-25_000)).toBe("-$250");
+    expect(wholeDollars(0)).toBe("$0");
+    expect(dollarsAndCents(1_234_560)).toBe("$12,345.60");
+    expect(dollarsAndCents(110_000)).toBe("$1,100.00");
+    expect(dollarsAndCents(-5)).toBe("-$0.05");
+    for (const text of [wholeDollars(-1), dollarsAndCents(-123_456)]) expect(text).not.toMatch(/[()]/);
+  });
+
+  it("keeps a whole dollar change whole after rounding, so figures still add up on screen", () => {
+    const parse = (text: string) => Number(text.replace(/[^0-9-]/g, ""));
+    for (const base of [0, 49, 50, 12_345, 99_999]) expect(parse(wholeDollars(base + 100_000)) - parse(wholeDollars(base))).toBe(1000);
+  });
+
+  it("finds the period of the same length just before", () => {
+    expect(periodBefore({ from: "2026-12-01", to: "2026-12-31" })).toEqual({ from: "2026-10-31", to: "2026-11-30" });
+    expect(periodBefore({ from: "2026-07-01", to: "2027-06-30" })).toEqual({ from: "2025-07-01", to: "2026-06-30" });
+    expect(periodBefore({ from: "2026-12-19", to: "2026-12-19" })).toEqual({ from: "2026-12-18", to: "2026-12-18" });
+  });
+
+  it("describes a change against the period before", () => {
+    expect(changeFrom(1200, 1000)).toEqual({ text: "Up 20% on the period before", direction: "up" });
+    expect(changeFrom(950, 1000)).toEqual({ text: "Down 5% on the period before", direction: "down" });
+    expect(changeFrom(1004, 1000)).toEqual({ text: "Up 0.4% on the period before", direction: "up" });
+    expect(changeFrom(1000, 1000).direction).toBe("flat");
+    expect(changeFrom(0, 0).direction).toBe("flat");
+    expect(changeFrom(500, 0).direction).toBe("none");
+    expect(changeFrom(5_000_000, 100).text).toBe("Up over 1,000% on the period before");
   });
 });

@@ -1,7 +1,8 @@
 import Link from "next/link";
+import { FigureTile, figures } from "@/components/finance/ui";
 import { Panel, Pill } from "@/components/ui/panel";
 import type { NextFourWeeks } from "@/lib/finance/cashflow";
-import { formatMoney } from "@/lib/pricing/money";
+import { wholeDollars } from "@/lib/finance/format";
 import { cn } from "@/lib/utils";
 
 /**
@@ -18,6 +19,8 @@ export function NextFourWeeksCash({ summary, className }: { summary: NextFourWee
   const balance = summary.hasOpening ? "Balance" : "Running Net";
   const low = summary.lowest;
   const short = Boolean(low && low.cents < 0);
+  // With every week the same there is no lowest point worth marking.
+  const flat = summary.weeks.every((w) => w.closingCents === summary.weeks[0]?.closingCents);
   return (
     <Panel
       as="div"
@@ -32,35 +35,20 @@ export function NextFourWeeksCash({ summary, className }: { summary: NextFourWee
       flush
     >
       <dl className="grid grid-cols-2 gap-px bg-border/70 sm:grid-cols-4">
-        <div className="bg-card px-5 py-4">
-          <dt className="text-xs text-muted-foreground">Money In</dt>
-          <dd className="mt-1 font-heading text-[1.5rem] leading-none">{formatMoney(summary.inCents)}</dd>
-          {summary.lateInCents > 0 ? <p className="mt-1.5 text-xs text-muted-foreground">{formatMoney(summary.lateInCents)} of it is late</p> : null}
-        </div>
-        <div className="bg-card px-5 py-4">
-          <dt className="text-xs text-muted-foreground">Money Out</dt>
-          <dd className="mt-1 font-heading text-[1.5rem] leading-none">{formatMoney(summary.outCents)}</dd>
-        </div>
-        <div className="bg-card px-5 py-4">
-          <dt className="text-xs text-muted-foreground">{balance} in Four Weeks</dt>
-          <dd className={cn("mt-1 font-heading text-[1.5rem] leading-none", summary.endCents < 0 && "text-destructive")}>{formatMoney(summary.endCents)}</dd>
-          <p className="mt-1.5 text-xs text-muted-foreground">Net {formatMoney(summary.netCents)}</p>
-        </div>
-        <div className="bg-card px-5 py-4">
-          <dt className="text-xs text-muted-foreground">Lowest Point</dt>
-          <dd className={cn("mt-1 font-heading text-[1.5rem] leading-none", short && "text-destructive")}>{low ? formatMoney(low.cents) : "Not Yet"}</dd>
-          {low ? <p className="mt-1.5 text-xs text-muted-foreground">{low.label}</p> : null}
-        </div>
+        <FigureTile compact label="Money In" value={wholeDollars(summary.inCents)} sub={summary.lateInCents > 0 ? `${wholeDollars(summary.lateInCents)} of it is late` : "Expected from clients"} />
+        <FigureTile compact label="Money Out" value={wholeDollars(summary.outCents)} sub="Expected to suppliers" />
+        <FigureTile compact label={`${balance} in Four Weeks`} value={wholeDollars(summary.endCents)} sub={`Net ${wholeDollars(summary.netCents)}`} tone={summary.endCents < 0 ? "warn" : undefined} />
+        <FigureTile compact label="Lowest Point" value={low ? wholeDollars(low.cents) : "Not Yet"} sub={low ? low.label : "Nothing expected"} tone={short ? "warn" : undefined} />
       </dl>
       <ul aria-label="Each of the next four weeks" className="divide-y divide-border/70 border-t border-border/70">
         {summary.weeks.map((week) => (
           <li key={week.key} className="flex flex-wrap items-center justify-between gap-x-6 gap-y-1 px-5 py-3 text-sm sm:px-6">
             <span className="flex items-center gap-2 font-medium">
               {week.label}
-              {low && week.label === low.label && summary.weeks.some((w) => w.closingCents !== low.cents) ? <Pill tone={short ? "warn" : "neutral"}>Lowest Point</Pill> : null}
+              {low && !flat && week.label === low.label ? <Pill tone={short ? "warn" : "neutral"}>Lowest Point</Pill> : null}
             </span>
-            <span className="text-muted-foreground">
-              {formatMoney(week.inCents)} in, {formatMoney(week.outCents)} out, <span className={cn("font-medium text-foreground", week.closingCents < 0 && "text-destructive")}>{formatMoney(week.closingCents)}</span>
+            <span className={cn("text-muted-foreground", figures)}>
+              {wholeDollars(week.inCents)} in, {wholeDollars(week.outCents)} out, <span className={cn("font-medium text-foreground", week.closingCents < 0 && "text-destructive")}>{wholeDollars(week.closingCents)}</span>
             </span>
           </li>
         ))}

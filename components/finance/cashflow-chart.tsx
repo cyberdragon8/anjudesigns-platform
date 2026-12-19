@@ -1,7 +1,8 @@
 "use client";
 
 import { useState } from "react";
-import { formatMoney } from "@/lib/pricing/money";
+import { figures } from "@/components/finance/ui";
+import { wholeDollars as formatMoney } from "@/lib/finance/format";
 
 // The forecast as two plots that share their weeks: the running balance as a line, and money in and out as bars
 // either side of zero. Two plots, because a balance and a week's movement are different sizes and each needs its
@@ -116,7 +117,7 @@ export function CashflowChart({ buckets, hasOpening, unit }: { buckets: ChartBuc
             {balanceTicks.map((t) => (
               <g key={`b${t}`}>
                 <line x1={left} x2={width - right} y1={by(t)} y2={by(t)} style={{ stroke: "var(--border)", strokeWidth: t === 0 ? 1.2 : 1 }} />
-                <text x={left - 8} y={by(t) + 4} textAnchor="end" className="fill-muted-foreground text-[11px]">
+                <text x={left - 8} y={by(t) + 4} textAnchor="end" className={`fill-muted-foreground text-[11px] ${figures}`}>
                   {axisMoney(t)}
                 </text>
               </g>
@@ -129,7 +130,7 @@ export function CashflowChart({ buckets, hasOpening, unit }: { buckets: ChartBuc
                   x={Math.min(width - right - 4, Math.max(left + 4, centre(lowestIndex)))}
                   y={by(buckets[lowestIndex].closingCents) + (by(buckets[lowestIndex].closingCents) > balanceTop + balanceHeight - 20 ? -12 : 20)}
                   textAnchor={lowestIndex === 0 ? "start" : lowestIndex === buckets.length - 1 ? "end" : "middle"}
-                  className="fill-foreground text-[11px] font-medium"
+                  className={`fill-foreground text-[11px] font-medium ${figures}`}
                 >
                   Lowest {formatMoney(buckets[lowestIndex].closingCents)}
                 </text>
@@ -199,19 +200,19 @@ export function CashflowChart({ buckets, hasOpening, unit }: { buckets: ChartBuc
                   <span aria-hidden className="inline-block h-0.5 w-3 rounded-full" style={{ background: "var(--slate)" }} />
                   {balanceName}
                 </dt>
-                <dd className="text-right font-semibold">{formatMoney(shown.closingCents)}</dd>
+                <dd className={`text-right font-semibold ${figures}`}>{formatMoney(shown.closingCents)}</dd>
                 <dt className="flex items-center gap-1.5 text-muted-foreground">
                   <span aria-hidden className="inline-block h-0.5 w-3 rounded-full" style={{ background: "var(--sage)" }} />
                   Money In
                 </dt>
-                <dd className="text-right font-semibold">{formatMoney(shown.inCents)}</dd>
+                <dd className={`text-right font-semibold ${figures}`}>{formatMoney(shown.inCents)}</dd>
                 <dt className="flex items-center gap-1.5 text-muted-foreground">
                   <span aria-hidden className="inline-block h-0.5 w-3 rounded-full" style={{ background: "var(--clay)" }} />
                   Money Out
                 </dt>
-                <dd className="text-right font-semibold">{formatMoney(shown.outCents)}</dd>
+                <dd className={`text-right font-semibold ${figures}`}>{formatMoney(shown.outCents)}</dd>
                 <dt className="text-muted-foreground">Net</dt>
-                <dd className="text-right font-semibold">{formatMoney(shown.netCents)}</dd>
+                <dd className={`text-right font-semibold ${figures}`}>{formatMoney(shown.netCents)}</dd>
               </dl>
             </div>
           ) : null}
@@ -241,10 +242,10 @@ export function CashflowChart({ buckets, hasOpening, unit }: { buckets: ChartBuc
                     {b.label}
                     {b.lowest ? <span className="ml-2 text-xs text-muted-foreground">Lowest Point</span> : null}
                   </th>
-                  <td className="px-4 py-2 text-right">{formatMoney(b.inCents)}</td>
-                  <td className="px-4 py-2 text-right">{formatMoney(b.outCents)}</td>
-                  <td className={`px-4 py-2 text-right ${b.netCents < 0 ? "text-destructive" : ""}`}>{formatMoney(b.netCents)}</td>
-                  <td className={`px-4 py-2 text-right ${b.closingCents < 0 ? "text-destructive" : ""}`}>{formatMoney(b.closingCents)}</td>
+                  <td className={`px-4 py-2 text-right ${figures}`}>{formatMoney(b.inCents)}</td>
+                  <td className={`px-4 py-2 text-right ${figures}`}>{formatMoney(b.outCents)}</td>
+                  <td className={`px-4 py-2 text-right ${figures} ${b.netCents < 0 ? "text-destructive" : ""}`}>{formatMoney(b.netCents)}</td>
+                  <td className={`px-4 py-2 text-right ${figures} ${b.closingCents < 0 ? "text-destructive" : ""}`}>{formatMoney(b.closingCents)}</td>
                 </tr>
               ))}
             </tbody>

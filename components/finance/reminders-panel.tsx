@@ -5,7 +5,8 @@ import { brisbaneToday } from "@/lib/finance/cashflow";
 import { getReminderSettings, loadReminderCandidates, reminderQueue, type QueueRow } from "@/lib/finance/reminder-queries";
 import { timelineText } from "@/lib/finance/reminders";
 import { formatDate } from "@/lib/format";
-import { formatMoney } from "@/lib/pricing/money";
+import { figures } from "@/components/finance/ui";
+import { dollarsAndCents } from "@/lib/finance/format";
 
 // What will be sent next for each client invoice still owing, with what has gone already and the controls to send
 // now, skip once or pause. Used on a project's Money page and on the studio wide list under Finance.
@@ -42,19 +43,19 @@ export function ReminderRows({ rows, enabled, today, showProject, canManage }: {
                 </Link>
                 <span className="block text-sm text-muted-foreground">
                   {showProject ? `${row.projectName}, ` : ""}due {formatDate(row.invoice.dueDate)}
-                  {row.daysOverdue ? `, ${row.daysOverdue === 1 ? "1 day" : `${row.daysOverdue} days`} overdue` : ""}
+                  {row.daysOverdue ? `, ${row.daysOverdue === 1 ? "1 day" : `${row.daysOverdue} days`} overdue` : ", not yet due"}
                 </span>
               </p>
               <p className="flex flex-wrap items-center gap-2">
-                {row.hold ? <Pill tone={row.hold === "disputed" ? "warn" : "neutral"}>{holdLabels[row.hold]}</Pill> : row.daysOverdue ? <Pill tone="warn">Overdue</Pill> : <Pill>Not Yet Due</Pill>}
-                <span className="font-heading text-[1.5rem] leading-none">{formatMoney(row.owingCents)}</span>
+                {row.hold ? <Pill tone={row.hold === "disputed" ? "warn" : "neutral"}>{holdLabels[row.hold]}</Pill> : null}
+                <span className={`text-lg font-semibold ${figures}`}>{dollarsAndCents(row.owingCents)}</span>
               </p>
             </div>
             <p className="text-sm">{nextLine(row, enabled, today)}</p>
             {row.records.length ? (
-              <ol aria-label={`Reminder timeline for ${name}`} className="flex flex-wrap gap-x-2 gap-y-1.5 text-sm text-muted-foreground">
+              <ol aria-label={`Reminder timeline for ${name}`} className={`grid gap-0.5 border-l border-border pl-3 text-sm text-muted-foreground ${figures}`}>
                 {row.records.map((record) => (
-                  <li key={record.id} className="rounded-full bg-muted px-3 py-1">
+                  <li key={record.id}>
                     {timelineText(record)}
                     {record.manual && record.status === "sent" ? ", Sent by Hand" : ""}
                   </li>
