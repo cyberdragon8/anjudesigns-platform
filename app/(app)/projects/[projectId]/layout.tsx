@@ -6,19 +6,15 @@ import { HelpIconLink } from "@/components/shell/page-header";
 import { can } from "@/lib/auth/permissions";
 import { getMarginSettings } from "@/lib/finance/margin-guard";
 import { formatDate } from "@/lib/format";
-import { unreadProjectMailCount } from "@/lib/mail/queries";
 import { projectTitles } from "@/lib/metadata";
 import { projectNameForTitle } from "@/lib/metadata/records";
 import { assessMargin, marginHealthLabels, marginPercent } from "@/lib/pricing/guardrail";
 import { formatMoney } from "@/lib/pricing/money";
 import { listDesigners } from "@/lib/projects/designers";
-import { projectNavigation } from "@/lib/projects/navigation";
 import { loadProject } from "@/lib/projects/load";
-import { loadProjectFlow } from "@/lib/projects/flow";
-import { countOverdueTasks } from "@/lib/projects/overview-data";
+import { loadProjectNavigation } from "@/lib/projects/navigation-data";
 import { loadWorkspaceSummary, projectSchedule } from "@/lib/projects/workspace";
 import { scheduleMarginLines } from "@/lib/selection/margin-lines";
-import { countOpenAlerts } from "@/lib/sourcing/alerts-server";
 import { accentSolid, stageAccent } from "@/lib/ui/accents";
 import { cn } from "@/lib/utils";
 import { stageLabel } from "@/lib/validation/projects";
@@ -42,15 +38,10 @@ export default async function ProjectLayout({ children, params }: LayoutProps<"/
   const { ctx, project, client } = await loadProject(params);
   const showCosts = can({ platformRole: ctx.user.platformRole, role: ctx.role }, "projects.view_costs");
   // The words beside menu pages, such as "12 to choose", are extras: a problem reading one never stops the project showing.
-  const [summary, designers, openAlerts, unreadMail, overdueTasks, approvalsWaiting] = await Promise.all([
+  const [summary, designers, groups] = await Promise.all([
     loadWorkspaceSummary(ctx.studio.id, project.id, project.gstInclusive),
     listDesigners(ctx.studio.id),
-    countOpenAlerts(ctx.studio.id, project.id).catch(() => 0),
-    unreadProjectMailCount(ctx.studio.id, ctx.user.id, project.id).catch(() => 0),
-    countOverdueTasks(ctx.studio.id, project.id).catch(() => 0),
-    loadProjectFlow(ctx.studio.id, project.id)
-      .then((flow) => flow.approvals.waiting)
-      .catch(() => 0),
+    loadProjectNavigation(ctx.studio.id, ctx.user.id, project.id, project.gstInclusive, showCosts),
   ]);
   const base = `/projects/${project.id}`;
   // Margin health against the project's target and the studio's guardrails, for people allowed to see costs.
@@ -68,15 +59,6 @@ export default async function ProjectLayout({ children, params }: LayoutProps<"/
     { label: "Target Date", value: project.targetDate ? formatDate(project.targetDate) : "Not set" },
   ];
 
-  const groups = projectNavigation(base, {
-    showCosts,
-    itemsToChoose: summary.itemsToChoose,
-    unreadMessages: summary.unreadMessages,
-    unreadMail,
-    openAlerts,
-    overdueTasks,
-    approvalsWaiting,
-  });
 
   return (
     // The navigation sits under the phone's top bar, and at the very top once the side menu shows instead. It is one

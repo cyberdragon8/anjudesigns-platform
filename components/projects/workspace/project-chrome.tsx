@@ -53,10 +53,13 @@ import { cn } from "@/lib/utils";
  * with "" for the project's own page. A count is set only when something on the page is waiting on the studio: it
  * shows as quiet words, such as "12 to choose", and `countText` is read out in full by screen readers.
  */
-export type ProjectTab = { key: string; label: string; icon: string; description: string; href: string; match: string[]; count?: number; countShort?: string; countText?: string };
+export type ProjectTab = { key: string; label: string; icon: string; description: string; href: string; match: string[]; count?: number; countShort?: string; countText?: string; clearText?: string };
 
-/** A named set of project pages, such as Design. A group with one page is a plain link with no second row. */
-export type ProjectGroup = { key: string; label: string; icon: string; pages: ProjectTab[] };
+/**
+ * A named set of project pages, such as Design. `href` is the area's own landing page, which shows its pages as
+ * tiles; `match` names its folder. A group with one page is a plain link with no second row.
+ */
+export type ProjectGroup = { key: string; label: string; icon: string; href: string; match: string[]; pages: ProjectTab[] };
 
 // Icons are named in the navigation (which is built on the server) and drawn here.
 const icons: Record<string, LucideIcon> = {
@@ -99,7 +102,7 @@ const icons: Record<string, LucideIcon> = {
   learn: BookOpen,
 };
 
-function Icon({ name, className }: { name: string; className?: string }) {
+export function ProjectIcon({ name, className }: { name: string; className?: string }) {
   const Shape = icons[name] ?? LayoutDashboard;
   return <Shape aria-hidden className={cn("size-4 shrink-0", className)} strokeWidth={1.7} />;
 }
@@ -207,7 +210,7 @@ function PageMenu({ group, isActive, current, needsFor }: { group: ProjectGroup;
                   here ? "bg-foreground font-medium text-background" : "bg-card text-muted-foreground ring-1 ring-inset ring-border hover:bg-muted hover:text-foreground",
                 )}
               >
-                <Icon name={tab.icon} className={cn("size-3.5", here ? "opacity-90" : "opacity-80")} />
+                <ProjectIcon name={tab.icon} className={cn("size-3.5", here ? "opacity-90" : "opacity-80")} />
                 {tab.label}
                 <Needs short={needs.short} text={needs.text} className={here ? "text-background/80" : undefined} />
               </Link>
@@ -222,32 +225,38 @@ function PageMenu({ group, isActive, current, needsFor }: { group: ProjectGroup;
 /** The pages of one area with a line about each, for the area's panel and the phone sheet. */
 function PageList({ group, isActive, current, needsFor, onPick, big }: { group: ProjectGroup; isActive: (t: ProjectTab) => boolean; current: (t: ProjectTab) => "page" | "true" | undefined; needsFor: (t: ProjectTab) => NeedsWords; onPick: () => void; big?: boolean }) {
   return group.pages.map((tab) => {
-      const here = isActive(tab);
-      const needs = needsFor(tab);
-      return (
-        <li key={tab.key}>
-          <Link
-            href={tab.href}
-            scroll={false}
-            aria-current={current(tab)}
-            onClick={onPick}
-            className={cn("flex items-center gap-3 rounded-md px-2.5 py-1.5 transition-colors hover:bg-muted", big ? "min-h-13" : "min-h-12", focusRing, here && "bg-muted")}
-          >
-            <span aria-hidden className="flex size-8 shrink-0 items-center justify-center rounded-md bg-background ring-1 ring-border">
-              <Icon name={tab.icon} className="size-4 text-foreground/80" />
-            </span>
-            <span className="min-w-0 flex-1">
-              <span className={cn("flex flex-wrap items-baseline gap-x-2 font-medium text-foreground", big ? "text-[16px]" : "text-[14px]")}>
-                {tab.label}
-                <Needs short={needs.short} text={needs.text} />
+    const here = isActive(tab);
+    const needs = needsFor(tab);
+    return (
+      <li key={tab.key}>
+        <Link
+          href={tab.href}
+          scroll={false}
+          aria-current={current(tab)}
+          onClick={onPick}
+          className={cn("flex items-center gap-3 rounded-lg px-2.5 py-2 transition-colors hover:bg-muted", big ? "min-h-14" : "min-h-13", focusRing, here && "bg-muted ring-1 ring-inset ring-foreground/10")}
+        >
+          <span aria-hidden className={cn("flex size-9 shrink-0 items-center justify-center rounded-lg", here ? "bg-foreground text-background" : "bg-background text-foreground/80 ring-1 ring-border")}>
+            <ProjectIcon name={tab.icon} className="size-4" />
+          </span>
+          <span className="min-w-0 flex-1">
+            <span className={cn("block font-medium text-foreground", big ? "text-[16px]" : "text-[14px]")}>{tab.label}</span>
+            {needs.short ? (
+              <span className={cn("block font-medium leading-snug text-clay", big ? "text-[13px]" : "text-[12.5px]")}>
+                <span aria-hidden>{needs.short}</span>
+                {needs.text ? <span className="sr-only">{needs.text}</span> : null}
               </span>
-              <span className={cn("block leading-snug text-muted-foreground", big ? "text-[13px]" : "text-[12.5px]")}>{tab.description}</span>
-            </span>
-            {here ? <Check aria-hidden className="size-4 shrink-0 text-foreground/70" strokeWidth={2} /> : null}
-          </Link>
-        </li>
-      );
-    });
+            ) : tab.clearText ? (
+              <span className={cn("block leading-snug text-sage", big ? "text-[13px]" : "text-[12.5px]")}>{tab.clearText}</span>
+            ) : (
+              <span className={cn("block truncate leading-snug text-muted-foreground", big ? "text-[13px]" : "text-[12.5px]")}>{tab.description}</span>
+            )}
+          </span>
+          {here ? <Check aria-hidden className="size-4 shrink-0 text-foreground/70" strokeWidth={2} /> : null}
+        </Link>
+      </li>
+    );
+  });
 }
 
 /**
@@ -281,7 +290,8 @@ export function ProjectTabs({ base, groups }: { base: string; groups: ProjectGro
   const isActive = (tab: ProjectTab) => tab.match.includes(section);
   // The link for this exact page is the current page. On a page further in, such as one render, it is the current section.
   const current = (tab: ProjectTab) => (!isActive(tab) ? undefined : pathname === tab.href ? ("page" as const) : ("true" as const));
-  const activeGroup = groups.find((g) => g.pages.some(isActive)) ?? groups[0];
+  const activeGroup = groups.find((g) => g.match.includes(section) || g.pages.some(isActive)) ?? groups[0];
+  const onLanding = activeGroup.match.includes(section);
   const showPages = activeGroup.pages.length > 1;
 
   // Which area's panel is open, and whether a click or the keyboard opened it (then it stays until closed).
@@ -364,59 +374,63 @@ export function ProjectTabs({ base, groups }: { base: string; groups: ProjectGro
       data-guide="project.menu"
       className="sticky top-(--tabs-top) z-20 -mx-5 mb-6 mt-4 border-b border-border/80 bg-background/90 px-5 backdrop-blur-md supports-[backdrop-filter]:bg-background/85 sm:-mx-10 sm:px-10 xl:-mx-14 xl:px-14"
     >
-      {/* Wide screens: the areas, each opening a panel of its pages. */}
+      {/* Wide screens: each area's name goes to its own page; the chevron beside it opens a menu of its pages. */}
       <ul data-areas aria-label="Project areas" className="-mx-1 hidden h-13 items-center gap-1 lg:flex">
         {groups.map((group, index) => {
           const active = group === activeGroup;
           const needs = groupNeeds(group);
+          const here = active && (group.pages.length === 1 ? isActive(group.pages[0]) : onLanding);
+          const areaLink = (
+            <Link
+              href={group.pages.length === 1 ? group.pages[0].href : group.href}
+              scroll={false}
+              aria-current={here ? "page" : active ? "true" : undefined}
+              data-guide={`project.menu.${group.key}`}
+              className={cn(areaClass(active), group.pages.length > 1 && "rounded-r-none pr-2")}
+            >
+              <ProjectIcon name={group.icon} />
+              {group.label}
+              <Needs short={needs.short} text={needs.text} className={needs.short ? "font-medium text-clay" : undefined} />
+            </Link>
+          );
           if (group.pages.length === 1) {
-            const tab = group.pages[0];
             return (
               <li key={group.key} className="flex">
-                <Link href={tab.href} scroll={false} aria-current={current(tab)} data-guide={`project.menu.${group.key}`} className={areaClass(active)}>
-                  <Icon name={group.icon} />
-                  {group.label}
-                  <Needs short={needs.short} text={needs.text} />
-                </Link>
+                {areaLink}
               </li>
             );
           }
           const shown = open?.key === group.key;
-          const wide = group.pages.length > 5;
           return (
             <li
               key={group.key}
               className="relative flex"
-              onPointerEnter={(e) => {
-                if (e.pointerType !== "mouse") return;
-                if (open) {
-                  if (timer.current) clearTimeout(timer.current);
-                  if (!shown) setOpen({ key: group.key, pinned: false });
-                } else wait(110, () => setOpen({ key: group.key, pinned: false }));
-              }}
               onPointerLeave={(e) => {
                 if (e.pointerType !== "mouse") return;
-                if (!open) return void (timer.current && clearTimeout(timer.current));
-                if (!open.pinned) wait(200, () => setOpen(null));
+                if (open && !open.pinned) wait(200, () => setOpen(null));
               }}
               onBlur={(e) => {
                 if (shown && !e.currentTarget.contains(e.relatedTarget)) close();
               }}
             >
+              {areaLink}
               <button
                 type="button"
                 data-area={group.key}
                 data-nav-opener
-                data-guide={`project.menu.${group.key}`}
+                aria-label={`${group.label} Pages`}
                 aria-expanded={shown}
                 aria-controls={`project-area-${group.key}`}
-                aria-current={active ? "true" : undefined}
+                onPointerEnter={(e) => {
+                  if (e.pointerType !== "mouse") return;
+                  if (open) {
+                    if (timer.current) clearTimeout(timer.current);
+                    if (!shown) setOpen({ key: group.key, pinned: false });
+                  } else wait(110, () => setOpen({ key: group.key, pinned: false }));
+                }}
                 onClick={() => {
                   if (timer.current) clearTimeout(timer.current);
                   setOpen(shown && open?.pinned ? null : { key: group.key, pinned: true });
-                }}
-                onFocus={(e) => {
-                  if (!shown && e.currentTarget.matches(":focus-visible")) setOpen({ key: group.key, pinned: false });
                 }}
                 onKeyDown={(e) => {
                   if (e.key !== "ArrowDown") return;
@@ -425,27 +439,32 @@ export function ProjectTabs({ base, groups }: { base: string; groups: ProjectGro
                   const li = e.currentTarget.parentElement;
                   requestAnimationFrame(() => li?.querySelector<HTMLElement>("[data-panel] a")?.focus());
                 }}
-                className={cn(areaClass(active), "group cursor-pointer")}
+                className={cn(
+                  "group inline-flex h-9 w-7 cursor-pointer items-center justify-center rounded-r-lg transition-colors pointer-coarse:h-10",
+                  focusRing,
+                  active ? "bg-muted text-foreground ring-1 ring-inset ring-foreground/10" : "text-muted-foreground hover:bg-muted/60 hover:text-foreground",
+                )}
               >
-                <Icon name={group.icon} />
-                {group.label}
-                <Needs short={needs.short} text={needs.text} />
-                <ChevronDown aria-hidden className="size-3.5 opacity-50 transition-transform group-aria-expanded:rotate-180" strokeWidth={2} />
+                <ChevronDown aria-hidden className="size-3.5 opacity-70 transition-transform group-aria-expanded:rotate-180" strokeWidth={2} />
               </button>
               {shown ? (
                 <div
                   id={`project-area-${group.key}`}
                   data-panel
                   onKeyDown={onPanelKey}
+                  onPointerEnter={() => timer.current && clearTimeout(timer.current)}
                   className={cn(
-                    "absolute top-[calc(100%+0.375rem)] z-30 rounded-lg border border-border bg-popover p-1.5 text-popover-foreground shadow-lg",
-                    wide ? "w-[42rem] max-w-[calc(100vw-22rem)]" : "w-[22rem]",
+                    "absolute top-[calc(100%+0.375rem)] z-30 w-[40rem] max-w-[calc(100vw-22rem)] rounded-xl border border-border bg-popover p-2 text-popover-foreground shadow-lg",
                     index >= groups.length - 2 && index > 1 ? "right-0" : "left-0",
                   )}
                 >
-                  <ul aria-label={`${group.label} pages`} className={cn("grid gap-0.5", wide && "grid-cols-2")}>
+                  <ul aria-label={`${group.label} pages`} className="grid grid-cols-2 gap-0.5">
                     <PageList group={group} isActive={isActive} current={current} needsFor={needsFor} onPick={close} />
                   </ul>
+                  <Link href={group.href} onClick={close} className={cn("mt-1.5 flex items-center justify-between rounded-lg border-t border-border/70 px-2.5 pt-2.5 pb-1 text-[13px] font-medium text-muted-foreground hover:text-foreground", focusRing)}>
+                    All of {group.label}
+                    <ChevronDown aria-hidden className="size-3.5 -rotate-90" strokeWidth={2} />
+                  </Link>
                 </div>
               ) : null}
             </li>
@@ -453,21 +472,30 @@ export function ProjectTabs({ base, groups }: { base: string; groups: ProjectGro
         })}
       </ul>
 
-      {/* Phones and tablets: the current area as a button that opens every page. */}
-      <div className="flex h-13 items-center lg:hidden">
+      {/* Phones and tablets: the areas in a row that scrolls sideways, each going to its own page, and All Pages. */}
+      <div className="flex h-13 items-center gap-1 lg:hidden">
+        <ul aria-label="Project areas" className="-mx-1 flex min-w-0 flex-1 items-center gap-1 overflow-x-auto overscroll-x-contain px-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+          {groups.map((group) => {
+            const active = group === activeGroup;
+            return (
+              <li key={group.key} className="flex shrink-0">
+                <Link href={group.pages.length === 1 ? group.pages[0].href : group.href} scroll={false} aria-current={active ? "true" : undefined} data-guide={`project.menu.${group.key}`} className={areaClass(active)}>
+                  <ProjectIcon name={group.icon} />
+                  {group.label}
+                </Link>
+              </li>
+            );
+          })}
+        </ul>
         <button
           type="button"
           data-nav-opener
-          data-guide={`project.menu.${activeGroup.key}`}
           aria-haspopup="dialog"
+          aria-label={`All Pages${activeNeeds.text ? `, ${activeNeeds.text}` : ""}`}
           onClick={() => sheet.current?.showModal()}
-          className={cn(areaClass(true), "-ml-1 max-w-full cursor-pointer")}
+          className={cn("inline-flex size-10 shrink-0 cursor-pointer items-center justify-center rounded-lg text-muted-foreground ring-1 ring-inset ring-border hover:text-foreground", focusRing)}
         >
-          <span className="sr-only">Project Pages, Current Area: </span>
-          <Icon name={activeGroup.icon} />
-          <span className="truncate">{activeGroup.label}</span>
-          <Needs short={activeNeeds.short} text={activeNeeds.text} />
-          <ChevronDown aria-hidden className="size-4 shrink-0 opacity-60" strokeWidth={2} />
+          <ChevronDown aria-hidden className="size-4" strokeWidth={2} />
         </button>
         <dialog ref={sheet} aria-label="Project Pages" className="m-0 h-dvh max-h-none w-screen max-w-none bg-background p-0 text-foreground backdrop:bg-foreground/30 open:flex open:flex-col">
           <div className="flex items-center justify-between border-b border-border px-5 py-2">
@@ -480,11 +508,13 @@ export function ProjectTabs({ base, groups }: { base: string; groups: ProjectGro
           <div className="min-h-0 flex-1 overflow-y-auto px-3 pb-[max(2rem,env(safe-area-inset-bottom))] pt-3 sm:px-8">
             {groups.map((group) => (
               <section key={group.key} aria-label={group.label} className="mb-4">
-                <p className="mb-1 flex items-center gap-2 px-2 text-[13px] font-semibold text-foreground">
-                  <Icon name={group.icon} className="size-4 text-muted-foreground" />
+                <Link href={group.pages.length === 1 ? group.pages[0].href : group.href} onClick={closeSheet} className="mb-1 flex items-center gap-2 px-2 text-[13px] font-semibold text-foreground">
+                  <ProjectIcon name={group.icon} className="size-4 text-muted-foreground" />
                   {group.label}
-                </p>
-                <ul className="grid gap-0.5 sm:grid-cols-2 sm:gap-x-4"><PageList group={group} isActive={isActive} current={current} needsFor={needsFor} onPick={closeSheet} big /></ul>
+                </Link>
+                <ul className="grid gap-0.5 sm:grid-cols-2 sm:gap-x-4">
+                  <PageList group={group} isActive={isActive} current={current} needsFor={needsFor} onPick={closeSheet} big />
+                </ul>
               </section>
             ))}
           </div>

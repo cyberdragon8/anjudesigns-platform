@@ -24,8 +24,8 @@ export type ProjectNavigationCounts = {
 };
 
 /** What a count means, as the short words shown beside a page, and the longer words read out by screen readers. */
-function needs(count: number, short: string, long: string) {
-  return count > 0 ? { count, countShort: short, countText: long } : {};
+function needs(count: number, short: string, long: string, clear?: string) {
+  return count > 0 ? { count, countShort: short, countText: long } : clear ? { clearText: clear } : {};
 }
 
 export function projectNavigation(base: string, c: ProjectNavigationCounts): ProjectGroup[] {
@@ -34,10 +34,14 @@ export function projectNavigation(base: string, c: ProjectNavigationCounts): Pro
       key: "overview",
       label: "Overview",
       icon: "overview",
+      href: base,
+      match: [],
       pages: [{ key: "overview", label: "Overview", icon: "overview", description: "Where the project stands and what to do next.", href: base, match: [""] }],
     },
     {
       key: "design",
+      href: `${base}/design`,
+      match: ["design"],
       label: "Design",
       icon: "design",
       pages: [
@@ -53,7 +57,7 @@ export function projectNavigation(base: string, c: ProjectNavigationCounts): Pro
           description: "What each room needs and what has been chosen.",
           href: `${base}/schedule`,
           match: ["schedule"],
-          ...needs(c.itemsToChoose, `${c.itemsToChoose} to choose`, plural(c.itemsToChoose, "item to choose", "items to choose")),
+          ...needs(c.itemsToChoose, `${c.itemsToChoose} to choose`, plural(c.itemsToChoose, "item to choose", "items to choose"), "Nothing to choose"),
         },
         { key: "renders", label: "Renders", icon: "renders", description: "Pictures of how each room will look.", href: `${base}/renders`, match: ["renders"] },
         { key: "plans", label: "Plans", icon: "plans", description: "Floor plans and furniture layouts.", href: `${base}/plans`, match: ["plans"] },
@@ -64,6 +68,8 @@ export function projectNavigation(base: string, c: ProjectNavigationCounts): Pro
     },
     {
       key: "client",
+      href: `${base}/client`,
+      match: ["client"],
       label: "Client",
       icon: "client",
       pages: [
@@ -75,7 +81,7 @@ export function projectNavigation(base: string, c: ProjectNavigationCounts): Pro
           description: "The proposal and every item waiting on the client.",
           href: `${base}/approvals`,
           match: ["approvals", "proposal"],
-          ...needs(c.approvalsWaiting, `${c.approvalsWaiting} waiting`, plural(c.approvalsWaiting, "item waiting on the client", "items waiting on the client")),
+          ...needs(c.approvalsWaiting, `${c.approvalsWaiting} waiting`, plural(c.approvalsWaiting, "item waiting on the client", "items waiting on the client"), "Nothing waiting"),
         },
         { key: "portal", label: "Portal", icon: "portal", description: "Who on the client side can sign in, and what they see.", href: `${base}/portal`, match: ["portal"] },
         {
@@ -85,13 +91,15 @@ export function projectNavigation(base: string, c: ProjectNavigationCounts): Pro
           description: "The conversation with the client.",
           href: `${base}/messages`,
           match: ["messages"],
-          ...needs(c.unreadMessages, `${c.unreadMessages} unread`, plural(c.unreadMessages, "unread message", "unread messages")),
+          ...needs(c.unreadMessages, `${c.unreadMessages} unread`, plural(c.unreadMessages, "unread message", "unread messages"), "All read"),
         },
         { key: "meetings", label: "Meeting Notes", icon: "meetings", description: "Notes, decisions and actions from meetings.", href: `${base}/meetings`, match: ["meetings"] },
       ],
     },
     {
       key: "delivery",
+      href: `${base}/delivery`,
+      match: ["delivery"],
       label: "Delivery",
       icon: "delivery",
       pages: [
@@ -104,7 +112,7 @@ export function projectNavigation(base: string, c: ProjectNavigationCounts): Pro
           description: "Email with suppliers and trades about this project.",
           href: `${base}/mail`,
           match: ["mail"],
-          ...needs(c.unreadMail, `${c.unreadMail} unread`, plural(c.unreadMail, "unread conversation", "unread conversations")),
+          ...needs(c.unreadMail, `${c.unreadMail} unread`, plural(c.unreadMail, "unread conversation", "unread conversations"), "All read"),
         },
         { key: "visits", label: "Site Visits", icon: "visits", description: "Measures, photos and notes from site.", href: `${base}/visits`, match: ["visits", "visit"] },
         {
@@ -114,12 +122,14 @@ export function projectNavigation(base: string, c: ProjectNavigationCounts): Pro
           description: "Price and stock changes on chosen products.",
           href: `${base}/alerts`,
           match: ["alerts"],
-          ...needs(c.openAlerts, `${c.openAlerts} to check`, plural(c.openAlerts, "price alert to check", "price alerts to check")),
+          ...needs(c.openAlerts, `${c.openAlerts} to check`, plural(c.openAlerts, "price alert to check", "price alerts to check"), "No changes"),
         },
       ],
     },
     {
       key: "budget",
+      href: `${base}/finances`,
+      match: ["finances"],
       label: "Budget",
       icon: "budget",
       pages: [
@@ -131,6 +141,8 @@ export function projectNavigation(base: string, c: ProjectNavigationCounts): Pro
     },
     {
       key: "project",
+      href: `${base}/project`,
+      match: ["project"],
       label: "Project",
       icon: "project",
       pages: [
@@ -142,7 +154,7 @@ export function projectNavigation(base: string, c: ProjectNavigationCounts): Pro
           description: "What needs doing, by whom and when.",
           href: `${base}/tasks`,
           match: ["tasks"],
-          ...needs(c.overdueTasks, `${c.overdueTasks} overdue`, plural(c.overdueTasks, "overdue task", "overdue tasks")),
+          ...needs(c.overdueTasks, `${c.overdueTasks} overdue`, plural(c.overdueTasks, "overdue task", "overdue tasks"), "None overdue"),
         },
         { key: "documents", label: "Documents", icon: "documents", description: "Contracts, drawings and other files.", href: `${base}/documents`, match: ["documents"] },
         { key: "team", label: "Team", icon: "team", description: "The designer in charge and who else is involved.", href: `${base}/team`, match: ["team"] },
