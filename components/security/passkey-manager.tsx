@@ -11,6 +11,7 @@ import { authClient } from "@/lib/auth/client";
 import { passkeyNameSchema, type PasskeyNameInput } from "@/lib/validation/security";
 
 type Row = { id: string; name: string; added: string | null; synced: boolean };
+type Props = { passkeys: Row[]; lastUsed?: string | null };
 const link = "text-sm underline underline-offset-4 disabled:text-muted-foreground disabled:no-underline";
 
 // Whether this browser can make and use passkeys at all. Unknown until the page is running in the browser.
@@ -43,7 +44,7 @@ function PasskeyRow({ row }: { row: Row }) {
     <li className="grid gap-3 px-4 py-4 sm:px-5">
       <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2">
         <p>
-          <span className="font-heading text-xl leading-tight">{row.name}</span>
+          <span className="font-medium">{row.name}</span>
           <span className="block text-sm text-muted-foreground">
             {row.added ? `Added ${row.added}` : "Added earlier"}
             {row.synced ? ", saved to a password manager or cloud account" : ", kept on one device"}
@@ -101,7 +102,7 @@ function PasskeyRow({ row }: { row: Row }) {
   );
 }
 
-export function PasskeyManager({ passkeys }: { passkeys: Row[] }) {
+export function PasskeyManager({ passkeys, lastUsed }: Props) {
   const router = useRouter();
   const supported = usePasskeySupport();
   const [formError, setFormError] = useState<string | null>(null);
@@ -121,22 +122,25 @@ export function PasskeyManager({ passkeys }: { passkeys: Row[] }) {
   });
 
   return (
-    <div className="grid gap-8">
+    <div className="grid gap-6">
       {passkeys.length ? (
-        <ul aria-label="Your passkeys" className="divide-y divide-border/70 overflow-hidden rounded-xl ring-1 ring-foreground/[0.08]">
-          {passkeys.map((row) => (
-            <PasskeyRow key={row.id} row={row} />
-          ))}
-        </ul>
+        <div className="grid gap-2">
+          <ul aria-label="Your passkeys" className="divide-y divide-border/70 overflow-hidden rounded-xl ring-1 ring-foreground/[0.08]">
+            {passkeys.map((row) => (
+              <PasskeyRow key={row.id} row={row} />
+            ))}
+          </ul>
+          <p className="text-sm text-muted-foreground">{lastUsed ? `A passkey was last used to sign in ${lastUsed}.` : "No sign in with a passkey yet."}</p>
+        </div>
       ) : (
-        <p className="rounded-xl border border-dashed border-foreground/15 bg-background/60 px-5 py-4 text-muted-foreground">You have not added a passkey yet.</p>
+        <p className="text-sm text-muted-foreground">You have not added a passkey yet.</p>
       )}
 
       {supported === false ? (
         <p className="max-w-2xl text-sm text-muted-foreground">This browser cannot create passkeys. Try a current version of Safari, Chrome or Edge, or keep using email codes.</p>
       ) : (
         <FormProvider {...form}>
-          <form onSubmit={add} noValidate aria-label="Add a passkey" className="grid max-w-md gap-2 border-t border-border/70 pt-6">
+          <form id="add-passkey" onSubmit={add} noValidate aria-label="Add a passkey" className="grid max-w-md scroll-mt-24 gap-2 border-t border-border/70 pt-5">
             <TextField<PasskeyNameInput> name="name" label="Name for This Passkey" tip="security.passkey_name" maxLength={60} autoComplete="off" placeholder="For example Studio iPad" />
             <FormError message={formError} />
             <div>

@@ -1,20 +1,11 @@
-import type { Metadata } from "next";
 import { FigureGrid, FigureTile } from "@/components/reports/figure-tile";
-import { ReportFrame } from "@/components/reports/report-frame";
 import { ReportTableBlock, withoutComparison } from "@/components/reports/report-tables";
 import { Panel } from "@/components/ui/panel";
-import { openReport, type ReportSearch } from "@/lib/reports/context";
+import type { ReportViewProps } from "./types";
 import { decisionsReport } from "@/lib/reports/decisions";
 import { cn } from "@/lib/utils";
 
-// Every screen here needs the signed-in session, so it renders on the server per request.
-export const instant = false;
-
-export const metadata: Metadata = { title: "Client Decisions Report" };
-
-export default async function ClientDecisionsPage({ searchParams }: { searchParams: Promise<ReportSearch> }) {
-  const params = await searchParams;
-  const { definition, input, compare } = await openReport("client-decisions", params);
+export async function ClientDecisionsView({ params, input, compare }: ReportViewProps) {
   const report = await decisionsReport(input);
   const figures = compare ? report.figures : withoutComparison(report.figures);
   const links = { slug: "client-decisions", input, compare, sort: params.sort, dir: params.dir };
@@ -22,7 +13,7 @@ export default async function ClientDecisionsPage({ searchParams }: { searchPara
   const answered = approved + declined;
 
   return (
-    <ReportFrame definition={definition!} input={input} compare={compare}>
+    <>
       <section aria-label="Headline figures">
         <FigureGrid fill="lg" className="lg:grid-cols-5">
           {figures.map((f) => (
@@ -69,6 +60,6 @@ export default async function ClientDecisionsPage({ searchParams }: { searchPara
       {report.tables.map((table) => (
         <ReportTableBlock key={table.key} table={table} links={links} />
       ))}
-    </ReportFrame>
+    </>
   );
 }

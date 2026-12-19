@@ -6,7 +6,7 @@ import { toast } from "sonner";
 import { signOutMySession } from "@/app/(app)/settings/security/actions";
 import { signOutMemberSession } from "@/app/(app)/settings/team/actions";
 import { genericFailure } from "@/components/form/field";
-import { EmptyState, Pill } from "@/components/ui/panel";
+import { EmptyState } from "@/components/ui/panel";
 import type { SessionRow } from "@/lib/team/view";
 import { DeviceIcon } from "./device-icon";
 
@@ -35,15 +35,11 @@ export function SessionList({ rows, userId, label = "Signed-in devices" }: { row
             <div className="min-w-0">
               <p className="font-medium">
                 {s.device}
-                {s.isCurrent ? (
-                  <span className="ml-2 align-middle">
-                    <Pill tone="brand">This Device</Pill>
-                  </span>
-                ) : null}
+                {s.isCurrent ? <span className="ml-2 text-sm font-medium text-[var(--success)]">This Device</span> : null}
               </p>
               <p className="text-sm text-muted-foreground">
                 {s.location}
-                {s.ip ? <span className="tabular-nums">, {s.ip}</span> : null}
+                {s.ip ? `, ${s.ip}` : null}
               </p>
               <p className="text-sm text-muted-foreground">
                 Signed in {s.signedIn}

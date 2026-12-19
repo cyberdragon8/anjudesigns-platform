@@ -11,14 +11,12 @@ import { formatAuPhone } from "@/lib/validation/common";
 
 export type ClientRow = { id: string; name: string; email: string | null; phone: string | null; projectCount: number };
 
-// A search box shows once the list is long enough to need one.
-const SEARCH_FROM = 8;
 
 const contact = (c: ClientRow) => [c.email, formatAuPhone(c.phone)].filter(Boolean).join(", ");
 // Phone numbers match as stored, as shown, and with or without their spaces.
 const texts = (c: ClientRow) => [c.name, c.email ?? "", c.phone ?? "", formatAuPhone(c.phone), formatAuPhone(c.phone).replace(/\s+/g, "")];
 
-/** The studio's clients, with a search by name, email or phone when there are many. */
+/** The studio's clients as a tidy table, with a search by name, email or phone above it. */
 export function ClientList({ rows }: { rows: ClientRow[] }) {
   const router = useRouter();
   const [query, setQuery] = useState("");
@@ -27,7 +25,7 @@ export function ClientList({ rows }: { rows: ClientRow[] }) {
 
   return (
     <>
-      {rows.length >= SEARCH_FROM ? (
+      {rows.length ? (
         <div className="rise mb-5 flex flex-wrap items-center justify-between gap-3">
           <Autocomplete
             aria-label="Find a client"
@@ -55,23 +53,50 @@ export function ClientList({ rows }: { rows: ClientRow[] }) {
         <EmptyState title="No Clients Match">Try part of a name, an email or a phone number.</EmptyState>
       ) : (
         <Panel flush className="rise overflow-hidden" bodyClassName="border-t-0">
-          <ul className="divide-y divide-border/70">
-            {shown.map((client) => (
-              <li key={client.id}>
-                <Link href={`/clients/${client.id}`} className="group flex items-center gap-4 px-6 py-4 transition-colors hover:bg-background/60 sm:px-8 sm:py-5">
-                  <span aria-hidden className="flex size-11 shrink-0 items-center justify-center rounded-full bg-brand/10 font-heading text-lg text-brand">
-                    {initials(client.name)}
-                  </span>
-                  <span className="min-w-0 flex-1">
-                    <span className="block font-heading text-xl leading-tight group-hover:underline group-hover:underline-offset-4">{client.name}</span>
-                    <span className="mt-0.5 block truncate text-sm text-muted-foreground">{contact(client) || "No contact details yet"}</span>
-                  </span>
-                  <span className="shrink-0 text-sm text-muted-foreground">{client.projectCount === 1 ? "1 project" : `${client.projectCount} projects`}</span>
-                  <ChevronRight aria-hidden className="size-4 shrink-0 text-muted-foreground transition-transform group-hover:translate-x-0.5" />
-                </Link>
-              </li>
-            ))}
-          </ul>
+          <table className="w-full text-left text-sm">
+            <caption className="sr-only">Clients, by name</caption>
+            <thead className="text-xs text-muted-foreground max-sm:sr-only">
+              <tr className="border-b border-border/70">
+                <th scope="col" className="px-6 py-3 font-medium sm:px-8">
+                  Client
+                </th>
+                <th scope="col" className="px-3 py-3 font-medium max-md:sr-only">
+                  Contact
+                </th>
+                <th scope="col" className="px-3 py-3 text-right font-medium">
+                  Projects
+                </th>
+                <th scope="col" className="w-12 pr-6 sm:pr-8">
+                  <span className="sr-only">Open</span>
+                </th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-border/70">
+              {shown.map((client) => (
+                <tr key={client.id} className="group relative transition-colors hover:bg-background/60">
+                  <th scope="row" className="px-6 py-3.5 font-normal sm:px-8">
+                    <span className="flex items-center gap-3">
+                      <span aria-hidden className="flex size-9 shrink-0 items-center justify-center rounded-full bg-brand/10 text-[13px] font-medium text-brand">
+                        {initials(client.name)}
+                      </span>
+                      <span className="min-w-0">
+                        {/* The name's link covers the whole row, so the row is one large target. */}
+                        <Link href={`/clients/${client.id}`} className="block font-medium underline-offset-4 after:absolute after:inset-0 group-hover:underline focus-visible:outline-none focus-visible:after:outline-2 focus-visible:after:outline-offset-[-2px] focus-visible:after:outline-ring">
+                          {client.name}
+                        </Link>
+                        <span className="block truncate text-xs text-muted-foreground md:hidden">{contact(client) || "No contact details yet"}</span>
+                      </span>
+                    </span>
+                  </th>
+                  <td className="px-3 py-3.5 text-muted-foreground max-md:hidden">{contact(client) || "No contact details yet"}</td>
+                  <td className="px-3 py-3.5 text-right whitespace-nowrap text-muted-foreground tabular-nums lining-nums">{client.projectCount === 1 ? "1 project" : `${client.projectCount} projects`}</td>
+                  <td className="pr-6 sm:pr-8">
+                    <ChevronRight aria-hidden className="ml-auto size-4 text-muted-foreground transition-transform group-hover:translate-x-0.5" />
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
         </Panel>
       )}
     </>

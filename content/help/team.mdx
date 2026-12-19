@@ -10,23 +10,23 @@ The **Team** page shows everyone in your studio, what each person can do, and wh
 
 <ScreenMap label="The Team page" items={[
   { name: "Figures", text: "How many members, studio admins, designers and clients there are, who signed in this week and who has no passkey.", icon: "layout-grid" },
-  { name: "Team", text: "Each designer and studio admin with their role, status, last activity, last sign in and passkeys.", icon: "users" },
+  { name: "Team", text: "Each designer and studio admin with their role, status, last activity, last sign in, passkeys and devices. Choose a row to see more under it.", icon: "users" },
   { name: "Clients", text: "Each client and the projects they can see.", icon: "eye" },
-  { name: "Recent Team Activity", text: "Who was added, removed or signed out, and changes to roles and passkeys.", icon: "history" },
+  { name: "Recent Team Activity", text: "Who was added, removed or signed out, and changes to roles and passkeys, grouped by day.", icon: "history" },
   { name: "Roles and Permissions", text: "A table of what each role can do.", icon: "shield-check" },
 ]} />
 
 Each person has a status:
 
 <Compare
-  left={{ title: "Active", caption: "Signed in within 30 days", points: ["Shows when they were last active", "Shows their last sign in: device, browser and approximate place"] }}
-  right={{ title: "Invited or Inactive", caption: "Needs a look", points: ["Invited means they have never signed in. Choose Resend Invite to email them again", "Inactive means nothing for 30 days or more. Consider removing them"] }}
+  left={{ title: "Active", caption: "Shown in green with a tick", points: ["They signed in within 30 days", "Shows their last sign in: device, browser and approximate place"] }}
+  right={{ title: "Invited or Inactive", caption: "Needs a look", points: ["Invited, shown in clay with a clock, means they have never signed in. Open their row and choose Resend Invite", "Inactive means nothing for 30 days or more. Think about removing them"] }}
 />
 
 ## Adding Someone
 
 <Flow label="Adding someone to the team" steps={[
-  { title: "Add Their Details", text: "Name, email and role.", icon: "user-plus" },
+  { title: "Add Their Details", text: "Name, email and the role that fits.", icon: "user-plus" },
   { title: "They Get an Email", text: "With a link to sign in.", icon: "mail" },
   { title: "They Sign In", text: "With a one time code. No password.", icon: "key-round" },
 ]} />
@@ -36,20 +36,35 @@ Each person has a status:
 Choose **Team** in the side menu.
 </Step>
 <Step title="Enter Their Details">
-Under **Add a Team Member**, enter their name and email address and choose a role.
+Under **Add a Team Member**, enter their name and email address. Then pick **Studio Admin** or **Designer**. Each choice says what that role can and cannot do.
 </Step>
-<Step title="Add Them">
-Choose **Add to Team**. They are emailed a link to sign in with their email address and a one time code.
+<Step title="Send the Invite">
+Choose **Send Invite**. A line under the button says the invite was sent, and they appear in the list as Invited. They get an email from Studio Anju with a link to sign in.
 </Step>
 </Steps>
 
+If they are already on your team, the form tells you before anything is sent.
+
 <Callout type="note" title="If the Email Does Not Arrive">
-They are still added to the team. Choose **Resend Invite** beside their name, or let them know they can sign in with their email address.
+They are still added to the team. Open their row and choose **Resend Invite**, or let them know they can sign in with their email address.
 </Callout>
+
+## One Person at a Glance
+
+Choose anywhere on a person's row to open their details under it. Choose the row again to close it. Only one person is open at a time, and the page address remembers who is open, so you can share or refresh it. On a phone, each person is a card that opens the same way.
+
+The details show four cards:
+
+- **Access**: their role, which you can change here, their status, and who added them and when. People who have not signed in yet have **Resend Invite** here.
+- **Recent Sign Ins**: their last five sign ins. A green tick means it worked. A clay mark means a wrong code.
+- **Security**: their passkeys with the date each was added, and how many devices are signed in now. **Sign Out Everywhere** is here too.
+- **Activity**: the latest team and security changes to or by them.
+
+Under the cards, **Open Full Page** opens their own page, and **Remove From Studio** removes them after you confirm.
 
 ## One Person in Detail
 
-Choose a name to open that person's page. It shows:
+Choose **Open Full Page**, or the arrow at the end of their row, to open that person's page. It shows:
 
 - **Profile**: their name, which you can correct by choosing it, their email address, role and when they joined.
 - **What They Can Do**: every permission their role gives them.
@@ -63,13 +78,17 @@ The device you are using is marked **This Device** and cannot be signed out from
 
 ## Changing a Role
 
-Pick a different role beside the person's name, or on their page. It takes effect straight away. See [Roles and Permissions](/help/roles-and-permissions) for what each role can do.
+Open the person's row and pick a different role under **Access**, or do it on their page. It takes effect straight away. See [Roles and Permissions](/help/roles-and-permissions) for what each role can do.
 
 ## Removing Someone
 
-Open their page and choose **Remove From Studio** in the Danger Zone, then **Confirm Remove**. They lose access at once and are signed out on every device. Their past work, such as projects and proposals, is kept.
+Open their row, or their page, and choose **Remove From Studio**, then **Confirm Remove**. They lose access at once and are signed out on every device. Their past work, such as projects and proposals, is kept.
 
 Clients are not team members. Invite and remove them on a project's **Presentations** page.
+
+## Recent Team Activity
+
+Each change has a small picture for its kind, such as a person being added or a passkey. Changes are grouped by day, newest first. Choose **Show More** to see older ones. If someone has since been deleted, their name still shows, with "no longer on the team" after it.
 
 ## Safeguards
 

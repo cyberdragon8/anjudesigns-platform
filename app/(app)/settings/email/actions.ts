@@ -146,7 +146,7 @@ export async function sendTestEmail() {
     });
   } catch (error) {
     console.error("Test email failed", (error as Error).message);
-    return fail("The test email could not be sent. Check that the sending address is verified with Resend.");
+    return fail("The test email could not be sent. Check that your email domain is set up for sending.");
   }
   return { ok: true as const, to: ctx.user.email };
 }

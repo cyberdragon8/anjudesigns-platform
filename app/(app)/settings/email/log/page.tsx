@@ -2,7 +2,7 @@ import { asc, eq } from "drizzle-orm";
 import type { Metadata } from "next";
 import { EmailLog } from "@/components/mail/email-log";
 import { Breadcrumbs } from "@/components/shell/breadcrumbs";
-import { PageHeader } from "@/components/shell/page-header";
+import { SectionHeader } from "@/components/shell/page-header";
 import { requirePermission } from "@/lib/auth/session";
 import { db } from "@/lib/db";
 import { projects } from "@/lib/db/schema";
@@ -20,7 +20,7 @@ export default async function EmailLogPage({ searchParams }: { searchParams: Pro
   return (
     <>
       <Breadcrumbs items={[{ label: "Email", href: "/settings/email" }, { label: "Email Log" }]} />
-      <PageHeader title="Email Log" intro="Every email and text message the platform sent for your studio, or held back, with whether it was delivered." route="/settings/email/log" />
+      <SectionHeader title="Email Log" intro="Every email and text the platform sent or held back, and whether it arrived." route="/settings/email/log" back={{ href: "/settings/email", label: "Email Settings" }} />
       <EmailLog studioId={ctx.studio.id} basePath="/settings/email/log" params={readLogParams(raw)} projects={list} />
     </>
   );

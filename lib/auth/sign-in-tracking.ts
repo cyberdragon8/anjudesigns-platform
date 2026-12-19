@@ -2,6 +2,7 @@ import { asc, eq } from "drizzle-orm";
 import { db } from "@/lib/db";
 import { audit } from "@/lib/db/audit";
 import { memberships, signInEvents, users } from "@/lib/db/schema";
+import { peopleMeta } from "@/lib/team/people";
 import { geoFromHeaders, ipFromHeaders, parseUserAgent } from "./device";
 
 type HeaderSource = { get(name: string): string | null } | null | undefined;
@@ -70,7 +71,9 @@ export async function recordFailedCode(email: string | null | undefined, headers
 /** Notes a passkey change in the studio's activity. Never throws. */
 export async function auditPasskey(userId: string, action: "security.passkey_added" | "security.passkey_removed", meta?: Record<string, unknown>) {
   try {
-    await audit({ studioId: await studioFor(userId), userId, action, targetType: "user", targetId: userId, meta });
+    // The person's name and email are kept with the entry, so it still reads properly if they are later deleted.
+    const [person] = await db.select({ name: users.name, email: users.email }).from(users).where(eq(users.id, userId)).limit(1);
+    await audit({ studioId: await studioFor(userId), userId, action, targetType: "user", targetId: userId, meta: { ...meta, ...peopleMeta(person, person) } });
   } catch (error) {
     console.error("Passkey audit failed", error);
   }

@@ -35,7 +35,8 @@ async function studioDetails(page: Page) {
   await details.getByLabel("Studio Address").fill("1 Test Lane, Exampleton QLD 4000");
   await details.getByLabel("Website").fill("studioanju.test");
   await details.getByLabel("Who Signs for the Studio").fill("Parker Manager");
-  const save = details.getByRole("button", { name: "Save Changes" });
+  // A new studio is guided through setup, so the button may read Save and Continue.
+  const save = details.getByRole("button", { name: /^Save (Changes|and Continue)$/ });
   if (await save.isEnabled()) {
     await save.click();
     await expect(text(page, "Studio details saved")).toBeVisible();
@@ -150,7 +151,7 @@ test("leads: a lead's agreement is drafted, edited, sent, signed from the emaile
   const link = signingLink(signer.email);
   expect(link).toBeTruthy();
 
-  await page.goto("/leads");
+  await page.goto("/leads?tab=all");
   await expect(region(page, "Proposal Sent")).toContainText(signer.name);
 
   // The client opens the link without an account and reads the whole agreement.

@@ -1,6 +1,6 @@
 "use client";
 
-import { ChevronRight, Search, X } from "lucide-react";
+import { ChevronRight, Inbox, Search, X } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
@@ -153,7 +153,11 @@ function List({ rows }: { rows: LeadCard[] }) {
   );
 }
 
-export function LeadBoard({ rows, view }: { rows: LeadCard[]; view: "board" | "list" }) {
+/**
+ * The leads on one tab: the search, then the board or the list. hrefs are the Board and List switch for All Leads.
+ * A stage tab shows the list only, with no switch.
+ */
+export function LeadBoard({ rows, view, hrefs, empty }: { rows: LeadCard[]; view: "board" | "list"; hrefs?: { board: string; list: string }; empty?: string }) {
   const router = useRouter();
   const [query, setQuery] = useState("");
   const q = query.trim();
@@ -183,22 +187,33 @@ export function LeadBoard({ rows, view }: { rows: LeadCard[]; view: "board" | "l
         </Autocomplete>
         <div className="flex items-center gap-3">
           {q ? <p className="text-sm text-muted-foreground">{shown.length === 1 ? "1 lead matches" : `${shown.length} leads match`}</p> : null}
-          <nav aria-label="View" className="flex rounded-lg bg-card p-1 shadow-[var(--shadow-soft)] ring-1 ring-foreground/[0.06]">
-            {(["board", "list"] as const).map((v) => (
-              <Link
-                key={v}
-                href={v === "board" ? "/leads" : "/leads?view=list"}
-                aria-current={view === v ? "page" : undefined}
-                className={cn("flex h-9 items-center rounded-md px-4 text-sm font-medium transition-colors pointer-coarse:h-11", view === v ? "bg-foreground text-background" : "text-foreground/70 hover:text-foreground")}
-              >
-                {v === "board" ? "Board" : "List"}
-              </Link>
-            ))}
-          </nav>
+          {hrefs ? (
+            <nav aria-label="View">
+              <ul className="inline-flex items-center gap-0.5 rounded-lg bg-muted/70 p-0.5 ring-1 ring-inset ring-foreground/[0.06]">
+                {(["board", "list"] as const).map((v) => (
+                  <li key={v}>
+                    <Link
+                      href={hrefs[v]}
+                      scroll={false}
+                      aria-current={view === v ? "page" : undefined}
+                      className={cn("inline-flex h-8 items-center rounded-[0.4rem] px-3 text-[13.5px] font-medium whitespace-nowrap transition-colors pointer-coarse:h-10", view === v ? "bg-card text-foreground shadow-[var(--shadow-soft)] ring-1 ring-foreground/10" : "text-muted-foreground hover:text-foreground")}
+                    >
+                      {v === "board" ? "Board" : "List"}
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            </nav>
+          ) : null}
         </div>
       </div>
       {q && shown.length === 0 ? (
         <EmptyState title="No Leads Match">Try part of a name, an email, a phone number or an address.</EmptyState>
+      ) : rows.length === 0 && empty ? (
+        <p className="flex items-center gap-2 rounded-2xl bg-card px-6 py-5 text-sm text-muted-foreground ring-1 ring-foreground/[0.06]">
+          <Inbox aria-hidden className="size-4 shrink-0" strokeWidth={1.7} />
+          {empty}
+        </p>
       ) : view === "board" ? (
         <Board rows={shown} />
       ) : (

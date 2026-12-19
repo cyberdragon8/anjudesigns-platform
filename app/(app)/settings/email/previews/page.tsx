@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { EmailFrame, EmailPreviewPicker } from "@/components/mail/email-preview";
 import { Breadcrumbs } from "@/components/shell/breadcrumbs";
-import { PageHeader } from "@/components/shell/page-header";
+import { SectionHeader } from "@/components/shell/page-header";
 import { Pill } from "@/components/ui/panel";
 import { requirePermission } from "@/lib/auth/session";
 import { applyFooter, senderLabel } from "@/lib/email/footer";
@@ -41,7 +41,7 @@ export default async function EmailPreviewsPage({ searchParams }: { searchParams
   return (
     <>
       <Breadcrumbs items={[{ label: "Email", href: "/settings/email" }, { label: "Email Previews" }]} />
-      <PageHeader title="Email Previews" intro="Every email the platform sends, filled with sample details and finished with your studio's footer. Nothing here is sent." route="/settings/email/previews" />
+      <SectionHeader title="Email Previews" intro="Every email the platform sends, filled with sample details. Nothing here is sent." route="/settings/email/previews" back={{ href: "/settings/email", label: "Email Settings" }} />
       <div className="grid gap-8">
         <EmailPreviewPicker samples={sampleList} current={sample.id} width={width} />
         <div className="grid gap-2 text-sm">

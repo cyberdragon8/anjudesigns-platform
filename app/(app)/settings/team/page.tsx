@@ -8,10 +8,12 @@ import { cn } from "@/lib/utils";
 import { actionLabels, allActions, permissionsFor, roleLabels, type StudioRole } from "@/lib/auth/permissions";
 import { deviceLabel, locationLabel } from "@/lib/auth/device";
 import { requirePermission } from "@/lib/auth/session";
-import { formatDateTime } from "@/lib/format";
-import { loadMembers, recentTeamActivity, teamActivityLabels } from "@/lib/team/queries";
+import { formatTimestamp } from "@/lib/format";
+import { dayHeading, feedLine, personName, showInFeed, snapshotOf } from "@/lib/team/people";
+import { loadMembers, loadTeamPanels, recentTeamActivity, teamActivityLabels } from "@/lib/team/queries";
 import { memberStatus, relativeTime } from "@/lib/team/rules";
-import { asDeviceType, upperFirst } from "@/lib/team/view";
+import { activityFor, activitySentence, asDeviceType, signInRow, upperFirst } from "@/lib/team/view";
+import { ActivityFeed, type FeedItem } from "./activity-feed";
 import { Avatar, InviteTeamMember, StatusPill, TeamList, type TeamRow } from "./team-forms";
 
 // Every screen here needs the signed-in session, so it renders on the server per request.
@@ -22,13 +24,16 @@ export const metadata: Metadata = { title: "Team" };
 const DAY = 24 * 60 * 60 * 1000;
 const roles: StudioRole[] = ["studio_admin", "designer", "client"];
 
-export default async function TeamPage() {
+export default async function TeamPage({ searchParams }: { searchParams: Promise<{ open?: string }> }) {
   const ctx = await requirePermission("studio.manage_team");
-  const [everyone, activity] = await Promise.all([loadMembers(ctx.studio.id), recentTeamActivity(ctx.studio.id)]);
+  const [everyone, activity, { open }] = await Promise.all([loadMembers(ctx.studio.id), recentTeamActivity(ctx.studio.id, 60), searchParams]);
   const now = new Date();
   const byName = (a: { name: string }, b: { name: string }) => a.name.localeCompare(b.name);
   const staff = everyone.filter((m) => m.role !== "client").sort(byName);
   const clients = everyone.filter((m) => m.role === "client").sort(byName);
+  // What each person's row shows when it is opened, read for the whole team at once.
+  const panels = await loadTeamPanels(ctx.studio.id, staff.map((m) => m.userId));
+  const adminCount = staff.filter((m) => m.role === "studio_admin").length;
 
   const rows: TeamRow[] = staff.map((m) => ({
     membershipId: m.membershipId,
@@ -49,7 +54,22 @@ export default async function TeamPage() {
       : null,
     passkeys: m.passkeys,
     sessions: m.activeSessions,
+    panel: {
+      addedLine: (() => {
+        const added = panels.added.find((a) => a.targetId === m.userId);
+        return added ? `Added by ${added.actorName ?? "a former member"} on ${formatTimestamp(added.at)}` : `In the studio since ${formatTimestamp(m.joinedAt)}`;
+      })(),
+      signIns: (panels.signIns.get(m.userId) ?? []).map((e) => signInRow(e, now)),
+      passkeys: panels.keys.filter((k) => k.userId === m.userId).map((k, i) => ({ id: k.id, name: k.name?.trim() || `Passkey ${i + 1}`, added: k.createdAt ? formatTimestamp(k.createdAt) : null })),
+      activity: activityFor(panels.activity, m.userId).map((a) => ({ id: a.id, text: activitySentence({ ...a, actorName: personName(a.actorName, snapshotOf(a.meta, "actor"), a.actorId != null) }, m.userId, roleLabels), when: `${formatTimestamp(a.at)}, ${relativeTime(a.at, now)}` })),
+      blocked: m.userId === ctx.user.id ? "You cannot remove yourself. Ask another studio admin." : m.role === "studio_admin" && adminCount <= 1 ? "A studio needs at least one studio admin, so the only studio admin cannot be removed." : null,
+    },
   }));
+  // Changes made by or about test accounts are left out for real people. See showInFeed.
+  const feed: FeedItem[] = activity
+    .map((a) => feedLine(a, teamActivityLabels, roleLabels))
+    .filter((line) => showInFeed(line.emails, ctx.user.email))
+    .map((line) => ({ id: line.id, kind: line.kind, actor: line.actor, verb: line.verb, subject: line.subject, rest: line.rest, day: dayHeading(line.at, now), time: upperFirst(relativeTime(line.at, now)) }));
 
   const admins = staff.filter((m) => m.role === "studio_admin").length;
   const designers = staff.filter((m) => m.role === "designer").length;
@@ -80,8 +100,8 @@ export default async function TeamPage() {
       </dl>
 
       <div className="grid gap-6 sm:gap-8">
-        <Panel flush className="rise overflow-hidden" title="Team" description="Designers and studio admins. Open someone to see their sign-in history, devices and passkeys.">
-          <TeamList members={rows} />
+        <Panel flush className="rise overflow-hidden" title="Team" description="Designers and studio admins. Select a person to see their access, sign ins and security, or open their full page.">
+          <TeamList members={rows} initialOpen={open ?? null} />
         </Panel>
 
         <Panel flush className="rise overflow-hidden" title="Clients" description="Clients see only the projects they are invited to, and never see trade cost or margin. Invite or remove them from a project's Presentations page.">
@@ -141,33 +161,12 @@ export default async function TeamPage() {
         </Panel>
 
         <div className="grid gap-6 sm:gap-8 xl:grid-cols-2">
-          <Panel className="rise" title="Add a Team Member" description="They are emailed a link and sign in with a one time code. There is no password.">
-            <InviteTeamMember />
+          <Panel className="rise" title="Add a Team Member" description="They sign in with a one time code sent by email. There is no password.">
+            <InviteTeamMember taken={staff.map((m) => m.email.toLowerCase())} />
           </Panel>
 
           <Panel flush className="rise overflow-hidden" title="Recent Team Activity" description="Who was added, removed or signed out, and changes to roles and passkeys.">
-            {activity.length ? (
-              <ul aria-label="Recent team activity" className="divide-y divide-border/70">
-                {activity.map((a) => (
-                  <li key={a.id} className="px-6 py-3.5 text-sm sm:px-8">
-                    <p>
-                      <span className="font-medium">{a.actorName ?? "Someone"}</span> {teamActivityLabels[a.action] ?? a.action}{" "}
-                      {a.action.startsWith("security.") && a.actorId === a.targetId ? "their own account" : <span className="font-medium">{a.targetName ?? "a former member"}</span>}
-                      {a.action === "team.role_changed" && a.meta?.to ? ` to ${roleLabels[a.meta.to as StudioRole] ?? a.meta.to}` : ""}
-                      {a.action === "team.member_added" && a.meta?.role ? ` as ${roleLabels[a.meta.role as StudioRole] ?? a.meta.role}` : ""}
-                      {a.action === "security.sessions_revoked" ? " everywhere" : ""}
-                    </p>
-                    <p className="text-xs text-muted-foreground">
-                      {formatDateTime(a.at)}, {relativeTime(a.at, now)}
-                    </p>
-                  </li>
-                ))}
-              </ul>
-            ) : (
-              <div className="px-6 py-6 sm:px-8">
-                <p className="text-muted-foreground">Nothing yet. Changes to the team appear here.</p>
-              </div>
-            )}
+            <ActivityFeed items={feed} />
           </Panel>
         </div>
 

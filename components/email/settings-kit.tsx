@@ -1,0 +1,168 @@
+"use client";
+
+import { Check, CircleCheck, Clock, type LucideIcon } from "lucide-react";
+import { useState, type ReactNode } from "react";
+import { useController, useFormContext, useFormState, type FieldValues, type Path } from "react-hook-form";
+import { Button } from "@/components/ui/button";
+import { cn } from "@/lib/utils";
+
+// Small pieces shared by the Email and Branding settings: a status line, choice tiles for two to four options, a
+// switch, a numbered step, and a save bar that says No Changes, Unsaved Changes or Saved.
+
+/** One part of a status strip: a name, its state as coloured text with an icon, and one action. */
+export function StatusItem({ label, state, tone, action }: { label: string; state: string; tone: "good" | "attention"; action?: ReactNode }) {
+  const Icon = tone === "good" ? CircleCheck : Clock;
+  return (
+    <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1 text-sm">
+      <span className="text-muted-foreground">{label}</span>
+      <span className={cn("inline-flex items-center gap-1.5 font-medium", tone === "good" ? "text-[var(--success)]" : "text-clay")}>
+        <Icon aria-hidden className="size-4" strokeWidth={1.8} />
+        {state}
+      </span>
+      {action ? <span className="text-sm [&_a]:font-medium [&_a]:underline [&_a]:underline-offset-4">{action}</span> : null}
+    </div>
+  );
+}
+
+/** A row of status items in one slim card. */
+export function StatusStrip({ label, children }: { label: string; children: ReactNode }) {
+  return (
+    <section aria-label={label} className="rise flex flex-wrap items-center gap-x-8 gap-y-3 rounded-xl bg-card px-5 py-3.5 shadow-[var(--shadow-soft)] ring-1 ring-foreground/[0.06]">
+      {children}
+    </section>
+  );
+}
+
+/** A numbered step in a setup card, with a short heading and its fields. */
+export function Step({ n, title, id, children }: { n: number; title: string; id?: string; children: ReactNode }) {
+  return (
+    <section id={id} aria-label={title} className="grid scroll-mt-24 gap-3 border-t border-border/70 py-5 first:border-t-0 first:pt-0">
+      <h3 className="flex items-center gap-2.5 font-sans text-[15px] font-semibold">
+        <span aria-hidden className="flex size-6 items-center justify-center rounded-full bg-muted text-xs font-semibold text-foreground/75 tabular-nums lining-nums">
+          {n}
+        </span>
+        {title}
+      </h3>
+      <div className="grid gap-3 sm:pl-8">{children}</div>
+    </section>
+  );
+}
+
+export type Choice<V extends string> = { value: V; label: string; line: string; icon: LucideIcon; note?: string };
+
+/** Two to four options as tiles, each with an icon and one line. A radio group underneath, so keys work as usual. */
+export function ChoiceTiles<T extends FieldValues, V extends string>({ name, legend, options, onPick }: { name: Path<T>; legend: string; options: Choice<V>[]; onPick?: (value: V) => void }) {
+  const { control } = useFormContext<T>();
+  const { field } = useController<T>({ name, control });
+  return (
+    <fieldset className="grid gap-2">
+      <legend className="mb-2 text-sm font-medium">{legend}</legend>
+      <div className={cn("grid gap-2", options.length === 2 ? "sm:grid-cols-2" : "sm:grid-cols-3")}>
+        {options.map((o) => {
+          const active = field.value === o.value;
+          return (
+            <label
+              key={o.value}
+              className={cn(
+                "relative flex cursor-pointer items-start gap-3 rounded-xl bg-card px-4 py-3 text-sm ring-1 transition-colors has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-ring",
+                active ? "ring-2 ring-foreground/70" : "ring-foreground/12 hover:ring-foreground/30",
+              )}
+            >
+              <input
+                type="radio"
+                name={field.name}
+                value={o.value}
+                checked={active}
+                onChange={() => {
+                  field.onChange(o.value);
+                  onPick?.(o.value);
+                }}
+                onBlur={field.onBlur}
+                className="sr-only"
+              />
+              <o.icon aria-hidden className={cn("mt-0.5 size-5 shrink-0", active ? "text-foreground" : "text-muted-foreground")} strokeWidth={1.6} />
+              <span className="min-w-0">
+                <span className="block font-medium">{o.label}</span>
+                <span className="block text-muted-foreground">{o.line}</span>
+                {o.note ? <span className="mt-1 block text-xs text-clay">{o.note}</span> : null}
+              </span>
+              {active ? <Check aria-hidden className="absolute top-3 right-3 size-4 text-foreground" strokeWidth={2} /> : null}
+            </label>
+          );
+        })}
+      </div>
+    </fieldset>
+  );
+}
+
+/** An on or off switch. Its state is said in words beside it. */
+export function SettingSwitch({ on, onChange, label, disabled }: { on: boolean; onChange: (next: boolean) => void; label: string; disabled?: boolean }) {
+  return (
+    <button
+      type="button"
+      role="switch"
+      aria-checked={on}
+      aria-label={label}
+      disabled={disabled}
+      onClick={() => onChange(!on)}
+      className="inline-flex min-h-11 shrink-0 items-center gap-3 rounded-md py-1 pl-1 pr-3 text-sm font-medium transition-colors disabled:opacity-60"
+    >
+      <span aria-hidden className={cn("relative h-6 w-10 rounded-full transition-colors", on ? "bg-foreground" : "bg-foreground/20")}>
+        <span className={cn("absolute top-1 size-4 rounded-full bg-card shadow-sm transition-[left]", on ? "left-5" : "left-1")} />
+      </span>
+      {on ? "On" : "Off"}
+    </button>
+  );
+}
+
+/**
+ * The save bar at the foot of a settings form. It stays in view while the form scrolls, and says whether there is
+ * anything to save: No Changes, Unsaved Changes, or Saved just after a save.
+ */
+export function SaveBar({ label, error, valid = true }: { label: string; error?: string | null; valid?: boolean }) {
+  const { isDirty, isSubmitting } = useFormState();
+  // Saved shows once a save finishes and leaves nothing changed, until the next change. Worked out while rendering,
+  // from the last render's state, rather than in an effect.
+  const [was, setWas] = useState({ submitting: isSubmitting, dirty: isDirty });
+  const [saved, setSaved] = useState(false);
+  if (was.submitting !== isSubmitting || was.dirty !== isDirty) {
+    setWas({ submitting: isSubmitting, dirty: isDirty });
+    if (was.submitting && !isSubmitting && !isDirty) setSaved(true);
+    else if (isDirty && saved) setSaved(false);
+  }
+  const status = isSubmitting ? "Saving" : isDirty ? "Unsaved Changes" : saved ? "Saved" : "No Changes";
+  return (
+    <div className="sticky bottom-0 z-10 -mx-5 mt-2 flex flex-wrap items-center justify-end gap-x-4 gap-y-2 border-t border-border/70 bg-card/95 px-5 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] backdrop-blur supports-[backdrop-filter]:bg-card/85 sm:-mx-6 sm:px-6">
+      <div className="mr-auto flex min-w-0 flex-wrap items-center gap-3 text-sm">
+        {error ? (
+          <p role="alert" className="font-medium text-destructive">
+            {error}
+          </p>
+        ) : null}
+        <p role="status" className={cn("inline-flex items-center gap-1.5", saved && !isDirty ? "text-[var(--success)]" : "text-muted-foreground")}>
+          {saved && !isDirty ? <CircleCheck aria-hidden className="size-4" strokeWidth={1.8} /> : null}
+          {status}
+        </p>
+      </div>
+      <Button type="submit" disabled={isSubmitting || !isDirty || !valid}>
+        {isSubmitting ? "Saving" : label}
+      </Button>
+    </div>
+  );
+}
+
+/** A compact settings card: a small heading, one optional line, then its content. */
+export function SettingsCard({ title, line, action, id, children, className }: { title: string; line?: ReactNode; action?: ReactNode; id?: string; children: ReactNode; className?: string }) {
+  return (
+    <section id={id} aria-label={title} className={cn("rise scroll-mt-24 rounded-2xl bg-card px-5 py-5 shadow-[var(--shadow-soft)] ring-1 ring-foreground/[0.06] sm:px-6", className)}>
+      <header className="mb-4 flex flex-wrap items-start justify-between gap-x-4 gap-y-2">
+        <div className="min-w-0">
+          <h2 className="font-sans text-base font-semibold leading-snug">{title}</h2>
+          {line ? <p className="mt-0.5 text-sm text-muted-foreground">{line}</p> : null}
+        </div>
+        {action ? <div className="flex flex-wrap items-center gap-3 text-sm">{action}</div> : null}
+      </header>
+      {children}
+    </section>
+  );
+}

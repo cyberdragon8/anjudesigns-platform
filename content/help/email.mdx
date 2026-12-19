@@ -9,7 +9,7 @@
 
 ## The Project Code
 
-Every project gets a short code, such as **AD-0042**, the first time it sends or receives mail. The letters come from your studio name and can be changed in **Settings, Email**.
+Every project gets a short code, such as **AD-0042**, the first time it sends or receives mail. The letters come from your studio name. Change them in **Settings, Email**, on the **Setup** tab. The example beside the letters shows the next code.
 
 The code goes at the end of every subject, like **Delivery booking [AD-0042]**, and each conversation has its own reply address. When someone replies, the platform reads the reply address first, then the email it answers, then the code in the subject, then who sent it. If none of those point to one project, the email waits in **Needs Sorting**.
 
@@ -76,7 +76,7 @@ Or Discard Draft if you would rather write your own.
 AI also gives each conversation a one paragraph summary, says what the latest email is about (a question, an approval, a quote, a delivery update, an invoice or a complaint) and suggests next steps. Some run in one tap, such as **Mark Linen Armchair as On Back Order** on a supplier's order. **Draft With AI** asks for a fresh draft at any time.
 
 <Callout type="tip" title="Set Your Studio's Voice">
-In **Settings, Email**, describe how the studio writes, such as warm, relaxed and brief. AI follows it, uses Australian spelling and never uses dashes.
+In **Settings, Email**, on the **Drafting** tab, describe how the studio writes, such as warm, relaxed and brief. The switch there turns AI drafts on or off. AI follows it, uses Australian spelling and never uses dashes.
 </Callout>
 
 ## Logging Mail From Outlook or Gmail
@@ -103,11 +103,11 @@ Emails the platform sends on its own, such as a presentation being ready or a do
 
 ## Templates and Signatures
 
-**Settings, Email** has the studio's templates for clients, suppliers, trades and the team. Edit them to suit, add your own, and **Reset** a built-in one to its original wording.
+The **Templates** tab in **Settings, Email** has the studio's templates for clients, suppliers, trades and the team. Edit them to suit, add your own, and **Reset** a built-in one to its original wording.
 
-Set **Your Signature** there too: your name, title, phone, a short note and the studio logo. A studio admin can set a **Studio Signature** for anyone who has not set their own.
+Set **Your Signature** on the **Signatures** tab: your name, title, phone, a short note and the studio logo. A studio admin can set a **Studio Signature** for anyone who has not set their own.
 
-New project mail never goes to your own inbox. If you would like a nudge, turn on **Send Me a Daily Digest**: one email each morning with how many new emails each project has, never what they say.
+New project mail never goes to your own inbox. If you would like a nudge, turn on **Send Me a Daily Digest** on the **Drafting** tab: one email each morning with how many new emails each project has, never what they say.
 
 ## What Your Emails Include and Why
 
@@ -119,7 +119,7 @@ Every email the platform sends ends with the same few lines, so the person readi
   { label: "Why they got it", value: "One plain line" },
 ]} />
 
-The details come from your studio details in **Settings, Proposals**: legal name, ABN, address, phone and email. **Settings, Email** shows exactly what will appear under **Who Your Emails Are From**, and tells you if anything is still missing. Emails the platform sends to your own team, such as sign in codes and summaries, name the platform instead.
+The details come from your studio details in **Settings, Proposals**: legal name, ABN, address, phone and email. The **Setup** tab in **Settings, Email** shows exactly what will appear under **Who Your Emails Are From**, and tells you if anything is still missing. Emails the platform sends to your own team, such as sign in codes and summaries, name the platform instead.
 
 Messages fall into two groups.
 
@@ -160,11 +160,11 @@ If a client replies STOP to a text, or asks by phone or email to stop reminders,
 
 ## Preview Every Email
 
-**Settings, Email, Preview Emails** shows every email the platform sends, filled with sample details and finished with your studio's own footer, so you can see exactly what your clients, suppliers, trades and team receive. Choose an email from the list and switch between the desktop and phone widths. Nothing on this page is sent. Studio admins can open it.
+**Preview Emails**, at the top of **Settings, Email**, shows every email the platform sends, filled with sample details and finished with your studio's own footer, so you can see exactly what your clients, suppliers, trades and team receive. Choose an email from the list and switch between the desktop and phone widths. Nothing on this page is sent. Studio admins can open it.
 
 ## The Email Log
 
-**Settings, Email, Open the Email Log** lists every email and text the platform tried to send for your studio: who to, the subject, what kind it was and what happened. Studio admins can open it. Each project's Mail page has a **Project Email Log** with just that project's messages.
+**Email Log**, at the top of **Settings, Email**, lists every email and text the platform tried to send for your studio: who to, the subject, what kind it was and what happened. Studio admins can open it. Each project's Mail page has a **Project Email Log** with just that project's messages.
 
 - Search by recipient or subject, and filter by kind, status, project and date.
 - Choose a subject to see the timeline, from Queued and Sent to Delivered, Bounced or Marked as Spam, and the message as it was sent.
@@ -172,27 +172,26 @@ If a client replies STOP to a text, or asks by phone or email to stop reminders,
 
 Sign in codes and private links, such as a signing link, are never kept in the log. Entries are deleted after 12 months.
 
-## Setting Up Your Studio's Addresses
+## Setting Up Your Studio's Email
 
-A studio admin does this once in **Settings, Email**, with whoever looks after your domain.
+A studio admin does this once, on the **Setup** tab of **Settings, Email**. The strip at the top says whether **Sending** and **Replies** are ready. If one is not, it has a link to fix it.
 
 <Steps>
-<Step title="Choose Your Addresses">
-Enter a **Send From** address on your domain, such as projects@yourstudio.com.au, and a **Reply Domain**, a subdomain such as reply.yourstudio.com.au.
+<Step title="Your Project Code">
+Check the code letters. The example shows the code the next project gets.
 </Step>
-<Step title="Add Both Domains in Resend">
-Add the sending domain and the reply domain in Resend, and switch on Receiving for the reply domain.
+<Step title="Who Emails Come From">
+Choose **The Designer**, such as Dana at Your Studio, or **The Studio**. The inbox line shows what your clients will see.
 </Step>
-<Step title="Add the DNS Records">
-Settings, Email lists each record with a copy button. Copy the exact values Resend shows, which differ by region.
+<Step title="Replies">
+Choose **Use the Shared Reply Address** to start straight away, with nothing to set up. Or choose **Use My Own Domain** and enter a **Send From** address, such as projects@yourstudio.com.au, and a **Reply Domain**, such as reply.yourstudio.com.au.
 </Step>
-<Step title="Connect the Webhook">
-Point Resend's webhook at the address shown, for received mail and delivery updates.
-</Step>
-<Step title="Forward projects@">
-Forward your projects@ mailbox to your studio inbox address, then choose **Send a Test Email** and reply to it.
+<Step title="Save">
+Choose **Save Email Settings**. The bar says **Saved** when it is done. The sample email beside the steps shows the subject, the from line and your signature.
 </Step>
 </Steps>
+
+When you use your own domain, **Records for Your Domain** lists each record to add where your domain is managed, with a copy button. Then ask Studio Anju support to check your email domain and turn on replies. Forward your projects@ mailbox to your studio inbox address, choose **Send a Test Email** and reply to it.
 
 <Callout type="note" title="Until Your Domain Is Set Up">
 Mail is sent from the Studio Anju address with your studio's name, and replies come back through a shared Studio Anju address. Everything still files by project.

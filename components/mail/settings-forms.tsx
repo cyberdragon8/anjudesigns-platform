@@ -3,15 +3,18 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { useForm, useWatch, type FieldValues, type UseFormSetError } from "react-hook-form";
+import { Controller, useForm, useWatch, type FieldValues, type UseFormSetError } from "react-hook-form";
+import { Building2, Globe, Inbox, UserRound } from "lucide-react";
+import { ChoiceTiles, SaveBar, SettingSwitch, Step } from "@/components/email/settings-kit";
+import { exampleCode, fromNameFor, inboxLine, replyMode, sampleSubject, type ReplyMode } from "@/lib/mail/setup";
+import { cn } from "@/lib/utils";
 import { toast } from "sonner";
 import { codeAllProjects, deleteTemplate, resetTemplate, savePreferences, saveSignature, saveStudioMail, saveTemplate, sendTestEmail } from "@/app/(app)/settings/email/actions";
 import { applyServerErrors, CheckboxField, EmailField, FormError, genericFailure, PhoneField, SelectField, TextAreaField, TextField } from "@/components/form/field";
-import { FormActions, FormPage } from "@/components/form/form-page";
+import { FormPage } from "@/components/form/form-page";
 import { Button } from "@/components/ui/button";
 import { ConfirmInline } from "@/components/ui/confirm-inline";
 import { Pill } from "@/components/ui/panel";
-import { formatProjectCode } from "@/lib/mail/codes";
 import { mergeFields } from "@/lib/mail/merge";
 import { categoryLabels, type TemplateCategory } from "@/lib/mail/templates";
 import { signatureSchema, studioMailSchema, templateSchema, type SignatureFormInput, type StudioMailInput, type TemplateInput } from "@/lib/validation/mail";
@@ -35,40 +38,163 @@ function useSave<T extends FieldValues>(setError: UseFormSetError<T>, onOk: () =
   return { formError, handle };
 }
 
-export function StudioMailForm({ initial, nextNumber }: { initial: StudioMailInput; nextNumber: number }) {
+export type MailPreview = {
+  studioName: string;
+  userName: string;
+  /** The platform's own sending address, used until the studio sends from its own domain. */
+  platformAddress: string;
+  /** Whether the shared reply address is turned on for this platform. */
+  sharedReplies: boolean;
+  /** The signature as text, as it is added under the sample email. */
+  signature: string;
+};
+
+/**
+ * The studio's email settings. Setup walks through three steps beside a live preview of a project email: the code
+ * letters, who emails come from, and where replies arrive. Drafting holds the AI draft switch and the studio's
+ * voice. Both parts are one form, so either saves every setting exactly as before.
+ */
+export function StudioMailForm({ initial, nextNumber, part = "setup", preview }: { initial: StudioMailInput; nextNumber: number; part?: "setup" | "drafting"; preview: MailPreview }) {
   const router = useRouter();
   const form = useForm<StudioMailInput>({ resolver: zodResolver(studioMailSchema), mode: "onTouched", defaultValues: initial });
-  const prefix = useWatch({ control: form.control, name: "codePrefix" });
+  const [prefix, style, fromAddress, replyDomain] = useWatch({ control: form.control, name: ["codePrefix", "fromNameStyle", "fromAddress", "replyDomain"] });
+  const [mode, setMode] = useState<ReplyMode>(replyMode(initial));
   const { formError, handle } = useSave<StudioMailInput>(form.setError, () => {
     form.reset(form.getValues());
     toast.success("Email settings saved");
     router.refresh();
   });
   const submit = form.handleSubmit(async (values) => handle(await saveStudioMail(values).catch(() => null)));
-  return (
-    <FormPage form={form} onSubmit={submit} label="Studio email settings" embedded bodyClassName="grid gap-x-6 gap-y-1 md:grid-cols-2">
-        <TextField<StudioMailInput> name="codePrefix" label="Project Code Letters" hint={/^[A-Za-z]{1,5}$/.test(prefix) ? `The next project gets ${formatProjectCode(prefix.toUpperCase(), nextNumber)}` : "One to five letters"} maxLength={5} autoComplete="off" spellCheck={false} />
-        <SelectField<StudioMailInput>
-          name="fromNameStyle"
-          label="From Name"
-          placeholder="Choose How Emails Are Signed Off"
-          options={[
-            { value: "designer", label: "The designer at the studio, such as Dana at Your Studio" },
-            { value: "studio", label: "The studio's name" },
-          ]}
+  const code = exampleCode(prefix ?? "", nextNumber);
+  const fromName = fromNameFor(style, preview.studioName, preview.userName);
+  const address = mode === "own" && fromAddress?.trim() ? fromAddress.trim() : preview.platformAddress;
+
+  if (part === "drafting") {
+    return (
+      <FormPage form={form} onSubmit={submit} label="AI drafting settings" embedded bodyClassName="grid gap-4">
+        <Controller
+          control={form.control}
+          name="aiDrafts"
+          render={({ field }) => (
+            <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2">
+              <div className="min-w-0">
+                <p className="text-sm font-medium">Draft Replies With AI</p>
+                <p className="text-sm text-muted-foreground">A draft waits for you on each new client or supplier email. Nothing is sent until you approve it.</p>
+              </div>
+              <SettingSwitch on={field.value} onChange={(next) => field.onChange(next)} label="Draft Replies With AI" />
+            </div>
+          )}
         />
-        <EmailField<StudioMailInput> name="fromAddress" label="Send From" hint="An address on your own domain, verified with Resend, such as projects@yourstudio.com.au" />
-        <TextField<StudioMailInput> name="replyDomain" label="Reply Domain" hint="A subdomain for replies, such as reply.yourstudio.com.au" autoComplete="off" maxLength={200} spellCheck={false} />
-        <div className="md:col-span-2">
-          <CheckboxField<StudioMailInput> name="aiDrafts" label="Draft a Reply With AI for Each New Client or Supplier Email" />
-        </div>
-        <div className="md:col-span-2">
-          <TextAreaField<StudioMailInput> name="voice" label="How the Studio Writes" hint="A few words AI follows when drafting, such as warm, relaxed and brief, first names, no exclamation marks" rows={2} maxLength={500} />
-        </div>
-        <div className="md:col-span-2">
-          <FormActions submitLabel={"Save Email Settings"} error={formError} sticky={false} />
-        </div>
+        <TextAreaField<StudioMailInput> name="voice" label="How the Studio Writes" placeholder="Warm, relaxed and brief. First names. No exclamation marks." rows={2} maxLength={500} />
+        <SaveBar label="Save Drafting" error={formError} />
+      </FormPage>
+    );
+  }
+
+  return (
+    <FormPage form={form} onSubmit={submit} label="Studio email settings" embedded bodyClassName="grid items-start gap-6 xl:grid-cols-[minmax(0,1fr)_22rem]">
+      <div className="min-w-0">
+        <Step n={1} title="Your Project Code">
+          <div className="grid items-start gap-x-4 sm:grid-cols-[10rem_minmax(0,1fr)]">
+            <TextField<StudioMailInput> name="codePrefix" label="Code Letters" maxLength={5} autoComplete="off" spellCheck={false} />
+            <p className="pt-1 text-sm text-muted-foreground sm:pt-8">
+              {code ? (
+                <>
+                  The next project gets <span className="font-medium text-foreground tabular-nums lining-nums">{code}</span>, added to every email subject.
+                </>
+              ) : (
+                "Use one to five letters."
+              )}
+            </p>
+          </div>
+        </Step>
+        <Step n={2} title="Who Emails Come From">
+          <ChoiceTiles<StudioMailInput, "designer" | "studio">
+            name="fromNameStyle"
+            legend="From Name"
+            options={[
+              { value: "designer", label: "The Designer", line: `${fromNameFor("designer", preview.studioName, preview.userName)}`, icon: UserRound },
+              { value: "studio", label: "The Studio", line: preview.studioName, icon: Building2 },
+            ]}
+          />
+          <p className="text-sm text-muted-foreground">
+            In the inbox: <span className="break-all font-medium text-foreground">{inboxLine(fromName, address)}</span>
+          </p>
+        </Step>
+        <Step n={3} title="Replies" id="replies">
+          <fieldset className="grid gap-2">
+            <legend className="mb-2 text-sm font-medium">Where Replies Arrive</legend>
+            <div className="grid gap-2 sm:grid-cols-2">
+              {(
+                [
+                  { value: "shared", label: "Use the Shared Reply Address", line: "Recommended. Nothing to set up.", icon: Inbox, note: preview.sharedReplies ? undefined : "Not turned on yet. Ask Studio Anju support." },
+                  { value: "own", label: "Use My Own Domain", line: "Addresses on your studio's domain.", icon: Globe },
+                ] as const
+              ).map((o) => {
+                const active = mode === o.value;
+                return (
+                  <label key={o.value} className={cn("relative flex cursor-pointer items-start gap-3 rounded-xl bg-card px-4 py-3 text-sm ring-1 transition-colors has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-ring", active ? "ring-2 ring-foreground/70" : "ring-foreground/12 hover:ring-foreground/30")}>
+                    <input
+                      type="radio"
+                      name="replyMode"
+                      value={o.value}
+                      checked={active}
+                      className="sr-only"
+                      onChange={() => {
+                        setMode(o.value);
+                        // The shared address needs neither of the studio's own addresses, so choosing it clears them.
+                        if (o.value === "shared") {
+                          form.setValue("fromAddress", "", { shouldDirty: true, shouldValidate: true });
+                          form.setValue("replyDomain", "", { shouldDirty: true, shouldValidate: true });
+                        }
+                      }}
+                    />
+                    <o.icon aria-hidden className={cn("mt-0.5 size-5 shrink-0", active ? "text-foreground" : "text-muted-foreground")} strokeWidth={1.6} />
+                    <span className="min-w-0">
+                      <span className="block font-medium">{o.label}</span>
+                      <span className="block text-muted-foreground">{o.line}</span>
+                      {"note" in o && o.note ? <span className="mt-1 block text-xs text-clay">{o.note}</span> : null}
+                    </span>
+                  </label>
+                );
+              })}
+            </div>
+          </fieldset>
+          {mode === "own" ? (
+            <div className="grid gap-x-4 sm:grid-cols-2">
+              <EmailField<StudioMailInput> name="fromAddress" label="Send From" placeholder="projects@yourstudio.com.au" />
+              <TextField<StudioMailInput> name="replyDomain" label="Reply Domain" placeholder="reply.yourstudio.com.au" autoComplete="off" maxLength={200} spellCheck={false} />
+              <p className="text-sm text-muted-foreground sm:col-span-2">Save, then add the records shown below where your domain is managed.{replyDomain ? "" : " A subdomain for replies keeps your normal email untouched."}</p>
+            </div>
+          ) : null}
+        </Step>
+        <SaveBar label="Save Email Settings" error={formError} />
+      </div>
+      <aside aria-label="Preview" className="min-w-0 xl:sticky xl:top-20">
+        <SampleEmail subject={sampleSubject(code)} from={inboxLine(fromName, address)} signature={preview.signature} />
+      </aside>
     </FormPage>
+  );
+}
+
+/** A sample project email as a client receives it, for the live preview. */
+export function SampleEmail({ subject, from, signature }: { subject: string; from: string; signature: string }) {
+  return (
+    <div className="rounded-xl bg-background/70 p-4 text-sm ring-1 ring-foreground/[0.08]">
+      <p className="text-xs font-medium text-muted-foreground">Sample Project Email</p>
+      <dl className="mt-3 grid grid-cols-[3.5rem_minmax(0,1fr)] gap-x-2 gap-y-1 border-b border-border/70 pb-3">
+        <dt className="text-muted-foreground">From</dt>
+        <dd className="break-all">{from}</dd>
+        <dt className="text-muted-foreground">Subject</dt>
+        <dd className="font-medium tabular-nums lining-nums">{subject}</dd>
+      </dl>
+      <div className="mt-3 grid gap-2 leading-relaxed">
+        <p>Hi Robin,</p>
+        <p>Could you send a quote for the dining chairs on the attached schedule? We would love delivery in March.</p>
+        <p>Kind regards,</p>
+        <p className="whitespace-pre-line text-muted-foreground">{signature}</p>
+      </div>
+    </div>
   );
 }
 
@@ -102,18 +228,18 @@ export function SignatureForm({ scope, initial }: { scope: "mine" | "studio"; in
   });
   const submit = form.handleSubmit(async (values) => handle(await saveSignature(scope, values).catch(() => null)));
   return (
-    <FormPage form={form} onSubmit={submit} label={scope === "mine" ? "Your signature" : "Studio signature"} embedded bodyClassName="grid gap-x-6 gap-y-1 md:grid-cols-3">
+    <FormPage form={form} onSubmit={submit} label={scope === "mine" ? "Your signature" : "Studio signature"} embedded bodyClassName="grid gap-x-4 gap-y-1 md:grid-cols-3">
         <TextField<SignatureFormInput> name="name" label={scope === "mine" ? "Your Name" : "Name"} hint={scope === "studio" ? "Replaced with each person's own name when used" : undefined} maxLength={120} autoComplete="off" />
         <TextField<SignatureFormInput> name="title" label="Title" maxLength={120} autoComplete="off" />
         <PhoneField<SignatureFormInput> name="phone" label="Phone" autoComplete="tel" />
         <div className="md:col-span-3">
-          <TextAreaField<SignatureFormInput> name="extra" label="Anything Else" hint="Studio hours, an address or a short note. Shown under the name." rows={2} maxLength={600} />
+          <TextAreaField<SignatureFormInput> name="extra" label="Anything Else" placeholder="Studio hours, an address or a short note" rows={2} maxLength={600} />
         </div>
         <div className="md:col-span-3">
           <CheckboxField<SignatureFormInput> name="showLogo" label="Show the Studio Logo" />
         </div>
         <div className="md:col-span-3">
-          <FormActions submitLabel={scope === "mine" ? "Save Your Signature" : "Save Studio Signature"} error={formError} sticky={false} />
+          <SaveBar label={scope === "mine" ? "Save Your Signature" : "Save Studio Signature"} error={formError} />
         </div>
     </FormPage>
   );
@@ -123,14 +249,16 @@ export function DigestToggle({ initial }: { initial: boolean }) {
   const [on, setOn] = useState(initial);
   const [busy, setBusy] = useState(false);
   return (
-    <label className="flex items-start gap-3 text-sm pointer-coarse:min-h-11">
-      <input
-        type="checkbox"
-        className="mt-0.5 size-4 accent-[var(--foreground)]"
-        checked={on}
+    <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2">
+      <div className="min-w-0">
+        <p className="text-sm font-medium">Send Me a Daily Digest</p>
+        <p className="text-sm text-muted-foreground">Each morning, how many new emails each project has. Never what they say.</p>
+      </div>
+      <SettingSwitch
+        on={on}
         disabled={busy}
-        onChange={async (e) => {
-          const next = e.target.checked;
+        label="Send Me a Daily Digest"
+        onChange={async (next) => {
           setOn(next);
           setBusy(true);
           const result = await savePreferences({ dailyDigest: next }).catch(() => null);
@@ -142,11 +270,7 @@ export function DigestToggle({ initial }: { initial: boolean }) {
           toast.success(next ? "Daily digest on" : "Daily digest off");
         }}
       />
-      <span>
-        <span className="font-medium">Send Me a Daily Digest</span>
-        <span className="block text-muted-foreground">A short email each morning with how many new emails each project has. It never includes what they say.</span>
-      </span>
-    </label>
+    </div>
   );
 }
 

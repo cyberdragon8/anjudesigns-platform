@@ -1,8 +1,11 @@
-import { ArrowDown, ArrowRight, ArrowUp, ChevronRight, CircleCheck, type LucideIcon } from "lucide-react";
 import Link from "next/link";
 import type { ReactNode } from "react";
-import { dollarsAndCents, wholeDollars, type Change } from "@/lib/finance/format";
+import { dollarsAndCents, wholeDollars } from "@/lib/finance/format";
 import { cn } from "@/lib/utils";
+
+// The section pattern pieces Finance was built from now live in components/section, shared with other pages.
+export { EmptyNote, Explain as HowWorkedOut } from "@/components/section/explain";
+export { BigFigure, ChangeLine } from "@/components/section/headline-figures";
 
 // The shared look of Finance, Cash Flow and a project's Money page, so the three read as one family. Headings are
 // the serif. Every figure, label and table cell is the body face, with lining figures of equal width so columns
@@ -108,56 +111,6 @@ export function SectionNav({ label, items }: { label: string; items: SectionLink
         ))}
       </ul>
     </nav>
-  );
-}
-
-/** What a section shows when it has nothing in it: one calm line with an icon, and the next step where it helps. */
-export function EmptyNote({ children, icon: Icon = CircleCheck, action, className }: { children: ReactNode; icon?: LucideIcon; action?: ReactNode; className?: string }) {
-  return (
-    <p className={cn("flex flex-wrap items-center gap-x-2 gap-y-1 px-6 py-5 text-sm text-muted-foreground sm:px-8", className)}>
-      <Icon aria-hidden className="size-4 shrink-0 text-muted-foreground/80" strokeWidth={1.7} />
-      <span>{children}</span>
-      {action ? <span className="font-medium text-foreground underline-offset-4 [&_a]:underline">{action}</span> : null}
-    </p>
-  );
-}
-
-/** The detail behind a section's one line summary, closed until asked for. */
-export function HowWorkedOut({ children, className }: { children: ReactNode; className?: string }) {
-  return (
-    <details className={cn("group mt-1 text-sm print:hidden", className)}>
-      <summary className="inline-flex min-h-11 cursor-pointer list-none items-center gap-1 text-muted-foreground transition-colors hover:text-foreground pointer-fine:min-h-0 [&::-webkit-details-marker]:hidden">
-        <ChevronRight aria-hidden className="size-3.5 transition-transform group-open:rotate-90" strokeWidth={2} />
-        How This Is Worked Out
-      </summary>
-      <div className="mt-2 grid max-w-2xl gap-2 text-[14px] leading-relaxed text-muted-foreground">{children}</div>
-    </details>
-  );
-}
-
-/** How a figure moved against the period before, as quiet text with an arrow. */
-export function ChangeLine({ change, className }: { change: Change | null | undefined; className?: string }) {
-  if (!change || change.direction === "none") return null;
-  const Icon = change.direction === "up" ? ArrowUp : change.direction === "down" ? ArrowDown : ArrowRight;
-  return (
-    <p className={cn("flex items-center gap-1 text-[13px] leading-snug text-muted-foreground", figures, className)}>
-      <Icon aria-hidden className="size-3.5 shrink-0 text-foreground/70" strokeWidth={2} />
-      {change.text}
-    </p>
-  );
-}
-
-/** One of the four big figures at the top of Finance: a short label, a large serif figure, and a quiet line or two. */
-export function BigFigure({ label, value, sub, change, tone, help }: { label: string; value: string; sub?: ReactNode; change?: Change | null; tone?: "warn"; help?: ReactNode }) {
-  return (
-    <div className="flex flex-col bg-card px-5 py-5 sm:px-6 sm:py-6">
-      <dt className="flex min-h-6 items-center gap-1 text-sm font-medium text-muted-foreground">
-        {label} {help}
-      </dt>
-      <dd className={cn("mt-1.5 font-heading text-[2rem] leading-none sm:text-[2.5rem]", figures, tone === "warn" && "text-destructive")}>{value}</dd>
-      {sub ? <p className="mt-2 text-[13px] leading-snug text-muted-foreground">{sub}</p> : null}
-      <ChangeLine change={change} className="mt-auto pt-2" />
-    </div>
   );
 }
 

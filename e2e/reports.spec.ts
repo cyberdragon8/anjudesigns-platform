@@ -7,7 +7,8 @@ import { people, settled, signIn } from "./fixtures";
 const shown = { visible: true } as const;
 const heading = (page: Page) => page.getByRole("heading", { level: 1 }).filter(shown);
 const region = (page: Page, name: string) => page.getByRole("region", { name, exact: true }).filter(shown);
-const periods = (page: Page) => page.getByRole("navigation", { name: "Period" }).filter(shown);
+const periods = (page: Page) => page.getByRole("form", { name: "Period" }).filter(shown);
+const tabs = (page: Page) => page.getByRole("navigation", { name: "Reports" }).filter(shown);
 
 // Each report, with a table it always shows (an empty table still has its heading and Download CSV).
 const reports = [
@@ -34,7 +35,7 @@ test("dashboard: key figures, projects by stage, coming up and recent activity",
   await expect(page.getByRole("link", { name: /All Projects/ }).filter(shown)).toHaveAttribute("href", "/projects");
 });
 
-test("reports: an admin opens the hub and each report, switches the period and downloads a table", async ({ page }) => {
+test("reports: an admin opens the overview and each report tab, switches the period and downloads a table", async ({ page }) => {
   test.setTimeout(300_000);
   await signIn(page, people.pm.email);
 
@@ -47,39 +48,42 @@ test("reports: an admin opens the hub and each report, switches the period and d
   }
   await expect(heading(page)).toHaveText("Reports");
 
-  // A card for each report this person may open, and nothing for a report that is not built yet.
-  const cards = page.getByRole("list", { name: "Reports" }).filter(shown);
-  for (const r of reports) await expect(cards.getByRole("link", { name: new RegExp(`^${r.title}`) })).toBeVisible();
-  await expect(cards.getByText("Leads and Proposals")).toHaveCount(0);
+  // A tab for each report this person may open, and nothing for a report that is not built yet.
+  await expect(tabs(page).getByRole("link", { name: "Overview" })).toHaveAttribute("aria-current", "page");
+  for (const r of reports) await expect(tabs(page).getByRole("link", { name: r.title, exact: true })).toBeVisible();
+  await expect(tabs(page).getByText("Leads and Proposals")).toHaveCount(0);
+  await expect(region(page, "Report headlines")).toBeVisible();
+  for (const name of ["Projects to Watch", "Waiting on Clients", "Top Suppliers"]) await expect(region(page, name)).toBeVisible();
   await expect(region(page, "Monthly summary email").getByRole("switch", { name: "Monthly Summary Email" })).toBeVisible();
 
-  // The hub's period is kept in the address, and the cards carry it into each report.
+  // The period is kept in the address, and the tabs carry it into each report.
   await periods(page).getByRole("link", { name: "This Month" }).click();
   await expect(page).toHaveURL(/\/reports\?period=month$/);
-  await expect(cards.getByRole("link", { name: /^Studio Performance/ })).toHaveAttribute("href", "/reports/studio-performance?period=month");
+  await expect(tabs(page).getByRole("link", { name: "Studio Performance", exact: true })).toHaveAttribute("href", "/reports?period=month&tab=studio-performance");
 
-  // Every report opens with its breadcrumb, its period and a table with Download CSV.
+  // Every report opens as a tab with its period and a table with Download CSV. The old addresses still work.
   for (const r of reports) {
     await page.goto(`/reports/${r.slug}?period=quarter`);
-    await expect(heading(page)).toHaveText(r.title);
-    await expect(page.getByRole("navigation", { name: "Breadcrumb" }).filter(shown).getByRole("link", { name: "Reports" })).toBeVisible();
-    await expect(periods(page).getByRole("link", { name: "This Quarter" })).toHaveAttribute("aria-current", "page");
-    await expect(page.getByRole("button", { name: "Print Report" }).filter(shown)).toBeVisible();
+    await expect(page).toHaveURL(new RegExp(`/reports\\?period=quarter&tab=${r.slug}$`));
+    await expect(heading(page)).toHaveText("Reports");
+    await expect(tabs(page).getByRole("link", { name: r.title, exact: true })).toHaveAttribute("aria-current", "page");
+    await expect(periods(page).getByRole("link", { name: "This Quarter" })).toHaveAttribute("aria-current", "true");
+    if (test.info().project.name === "desktop") await expect(page.getByRole("button", { name: "Print Report" }).filter(shown)).toBeVisible();
     await expect(region(page, r.table).getByRole("link", { name: "Download CSV" })).toHaveAttribute("href", new RegExp(`^/api/reports/${r.slug}\\?period=quarter&table=`));
   }
 
   // Switching the period: a preset, then a custom range, which compares with the same number of days before it.
-  await page.goto("/reports/studio-performance");
+  await page.goto("/reports?tab=studio-performance");
   await settled(page);
   await periods(page).getByRole("link", { name: "Last Financial Year" }).click();
   await expect(page).toHaveURL(/period=last-fy/);
-  await expect(periods(page).getByRole("link", { name: "Last Financial Year" })).toHaveAttribute("aria-current", "page");
-  const custom = page.getByRole("form", { name: "Custom period" }).filter(shown);
-  await custom.getByLabel("From").fill("2026-01-01");
-  await custom.getByLabel("To").fill("2026-03-31");
-  await custom.getByRole("button", { name: "Show Period" }).click();
+  await expect(page).toHaveURL(/tab=studio-performance/);
+  await expect(periods(page).getByRole("link", { name: "Last Financial Year" })).toHaveAttribute("aria-current", "true");
+  await periods(page).getByRole("button", { name: "Custom" }).click();
+  await periods(page).getByLabel("From").fill("2026-01-01");
+  await periods(page).getByLabel("To").fill("2026-03-31");
   await expect(page).toHaveURL(/period=custom&from=2026-01-01&to=2026-03-31/);
-  await expect(page.getByText(/Compared with 3 Oct to 31 Dec 2025\./).filter(shown)).toBeVisible();
+  await expect(page.getByText(/compared with 3 Oct to 31 Dec 2025/).filter(shown)).toBeVisible();
   const months = region(page, "Month by Month");
   await expect(months.getByRole("columnheader", { name: /Previous Revenue/ })).toBeVisible();
   await expect(months.getByRole("rowheader", { name: "January 2026" })).toBeVisible();
@@ -109,7 +113,7 @@ test("reports: an admin opens the hub and each report, switches the period and d
   expect((await download).suggestedFilename()).toBe("studio-performance-months-2026-01-01-to-2026-03-31.csv");
 
   // Projects: filter by stage and sort by a column, both kept in the address and in the CSV link.
-  await page.goto("/reports/projects?period=fy");
+  await page.goto("/reports?period=fy&tab=projects");
   await page.getByRole("navigation", { name: "Filter by stage" }).filter(shown).getByRole("link", { name: "Brief" }).click();
   await expect(page).toHaveURL(/stage=brief/);
   const projects = region(page, "Every Project");
@@ -128,12 +132,13 @@ test("reports: a designer gets the money reports but not Team Workload, and a cl
   // Designers can see trade cost and margin, so they get the money reports. Team Workload is for studio admins.
   await signIn(page, people.pmDesigner.email);
   await page.goto("/reports");
-  const cards = page.getByRole("list", { name: "Reports" }).filter(shown);
-  await expect(cards.getByRole("link", { name: /^Studio Performance/ })).toBeVisible();
-  await expect(cards.getByRole("link", { name: /^Client Decisions/ })).toBeVisible();
-  await expect(cards.getByRole("link", { name: /^Team Workload/ })).toHaveCount(0);
+  await expect(tabs(page).getByRole("link", { name: "Studio Performance", exact: true })).toBeVisible();
+  await expect(tabs(page).getByRole("link", { name: "Client Decisions", exact: true })).toBeVisible();
+  await expect(tabs(page).getByRole("link", { name: "Team Workload", exact: true })).toHaveCount(0);
   await expect(region(page, "Monthly summary email")).toHaveCount(0);
   await page.goto("/reports/team-workload");
+  await expect(page).toHaveURL(/\/reports$/);
+  await page.goto("/reports?tab=team-workload");
   await expect(page).toHaveURL(/\/reports$/);
   expect((await page.request.get("/api/reports/team-workload?period=fy&table=team")).status()).toBe(404);
   await page.context().clearCookies();

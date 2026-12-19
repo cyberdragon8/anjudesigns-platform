@@ -1,15 +1,16 @@
-import { ArrowDown, ArrowUp, ChevronsUpDown, Inbox, Landmark } from "lucide-react";
+import { ArrowDown, ArrowUp, ChevronsUpDown, HandCoins, Inbox, Landmark } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { FinanceTabs } from "@/components/finance/finance-tabs";
-import { quietHeaderButton, SettingsIconLink } from "@/components/finance/header-actions";
 import { MarginWatch, marginWatchRow, sortMarginWatch } from "@/components/finance/margin-watch";
-import { PeriodPicker } from "@/components/finance/period-picker";
+import { PeriodPicker } from "@/components/section/period-picker";
 import { TrendChart } from "@/components/finance/trend-chart";
-import { actionButton, Amount, BigFigure, EmptyNote, FigureTile, figures, finTable, groupHeading, HowWorkedOut, moneyCol, nameCol, num, ShowAll, TableScroll, totalsRow } from "@/components/finance/ui";
+import { actionButton, Amount, EmptyNote, FigureTile, figures, finTable, groupHeading, HowWorkedOut, moneyCol, nameCol, num, ShowAll, TableScroll, totalsRow } from "@/components/finance/ui";
 import { HelpTip } from "@/components/help-tip";
-import { PrintButton } from "@/components/reports/print-button";
+import { PrintAction, SettingsIconLink } from "@/components/section/header-actions";
+import { HeadlineFigures, SecondaryFigures } from "@/components/section/headline-figures";
+import { SeeAllLink, TopList } from "@/components/section/top-list";
 import { PageHeader } from "@/components/shell/page-header";
 import { Panel, Pill } from "@/components/ui/panel";
 import { can } from "@/lib/auth/permissions";
@@ -20,6 +21,8 @@ import { getMarginSettings } from "@/lib/finance/margin-guard";
 import { inRange, lastMonths, periodSummary, resolvePeriod } from "@/lib/finance/periods";
 import { getFinanceSettings, loadStudioFinance, projectPlan } from "@/lib/finance/queries";
 import { financeTabHref, resolveFinanceTab, type FinanceTab, type MoneyInView } from "@/lib/finance/tabs";
+import { bucketPayments, sumPayments, type PaymentDue } from "@/lib/orders/deposits";
+import { allSupplierPayments } from "@/lib/orders/supplier-payments";
 import { formatDate } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { todayInBrisbane } from "@/lib/xero/drafts";
@@ -56,7 +59,10 @@ export default async function FinancePage({ searchParams }: { searchParams: Prom
   const admin = can({ platformRole: ctx.user.platformRole, role: ctx.role }, "studio.manage_accounting");
   const gst = settings.gstRegistered;
   const expanded = new Set((params.all ?? "").split(",").filter(Boolean));
-  const { tab, view } = resolveFinanceTab(params.tab, params.view);
+  const { tab, view, out } = resolveFinanceTab(params.tab, params.view);
+
+  // Deposits and balances owed on purchase orders, read only when that view is open.
+  const supplierPayments = tab === "money-out" && out === "supplier-payments" ? await allSupplierPayments(ctx.studio.id, today) : null;
 
   const summary = summarisePeriod({ invoices: data.invoices, bills: data.bills, movements: data.movements, range: period, gstRegistered: gst });
   // The period of the same length just before, for the small comparison under each figure.
@@ -134,17 +140,15 @@ export default async function FinancePage({ searchParams }: { searchParams: Prom
   const movementsShown = cut("payments", movements);
 
   const tabKeep: Record<string, string> = { ...keep, ...sorted };
-  const pickerKeep: Record<string, string> = { ...(tab === "overview" ? {} : { tab }), ...(tab === "money-in" && view === "payments" ? { view } : {}), ...sorted };
+  const pickerKeep: Record<string, string> = { ...(tab === "overview" ? {} : { tab }), ...(tab === "money-in" && view === "payments" ? { view } : {}), ...(tab === "money-out" && out === "supplier-payments" ? { view: out } : {}), ...sorted };
   const overdueToYou = owed.filter((d) => d.daysOverdue > 0).sort((a, b) => b.daysOverdue - a.daysOverdue || b.owingCents - a.owingCents);
   const invoiceName = (d: { kind: string; xeroNumber: string | null; projectId: string }) => `${kindLabels[d.kind] ?? "Invoice"}${d.xeroNumber ? ` ${d.xeroNumber}` : ""}, ${projectName.get(d.projectId) ?? "Project"}`;
 
   return (
     <div data-report>
       <PageHeader title="Finance" intro="How the studio is doing: profit, GST, who owes what, and the money in and out." route="/finance">
-        <span className="contents max-sm:hidden">
-          <PrintButton className={quietHeaderButton} />
-        </span>
-        {admin ? <SettingsIconLink /> : null}
+        <PrintAction />
+        {admin ? <SettingsIconLink href="/settings/accounting" label="Accounting Settings" /> : null}
       </PageHeader>
 
       <PeriodPicker key={`${period.key}:${period.from}:${period.to}`} period={period} summary={periodSummary(period)} keep={pickerKeep} className="-mt-6 mb-5 print:hidden" />
@@ -158,49 +162,35 @@ export default async function FinancePage({ searchParams }: { searchParams: Prom
         {tab === "overview" ? (
           <>
             <section className="rise" aria-label="Finance summary">
-              <dl className="grid grid-cols-2 gap-px overflow-hidden rounded-2xl bg-border shadow-[var(--shadow-soft)] ring-1 ring-foreground/[0.06] lg:grid-cols-4 print:shadow-none">
-                {headline.map((f) => (
-                  <BigFigure key={f.label} label={f.label} value={f.value} sub={f.sub} tone={f.tone} change={f.change} help={f.tip ? <HelpTip tip={f.tip} /> : null} />
-                ))}
-              </dl>
-              <dl className="mt-3 grid grid-cols-2 gap-x-6 gap-y-4 px-1 lg:grid-cols-4">
-                {secondary.map((f) => (
-                  <div key={f.label} className="min-w-0 px-4 sm:px-5">
-                    <dt className="flex min-h-6 items-center gap-1 text-xs font-medium text-muted-foreground">
-                      {f.label} {f.tip ? <HelpTip tip={f.tip} /> : null}
-                    </dt>
-                    <dd className={cn("text-lg font-semibold leading-tight", figures, f.tone === "warn" && "text-destructive")}>{f.value}</dd>
-                    <p className="mt-0.5 text-xs leading-snug text-muted-foreground">{f.change && f.change.direction !== "none" ? f.change.text : f.sub}</p>
-                  </div>
-                ))}
-              </dl>
+              <HeadlineFigures items={headline.map((f) => ({ ...f, help: f.tip ? <HelpTip tip={f.tip} /> : null }))} />
+              <SecondaryFigures items={secondary.map((f) => ({ ...f, help: f.tip ? <HelpTip tip={f.tip} /> : null }))} />
             </section>
 
             <div className="mt-6 grid items-start gap-6 xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
               <section className="rise min-w-0" aria-label="Monthly trend">
-                <Panel as="div" title="Last Twelve Months" description="Revenue, cost of sales and gross profit each month." action={<TabLink tab="trend" keep={tabKeep} label="See Trend" />}>
+                <Panel as="div" title="Last Twelve Months" description="Revenue, cost of sales and gross profit each month." action={<SeeAllLink href={financeTabHref("trend", tabKeep)} label="See Trend" />}>
                   <TrendChart months={trend} compact />
                 </Panel>
               </section>
               <div className="grid min-w-0 gap-6">
-                <Attention
+                <TopList
                   title="Overdue to You"
                   label="Invoices overdue"
-                  more={<TabLink tab="money-in" keep={tabKeep} label={overdueToYou.length > TOP ? `See All ${overdueToYou.length}` : "See All"} />}
+                  more={<SeeAllLink href={financeTabHref("money-in", tabKeep)} total={overdueToYou.length} top={TOP} />}
                   empty="Nothing overdue."
                   rows={overdueToYou.slice(0, TOP).map((d) => ({ id: d.id, href: `/projects/${d.projectId}/money`, name: invoiceName(d), sub: `${d.clientName}, ${days(d.daysOverdue)} overdue`, amount: dollarsAndCents(d.owingCents), warn: true }))}
                 />
-                <Attention
+                <TopList
                   title="Bills Due Soon"
                   label="Bills due soon"
-                  more={<TabLink tab="money-out" keep={tabKeep} label={billsDue.length > TOP ? `See All ${billsDue.length}` : "See All"} />}
+                  more={<SeeAllLink href={financeTabHref("money-out", tabKeep)} total={billsDue.length} top={TOP} />}
                   empty="No bills due in the next 14 days."
                   rows={billsDue.slice(0, TOP).map((b) => ({ id: b.id, href: `/projects/${b.projectId}/money`, name: `${b.supplierName}, ${b.supplierReference}`, sub: b.days < 0 ? `${days(-b.days)} overdue` : b.days === 0 ? "Due today" : `Due ${formatDate(b.dueDate)}`, amount: dollarsAndCents(b.owingCents), warn: b.days < 0 }))}
                 />
-                <Attention
+                <TopList
                   title="Margin Watch"
                   label="Projects below their target margin"
-                  more={<TabLink tab="margin" keep={tabKeep} label={watch.length > TOP ? `See All ${watch.length}` : "See All"} />}
+                  more={<SeeAllLink href={financeTabHref("margin", tabKeep)} total={watch.length} top={TOP} />}
                   empty="Every running project is at or above its target."
                   rows={sortMarginWatch(watch)
                     .slice(0, TOP)
@@ -566,6 +556,18 @@ export default async function FinancePage({ searchParams }: { searchParams: Prom
         ) : null}
 
         {tab === "money-out" ? (
+          <SubSwitch
+            label="Money out"
+            items={[
+              { key: "bills", label: "Bills to Pay", href: financeTabHref("money-out", tabKeep), active: out === "bills" },
+              { key: "supplier-payments", label: "Supplier Payments", href: financeTabHref("money-out", tabKeep, "supplier-payments"), active: out === "supplier-payments" },
+            ]}
+          />
+        ) : null}
+
+        {tab === "money-out" && out === "supplier-payments" && supplierPayments ? <SupplierPayments payments={supplierPayments} today={today} admin={admin} /> : null}
+
+        {tab === "money-out" && out === "bills" ? (
           <section className="rise min-w-0" aria-label="Bills to pay">
             <Panel as="div" title="Bills to Pay" description="Supplier bills overdue or due in the next 14 days. As of today." flush>
               <dl className="grid grid-cols-2 gap-px border-b border-border/70 bg-border/70">
@@ -634,42 +636,104 @@ export default async function FinancePage({ searchParams }: { searchParams: Prom
   );
 }
 
-/** A link to another tab of this page, for the foot or corner of a panel. */
-function TabLink({ tab, keep, label }: { tab: FinanceTab; keep: Record<string, string>; label: string }) {
-  return (
-    <Link href={financeTabHref(tab, keep)} scroll={false} className="inline-flex min-h-11 items-center text-sm font-medium underline underline-offset-4 pointer-fine:min-h-0">
-      {label}
-    </Link>
-  );
-}
+// Supplier Payments, the second view of Money Out: deposits and balances owed to suppliers on purchase orders, by
+// when they fall due. Trade cost including GST, as of today, so the period does not change it.
+const paymentGroups = [
+  { key: "overdue", title: "Overdue" },
+  { key: "thisWeek", title: "Due This Week" },
+  { key: "nextWeek", title: "Due Next Week" },
+  { key: "later", title: "Due Later" },
+  { key: "undated", title: "No Date Yet" },
+] as const;
+const countText = (n: number) => (n === 1 ? "1 payment" : `${n} payments`);
 
-/** A short list on the overview of things that need a look, linking on to their tab. */
-function Attention({ title, label, more, empty, rows }: { title: string; label: string; more: ReactNode; empty: string; rows: { id: string; href: string; name: string; sub: string; amount: string; warn?: boolean }[] }) {
+function SupplierPayments({ payments, today, admin }: { payments: PaymentDue[]; today: string; admin: boolean }) {
+  const buckets = bucketPayments(payments, today);
+  const rows = paymentGroups.flatMap((g) => buckets[g.key].map((p) => ({ ...p, group: g.title, overdue: g.key === "overdue" })));
   return (
-    <section aria-label={title} className="rise rounded-2xl bg-card shadow-[var(--shadow-soft)] ring-1 ring-foreground/[0.06]">
-      <header className="flex items-center justify-between gap-4 px-5 pt-4 pb-2 sm:px-6">
-        <h2 className="text-xl leading-tight">{title}</h2>
-        {rows.length ? more : null}
-      </header>
-      {rows.length ? (
-        <ul aria-label={label} className="divide-y divide-border/70 border-t border-border/70">
-          {rows.map((r) => (
-            <li key={r.id} className="flex items-center justify-between gap-4 px-5 py-3 text-sm sm:px-6">
-              <span className="min-w-0">
-                <Link href={r.href} className="block truncate font-medium underline-offset-4 hover:underline">
-                  {r.name}
-                </Link>
-                <span className={cn("block truncate text-xs", r.warn ? "text-destructive" : "text-muted-foreground")}>{r.sub}</span>
-              </span>
-              <span className={cn("shrink-0 font-medium", figures)}>{r.amount}</span>
-            </li>
-          ))}
-        </ul>
-      ) : (
-        <EmptyNote className="px-5 pt-1 pb-4 sm:px-6">
-          {empty}
-        </EmptyNote>
-      )}
+    <section className="rise min-w-0" aria-label="Supplier payments">
+      <HeadlineFigures
+        label="Supplier payments due"
+        items={[
+          { label: "Overdue", value: wholeDollars(sumPayments(buckets.overdue)), sub: countText(buckets.overdue.length), tone: buckets.overdue.length ? "clay" : undefined },
+          { label: "Due This Week", value: wholeDollars(sumPayments(buckets.thisWeek)), sub: countText(buckets.thisWeek.length) },
+          { label: "Due Next Week", value: wholeDollars(sumPayments(buckets.nextWeek)), sub: countText(buckets.nextWeek.length) },
+          { label: "Due Later", value: wholeDollars(sumPayments([...buckets.later, ...buckets.undated])), sub: buckets.undated.length ? `${countText(buckets.later.length + buckets.undated.length)}, ${wholeDollars(sumPayments(buckets.undated))} with no date yet` : countText(buckets.later.length) },
+        ]}
+      />
+      <Panel
+        as="div"
+        className="mt-6"
+        title="Payments Due"
+        description={
+          <>
+            <p>Deposits and balances owed to suppliers on your purchase orders. Trade cost, including GST, as of today.</p>
+            <HowWorkedOut>
+              <p>A deposit is due when the order is sent. A balance is due before dispatch or on delivery, following the order&apos;s ship or delivery date, or its own due date. A balance with no date yet is listed under No Date Yet.</p>
+              <p>Record what you pay on each order&apos;s page and it leaves this list.</p>
+            </HowWorkedOut>
+          </>
+        }
+        action={
+          admin ? (
+            <Link href="/settings/accounting#deposit-defaults" className="inline-flex min-h-11 items-center text-sm font-medium underline underline-offset-4 pointer-fine:min-h-0">
+              Deposit Defaults
+            </Link>
+          ) : null
+        }
+        flush
+      >
+        {rows.length ? (
+          <TableScroll label="Supplier payments due">
+            <table className={cn(finTable, "min-w-[44rem]")}>
+              <caption className="sr-only">Supplier payments due, grouped by when they fall due</caption>
+              <thead>
+                <tr>
+                  <th scope="col" className={nameCol}>Supplier</th>
+                  <th scope="col" className="w-[7rem]">Payment</th>
+                  <th scope="col" className="w-[8rem]">Due</th>
+                  <th scope="col" className={cn(num, moneyCol)}>Amount</th>
+                </tr>
+              </thead>
+              <tbody>
+                {rows.map((p, i) => (
+                  <GroupedRow key={`${p.requestId}-${p.kind}`} heading={i === 0 || rows[i - 1].group !== p.group ? p.group : null} columns={4}>
+                    <th scope="row">
+                      <Link href={`/projects/${p.projectId}/orders/${p.requestId}`} className="font-medium underline-offset-4 hover:underline">
+                        {p.supplierName}
+                        {p.poNumber ? `, Order ${p.poNumber}` : ""}
+                      </Link>
+                      <span className="block text-xs text-muted-foreground">{p.projectName}</span>
+                    </th>
+                    <td>{p.kind === "deposit" ? "Deposit" : "Balance"}</td>
+                    <td className={cn("whitespace-nowrap", figures, p.overdue ? "font-medium text-clay" : p.dueDate ? "" : "text-muted-foreground")}>{p.dueDate ? formatDate(p.dueDate) : "No Date Yet"}</td>
+                    <td className={cn(num, "font-medium")}>{dollarsAndCents(p.amountCents)}</td>
+                  </GroupedRow>
+                ))}
+              </tbody>
+              <tfoot>
+                <tr className={totalsRow}>
+                  <th scope="row" colSpan={3}>
+                    Total Owed to Suppliers
+                  </th>
+                  <td className={num}>{dollarsAndCents(sumPayments(payments))}</td>
+                </tr>
+              </tfoot>
+            </table>
+          </TableScroll>
+        ) : (
+          <EmptyNote
+            icon={HandCoins}
+            action={
+              <Link href="/help/ordering" className="underline underline-offset-4">
+                How Ordering Works
+              </Link>
+            }
+          >
+            Nothing owed to suppliers. Payments appear once a purchase order is sent.
+          </EmptyNote>
+        )}
+      </Panel>
     </section>
   );
 }

@@ -28,7 +28,7 @@ export default async function EditTermsPage() {
 
   return (
     <>
-      <Breadcrumbs items={[{ label: "Proposal Settings", href: "/settings/proposals?section=terms" }, { label: "Edit the Terms" }]} />
+      <Breadcrumbs items={[{ label: "Proposals", href: "/settings/proposals?section=terms" }, { label: "Edit the Terms" }]} />
       <PageHeader title="Edit the Terms" intro="Every standard term, grouped by subject, for going through with your lawyer. Most studios never need this page." route="/settings/proposals/terms" />
 
       <p className="rise -mt-6 mb-6 max-w-3xl rounded-2xl bg-muted/70 px-5 py-4 text-[15px] leading-relaxed ring-1 ring-foreground/[0.07] sm:px-6">

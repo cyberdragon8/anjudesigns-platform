@@ -1,21 +1,12 @@
-import type { Metadata } from "next";
 import { BarList } from "@/components/reports/bar-list";
 import { FigureGrid, FigureTile } from "@/components/reports/figure-tile";
-import { ReportFrame } from "@/components/reports/report-frame";
 import { ReportTableBlock, withoutComparison } from "@/components/reports/report-tables";
 import { Panel } from "@/components/ui/panel";
-import { openReport, type ReportSearch } from "@/lib/reports/context";
+import type { ReportViewProps } from "./types";
 import { suppliersReport } from "@/lib/reports/suppliers";
 import { wholeMoney } from "@/lib/reports/table";
 
-// Every screen here needs the signed-in session, so it renders on the server per request.
-export const instant = false;
-
-export const metadata: Metadata = { title: "Suppliers and Spend Report" };
-
-export default async function SuppliersReportPage({ searchParams }: { searchParams: Promise<ReportSearch> }) {
-  const params = await searchParams;
-  const { definition, input, compare } = await openReport("suppliers-and-spend", params);
+export async function SuppliersView({ params, input, compare }: ReportViewProps) {
   const report = await suppliersReport(input);
   const figures = compare ? report.figures : withoutComparison(report.figures);
   const links = { slug: "suppliers-and-spend", input, compare, sort: params.sort, dir: params.dir };
@@ -24,7 +15,7 @@ export default async function SuppliersReportPage({ searchParams }: { searchPara
   const bars = top.length > 8 ? [...top.slice(0, 7), { key: "other", label: `${top.length - 7} Others`, value: top.slice(7).reduce((s, c) => s + c.value, 0) }] : top;
 
   return (
-    <ReportFrame definition={definition!} input={input} compare={compare}>
+    <>
       <section aria-label="Headline figures">
         <FigureGrid className="lg:grid-cols-3">
           {figures.map((f) => (
@@ -49,6 +40,6 @@ export default async function SuppliersReportPage({ searchParams }: { searchPara
         footnote="Reply time runs from sending a stock check or order to the supplier's first reply, by email or pasted in. Delivery dates are not recorded yet, so the time from order to delivery cannot be shown. Margin and discount count only products with a price."
       />
       <ReportTableBlock table={report.tables[1]} links={links} />
-    </ReportFrame>
+    </>
   );
 }

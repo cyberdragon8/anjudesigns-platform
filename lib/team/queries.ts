@@ -112,18 +112,21 @@ export const teamActivityLabels: Record<string, string> = {
   "security.session_revoked": "signed out a device for",
 };
 
-/** Team and security changes in the studio, newest first. */
+/** Team and security changes in the studio, newest first, with each person's name and email today if they still exist. */
 export async function recentTeamActivity(studioId: string, limit = 15) {
   const rows = await db
-    .select({ id: auditLog.id, action: auditLog.action, actorId: auditLog.userId, actorName: users.name, targetId: auditLog.targetId, meta: auditLog.meta, at: auditLog.createdAt })
+    .select({ id: auditLog.id, action: auditLog.action, actorId: auditLog.userId, actorName: users.name, actorEmail: users.email, targetId: auditLog.targetId, meta: auditLog.meta, at: auditLog.createdAt })
     .from(auditLog)
     .leftJoin(users, eq(auditLog.userId, users.id))
     .where(and(eq(auditLog.studioId, studioId), or(like(auditLog.action, "team.%"), like(auditLog.action, "security.%"))))
     .orderBy(desc(auditLog.createdAt))
     .limit(limit);
   const targetIds = [...new Set(rows.map((r) => r.targetId).filter((id): id is string => Boolean(id)))];
-  const targets = targetIds.length ? await db.select({ id: users.id, name: users.name }).from(users).where(inArray(users.id, targetIds)) : [];
-  return rows.map((r) => ({ ...r, targetName: targets.find((t) => t.id === r.targetId)?.name ?? null }));
+  const targets = targetIds.length ? await db.select({ id: users.id, name: users.name, email: users.email }).from(users).where(inArray(users.id, targetIds)) : [];
+  return rows.map((r) => {
+    const target = targets.find((t) => t.id === r.targetId);
+    return { ...r, targetName: target?.name ?? null, targetEmail: target?.email ?? null };
+  });
 }
 
 /** One person in the studio, with their sign-in history, devices and passkeys. Null when they are not in this studio. */
@@ -185,4 +188,30 @@ export async function loadActiveSessions(userId: string) {
         .where(and(eq(signInEvents.userId, userId), inArray(signInEvents.sessionId, ids)))
     : [];
   return rows.map((r) => ({ ...r, event: events.find((e) => e.sessionId === r.id) ?? null }));
+}
+
+/**
+ * What the Team list shows when a person's row is opened, for everyone on the list at once: their last five sign
+ * ins, their passkeys, who added them, and the latest team and security changes to or by them. Read only.
+ */
+export async function loadTeamPanels(studioId: string, userIds: string[]) {
+  if (!userIds.length) return { signIns: new Map<string, Awaited<ReturnType<typeof loadSignInHistory>>>(), keys: [], added: [], activity: [] };
+  const [signIns, keys, added, activity] = await Promise.all([
+    Promise.all(userIds.map(async (id) => [id, await loadSignInHistory(id, 5)] as const)),
+    db.select({ id: passkeys.id, userId: passkeys.userId, name: passkeys.name, createdAt: passkeys.createdAt }).from(passkeys).where(inArray(passkeys.userId, userIds)).orderBy(asc(passkeys.createdAt)),
+    db
+      .select({ targetId: auditLog.targetId, actorName: users.name, at: auditLog.createdAt })
+      .from(auditLog)
+      .leftJoin(users, eq(auditLog.userId, users.id))
+      .where(and(eq(auditLog.studioId, studioId), eq(auditLog.action, "team.member_added"), inArray(auditLog.targetId, userIds)))
+      .orderBy(desc(auditLog.createdAt)),
+    db
+      .select({ id: auditLog.id, action: auditLog.action, actorId: auditLog.userId, actorName: users.name, targetId: auditLog.targetId, meta: auditLog.meta, at: auditLog.createdAt })
+      .from(auditLog)
+      .leftJoin(users, eq(auditLog.userId, users.id))
+      .where(and(eq(auditLog.studioId, studioId), or(like(auditLog.action, "team.%"), like(auditLog.action, "security.%")), or(inArray(auditLog.targetId, userIds), inArray(auditLog.userId, userIds))))
+      .orderBy(desc(auditLog.createdAt))
+      .limit(Math.min(500, userIds.length * 40)),
+  ]);
+  return { signIns: new Map(signIns), keys, added, activity };
 }

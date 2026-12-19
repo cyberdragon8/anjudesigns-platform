@@ -19,7 +19,7 @@ test("passkeys: add one, sign in with it, rename it, remove it, and fall back to
   await signIn(page, people.designer.email);
 
   await page.getByRole("link", { name: "Security" }).filter(shown).click();
-  await expect(page.getByRole("heading", { level: 1 }).filter(shown)).toHaveText("Security");
+  await expect(page.getByRole("heading", { level: 1 }).filter(shown)).toHaveText("My Security");
   await expect(text(page, people.designer.email).first()).toBeVisible();
   await expect(text(page, "You have not added a passkey yet.")).toBeVisible();
 

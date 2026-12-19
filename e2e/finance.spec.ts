@@ -58,14 +58,14 @@ test("finance: an invoice and a bill show in profit and loss, GST and payments",
 
   // The settings page has the checklist and the finance defaults, which save.
   await accountingFromDisconnected(page);
-  await expect(region(page, "Setup checklist")).toContainText("Ready to Connect");
+  await expect(page.getByRole("navigation", { name: "Accounting setup" }).filter(shown)).toContainText("Ready to Connect");
   const finance = form(page, "Finance settings");
   await expect(finance.getByLabel("Registered for GST")).toBeChecked();
-  await finance.getByLabel("Payment Terms (Days)").fill("500");
+  await finance.getByLabel("Payment Terms").fill("500");
   await button(page, "Save Finance Settings").click();
   await expect(text(page, "Enter a number of days from 0 to 120")).toBeVisible();
-  await finance.getByLabel("Payment Terms (Days)").fill("14");
-  await finance.getByLabel("Deposit (%)").fill("50");
+  await finance.getByLabel("Payment Terms").fill("14");
+  await finance.getByLabel("Client Deposit").fill("50");
   await finance.getByLabel("BAS Lodged").selectOption("quarterly");
   await finance.getByLabel("Financial Year Starts").selectOption({ label: "July" });
   await button(page, "Save Finance Settings").click();
@@ -84,7 +84,8 @@ test("finance: an invoice and a bill show in profit and loss, GST and payments",
   await button(page, "Save Accounting Settings").click();
   await expect(text(page, "Accounting settings saved")).toBeVisible();
   await page.goto("/settings/accounting");
-  await expect(region(page, "Setup checklist")).toContainText("Connected to Demo Company (AU)");
+  await expect(page.getByRole("navigation", { name: "Accounting setup" }).filter(shown)).toContainText("Connected");
+  await expect(region(page, "Xero connection")).toContainText("Demo Company (AU)");
 
   // The figures before, so other tests' invoices in the same studio do not matter.
   const before = await readFigures(page);
@@ -214,6 +215,11 @@ test("finance: an invoice and a bill show in profit and loss, GST and payments",
   await expect(region(page, "Money owed to you")).toContainText(projectName);
   await financeTab(page, "Money Out").click();
   await expect(region(page, "Bills to pay")).not.toContainText(projectName);
+  // Money Out's second view is Supplier Payments, kept in the address.
+  await page.getByRole("navigation", { name: "Money out" }).filter(shown).getByRole("link", { name: "Supplier Payments" }).click();
+  await expect(page).toHaveURL(/tab=money-out&view=supplier-payments/);
+  await expect(region(page, "Supplier payments")).toBeVisible();
+  await page.goBack();
 
   // The back button returns to the tab before.
   await page.goBack();
