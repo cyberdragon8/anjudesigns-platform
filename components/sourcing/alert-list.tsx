@@ -27,11 +27,11 @@ function Substitutes({ alert, items, onSwap, busy }: { alert: AlertCard; items: 
   }
   return (
     <div>
-      <h4 className="text-sm font-medium">Suggested Substitutes</h4>
+      <h4 className="font-sans text-sm font-medium tracking-normal">Suggested Substitutes</h4>
       <p className="text-[13px] text-muted-foreground">In stock, within 15% of the price and a similar size.</p>
-      <ul aria-label={`Substitutes for ${alert.productName}`} className="mt-3 grid gap-3 sm:grid-cols-3">
+      <ul aria-label={`Substitutes for ${alert.productName}`} className="mt-2 grid gap-3 sm:grid-cols-3 lg:max-w-3xl">
         {items.map((item) => (
-          <li key={item.id} className="flex flex-col rounded-xl bg-card p-3 ring-1 ring-foreground/[0.08]">
+          <li key={item.id} className="flex flex-col rounded-xl bg-background/60 p-3 ring-1 ring-foreground/[0.08]">
             {item.image ? (
               // eslint-disable-next-line @next/next/no-img-element -- supplier's own product image
               <img src={item.image} alt="" referrerPolicy="no-referrer" loading="lazy" className="aspect-square w-full rounded-lg bg-white object-contain p-2" />
@@ -79,26 +79,26 @@ function AlertItem({ alert, showProject }: { alert: AlertCard; showProject: bool
   }
 
   return (
-    <li aria-label={`${alert.kindLabel}: ${alert.productName}`} className="grid gap-4 rounded-2xl bg-card p-5 shadow-[var(--shadow-soft)] ring-1 ring-foreground/[0.06] sm:p-6">
-      <div className="flex flex-wrap items-start gap-4">
+    <li aria-label={`${alert.kindLabel}: ${alert.productName}`} className="grid gap-2.5 px-5 py-4">
+      <div className="flex flex-wrap items-start gap-3">
         {alert.image ? (
           // eslint-disable-next-line @next/next/no-img-element -- supplier's own product image
-          <img src={alert.image} alt="" referrerPolicy="no-referrer" loading="lazy" className="size-16 shrink-0 rounded-xl bg-white object-contain ring-1 ring-foreground/[0.06]" />
+          <img src={alert.image} alt="" referrerPolicy="no-referrer" loading="lazy" className="size-12 shrink-0 rounded-lg bg-white object-contain ring-1 ring-foreground/10" />
         ) : (
-          <span aria-hidden className="size-16 shrink-0 rounded-xl border border-dashed border-foreground/15 bg-background" />
+          <span aria-hidden className="size-12 shrink-0 rounded-lg border border-dashed border-foreground/15 bg-background" />
         )}
         <div className="min-w-0 flex-1">
-          <p className="flex flex-wrap items-center gap-2">
+          <p className="flex flex-wrap items-baseline gap-x-3 gap-y-0.5">
             <Pill tone={kindTone[alert.kind]}>{alert.kindLabel}</Pill>
             {open ? null : <Pill>{alert.statusLabel}</Pill>}
             <span className="text-[13px] text-muted-foreground">{alert.when}</span>
           </p>
-          <h3 className="mt-1.5 font-sans text-[17px] font-medium leading-snug">
+          <h3 className="font-sans text-[15px] font-medium leading-snug tracking-normal">
             <Link href={`/catalogue/${alert.productId}`} className="underline-offset-4 hover:underline">
               {alert.productName}
             </Link>
           </h3>
-          <p className="mt-0.5 text-sm text-muted-foreground">
+          <p className="text-[13px] text-muted-foreground">
             {alert.supplierName}. Selected for {alert.slotName}
             {alert.quantity > 1 ? ` × ${alert.quantity}` : ""} in {alert.roomName}
             {showProject ? (
@@ -114,7 +114,7 @@ function AlertItem({ alert, showProject }: { alert: AlertCard; showProject: bool
         </div>
       </div>
 
-      <div className="grid gap-1 text-[15px] leading-relaxed">
+      <div className="grid gap-0.5 text-sm leading-relaxed">
         <p className="font-medium">{alert.headline}</p>
         {alert.budgetLines.map((line) => (
           <p key={line}>{line}</p>
@@ -127,7 +127,7 @@ function AlertItem({ alert, showProject }: { alert: AlertCard; showProject: bool
       {open && alert.stillSelected && substitutes ? <Substitutes alert={alert} items={substitutes} busy={busy} onSwap={(item) => run(() => swapAlertProduct(alert.id, item.variantId!), `Swapped for ${item.name}`)} /> : null}
 
       {open ? (
-        <div className="flex flex-wrap items-center gap-x-4 gap-y-2 border-t border-border/70 pt-4">
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
           {alert.kind === "price" && alert.stillSelected ? (
             <Button type="button" disabled={busy} className="pointer-coarse:h-11" aria-label={`Accept the new price of ${alert.productName}`} onClick={() => run(() => acceptAlertPrice(alert.id), "New price accepted")}>
               Accept New Price
@@ -151,10 +151,10 @@ function AlertItem({ alert, showProject }: { alert: AlertCard; showProject: bool
   );
 }
 
-/** Price and stock alerts as cards, each with Accept New Price, Swap for a Substitute and Dismiss. */
+/** Price and stock alerts as rows in one panel, each with Accept New Price, Swap for a Substitute and Dismiss. */
 export function AlertList({ alerts, showProject, label }: { alerts: AlertCard[]; showProject: boolean; label: string }) {
   return (
-    <ul aria-label={label} className="grid gap-5">
+    <ul aria-label={label} className="divide-y divide-border/70 rounded-[0.875rem] bg-card shadow-[var(--shadow-soft)] ring-1 ring-foreground/[0.06]">
       {alerts.map((alert) => (
         <AlertItem key={alert.id} alert={alert} showProject={showProject} />
       ))}
