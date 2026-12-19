@@ -187,6 +187,7 @@ Route handlers under `app/api/`. `proxy.ts` does not run on `/api` paths, so eac
 | `/api/cron/scrape-due` | GET | Starts supplier imports that are due | Vercel Cron (`CRON_SECRET` bearer token) | `app/api/cron/scrape-due/route.ts` |
 | `/api/cron/presentation-reminders` | GET | Presentation reminders and daily housekeeping | Vercel Cron (`CRON_SECRET` bearer token) | `app/api/cron/presentation-reminders/route.ts` |
 | `/api/cron/signing-reminders` | GET | One reminder for each proposal still waiting to be signed | Vercel Cron (`CRON_SECRET` bearer token) | `app/api/cron/signing-reminders/route.ts` |
+| `/api/cron/payment-reminders` | GET | Payment reminders due today, for studios that have them switched on | Vercel Cron (`CRON_SECRET` bearer token) | `app/api/cron/payment-reminders/route.ts` |
 | `/api/cron/xero-sync` | GET | Checks open invoices and bills against Xero | Vercel Cron (`CRON_SECRET` bearer token) | `app/api/cron/xero-sync/route.ts` |
 
 ## Other Routes

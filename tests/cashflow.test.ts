@@ -342,6 +342,10 @@ describe("merge fields", () => {
     expect(timelineText({ status: "sent", sequence: 2, stepKey: "overdue_7", sentOn: "2027-01-12" })).toBe("Reminder 2 Sent 12 Jan");
     expect(timelineText({ status: "sent", sequence: 5, stepKey: "final", sentOn: "2027-02-15" })).toBe("Reminder 5 Sent 15 Feb, Final Notice");
     expect(timelineText({ status: "skipped", sequence: null, stepKey: "overdue_14", sentOn: "2027-01-28" })).toBe("Second Overdue Reminder Skipped 28 Jan");
+    // Held back by the email rules reads differently from a step someone chose to skip.
+    expect(timelineText({ status: "skipped", sequence: 3, stepKey: "overdue_14", sentOn: "2027-01-28", error: "Not Sent, Unsubscribed" })).toBe("Second Overdue Reminder Not Sent, Unsubscribed 28 Jan");
+    expect(timelineText({ status: "skipped", sequence: 3, stepKey: "overdue_14", sentOn: "2027-01-28", error: "Not Sent, Address Bounced" })).toBe("Second Overdue Reminder Not Sent, Address Bounced 28 Jan");
+    expect(timelineText({ status: "skipped", sequence: null, stepKey: "overdue_14", sentOn: "2027-01-28", error: null })).toBe("Second Overdue Reminder Skipped 28 Jan");
   });
 
   it("keeps the saved wording and falls back to the defaults", () => {

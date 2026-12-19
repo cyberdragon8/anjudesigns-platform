@@ -191,6 +191,12 @@ test("cash flow, reminders and margin guardrails work together on one project", 
   expect(sent.text).toContain("Amount Owing: $1,100");
   expect(sent.text).toContain("BSB 000 000");
   expect(sent.text).not.toMatch(/[{}]/);
+  // An optional email: the shared footer names the sender, says why once, and carries the client's own unsubscribe link.
+  expect(sent.text).toContain("\n--\nSent by ");
+  expect(sent.text.match(/You are receiving this because/g)).toHaveLength(1);
+  expect(sent.text).toMatch(/You are receiving this because an invoice from .+ for your project is due\./);
+  const unsubscribe = sent.text.match(/Unsubscribe from these emails: (\S+)/)?.[1];
+  expect(unsubscribe).toBeTruthy();
 
   // Sending the same reminder again finds it already sent, so the next one offered is the due date step.
   await expect(reminders).toContainText("Next: Due Today");
@@ -209,6 +215,20 @@ test("cash flow, reminders and margin guardrails work together on one project", 
   await reminders.getByRole("button", { name: /^Resume reminders for/ }).click();
   await expect(text(page, "Reminders resumed")).toBeVisible();
   await expect.poll(() => mailTo(clientEmail).length).toBe(1);
+
+  // The client unsubscribes from the link in their reminder, without signing in. The next reminder is held back,
+  // the timeline says why, and nothing more reaches them.
+  const visitor = await page.context().browser()!.newContext();
+  const open = await visitor.newPage();
+  await open.goto(new URL(unsubscribe!).pathname);
+  await open.getByRole("button", { name: "Unsubscribe", exact: true }).filter(shown).click();
+  await expect(open.getByRole("heading", { name: "You Are Unsubscribed" }).filter(shown)).toBeVisible();
+  await visitor.close();
+  await reminders.getByRole("button", { name: /^Send a reminder for .* now$/ }).click();
+  await reminders.getByRole("button", { name: "Confirm Send" }).click();
+  await expect(text(page, /Not Sent, Unsubscribed\. The client's email choices are on their client page\./)).toBeVisible();
+  await expect(reminders.getByRole("list", { name: /^Reminder timeline for/ })).toContainText("Not Sent, Unsubscribed");
+  expect(mailTo(clientEmail)).toHaveLength(1);
 
   // The Activity tab records the reminder.
   await projectTab(page, "Activity").click();

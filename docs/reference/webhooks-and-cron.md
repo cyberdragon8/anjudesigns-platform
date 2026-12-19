@@ -72,6 +72,7 @@ Scheduled jobs are Vercel Cron entries in `vercel.ts`. Vercel calls each path wi
 | `/api/cron/xero-sync` | `0 19 * * *` | 7 pm daily | 5 am daily | Check invoices and bills still open in Xero |
 | `/api/cron/presentation-reminders` | `0 23 * * *` | 11 pm daily | 9 am daily | One reminder per presentation waiting three days. Also clears old rate limit counters and sign in records older than twelve months |
 | `/api/cron/signing-reminders` | `30 23 * * *` | 11:30 pm daily | 9:30 am daily | One reminder per proposal still waiting to be signed, the number of days before its link runs out that the studio chose in Proposal Settings. An optional email (`signing_reminder`), so it is not sent to someone who has unsubscribed |
+| `/api/cron/payment-reminders` | `5 23 * * *` | 11:05 pm daily | 9:05 am daily | For every studio with payment reminders switched on, the reminders due today. Optional emails (`payment_reminder`, `payment_reminder_final`), one person at a time, so a client who has unsubscribed is not sent one and the step is recorded as Not Sent, Unsubscribed |
 
 ### Limits per Run
 
@@ -98,6 +99,7 @@ Each answers with a small JSON summary, useful when reading logs.
 | `xero-sync` | `studios`, `checked` |
 | `presentation-reminders` | `presentations`, `sent` |
 | `signing-reminders` | `sent`, `skipped` (held back because the person unsubscribed or their address bounced) |
+| `payment-reminders` | `studios`, `sent`, `failed`, `skipped` (held back because the client unsubscribed or their address is flagged), `day` |
 
 ### Running One by Hand
 

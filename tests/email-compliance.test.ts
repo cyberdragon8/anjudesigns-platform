@@ -106,7 +106,7 @@ describe("every caller names its kind", () => {
 
   it("uses the kinds that have a sender today", () => {
     const used = new Set(calls.flatMap((c) => c.kinds));
-    for (const id of ["sign_in_code", "passkey_added", "team_invite", "portal_invite", "presentation_ready", "presentation_reminder", "portal_message", "signing_request", "agreement_request", "supplier_order", "project_mail", "weekly_summary", "monthly_summary", "mail_digest", "delivery_notice", "trade_booking", "enquiry_acknowledgement", "enquiry_notice", "signing_reminder", "signing_outcome_notice"]) expect(used, id).toContain(id);
+    for (const id of ["sign_in_code", "passkey_added", "team_invite", "portal_invite", "presentation_ready", "presentation_reminder", "portal_message", "signing_request", "agreement_request", "supplier_order", "project_mail", "weekly_summary", "monthly_summary", "mail_digest", "delivery_notice", "trade_booking", "enquiry_acknowledgement", "enquiry_notice", "signing_reminder", "signing_outcome_notice", "payment_reminder", "payment_reminder_final"]) expect(used, id).toContain(id);
   });
 
   it("sends nothing around sendEmail", () => {

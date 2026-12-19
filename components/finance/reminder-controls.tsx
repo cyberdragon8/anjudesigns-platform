@@ -27,7 +27,11 @@ export function ReminderActions({ invoiceId, name, nextStep, hold, canSend }: { 
     setError(null);
     const result = await action().catch(() => null);
     setBusy(null);
-    if (!result?.ok) return setError(result && "formError" in result && result.formError ? result.formError : genericFailure);
+    if (!result?.ok) {
+      // A reminder held back, for example because the client unsubscribed, is still written to the timeline, so show it.
+      router.refresh();
+      return setError(result && "formError" in result && result.formError ? result.formError : genericFailure);
+    }
     toast.success(done);
     router.refresh();
   };

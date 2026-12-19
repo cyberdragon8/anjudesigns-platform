@@ -148,7 +148,7 @@ function reminderHtml(email: ReminderEmail, studioName: string) {
  * after the client's has gone, marked as a copy, with its own unsubscribe link. A copy is never sent when the
  * client's reminder was held back, and a copy that fails never changes what is recorded for the client.
  */
-async function deliverReminder(input: { studioId: string; invoiceId: string; projectId: string; final: boolean; to: string; copyTo: string[]; studioName: string; email: ReminderEmail }): Promise<{ ok: boolean; skipped?: SkipReason }> {
+export async function deliverReminder(input: { studioId: string; invoiceId: string; projectId: string; final: boolean; to: string; copyTo: string[]; studioName: string; email: ReminderEmail }): Promise<{ ok: boolean; skipped?: SkipReason }> {
   const html = reminderHtml(input.email, input.studioName);
   const client = input.to.trim().toLowerCase();
   const copies = [...new Set(input.copyTo.map((address) => address.trim().toLowerCase()).filter((address) => address && address !== client))];

@@ -97,6 +97,7 @@ Schedules are set in `vercel.ts`. Vercel Cron runs in UTC. The studio is in Bris
 | `/api/cron/xero-sync` | `0 19 * * *` | 5 am daily | For every studio with a connected Xero, checks invoices and bills still open in Xero, in case a webhook was missed |
 | `/api/cron/presentation-reminders` | `0 23 * * *` | 9 am daily | Sends one reminder for each presentation published three or more days ago with no decisions and no reminder sent. Up to 50 per run. Also does the daily housekeeping below |
 | `/api/cron/signing-reminders` | `30 23 * * *` | 9:30 am daily | Sends one reminder for each proposal still waiting to be signed, when its link runs out within the number of days the studio chose in Proposal Settings and it was sent at least a day ago. The reminder is the optional `signing_reminder` email, sent to one person with an unsubscribe link. The person's choices are checked first, so someone who gets no reminder keeps the link they have. Otherwise the reminder carries a fresh link and the earlier one stops working. Up to 200 per run |
+| `/api/cron/payment-reminders` | `5 23 * * *` | 9:05 am daily | For every studio with payment reminders switched on, sends the reminders due today. Each is claimed under a key that can exist only once, so nothing goes twice. A reminder is an optional email to one person. The studio's copy addresses each get their own separate send. A client who has unsubscribed is not sent one: the step is recorded as Not Sent, Unsubscribed and is not tried again |
 
 Housekeeping done by `presentation-reminders`:
 
