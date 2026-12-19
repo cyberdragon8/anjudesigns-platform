@@ -24,7 +24,7 @@ export default async function ActivityPage({ params }: { params: Promise<{ proje
       <SectionHeader title="Activity" intro="Everything that has happened on this project, newest first." route="/projects/[projectId]/activity" />
       <Panel className="rise">
         <ActivityTimeline items={activity.items} />
-        {activity.more ? <p className="mt-8 text-sm text-muted-foreground">Showing the latest {LIMIT.toLocaleString("en-AU")} entries.</p> : null}
+        {activity.more ? <p className="mt-5 text-sm text-muted-foreground">Showing the latest {LIMIT.toLocaleString("en-AU")} entries.</p> : null}
       </Panel>
     </>
   );

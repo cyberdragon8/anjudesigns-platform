@@ -67,46 +67,46 @@ export function DraftReview({ projectId, documentId, initial }: { projectId: str
 
   return (
     <FormProvider {...form}>
-      <form onSubmit={onSubmit} noValidate className="grid max-w-4xl gap-6">
-        <fieldset className="grid min-w-0 gap-6 rounded-2xl bg-card p-6 shadow-[var(--shadow-soft)] ring-1 ring-foreground/[0.06] sm:p-8">
-          <legend className="float-left w-full font-heading text-[1.75rem] leading-tight">Project and Client</legend>
+      <form onSubmit={onSubmit} noValidate className="grid max-w-4xl gap-4">
+        <fieldset className="grid min-w-0 gap-2 rounded-[0.875rem] bg-card p-5 shadow-[var(--shadow-soft)] ring-1 ring-foreground/[0.06]">
+          <legend className="float-left mb-1 w-full font-heading text-xl leading-tight">Project and Client</legend>
           <TextField<DraftInput> name="name" label="Project Name" maxLength={120} autoComplete="off" />
-          <div className="grid gap-6 sm:grid-cols-3">
+          <div className="grid gap-x-3 gap-y-2 sm:grid-cols-3">
             <TextField<DraftInput> name="clientName" label="Client Name" maxLength={120} autoComplete="off" />
             <TextField<DraftInput> name="clientEmail" label="Client Email" type="email" autoComplete="off" />
             <TextField<DraftInput> name="clientPhone" label="Client Phone" type="tel" autoComplete="off" />
           </div>
           <TextField<DraftInput> name="siteAddress" label="Site Address" maxLength={300} autoComplete="off" />
-          <div className="grid gap-6 sm:grid-cols-2">
+          <div className="grid max-w-md gap-x-3 gap-y-2 sm:grid-cols-2">
             <TextField<DraftInput> name="startDate" label="Start Date" type="date" />
             <TextField<DraftInput> name="targetDate" label="Target Completion Date" type="date" />
           </div>
         </fieldset>
 
-        <fieldset className="grid min-w-0 gap-6 rounded-2xl bg-card p-6 shadow-[var(--shadow-soft)] ring-1 ring-foreground/[0.06] sm:p-8">
-          <legend className="float-left w-full font-heading text-[1.75rem] leading-tight">Budget</legend>
-          <TextField<DraftInput> name="budget" label="Client Budget (AUD)" tip="project.budget" inputMode="decimal" autoComplete="off" />
+        <fieldset className="grid min-w-0 gap-2 rounded-[0.875rem] bg-card p-5 shadow-[var(--shadow-soft)] ring-1 ring-foreground/[0.06]">
+          <legend className="float-left mb-1 w-full font-heading text-xl leading-tight">Budget</legend>
+          <TextField<DraftInput> name="budget" label="Client Budget (AUD)" tip="project.budget" inputMode="decimal" autoComplete="off" className="sm:max-w-48" />
           <CheckboxField<DraftInput> name="gstInclusive" label="This Budget Includes GST" tip="project.gst" />
         </fieldset>
 
-        <fieldset className="grid min-w-0 gap-6 rounded-2xl bg-card p-6 shadow-[var(--shadow-soft)] ring-1 ring-foreground/[0.06] sm:p-8">
-          <legend className="float-left w-full font-heading text-[1.75rem] leading-tight">Brief</legend>
+        <fieldset className="grid min-w-0 gap-2 rounded-[0.875rem] bg-card p-5 shadow-[var(--shadow-soft)] ring-1 ring-foreground/[0.06]">
+          <legend className="float-left mb-1 w-full font-heading text-xl leading-tight">Brief</legend>
           <TextAreaField<DraftInput> name="brief" label="Design Brief" rows={5} className="min-h-32" />
           <TextAreaField<DraftInput> name="scope" label="Scope of Work" rows={5} className="min-h-32" hint="One item per line" />
           <TextAreaField<DraftInput> name="constraints" label="Constraints and Must Haves" rows={4} className="min-h-24" hint="One item per line" />
         </fieldset>
 
-        <fieldset className="grid min-w-0 gap-4 rounded-2xl bg-card p-6 shadow-[var(--shadow-soft)] ring-1 ring-foreground/[0.06] sm:p-8">
-          <legend className="float-left w-full font-heading text-[1.75rem] leading-tight">Rooms</legend>
-          {rooms.fields.length === 0 ? <p className="text-muted-foreground">No rooms were found in the document. You can add rooms on the project&apos;s Rooms tab.</p> : null}
+        <fieldset className="grid min-w-0 gap-3 rounded-[0.875rem] bg-card p-5 shadow-[var(--shadow-soft)] ring-1 ring-foreground/[0.06]">
+          <legend className="float-left mb-1 w-full font-heading text-xl leading-tight">Rooms</legend>
+          {rooms.fields.length === 0 ? <p className="text-sm text-muted-foreground">No rooms were found in the document. You can add rooms on the project&apos;s Rooms tab.</p> : null}
           {rooms.fields.map((room, i) => (
-            <div key={room.id} className="grid gap-5 rounded-2xl bg-background/60 p-5 ring-1 ring-foreground/[0.06] sm:p-6">
+            <div key={room.id} className="grid gap-2 rounded-xl bg-background/60 p-4 ring-1 ring-foreground/[0.06]">
               <CheckboxField<DraftInput> name={`rooms.${i}.include`} label="Add This Room" />
-              <div className="grid gap-5 sm:grid-cols-2">
+              <div className="grid gap-x-3 gap-y-2 sm:grid-cols-2">
                 <TextField<DraftInput> name={`rooms.${i}.name`} label="Room Name" maxLength={80} autoComplete="off" />
                 <TextField<DraftInput> name={`rooms.${i}.type`} label="Room Type" maxLength={60} autoComplete="off" />
               </div>
-              <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
+              <div className="grid gap-x-3 gap-y-2 sm:grid-cols-2 lg:grid-cols-4">
                 <TextField<DraftInput> name={`rooms.${i}.length`} label="Length (m)" inputMode="decimal" autoComplete="off" />
                 <TextField<DraftInput> name={`rooms.${i}.width`} label="Width (m)" inputMode="decimal" autoComplete="off" />
                 <TextField<DraftInput> name={`rooms.${i}.height`} label="Ceiling Height (m)" inputMode="decimal" autoComplete="off" />
@@ -119,7 +119,7 @@ export function DraftReview({ projectId, documentId, initial }: { projectId: str
 
         <FormError message={formError} />
         <div className="flex flex-wrap items-center gap-x-6 gap-y-3 pt-2">
-          <Button type="submit" size="lg" disabled={form.formState.isSubmitting}>
+          <Button type="submit" disabled={form.formState.isSubmitting}>
             {form.formState.isSubmitting ? "Applying" : "Apply to Project"}
           </Button>
           <p className="text-sm text-muted-foreground">Nothing is saved to the project until you apply.</p>
