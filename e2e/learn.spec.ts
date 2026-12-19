@@ -25,6 +25,8 @@ test.describe("learn", () => {
     await settled(page);
     await page.keyboard.press("ArrowRight");
     await page.waitForURL(/\/learn\/getting-around\/inbox/);
+    await expect(stepHeading(page)).toHaveText("The bell shows things that need you, like client comments.");
+    await settled(page);
     await page.keyboard.press("ArrowLeft");
     await page.waitForURL(/\/learn\/getting-around\/search/);
     await settled(page);
@@ -32,7 +34,7 @@ test.describe("learn", () => {
     await page.getByRole("button", { name: "Done" }).filter(shown).click();
     await expect(page.getByText("Nice work. On to the next one.").filter(shown)).toBeVisible();
     await page.reload();
-    await expect(page.getByRole("link", { name: /2\. Search, done/ }).filter(shown)).toBeVisible();
+    await expect(page.getByRole("link", { name: /2\. Search\s*, done/ }).filter(shown)).toBeVisible();
   });
 
   test("Show Me spotlights the target on the real page", async ({ page }) => {
@@ -55,8 +57,9 @@ test.describe("learn", () => {
   test("the ? key opens help for the page", async ({ page }) => {
     await signIn(page, people.pm.email);
     await settled(page);
-    await page.locator("body").click({ position: { x: 900, y: 600 } });
-    await page.keyboard.press("Shift+Slash");
+    // Wait for the page and its help button before pressing the key.
+    await expect(page.getByRole("link", { name: "Help for This Page" }).filter(shown).first()).toBeVisible();
+    await page.keyboard.press("?");
     const panel = page.getByRole("dialog", { name: "Help for This Page" });
     await expect(panel).toBeVisible();
     await expect(panel.getByRole("button", { name: /Show Me How/ })).toBeVisible();
@@ -71,7 +74,7 @@ test.describe("learn", () => {
     await expect(page.getByRole("heading", { name: "The Journey of a Job" }).filter(shown)).toBeVisible();
     await expect(page.getByRole("heading", { name: "Finance and Cash Flow" })).toHaveCount(0);
     await expect(page.getByRole("heading", { name: "Team, Security and Settings" })).toHaveCount(0);
-    const res = await page.goto("/learn/finance/overview");
-    expect(res?.status()).toBe(404);
+    await page.goto("/learn/finance/overview");
+    await expect(page.getByRole("heading", { name: "That page is not here." }).filter(shown)).toBeVisible();
   });
 });

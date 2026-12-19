@@ -11,7 +11,9 @@ import { matchRoute, stepsForRoute } from "@/lib/learn/routes";
 import { cn } from "@/lib/utils";
 import { OPEN_STUCK_EVENT, startTour } from "./events";
 
-const typing = (el: EventTarget | null) => el instanceof HTMLElement && (el.isContentEditable || ["INPUT", "TEXTAREA", "SELECT"].includes(el.tagName));
+// Typing in a field the person can see. A field left focused on a page that has been moved away from does not count.
+const typing = (el: EventTarget | null) =>
+  el instanceof HTMLElement && (el.isContentEditable || ["INPUT", "TEXTAREA", "SELECT"].includes(el.tagName)) && (typeof el.checkVisibility !== "function" || el.checkVisibility());
 const lessonRoutes = [...new Set(allSteps.map((s) => s.route))];
 const helpRoutes = Object.keys(routeHelp);
 

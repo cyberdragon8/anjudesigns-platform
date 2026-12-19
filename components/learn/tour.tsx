@@ -71,6 +71,8 @@ export function GuideTour() {
   }, [begin]);
 
   useEffect(() => {
+    // Learn's own pages pass the tour on to the real page, so it starts only once that page has opened.
+    if (pathname.startsWith("/learn")) return;
     const url = new URL(window.location.href);
     const tour = url.searchParams.get("tour");
     if (!tour) return;
@@ -82,7 +84,7 @@ export function GuideTour() {
 
   // Find the element for the current step, waiting a moment for the page to finish loading.
   useEffect(() => {
-    if (!step) return;
+    if (!step || pathname.startsWith("/learn")) return;
     if (!routeRegex(step.route).test(pathname)) {
       // This step is on another page: open it there and carry on the tour.
       router.push(`/learn/go/${encodeURIComponent(step.id)}?tour=${encodeURIComponent(steps.slice(index).map((s) => s.id).join(","))}`);
