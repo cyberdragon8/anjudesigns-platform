@@ -42,7 +42,7 @@ export default async function TasksPage({ searchParams }: PageProps<"/tasks">) {
     <>
       <PageHeader title="Tasks" intro="What needs doing across every project, and what needs attention today." route="/tasks" />
 
-      <NeedsAttention ctx={ctx} now={now} className="rise mb-10" />
+      <NeedsAttention ctx={ctx} now={now} onTasksPage className="rise mb-8" />
 
       {seesStudio ? (
         <nav aria-label="Whose tasks" className="rise mb-6 inline-flex rounded-lg bg-muted p-1 text-sm">
