@@ -1,8 +1,8 @@
 import { Download } from "lucide-react";
 import type { Metadata } from "next";
 import { TokenManager } from "@/components/clipper/token-manager";
-import { PageHeader } from "@/components/shell/page-header";
-import { Panel } from "@/components/ui/panel";
+import { SettingsCard } from "@/components/settings/kit";
+import { SettingsGrid, SettingsHeader, SettingsPage } from "@/components/settings/page-parts";
 import { requirePermission } from "@/lib/auth/session";
 import { listTokens } from "@/lib/clipper/auth";
 import { formatDateTime, formatTimestamp } from "@/lib/format";
@@ -28,15 +28,35 @@ export default async function ClipperSettingsPage() {
   const tokens = await listTokens(ctx.studio.id, ctx.user.id);
 
   return (
-    <>
-      <PageHeader title="Web Clipper" intro="Save a product from any website while you look at it, straight into your catalogue or onto a project item." route="/settings/clipper" />
+    <SettingsPage>
+      <SettingsHeader title="Web Clipper" intro="Save a product from any website into your catalogue or onto a project item." route="/settings/clipper" />
 
-      <div className="grid max-w-5xl gap-6">
-        <Panel className="rise" title="Install the Extension" description="For Chrome and Edge on a computer. A store listing is on the way. Until then it is loaded by hand, which takes about two minutes.">
+      <SettingsGrid
+        aside={
+          <>
+            <SettingsCard
+              title="Your Tokens"
+              line={`The Web Clipper signs in as you, ${ctx.user.name}.`}
+              status={tokens.length ? { tone: "good", text: tokens.length === 1 ? "1 Token" : `${tokens.length} Tokens` } : { tone: "attention", text: "No Token Yet" }}
+              explain={<p>A token can only clip products. It cannot read prices, clients or anything else, and you can revoke it at any time.</p>}
+            >
+              <TokenManager tokens={tokens.map((t) => ({ id: t.id, name: t.name, prefix: t.prefix, created: formatTimestamp(t.createdAt), lastUsed: t.lastUsedAt ? `Last used ${formatDateTime(t.lastUsedAt)}.` : "Not used yet." }))} />
+            </SettingsCard>
+            <SettingsCard title="How It Treats Websites" line="It only reads the page you have open, when you click it.">
+              <ul className="grid gap-2 text-sm leading-relaxed text-muted-foreground">
+                <li>It never browses on its own, and it sends nothing until you choose Send.</li>
+                <li>Pictures and specification files you tick are copied into your studio&apos;s library by Studio Anju, from public web addresses only.</li>
+                <li>Check your trade agreement with a supplier before saving their trade-only prices or files.</li>
+              </ul>
+            </SettingsCard>
+          </>
+        }
+      >
+        <SettingsCard title="Install the Extension" line="For Chrome and Edge on a computer. It takes about two minutes." explain={<p>A store listing is on the way. Until then the Web Clipper is loaded by hand, using the steps below.</p>}>
           <ol className="grid gap-4">
             {steps.map((step, i) => (
-              <li key={step.title} className="grid grid-cols-[2.25rem_1fr] gap-4">
-                <span aria-hidden className="flex size-9 items-center justify-center rounded-full bg-muted font-heading text-lg">
+              <li key={step.title} className="grid grid-cols-[2rem_1fr] gap-3">
+                <span aria-hidden className="flex size-8 items-center justify-center rounded-full bg-muted text-sm font-semibold text-foreground/75 tabular-nums lining-nums">
                   {i + 1}
                 </span>
                 <div>
@@ -46,27 +66,15 @@ export default async function ClipperSettingsPage() {
               </li>
             ))}
           </ol>
-          <div className="mt-6 flex flex-wrap items-center gap-4 border-t border-border/70 pt-6">
-            <a href={DOWNLOAD} download className="inline-flex h-11 items-center gap-2 rounded-md bg-primary px-6 text-sm font-medium text-primary-foreground transition-opacity hover:opacity-90">
+          <div className="mt-5 flex flex-wrap items-center gap-4 border-t border-border/70 pt-5">
+            <a href={DOWNLOAD} download className="inline-flex h-10 items-center gap-2 rounded-md bg-primary px-5 text-sm font-medium pointer-coarse:h-11 text-primary-foreground transition-opacity hover:opacity-90">
               <Download aria-hidden className="size-4" strokeWidth={1.8} />
               Download the Web Clipper
             </a>
-            <p className="text-sm text-muted-foreground">When a new version is released, download it again, replace the folder and choose Reload on the extensions page.</p>
+            <p className="text-sm text-muted-foreground">For a new version, download it again, replace the folder and choose Reload.</p>
           </div>
-        </Panel>
-
-        <Panel className="rise" title="Your Tokens" description={`The Web Clipper signs in as you, ${ctx.user.name}, with a personal token. A token can only clip products. It cannot read prices, clients or anything else, and you can revoke it at any time.`}>
-          <TokenManager tokens={tokens.map((t) => ({ id: t.id, name: t.name, prefix: t.prefix, created: formatTimestamp(t.createdAt), lastUsed: t.lastUsedAt ? `Last used ${formatDateTime(t.lastUsedAt)}.` : "Not used yet." }))} />
-        </Panel>
-
-        <Panel className="rise" title="How It Treats Websites" description="The Web Clipper only reads the page you have open, in your own browser, when you click it.">
-          <ul className="grid gap-2 text-sm leading-relaxed text-muted-foreground">
-            <li>It never browses on its own, and it sends nothing until you choose Send.</li>
-            <li>Pictures and specification files you tick are copied into your studio&apos;s library by Studio Anju, from public web addresses only.</li>
-            <li>Check your trade agreement with a supplier before saving their trade-only prices or files.</li>
-          </ul>
-        </Panel>
-      </div>
-    </>
+        </SettingsCard>
+      </SettingsGrid>
+    </SettingsPage>
   );
 }

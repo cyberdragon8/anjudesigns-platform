@@ -85,7 +85,7 @@ test("finance: an invoice and a bill show in profit and loss, GST and payments",
   await expect(text(page, "Accounting settings saved")).toBeVisible();
   await page.goto("/settings/accounting");
   await expect(page.getByRole("navigation", { name: "Accounting setup" }).filter(shown)).toContainText("Connected");
-  await expect(region(page, "Xero connection")).toContainText("Demo Company (AU)");
+  await expect(region(page, "Xero Connection")).toContainText("Demo Company (AU)");
 
   // The figures before, so other tests' invoices in the same studio do not matter.
   const before = await readFigures(page);

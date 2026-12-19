@@ -7,7 +7,8 @@ import { FormProvider, useForm, useWatch } from "react-hook-form";
 import { toast } from "sonner";
 import { recordPaymentOverride, saveDeliverySettings, saveDeposit } from "@/app/(app)/projects/delivery-actions";
 import { applyServerErrors, CheckboxField, FormError, genericFailure, SelectField, TextAreaField, TextField } from "@/components/form/field";
-import { FormActions, FormPage } from "@/components/form/form-page";
+import { FormPage } from "@/components/form/form-page";
+import { SaveBar } from "@/components/settings/kit";
 import { Button } from "@/components/ui/button";
 import { deliverySettingsSchema, depositSchema, overrideSchema, type DeliverySettingsInput, type DepositInput, type OverrideInput } from "@/lib/validation/deliveries";
 
@@ -140,12 +141,12 @@ export function DeliverySettingsForm({ initial }: { initial: DeliverySettingsInp
     router.refresh();
   });
   return (
-    <FormPage form={form} onSubmit={submit} label="Deposit defaults" embedded bodyClassName="grid gap-x-5 gap-y-3 sm:grid-cols-2">
+    <FormPage form={form} onSubmit={submit} label="Deposit defaults" embedded className="flex flex-1 flex-col" bodyClassName="grid gap-x-5 gap-y-3 sm:grid-cols-2">
         <TextField<DeliverySettingsInput> name="customDepositPercent" label="Custom Orders Deposit" after="%" inputMode="decimal" autoComplete="off" hint="Asked by suppliers on custom and made to order pieces." />
         <TextField<DeliverySettingsInput> name="standardDepositPercent" label="Other Orders Deposit" after="%" inputMode="decimal" autoComplete="off" hint="Asked by suppliers on everything else." />
         <TextField<DeliverySettingsInput> name="clientSharePercent" label="Client Pays Before Ordering" after="%" inputMode="decimal" autoComplete="off" hint="Checked before a client's items are ordered." />
         <div className="sm:col-span-2">
-          <FormActions submitLabel="Save Deposit Defaults" error={formError} requireChanges />
+          <SaveBar label="Save Deposit Defaults" error={formError} />
         </div>
     </FormPage>
   );

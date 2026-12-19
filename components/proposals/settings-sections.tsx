@@ -91,13 +91,14 @@ function Section<T extends FieldValues>({ label, form, action, done, next, child
   );
 }
 
-// A compact card of fields under a small heading, in two columns on wider screens.
+// A compact card of fields under a small heading, the same as every settings card: one line under the heading,
+// then fields in two equal columns that line up, 16px apart.
 function Group({ title, text, children }: { title: string; text?: string; children: ReactNode }) {
   return (
-    <fieldset className="min-w-0 rounded-2xl bg-card px-5 pb-3 pt-4 shadow-[var(--shadow-soft)] ring-1 ring-foreground/[0.06] sm:px-6">
-      <legend className="float-left w-full text-base font-semibold leading-snug">{title}</legend>
-      {text ? <p className="clear-both pt-0.5 text-sm leading-relaxed text-muted-foreground">{text}</p> : null}
-      <div className="clear-both grid gap-x-5 gap-y-1 pt-3 sm:grid-cols-2">{children}</div>
+    <fieldset className="min-w-0 rounded-2xl bg-card px-5 pt-5 pb-3 shadow-[var(--shadow-soft)] ring-1 ring-foreground/[0.06] sm:px-6">
+      <legend className="float-left w-full font-sans text-base font-semibold leading-6">{title}</legend>
+      {text ? <p className="clear-both mt-0.5 text-sm leading-5 text-muted-foreground">{text}</p> : null}
+      <div className="clear-both grid gap-x-4 gap-y-1 pt-4 sm:grid-cols-2">{children}</div>
     </fieldset>
   );
 }
@@ -160,16 +161,16 @@ function Toggle<T extends FieldValues>({ name, label, hint }: { name: Path<T>; l
   const { register } = useFormContext<T>();
   const id = useId();
   return (
-    <label htmlFor={id} className="flex min-h-11 cursor-pointer items-start justify-between gap-4 py-2 sm:col-span-2">
-      <span>
-        <span className="block font-medium">{label}</span>
-        {hint ? <span className="mt-0.5 block text-sm leading-snug text-muted-foreground">{hint}</span> : null}
+    <label htmlFor={id} className="flex min-h-11 cursor-pointer items-center justify-between gap-4 py-1.5 sm:col-span-2">
+      <span className="min-w-0">
+        <span className="block text-sm font-medium">{label}</span>
+        {hint ? <span className="block text-[13px] leading-snug text-muted-foreground">{hint}</span> : null}
       </span>
       <input
         id={id}
         type="checkbox"
         role="switch"
-        className="relative mt-0.5 h-6 w-11 shrink-0 cursor-pointer appearance-none rounded-full bg-foreground/15 transition-colors before:absolute before:left-0.5 before:top-0.5 before:size-5 before:rounded-full before:bg-white before:shadow before:transition-transform checked:bg-[var(--success)] checked:before:translate-x-5 focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
+        className="relative h-6 w-11 shrink-0 cursor-pointer appearance-none rounded-full bg-foreground/15 transition-colors before:absolute before:left-0.5 before:top-0.5 before:size-5 before:rounded-full before:bg-white before:shadow before:transition-transform checked:bg-[var(--success)] checked:before:translate-x-5 focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
         {...register(name)}
       />
     </label>
@@ -183,9 +184,9 @@ export function StudioSection({ initial, logoUrl, next }: { initial: StudioSecti
   const form = useForm<StudioSectionInput>({ resolver: zodResolver(studioSectionSchema), mode: "onTouched", defaultValues: { ...initial, phone: formatAuPhone(initial.phone), abn: formatAbn(initial.abn) } });
   return (
     <Section label="Studio details" form={form} action={saveStudioSection} done="Studio details saved" next={next}>
-      <Group title="How Your Studio Appears" text="You are the Designer on every proposal. These details sit at the foot of each page.">
+      <Group title="How Your Studio Appears" text="You are the Designer on every proposal. These sit at the foot of each page.">
         <div className="sm:col-span-2">
-          <TextField<StudioSectionInput> name="legalName" label="Business Name on Proposals" maxLength={200} autoComplete="organization" hint="Your registered business or company name" />
+          <TextField<StudioSectionInput> name="legalName" label="Business Name on Proposals" maxLength={200} autoComplete="organization" hint="Your registered business name" />
         </div>
         <TextField<StudioSectionInput> name="abn" label="ABN" inputMode="numeric" maxLength={14} autoComplete="off" hint="Optional, 11 digits" />
         <PhoneField<StudioSectionInput> name="phone" label="Phone" autoComplete="tel" />
@@ -307,7 +308,7 @@ export function PaymentSection({ initial, next }: { initial: PaymentSectionInput
       <Group title="Invoices">
         <UnitField<PaymentSectionInput> name="paymentDays" label="Invoices Due Within" inputMode="numeric" suffix="days" />
         <div />
-        <Toggle<PaymentSectionInput> name="chargeInterest" label="Charge Interest on Late Payments" hint="Only after a written reminder, and never on an amount in dispute." />
+        <Toggle<PaymentSectionInput> name="chargeInterest" label="Charge Interest on Late Payments" hint="Only after a written reminder, never on an amount in dispute" />
         {interest ? <UnitField<PaymentSectionInput> name="interestRate" label="Interest Rate" suffix="% a year" /> : null}
       </Group>
       <Group title="Ordering and Delivery">
@@ -410,7 +411,7 @@ function TypePreview({ type, revisionRounds }: { type: ProposalType; revisionRou
   const list = (l?: { lead?: string; items?: { text?: string }[]; after?: string }) => parseBlocks(fillPlaceholders(fromList({ lead: l?.lead ?? "", items: (l?.items ?? []).map((i) => i?.text ?? ""), after: l?.after ?? "" }), values));
   const blocks = [...(v?.scope ?? []).flatMap((s) => [{ type: "h" as const, text: s?.heading ?? "" }, ...list(s?.list)]), { type: "h" as const, text: "Deliverables" }, ...list(v?.deliverables)];
   return (
-    <aside aria-label="Preview" className="rounded-2xl bg-card p-5 text-[14px] shadow-[var(--shadow-soft)] ring-1 ring-foreground/[0.06] 2xl:sticky 2xl:top-6">
+    <aside aria-label="Preview" className="rounded-2xl bg-card px-5 py-5 text-[14px] shadow-[var(--shadow-soft)] ring-1 ring-foreground/[0.06] sm:px-6 xl:sticky xl:top-20">
       <p className="mb-1 text-xs font-medium text-muted-foreground">How the Client Reads It</p>
       <p className="mb-3 text-sm font-semibold">Scope of Services</p>
       {blocks.map((b, i) =>
@@ -468,9 +469,9 @@ export function TypesSection({ initial, revisionRounds, next }: { initial: Types
         })}
       </div>
       {proposalTypes.map((t) => (
-        <div key={t} role="tabpanel" hidden={type !== t} aria-label={proposalTypeLabels[t]} className="grid items-start gap-5 2xl:grid-cols-[minmax(0,1fr)_20rem]">
-          <div className="rounded-2xl bg-card p-5 shadow-[var(--shadow-soft)] ring-1 ring-foreground/[0.06] sm:p-6">
-            <p className="mb-4 text-sm leading-relaxed text-muted-foreground">Each proposal starts from this. AI then fits it to the rooms and notes.</p>
+        <div key={t} role="tabpanel" hidden={type !== t} aria-label={proposalTypeLabels[t]} className="grid items-start gap-6 xl:grid-cols-[minmax(0,7fr)_minmax(0,5fr)]">
+          <div className="rounded-2xl bg-card px-5 py-5 shadow-[var(--shadow-soft)] ring-1 ring-foreground/[0.06] sm:px-6">
+            <p className="mb-4 text-sm leading-5 text-muted-foreground">Each proposal starts from this. AI then fits it to the rooms and notes.</p>
             {type === t ? <TypeEditor type={t} /> : null}
           </div>
           {type === t ? <TypePreview type={t} revisionRounds={revisionRounds} /> : null}
@@ -501,7 +502,7 @@ export function SendingSection({ initial, studioName, next }: { initial: Sending
           hint="You can choose another time when sending"
         />
         <div />
-        <Toggle<SendingSectionInput> name="reminders" label="Send a Reminder" hint="One email before the link runs out, with a fresh link, if it is not signed yet." />
+        <Toggle<SendingSectionInput> name="reminders" label="Send a Reminder" hint="One email with a fresh link before it runs out, if not signed" />
         {reminders ? (
           <SelectField<SendingSectionInput>
             name="reminderDays"
@@ -511,7 +512,7 @@ export function SendingSection({ initial, studioName, next }: { initial: Sending
           />
         ) : null}
       </Group>
-      <Group title="Email Message" text="Added to the email sent with each proposal. Leave it empty for the standard email.">
+      <Group title="Email Message" text="Added to the email with each proposal. Leave empty for the standard email.">
         <div className="sm:col-span-2">
           <TextAreaField<SendingSectionInput> name="message" label="Your Message" rows={4} maxLength={1500} hint="Such as a thank you for the meeting" />
         </div>
@@ -534,7 +535,7 @@ export function TermChoicesForm({ initial }: { initial: ChoicesInput }) {
   const form = useForm<ChoicesInput>({ resolver: zodResolver(choicesSchema), defaultValues: initial });
   return (
     <Section label="Term choices" form={form} action={saveTermChoices} done="Your choices are saved">
-      <Group title="Your Choices" text="Everything else in the standard terms stays on with the recommended wording.">
+      <Group title="Your Choices" text="Everything else in the standard terms keeps the recommended wording.">
         {termChoices.map((c) => (
           <Toggle<ChoicesInput> key={c.key} name={c.key} label={c.question} hint={c.hint} />
         ))}

@@ -37,3 +37,19 @@ the pure address helpers in `lib/section/tabs.ts` (unit tested in `tests/section
 - Figures use `tabular-nums lining-nums` in the body face. Never a monospace face.
 - Empty states are one calm line (`EmptyNote`), with the next step as a link where it helps.
 - Check light and dark, 1440 and 390 wide, before calling it done.
+
+## Settings Pages
+
+Every settings page, and the personal pages (My Security, Notifications, Web Clipper), uses the same frame from
+`components/settings`:
+
+- `SettingsPage` sets the width. `SettingsHeader` puts the title and its actions on one line (quiet links with
+  `settingsHeaderLink`, then Help as a 40px icon button) and one line of intro under it.
+- `SettingsGrid` lays out the body with 24px gaps. With `aside`, two independent columns: status and connection
+  cards on the left, the form on the right, so card tops line up and nothing is stretched. Without it, one column.
+- `SettingsCard` has a small heading, its `status` on the right of the same row (`StatusLabel`: green Ready,
+  clay Not Set Up, muted Waiting or Using Defaults), one `line`, and `explain` for a "How This Works" disclosure.
+- Field sizing and layout come from the shared form components (`components/form`). Pages do not size fields
+  themselves. A form ends with a compact `SaveBar` at the card's foot (give the form `cardForm`), and an on or off
+  setting is a `SwitchRow`.
+- The Settings tab bar has no group labels. Its first tab sits flush with the content's left edge.

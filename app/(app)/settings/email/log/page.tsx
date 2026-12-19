@@ -1,8 +1,9 @@
 import { asc, eq } from "drizzle-orm";
 import type { Metadata } from "next";
 import { EmailLog } from "@/components/mail/email-log";
-import { Breadcrumbs } from "@/components/shell/breadcrumbs";
-import { SectionHeader } from "@/components/shell/page-header";
+import { ArrowLeft } from "lucide-react";
+import Link from "next/link";
+import { SettingsHeader, SettingsPage } from "@/components/settings/page-parts";
 import { requirePermission } from "@/lib/auth/session";
 import { db } from "@/lib/db";
 import { projects } from "@/lib/db/schema";
@@ -18,10 +19,9 @@ export default async function EmailLogPage({ searchParams }: { searchParams: Pro
   const ctx = await requirePermission("studio.manage_branding");
   const [raw, list] = await Promise.all([searchParams, db.select({ id: projects.id, name: projects.name }).from(projects).where(eq(projects.studioId, ctx.studio.id)).orderBy(asc(projects.name)).limit(500)]);
   return (
-    <>
-      <Breadcrumbs items={[{ label: "Email", href: "/settings/email" }, { label: "Email Log" }]} />
-      <SectionHeader title="Email Log" intro="Every email and text the platform sent or held back, and whether it arrived." route="/settings/email/log" back={{ href: "/settings/email", label: "Email Settings" }} />
+    <SettingsPage>
+      <SettingsHeader title="Email Log" intro="Every email and text the platform sent or held back, and whether it arrived." route="/settings/email/log" back={<Link href="/settings/email" className="group -ml-1 inline-flex min-h-11 items-center gap-1.5 rounded-md px-1 text-[13px] text-muted-foreground transition-colors hover:text-foreground pointer-fine:min-h-0"><ArrowLeft aria-hidden className="size-3.5 transition-transform group-hover:-translate-x-0.5" strokeWidth={1.8} />Email Settings</Link>} />
       <EmailLog studioId={ctx.studio.id} basePath="/settings/email/log" params={readLogParams(raw)} projects={list} />
-    </>
+    </SettingsPage>
   );
 }

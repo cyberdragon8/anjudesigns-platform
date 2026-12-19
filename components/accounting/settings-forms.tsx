@@ -7,7 +7,8 @@ import { useForm } from "react-hook-form";
 import { toast } from "sonner";
 import { checkXeroNow, disconnectXero, saveCardAccount, saveFinanceSettings, saveMapping } from "@/app/(app)/settings/accounting/actions";
 import { applyServerErrors, CheckboxField, FormError, genericFailure, SelectField, TextField } from "@/components/form/field";
-import { FormActions, FormPage } from "@/components/form/form-page";
+import { FormPage } from "@/components/form/form-page";
+import { cardForm, SaveBar } from "@/components/settings/kit";
 
 import { monthOptions } from "@/lib/finance/settings";
 import { cardAccountSchema, financeSettingsSchema, mappingSchema, type CardAccountInput, type FinanceSettingsInput, type MappingInput } from "@/lib/validation/accounting";
@@ -101,7 +102,7 @@ export function MappingForm({ choices, initial }: { choices: XeroChoices; initia
   });
 
   return (
-    <FormPage form={form} onSubmit={submit} label="Accounts and tax" embedded bodyClassName="grid gap-x-5 gap-y-1 sm:grid-cols-2">
+    <FormPage form={form} onSubmit={submit} label="Accounts and tax" embedded className={cardForm} bodyClassName="grid gap-x-5 gap-y-1 sm:grid-cols-2">
         <SelectField<MappingInput> name="salesAccountCode" label="Account for Client Invoices" tip="xero.sales_account" placeholder="Choose an account" options={choices.revenueAccounts} />
         <SelectField<MappingInput> name="salesTaxType" label="Tax Rate for Client Invoices" placeholder="Choose a tax rate" options={choices.salesTaxes} />
         <SelectField<MappingInput> name="purchasesAccountCode" label="Account for Supplier Bills" tip="xero.purchases_account" placeholder="Choose an account" options={choices.costAccounts} />
@@ -113,7 +114,7 @@ export function MappingForm({ choices, initial }: { choices: XeroChoices; initia
           <CheckboxField<MappingInput> name="approveInvoices" label="Approve Client Invoices as They Are Sent" tip="xero.approve_invoices" />
         </div>
         <div className="sm:col-span-2">
-          <FormActions submitLabel="Save Accounting Settings" error={formError} sticky={false} />
+          <SaveBar label="Save Accounting Settings" error={formError} />
         </div>
     </FormPage>
   );
@@ -137,7 +138,7 @@ export function CardAccountForm({ options, initial }: { options: { value: string
     router.refresh();
   });
   return (
-    <FormPage form={form} onSubmit={submit} label="Card payments account" embedded bodyClassName="grid max-w-xl gap-3">
+    <FormPage form={form} onSubmit={submit} label="Card payments account" embedded className={cardForm} bodyClassName="grid gap-3">
         <SelectField<CardAccountInput>
           name="cardAccountId"
           label="Card Payments Account"
@@ -146,7 +147,7 @@ export function CardAccountForm({ options, initial }: { options: { value: string
           options={options}
           hint="Usually a clearing account for your payment provider. Card payments are recorded here in Xero."
         />
-        <FormActions submitLabel="Save Card Payments Account" error={formError} sticky={false} />
+        <SaveBar label="Save Card Payments Account" error={formError} />
     </FormPage>
   );
 }
@@ -168,7 +169,7 @@ export function FinanceSettingsForm({ initial }: { initial: FinanceSettingsInput
     router.refresh();
   });
   return (
-    <FormPage form={form} onSubmit={submit} label="Finance settings" embedded bodyClassName="grid gap-x-5 gap-y-1 sm:grid-cols-2">
+    <FormPage form={form} onSubmit={submit} label="Finance settings" embedded className={cardForm} bodyClassName="grid gap-x-5 gap-y-1 sm:grid-cols-2">
         <div className="self-center sm:col-span-2">
           <CheckboxField<FinanceSettingsInput> name="gstRegistered" label="Registered for GST" />
         </div>
@@ -185,7 +186,7 @@ export function FinanceSettingsForm({ initial }: { initial: FinanceSettingsInput
         <TextField<FinanceSettingsInput> name="paymentTermsDays" label="Payment Terms" inputMode="numeric" after="days" hint="Sets the due date on new client invoices." />
         <TextField<FinanceSettingsInput> name="depositPercent" label="Client Deposit" inputMode="decimal" after="%" hint="Suggested on a new deposit invoice." />
         <div className="sm:col-span-2">
-          <FormActions submitLabel="Save Finance Settings" error={formError} requireChanges />
+          <SaveBar label="Save Finance Settings" error={formError} />
         </div>
     </FormPage>
   );

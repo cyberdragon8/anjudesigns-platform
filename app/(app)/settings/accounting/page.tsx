@@ -7,8 +7,9 @@ import { AccountingForms, CardAccountForm, CopyValue, FinanceSettingsForm, Mappi
 import { DeliverySettingsForm } from "@/components/deliveries/deposit-forms";
 import { MarginSettingsForm } from "@/components/finance/reminder-controls";
 import { Explain } from "@/components/section/explain";
-import { QuietHeaderLink } from "@/components/section/header-actions";
-import { SectionHeader } from "@/components/shell/page-header";
+import { SettingsCard } from "@/components/settings/kit";
+import { settingsHeaderLink, SettingsGrid, SettingsHeader, SettingsPage } from "@/components/settings/page-parts";
+import type { StatusTone } from "@/components/settings/status-label";
 import { StudioTimeSettingsForm } from "@/components/time/time-forms";
 import { cardPaymentsEnabled, stripeTestMode, webhookConfigured } from "@/lib/payments/stripe";
 import { requirePermission } from "@/lib/auth/session";
@@ -54,6 +55,7 @@ type State = "ready" | "todo" | "waiting";
 type Step = { name: string; status: string; state: State; href: string; icon: typeof Plug };
 
 const stateText: Record<State, string> = { ready: "text-[var(--success)]", todo: "text-clay", waiting: "text-muted-foreground" };
+const toneOf: Record<State, StatusTone> = { ready: "good", todo: "attention", waiting: "waiting" };
 const StateIcon = ({ state }: { state: State }) => {
   const Icon = state === "ready" ? CircleCheck : state === "todo" ? CircleDashed : Clock;
   return <Icon aria-hidden className="size-3.5 shrink-0" strokeWidth={2} />;
@@ -102,10 +104,17 @@ export default async function AccountingPage({ searchParams }: { searchParams: P
   const xeroStatus = !connection ? null : live ? (mapped ? "Connected" : "Connected, Accounts Not Chosen") : "Needs Reconnecting";
 
   return (
-    <>
-      <SectionHeader title="Accounting" intro="Xero, card payments, GST and the defaults for invoices and orders." route="/settings/accounting">
-        <QuietHeaderLink href="/finance">Open Finance</QuietHeaderLink>
-      </SectionHeader>
+    <SettingsPage>
+      <SettingsHeader
+        title="Accounting"
+        intro="Xero, card payments, GST and the defaults for invoices and orders."
+        route="/settings/accounting"
+        actions={
+          <Link href="/finance" className={settingsHeaderLink}>
+            Open Finance
+          </Link>
+        }
+      />
 
       {notice ? (
         <p role="status" className={cn("rise mb-5 rounded-xl px-5 py-3 text-sm", notice.good ? "bg-card ring-1 ring-foreground/[0.06]" : "bg-destructive/10 font-medium text-destructive")}>
@@ -138,28 +147,19 @@ export default async function AccountingPage({ searchParams }: { searchParams: P
         </ol>
       </nav>
 
-      <div className="grid items-start gap-5 xl:grid-cols-2">
-        <div className="grid min-w-0 gap-5">
-          <Card id="xero" label="Xero connection" title="Xero Connection" description="Client invoices and supplier bills are sent to Xero, and payments recorded there show here.">
+      <SettingsGrid
+        aside={
+          <>
+          <SettingsCard id="xero" title="Xero Connection" line="Invoices and bills go to Xero, and payments come back." status={{ tone: toneOf[steps[0].state], text: steps[0].status }}>
             {!xeroReady ? (
-              <p className="text-sm text-muted-foreground">Xero has not been set up for Studio Anju yet. Follow How to Connect Xero below, then a studio admin can connect here.</p>
+              <p className="text-sm text-muted-foreground">Not set up for Studio Anju yet. See How to Connect Xero.</p>
             ) : connection ? (
-              <dl className="grid gap-3 text-sm sm:grid-cols-2">
-                <div>
-                  <dt className="text-muted-foreground">Organisation</dt>
-                  <dd className="mt-0.5 text-base font-medium">{connection.tenantName}</dd>
-                </div>
-                <div>
-                  <dt className="text-muted-foreground">Status</dt>
-                  <dd className={cn("mt-0.5 flex items-center gap-1.5 text-base font-medium", live ? (mapped ? stateText.ready : stateText.todo) : "text-destructive")}>
-                    <StateIcon state={live && mapped ? "ready" : "todo"} />
-                    {xeroStatus}
-                  </dd>
-                  <dd className="mt-0.5 text-muted-foreground">{live ? `Connected ${formatTimestamp(connection.connectedAt)}` : "Xero stopped accepting the saved connection. Connect again to carry on. Nothing is lost."}</dd>
-                </div>
-              </dl>
+              <div className="text-sm">
+                <p className="font-medium">{connection.tenantName}</p>
+                <p className={cn("mt-0.5", live ? "text-muted-foreground" : "text-destructive")}>{live ? `${xeroStatus}, ${formatTimestamp(connection.connectedAt)}` : "Xero stopped accepting the saved connection. Connect again. Nothing is lost."}</p>
+              </div>
             ) : (
-              <p className="text-sm text-muted-foreground">Not connected. You will be taken to Xero to sign in and choose the organisation, then brought back here.</p>
+              <p className="text-sm text-muted-foreground">Not connected. You sign in to Xero, choose the organisation, and come back here.</p>
             )}
             {xeroReady ? <AccountingForms connected={Boolean(connection)} live={live} /> : null}
             {!xeroReady ? (
@@ -189,42 +189,9 @@ export default async function AccountingPage({ searchParams }: { searchParams: P
                 </div>
               </Explain>
             ) : null}
-          </Card>
+          </SettingsCard>
 
-          <Card id="accounts" label="Accounts and tax" title="Accounts and Tax Rates" description="Which Xero accounts and tax rates to use. Ask your bookkeeper if you are not sure. The first four are needed before anything is sent.">
-            {!live ? (
-              <p className="flex items-center gap-1.5 text-sm text-muted-foreground">
-                <Clock aria-hidden className="size-3.5 shrink-0" strokeWidth={2} />
-                Connect Xero first. Its accounts and tax rates then show here to choose from.
-              </p>
-            ) : choices ? (
-              <MappingForm
-                choices={choices}
-                initial={{
-                  salesAccountCode: connection.salesAccountCode ?? "",
-                  salesTaxType: connection.salesTaxType ?? "",
-                  purchasesAccountCode: connection.purchasesAccountCode ?? "",
-                  purchasesTaxType: connection.purchasesTaxType ?? "",
-                  bankAccountId: connection.bankAccountId ?? "",
-                  trackingCategoryName: connection.trackingCategoryName ?? "",
-                  brandingThemeId: connection.brandingThemeId ?? "",
-                  approveInvoices: connection.approveInvoices,
-                }}
-              />
-            ) : (
-              <p role="alert" className="rounded-lg bg-destructive/10 px-4 py-3 text-sm font-medium text-destructive">
-                {choicesProblem}
-              </p>
-            )}
-          </Card>
-
-          <Card
-            id="cards"
-            label="Card payments"
-            title="Card Payments"
-            description="Clients can pay invoices by card from their portal. Card details stay on the payment provider's secure page."
-            status={cardsOn ? <StatusText state="ready">Connected</StatusText> : <StatusText state="waiting">Not Set Up</StatusText>}
-          >
+          <SettingsCard id="cards" title="Card Payments" line="Clients pay invoices by card from their portal." status={cardsOn ? { tone: toneOf[steps[2].state], text: "Connected" } : { tone: "waiting", text: "Not Set Up" }}>
             {cardsOn ? (
               <div className="grid gap-4 text-sm">
                 {cardsTest ? (
@@ -283,17 +250,60 @@ export default async function AccountingPage({ searchParams }: { searchParams: P
                 </Explain>
               </>
             )}
-          </Card>
-        </div>
+          </SettingsCard>
 
-        <div className="grid min-w-0 gap-5">
-          <Card
-            id="finance-settings"
-            label="Finance settings"
-            title="GST and Invoice Defaults"
-            description="How the studio reports GST, when its year starts, and the terms suggested on new client invoices."
-            status={finance.saved ? <StatusText state="ready">Saved</StatusText> : <StatusText state="waiting">Using Defaults</StatusText>}
+          {log.length ? (
+            <SettingsCard title="Xero Activity" line="The latest sends to and from Xero.">
+              <ul className="-mx-5 divide-y divide-border/70 border-t border-border/70 text-sm sm:-mx-6">
+                {log.map((entry) => (
+                  <li key={entry.id} className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1 px-5 py-2.5 sm:px-6">
+                    <span className={entry.ok ? "" : "font-medium text-destructive"}>
+                      {entry.ok ? "" : "Problem: "}
+                      {entry.message}
+                    </span>
+                    <span className="shrink-0 text-muted-foreground">{formatTimestamp(entry.createdAt)}</span>
+                  </li>
+                ))}
+              </ul>
+            </SettingsCard>
+          ) : null}
+          </>
+        }
+      >
+          <SettingsCard
+            id="accounts"
+            title="Accounts and Tax Rates"
+            line="The Xero accounts and tax rates to use. The first four are needed before anything is sent."
+            status={{ tone: toneOf[steps[1].state], text: steps[1].status }}
+            explain={<p>Ask your bookkeeper if you are not sure which accounts to choose. They are the same ones you would pick when entering an invoice or bill in Xero by hand.</p>}
           >
+            {!live ? (
+              <p className="flex items-center gap-1.5 text-sm text-muted-foreground">
+                <Clock aria-hidden className="size-3.5 shrink-0" strokeWidth={2} />
+                Connect Xero first. Its accounts and tax rates then show here to choose from.
+              </p>
+            ) : choices ? (
+              <MappingForm
+                choices={choices}
+                initial={{
+                  salesAccountCode: connection.salesAccountCode ?? "",
+                  salesTaxType: connection.salesTaxType ?? "",
+                  purchasesAccountCode: connection.purchasesAccountCode ?? "",
+                  purchasesTaxType: connection.purchasesTaxType ?? "",
+                  bankAccountId: connection.bankAccountId ?? "",
+                  trackingCategoryName: connection.trackingCategoryName ?? "",
+                  brandingThemeId: connection.brandingThemeId ?? "",
+                  approveInvoices: connection.approveInvoices,
+                }}
+              />
+            ) : (
+              <p role="alert" className="rounded-lg bg-destructive/10 px-4 py-3 text-sm font-medium text-destructive">
+                {choicesProblem}
+              </p>
+            )}
+          </SettingsCard>
+
+          <SettingsCard id="finance-settings" title="GST and Invoice Defaults" line="How the studio reports GST, and the terms on new client invoices." status={finance.saved ? { tone: "good", text: "Saved" } : { tone: "waiting", text: "Using Defaults" }}>
             <FinanceSettingsForm
               initial={{
                 gstRegistered: finance.gstRegistered,
@@ -303,79 +313,39 @@ export default async function AccountingPage({ searchParams }: { searchParams: P
                 financialYearStartMonth: String(finance.financialYearStartMonth),
               }}
             />
-            <section id="deposit-defaults" aria-label="Deposit defaults" className="mt-6 scroll-mt-24 border-t border-border/70 pt-5">
-              <div className="mb-3 flex items-baseline justify-between gap-3">
-                <h3 className="text-base font-medium">Deposit Defaults</h3>
-                {deposits.saved ? <StatusText state="ready">Saved</StatusText> : <StatusText state="waiting">Using Defaults</StatusText>}
-              </div>
-              <p className="mb-3 text-sm text-muted-foreground">What suppliers want up front, and what a client pays before their items are ordered. Used on a new order until you enter its own terms.</p>
-              <DeliverySettingsForm key={`${deposits.customDepositBps}-${deposits.standardDepositBps}-${deposits.clientShareBps}`} initial={{ customDepositPercent: percentText(deposits.customDepositBps), standardDepositPercent: percentText(deposits.standardDepositBps), clientSharePercent: percentText(deposits.clientShareBps) }} />
-            </section>
-          </Card>
+          </SettingsCard>
 
-          <Card
+          <SettingsCard
+            id="deposit-defaults"
+            title="Deposit Defaults"
+            line="What suppliers want up front, and what clients pay before ordering."
+            status={deposits.saved ? { tone: "good", text: "Saved" } : { tone: "waiting", text: "Using Defaults" }}
+            explain={<p>Used on a new order until you enter that order&apos;s own terms. Supplier Payments in Finance shows what falls due.</p>}
+          >
+              <DeliverySettingsForm key={`${deposits.customDepositBps}-${deposits.standardDepositBps}-${deposits.clientShareBps}`} initial={{ customDepositPercent: percentText(deposits.customDepositBps), standardDepositPercent: percentText(deposits.standardDepositBps), clientSharePercent: percentText(deposits.clientShareBps) }} />
+          </SettingsCard>
+
+          <SettingsCard
             id="margin-guardrails"
-            label="Margin guardrails"
             title="Margin Guardrails"
-            description="Checked when prices go to a client. Below Warn Below a designer is warned and can carry on with a reason. Below Block Below only a studio admin can carry on."
-            status={marginSettings.saved ? null : <StatusText state="waiting">Using Defaults</StatusText>}
+            line="Checked when prices go to a client."
+            status={marginSettings.saved ? { tone: "good", text: "Saved" } : { tone: "waiting", text: "Using Defaults" }}
+            explain={<p>Below Warn Below, a designer is warned and can carry on with a reason. Below Block Below, only a studio admin can carry on.</p>}
           >
             <MarginSettingsForm initial={{ warnBelow: marginSettings.warnBelowBps == null ? "" : percentText(marginSettings.warnBelowBps), blockBelow: marginSettings.blockBelowBps == null ? "" : percentText(marginSettings.blockBelowBps) }} />
-          </Card>
+          </SettingsCard>
 
-          <Card
+          <SettingsCard
             id="hourly-rate"
-            label="Hourly rate settings"
             title="Hourly Rate and Revisions"
-            description="Defaults for new projects: the rate for work outside the design fee, and the revision rounds the fee includes."
-            status={timeSettings.saved ? null : <StatusText state="waiting">Using Defaults</StatusText>}
+            line="Defaults for new projects. Each project can change them."
+            status={timeSettings.saved ? { tone: "good", text: "Saved" } : { tone: "waiting", text: "Using Defaults" }}
+            explain={<p>The hourly rate is for work outside the design fee. Revision rounds are how many the fee includes.</p>}
           >
             <StudioTimeSettingsForm initial={{ hourlyRate: moneyInputValue(timeSettings.hourlyRateCents), revisionRounds: String(timeSettings.revisionRoundsIncluded) }} />
-          </Card>
-        </div>
-      </div>
-
-      {log.length ? (
-        <section className="rise mt-5 overflow-hidden rounded-2xl bg-card shadow-[var(--shadow-soft)] ring-1 ring-foreground/[0.06]" aria-label="Xero activity">
-          <h2 className="px-5 pt-4 pb-2 text-lg leading-tight sm:px-6">Recent Activity</h2>
-          <ul className="divide-y divide-border/70 border-t border-border/70 text-sm">
-            {log.map((entry) => (
-              <li key={entry.id} className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1 px-5 py-3 sm:px-6">
-                <span className={entry.ok ? "" : "font-medium text-destructive"}>
-                  {entry.ok ? "" : "Problem: "}
-                  {entry.message}
-                </span>
-                <span className="shrink-0 text-muted-foreground">{formatTimestamp(entry.createdAt)}</span>
-              </li>
-            ))}
-          </ul>
-        </section>
-      ) : null}
-    </>
-  );
-}
-
-/** A state as coloured text with an icon, never a coloured dot. */
-function StatusText({ state, children }: { state: State; children: ReactNode }) {
-  return (
-    <span className={cn("inline-flex shrink-0 items-center gap-1 text-xs font-medium", stateText[state])}>
-      <StateIcon state={state} />
-      {children}
-    </span>
-  );
-}
-
-/** One compact settings card: a small heading, one line about it, an optional state, then its form. */
-function Card({ id, label, title, description, status, children }: { id: string; label: string; title: string; description: string; status?: ReactNode; children: ReactNode }) {
-  return (
-    <section id={id} aria-label={label} className="rise min-w-0 scroll-mt-24 rounded-2xl bg-card px-6 py-5 shadow-[var(--shadow-soft)] ring-1 ring-foreground/[0.06] sm:px-8">
-      <div className="flex items-baseline justify-between gap-3">
-        <h2 className="text-lg leading-tight">{title}</h2>
-        {status}
-      </div>
-      <p className="mt-1 mb-4 text-sm text-muted-foreground">{description}</p>
-      {children}
-    </section>
+          </SettingsCard>
+      </SettingsGrid>
+    </SettingsPage>
   );
 }
 

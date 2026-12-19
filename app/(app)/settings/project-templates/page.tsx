@@ -2,7 +2,7 @@ import { LayoutTemplate } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { PlanningDefaultsForm } from "@/components/planning/planning-defaults-form";
-import { SectionHeader } from "@/components/shell/page-header";
+import { SettingsHeader, SettingsPage } from "@/components/settings/page-parts";
 import { RemoveTemplate } from "@/components/tasks/template-editor";
 import { EmptyState, Panel, PanelList, PanelRow } from "@/components/ui/panel";
 import { requirePermission } from "@/lib/auth/session";
@@ -22,12 +22,17 @@ export default async function ProjectTemplatesPage() {
   const [templates, planning] = await Promise.all([listTemplates(ctx.studio.id), getPlanningSettings(ctx.studio.id)]);
   const defaultId = await defaultTemplateIdFor(ctx.studio.id, templates);
   return (
-    <>
-      <SectionHeader title="Project Templates" intro="Phases and tasks to start a project from, with due dates set from its start day." route="/settings/project-templates">
-        <Link href="/settings/project-templates/new" className="inline-flex h-11 items-center rounded-md bg-foreground px-5 font-medium text-background transition-opacity hover:opacity-90 pointer-fine:h-10">
-          New Template
-        </Link>
-      </SectionHeader>
+    <SettingsPage>
+      <SettingsHeader
+        title="Project Templates"
+        intro="Phases and tasks to start a project from, with due dates set from its start day."
+        route="/settings/project-templates"
+        actions={
+          <Link href="/settings/project-templates/new" className="inline-flex h-10 items-center rounded-md bg-foreground px-4 text-sm font-medium text-background transition-opacity hover:opacity-90 pointer-coarse:h-11">
+            New Template
+          </Link>
+        }
+      />
 
       {templates.length ? (
         <Panel className="rise" title="Your Templates" description="Choose one when creating a project, or later from the project's Tasks tab under Add From a Template." flush>
@@ -74,6 +79,6 @@ export default async function ProjectTemplatesPage() {
       <Panel className="rise mt-6" title="Planning Defaults" description="Order by dates count back from each project's installation day by the supplier's lead time. Items from a supplier with no lead time use this one.">
         <PlanningDefaultsForm leadTimeDays={planning.defaultLeadTimeDays} />
       </Panel>
-    </>
+    </SettingsPage>
   );
 }

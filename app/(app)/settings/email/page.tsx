@@ -1,13 +1,12 @@
 import { FileText, Inbox, PenLine, ScrollText, Settings2, Sparkles, type LucideIcon } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
-import { SettingsCard, StatusItem, StatusStrip } from "@/components/email/settings-kit";
+import { SettingsHeader, SettingsGrid, SettingsPage, settingsHeaderLink } from "@/components/settings/page-parts";
+import { SettingsCard } from "@/components/settings/kit";
+import { StatusLabel } from "@/components/settings/status-label";
 import { CopyButton, CopyValue } from "@/components/mail/copy-button";
 import { CodeAllButton, DigestToggle, MergeFieldList, SampleEmail, SignatureForm, StudioMailForm, TemplateForm, TemplateRow, TestEmailButton } from "@/components/mail/settings-forms";
-import { Explain } from "@/components/section/explain";
-import { QuietHeaderLink } from "@/components/section/header-actions";
 import { SectionTabs } from "@/components/section/section-tabs";
-import { SectionHeader } from "@/components/shell/page-header";
 import { can } from "@/lib/auth/permissions";
 import { requirePermission } from "@/lib/auth/session";
 import { identityLines } from "@/lib/email/footer";
@@ -62,20 +61,142 @@ export default async function EmailSettingsPage({ searchParams }: { searchParams
   const identity = senderIdentity(settings, ctx.studio.name, ctx.user.name);
   const mailInitial = { codePrefix: settings.codePrefix ?? prefix, fromNameStyle: settings.fromNameStyle === "studio" ? ("studio" as const) : ("designer" as const), fromAddress: settings.fromAddress ?? "", replyDomain: settings.replyDomain ?? "", aiDrafts: settings.aiDrafts, voice: settings.voice ?? "" };
 
-  return (
-    <>
-      <SectionHeader title="Email" intro="How project mail is sent, signed and answered." route="/settings/email">
+  const sendingReady = state.sending === "ready";
+  const repliesReady = state.replies === "ready";
+
+  // The status of sending and replies, one row each, with the one thing to do when it is not ready.
+  const statusCard = (
+    <SettingsCard title="Email Status" line="What clients see working today." status={sendingReady && repliesReady ? { tone: "good", text: "Ready" } : { tone: "attention", text: "Needs Setting Up" }}>
+      <dl className="grid gap-3 text-sm">
+        <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1">
+          <dt className="font-medium">Sending</dt>
+          <dd>
+            <StatusLabel tone={sendingReady ? "good" : "attention"}>{sendingReady ? "Ready" : "Needs Setting Up"}</StatusLabel>
+          </dd>
+          {sendingReady ? null : (
+            <dd className="basis-full text-muted-foreground">
+              {admin ? (
+                <Link href="/settings/proposals?section=studio" className="font-medium text-foreground underline underline-offset-4">
+                  Add Studio Details
+                </Link>
+              ) : (
+                "Ask a studio admin to add your studio details."
+              )}
+            </dd>
+          )}
+        </div>
+        <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 border-t border-border/70 pt-3">
+          <dt className="font-medium">Replies</dt>
+          <dd>
+            <StatusLabel tone={repliesReady ? "good" : "attention"}>{repliesReady ? "Ready" : "Not Set Up"}</StatusLabel>
+          </dd>
+          {repliesReady || !admin ? null : (
+            <dd className="basis-full">
+              <a href="#replies" className="font-medium underline underline-offset-4">
+                Set Up Replies
+              </a>
+            </dd>
+          )}
+        </div>
+      </dl>
+    </SettingsCard>
+  );
+
+  const addressesCard = (
+    <SettingsCard
+      title="Your Addresses"
+      line="Mail sent to these is filed on the right project."
+      status={book ? undefined : { tone: "waiting", text: "Waiting on Replies" }}
+      explain={book ? <p>Each conversation also gets its own reply address, such as {threadAddress(book, sampleCode, "a1b2c3d4e5f6a7b8c9d0e1f2")}, so answers land on the right thread.</p> : undefined}
+    >
+      {book ? (
+        <dl className="grid gap-3 text-sm">
+          <div className="grid gap-1">
+            <dt className="font-medium">Studio Inbox</dt>
+            <dd className="grid gap-1">
+              <CopyValue value={studioInboxAddress(book)} label="studio inbox address" />
+              <span className="text-[13px] text-muted-foreground">Forward your projects@ mailbox here.</span>
+            </dd>
+          </div>
+          <div className="grid gap-1">
+            <dt className="font-medium">A Project&apos;s Address</dt>
+            <dd className="grid gap-1">
+              <CopyValue value={projectAddress(book, sampleCode)} label="example project address" />
+              <span className="text-[13px] text-muted-foreground">Blind copy or forward mail here to log it on {sampleCode}.</span>
+            </dd>
+          </div>
+        </dl>
+      ) : null}
+    </SettingsCard>
+  );
+
+  const senderCard = (
+    <SettingsCard
+      title="Who Your Emails Are From"
+      line="The footer on every email to a client, supplier or trade."
+      id="sender"
+      status={sender?.missing.length ? { tone: "attention", text: "Details Missing" } : { tone: "good", text: "Complete" }}
+    >
+      <div className="grid gap-4 text-sm sm:grid-cols-2">
+        <div className="grid content-start gap-0.5">
+          <span className="font-medium">From Your Studio</span>
+          {identityLines(sender?.identity ?? { name: ctx.studio.name }).map((line) => (
+            <span key={line} className="text-muted-foreground">
+              {line}
+            </span>
+          ))}
+        </div>
+        <div className="grid content-start gap-0.5">
+          <span className="font-medium">From the Platform</span>
+          {identityLines(platformIdentity()).map((line) => (
+            <span key={line} className="text-muted-foreground">
+              {line}
+            </span>
+          ))}
+        </div>
+      </div>
+      <p role="status" className={sender?.missing.length ? "mt-4 text-sm text-clay" : "mt-4 text-sm text-muted-foreground"}>
+        {sender?.missing.length ? `Still to add: ${sender.missing.join(", ")}. ` : "From your studio details under Settings, Proposals. "}
         {admin ? (
-          <>
-            <QuietHeaderLink href="/settings/email/previews" icon={<Inbox />}>
-              Preview Emails
-            </QuietHeaderLink>
-            <QuietHeaderLink href="/settings/email/log" icon={<ScrollText />}>
-              Email Log
-            </QuietHeaderLink>
-          </>
+          <Link href="/settings/proposals?section=studio" className="font-medium text-foreground underline underline-offset-4">
+            {sender?.missing.length ? "Add Your Studio Details" : "Change Them"}
+          </Link>
+        ) : sender?.missing.length ? (
+          "Ask a studio admin to add them."
         ) : null}
-      </SectionHeader>
+      </p>
+    </SettingsCard>
+  );
+
+  const testCard = (
+    <SettingsCard title="Send a Test Email" line={`Sends to ${ctx.user.email}. Reply to it to test replies.`}>
+      <div>
+        <TestEmailButton />
+      </div>
+    </SettingsCard>
+  );
+
+  return (
+    <SettingsPage>
+      <SettingsHeader
+        title="Email"
+        intro="How project mail is sent, signed and answered."
+        route="/settings/email"
+        actions={
+          admin ? (
+            <>
+              <Link href="/settings/email/previews" className={settingsHeaderLink}>
+                <Inbox aria-hidden className="size-4" strokeWidth={1.7} />
+                Preview Emails
+              </Link>
+              <Link href="/settings/email/log" className={settingsHeaderLink}>
+                <ScrollText aria-hidden className="size-4" strokeWidth={1.7} />
+                Email Log
+              </Link>
+            </>
+          ) : null
+        }
+      />
 
       <SectionTabs
         label="Email settings"
@@ -89,30 +210,25 @@ export default async function EmailSettingsPage({ searchParams }: { searchParams
       />
 
       {tab === "setup" ? (
-        <div className="grid gap-6">
-          <StatusStrip label="Email status">
-            <StatusItem
-              label="Sending"
-              state={state.sending === "ready" ? "Ready" : "Needs Setting Up"}
-              tone={state.sending === "ready" ? "good" : "attention"}
-              action={
-                state.sending === "ready" ? null : admin ? (
-                  <Link href="/settings/proposals?section=studio">Add Studio Details</Link>
-                ) : (
-                  <span className="text-muted-foreground">Ask a studio admin to add your studio details</span>
-                )
-              }
-            />
-            <StatusItem label="Replies" state={state.replies === "ready" ? "Ready" : "Not Set Up"} tone={state.replies === "ready" ? "good" : "attention"} action={state.replies === "ready" || !admin ? null : <a href="#replies">Set Up Replies</a>} />
-          </StatusStrip>
-
+        <SettingsGrid
+          aside={
+            <>
+              {statusCard}
+              {addressesCard}
+              {senderCard}
+              {admin ? (
+                <SettingsCard title="Project Codes" line="Projects get a code the first time they send or receive mail.">
+                  <div>
+                    <CodeAllButton />
+                  </div>
+                </SettingsCard>
+              ) : null}
+            </>
+          }
+        >
           {admin ? (
             <SettingsCard title="Set Up Email" line="Three steps. The preview shows what a client receives.">
               <StudioMailForm initial={mailInitial} nextNumber={settings.nextCodeNumber} preview={preview} />
-              <div className="mt-4 flex flex-wrap items-center gap-3 text-sm text-muted-foreground">
-                <span className="min-w-0 flex-1">Projects get a code the first time they send or receive mail. New letters only change new codes.</span>
-                <CodeAllButton />
-              </div>
             </SettingsCard>
           ) : (
             <SettingsCard title="How Your Studio's Email Looks" line="Set by a studio admin.">
@@ -120,99 +236,35 @@ export default async function EmailSettingsPage({ searchParams }: { searchParams
             </SettingsCard>
           )}
 
-          <div className="grid items-start gap-6 lg:grid-cols-2">
-            <SettingsCard title="Your Addresses" line="Mail to these is filed on the right project.">
-              {book ? (
-                <dl className="grid gap-3 text-sm">
-                  <div className="grid gap-1">
-                    <dt className="font-medium">Studio Inbox</dt>
-                    <dd className="grid gap-1">
-                      <CopyValue value={studioInboxAddress(book)} label="studio inbox address" />
-                      <span className="text-muted-foreground">Forward your projects@ mailbox here.</span>
-                    </dd>
-                  </div>
-                  <div className="grid gap-1">
-                    <dt className="font-medium">A Project&apos;s Address</dt>
-                    <dd className="grid gap-1">
-                      <CopyValue value={projectAddress(book, sampleCode)} label="example project address" />
-                      <span className="text-muted-foreground">Blind copy or forward mail here to log it on {sampleCode}.</span>
-                    </dd>
-                  </div>
-                  <div className="grid gap-1">
-                    <dt className="font-medium">Replies</dt>
-                    <dd className="text-muted-foreground">
-                      Each conversation has its own, such as <span className="break-all text-foreground">{threadAddress(book, sampleCode, "a1b2c3d4e5f6a7b8c9d0e1f2")}</span>.
-                    </dd>
-                  </div>
-                </dl>
-              ) : (
-                <p className="text-sm text-muted-foreground">Replies are not set up yet, so there are no addresses to show.</p>
-              )}
-            </SettingsCard>
-
-            <SettingsCard title="Who Your Emails Are From" line="The footer on every email to a client, supplier or trade." id="sender">
-              <div className="grid gap-4 text-sm sm:grid-cols-2">
-                <div className="grid content-start gap-0.5">
-                  <span className="font-medium">From Your Studio</span>
-                  {identityLines(sender?.identity ?? { name: ctx.studio.name }).map((line) => (
-                    <span key={line} className="text-muted-foreground">
-                      {line}
-                    </span>
-                  ))}
-                </div>
-                <div className="grid content-start gap-0.5">
-                  <span className="font-medium">From the Platform</span>
-                  {identityLines(platformIdentity()).map((line) => (
-                    <span key={line} className="text-muted-foreground">
-                      {line}
-                    </span>
-                  ))}
-                </div>
-              </div>
-              {sender?.missing.length ? (
-                <p role="status" className="mt-4 text-sm text-clay">
-                  Still to add: {sender.missing.join(", ")}.{" "}
-                  {admin ? (
-                    <Link href="/settings/proposals?section=studio" className="font-medium underline underline-offset-4">
-                      Add Your Studio Details
-                    </Link>
-                  ) : (
-                    "Ask a studio admin to add them under Settings, Proposals."
-                  )}
-                </p>
-              ) : (
-                <p className="mt-4 text-sm text-muted-foreground">
-                  From your studio details under{" "}
-                  {admin ? (
-                    <Link href="/settings/proposals?section=studio" className="text-foreground underline underline-offset-4">
-                      Settings, Proposals
-                    </Link>
-                  ) : (
-                    "Settings, Proposals"
-                  )}
-                  .
-                </p>
-              )}
-            </SettingsCard>
-          </div>
-
           {records.length ? (
-            <SettingsCard title="Records for Your Domain" line="Add these where your domain is managed. Each value can be copied.">
-              <div className="overflow-x-auto">
-                <table className="w-full min-w-[40rem] text-left text-sm">
+            <SettingsCard
+              title="Records for Your Domain"
+              line="Add these where your domain is managed."
+              status={repliesReady ? { tone: "good", text: "Ready" } : { tone: "waiting", text: "Waiting on Your Domain" }}
+              explain={
+                <ol className="grid list-decimal gap-1 pl-5">
+                  <li>Add the records below where your domain is managed. Each value can be copied.</li>
+                  <li>Ask Studio Anju support to check your email domain and turn on replies for {settings.replyDomain ?? "your reply domain"}.</li>
+                  <li>Forward your projects@ mailbox to {book ? studioInboxAddress(book) : "your studio inbox address"}.</li>
+                  <li>Send a test email and reply to it.</li>
+                </ol>
+              }
+            >
+              <div className="-mx-5 overflow-x-auto sm:-mx-6">
+                <table className="w-full min-w-[36rem] text-left text-sm">
                   <caption className="sr-only">DNS records to add</caption>
                   <thead className="text-xs text-muted-foreground">
-                    <tr>
-                      <th className="py-2 pr-3 font-medium">Type</th>
+                    <tr className="border-b border-border/70">
+                      <th className="py-2 pr-3 pl-5 font-medium sm:pl-6">Type</th>
                       <th className="py-2 pr-3 font-medium">Host</th>
                       <th className="py-2 pr-3 font-medium">Value</th>
-                      <th className="py-2 font-medium">What It Does</th>
+                      <th className="py-2 pr-5 font-medium sm:pr-6">What It Does</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-border/70">
                     {records.map((r) => (
                       <tr key={`${r.type}-${r.host}-${r.purpose}`} className="align-top">
-                        <td className="py-3 pr-3 font-medium">
+                        <td className="py-3 pr-3 pl-5 font-medium sm:pl-6">
                           {r.type}
                           {r.priority ? <span className="block text-xs font-normal text-muted-foreground">Priority {r.priority}</span> : null}
                         </td>
@@ -232,82 +284,74 @@ export default async function EmailSettingsPage({ searchParams }: { searchParams
                             </span>
                           )}
                         </td>
-                        <td className="py-3 text-muted-foreground">{r.purpose}</td>
+                        <td className="py-3 pr-5 text-muted-foreground sm:pr-6">{r.purpose}</td>
                       </tr>
                     ))}
                   </tbody>
                 </table>
               </div>
-              <Explain summary="How to Connect Your Domain">
-                <ol className="grid list-decimal gap-1 pl-5">
-                  <li>Add the records above where your domain is managed.</li>
-                  <li>Ask Studio Anju support to check your email domain and turn on replies for {settings.replyDomain ?? "your reply domain"}.</li>
-                  <li>Forward your projects@ mailbox to {book ? studioInboxAddress(book) : "your studio inbox address"}.</li>
-                  <li>Send a test email and reply to it.</li>
-                </ol>
-              </Explain>
             </SettingsCard>
           ) : null}
 
-          <div className="flex flex-wrap items-center gap-4 text-sm">
-            <TestEmailButton />
-            <span className="text-muted-foreground">Sends to {ctx.user.email}. Reply to it to test replies.</span>
-          </div>
-        </div>
+          {testCard}
+        </SettingsGrid>
       ) : null}
 
       {tab === "signatures" ? (
-        <div className="grid gap-6">
-          <SettingsCard title="Your Signature" line="Added under every email you send. You can choose another when writing.">
+        <SettingsGrid>
+          <SettingsCard title="Your Signature" line="Added under every email you send. You can pick another when writing.">
             <SignatureForm scope="mine" initial={{ name: mine?.name ?? ctx.user.name, title: mine?.title ?? "", phone: mine?.phone ?? "", showLogo: mine?.showLogo ?? true, extra: mine?.extra ?? "" }} />
           </SettingsCard>
           {admin ? (
-            <SettingsCard title="Studio Signature" line="For anyone who has not set their own. Their name replaces this one.">
+            <SettingsCard title="Studio Signature" line="For anyone without their own. Their name replaces this one.">
               <SignatureForm scope="studio" initial={{ name: studioSig?.name ?? ctx.studio.name, title: studioSig?.title ?? "", phone: studioSig?.phone ?? "", showLogo: studioSig?.showLogo ?? true, extra: studioSig?.extra ?? "" }} />
             </SettingsCard>
           ) : null}
-        </div>
+        </SettingsGrid>
       ) : null}
 
       {tab === "templates" ? (
-        <SettingsCard title="Templates" line="Choose one when writing and its fields fill in from the project.">
-          <ul aria-label="Templates" className="-mx-5 divide-y divide-border/70 border-y border-border/70 sm:-mx-6">
-            {templates.map((t) => (
-              <li key={t.id} className="px-5 py-3.5 sm:px-6">
-                <TemplateRow template={t} />
-              </li>
-            ))}
-          </ul>
-          <div className="mt-4 grid gap-3">
-            <details>
-              <summary className="cursor-pointer text-sm font-medium pointer-coarse:min-h-11">Add a Template</summary>
+        <SettingsGrid>
+          <SettingsCard
+            title="Templates"
+            line="Pick one when writing and its fields fill in from the project."
+            status={{ tone: "neutral", text: templates.length === 1 ? "1 Template" : `${templates.length} Templates` }}
+            explain={
+              <>
+                <MergeFieldList />
+                <p>Anything else in braces, such as {"{booking.date}"}, is highlighted when writing and must be filled in before sending.</p>
+              </>
+            }
+          >
+            <ul aria-label="Templates" className="-mx-5 divide-y divide-border/70 border-y border-border/70 sm:-mx-6">
+              {templates.map((t) => (
+                <li key={t.id} className="px-5 py-3.5 sm:px-6">
+                  <TemplateRow template={t} />
+                </li>
+              ))}
+            </ul>
+            <details className="mt-4">
+              <summary className="inline-flex min-h-11 cursor-pointer items-center text-sm font-medium pointer-fine:min-h-0">Add a Template</summary>
               <div className="mt-4">
                 <TemplateForm templateId={null} />
               </div>
             </details>
-            <details>
-              <summary className="cursor-pointer text-sm font-medium pointer-coarse:min-h-11">Fields You Can Use</summary>
-              <div className="mt-4">
-                <MergeFieldList />
-                <p className="mt-3 text-sm text-muted-foreground">Anything else in braces, such as {"{booking.date}"}, is highlighted when writing and must be filled in before sending.</p>
-              </div>
-            </details>
-          </div>
-        </SettingsCard>
+          </SettingsCard>
+        </SettingsGrid>
       ) : null}
 
       {tab === "drafting" ? (
-        <div className="grid gap-6">
+        <SettingsGrid>
           {admin ? (
-            <SettingsCard title="AI Drafts" line="For the whole studio.">
+            <SettingsCard title="AI Drafts" line="For the whole studio." status={settings.aiDrafts ? { tone: "good", text: "On" } : { tone: "neutral", text: "Off" }}>
               <StudioMailForm initial={mailInitial} nextNumber={settings.nextCodeNumber} preview={preview} part="drafting" />
             </SettingsCard>
           ) : null}
           <SettingsCard title="Daily Digest" line="For you only.">
             <DigestToggle initial={digestOn} />
           </SettingsCard>
-        </div>
+        </SettingsGrid>
       ) : null}
-    </>
+    </SettingsPage>
   );
 }
