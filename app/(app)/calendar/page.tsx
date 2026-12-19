@@ -57,7 +57,7 @@ export default async function CalendarPage({ searchParams }: PageProps<"/calenda
         </Panel>
       ) : null}
 
-      <div className="rise">
+      <div className="rise" data-guide="calendar.view">
         <CalendarView basePath="/calendar" query={query} entries={data.entries} today={today} projects={data.projects} showProject />
       </div>
 

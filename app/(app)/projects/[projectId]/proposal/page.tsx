@@ -76,7 +76,7 @@ export default async function ProposalPage({ params }: { params: Promise<{ proje
           <p className="rise mb-4 max-w-3xl rounded-xl bg-brand/[0.06] px-4 py-2.5 text-sm leading-relaxed ring-1 ring-brand/20">
             <span className="font-semibold">Read this through before you send it.</span> The draft was written for you from your project details, and you are responsible for what it promises.
           </p>
-          <Panel className="rise">
+          <Panel className="rise" data-guide="proposal.builder">
             {locked ? (
               <>
                 <DocumentView document={{ kind: "proposal", title: proposal.content.title, sections: proposal.content.sections }} />
@@ -92,7 +92,7 @@ export default async function ProposalPage({ params }: { params: Promise<{ proje
               <ProposalEditor key={proposal.id} projectId={project.id} proposalId={proposal.id} initial={proposal.content} />
             )}
           </Panel>
-          <div className="mt-4">
+          <div className="mt-4" data-guide="proposal.send">
             <SignaturePanel studioId={ctx.studio.id} projectId={project.id} kind="proposal" targetId={proposal.id} />
           </div>
           <details className="group mt-4 rounded-xl bg-card px-5 py-3 shadow-[var(--shadow-soft)] ring-1 ring-foreground/[0.06]">
@@ -102,7 +102,7 @@ export default async function ProposalPage({ params }: { params: Promise<{ proje
           </details>
         </>
       ) : (
-        <Panel className="rise">
+        <Panel className="rise" data-guide="proposal.builder">
           <ProposalStart projectId={project.id} isNewVersion={false} />
         </Panel>
       )}

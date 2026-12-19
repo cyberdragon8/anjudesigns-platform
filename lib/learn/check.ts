@@ -25,6 +25,9 @@ const escape = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 export function anchorExists(anchor: string, sources: CheckInput["sources"]): boolean {
   const literal = new RegExp(`(?:data-guide|guide)=\\{?["'\`]${escape(anchor)}["'\`]`);
   if (sources.some((s) => literal.test(s.text))) return true;
+  // A value picked in place, such as data-guide={id === "pinterest" ? "inspiration.pinterest" : undefined}.
+  const quoted = new RegExp(`data-guide=\\{[^}\\n]*["']${escape(anchor)}["']`);
+  if (sources.some((s) => quoted.test(s.text))) return true;
   const dot = anchor.lastIndexOf(".");
   if (dot < 0) return false;
   const family = anchor.slice(0, dot + 1);

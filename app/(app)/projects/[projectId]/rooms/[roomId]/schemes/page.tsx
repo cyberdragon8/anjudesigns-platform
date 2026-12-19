@@ -21,9 +21,9 @@ export const instant = false;
 
 export const metadata: Metadata = { title: "Room Schemes" };
 
-function CardGrid({ schemes, budgetCents, gstInclusive, label }: { schemes: SchemeView[]; budgetCents: number | null; gstInclusive: boolean; label: string }) {
+function CardGrid({ schemes, budgetCents, gstInclusive, label, "data-guide": guide }: { schemes: SchemeView[]; budgetCents: number | null; gstInclusive: boolean; label: string; "data-guide"?: string }) {
   return (
-    <section aria-label={label} className="grid gap-6 md:grid-cols-2 xl:grid-cols-3">
+    <section aria-label={label} data-guide={guide} className="grid gap-6 md:grid-cols-2 xl:grid-cols-3">
       {schemes.map((scheme) => (
         <SchemeCard key={scheme.id} scheme={scheme} budgetCents={budgetCents} gstInclusive={gstInclusive} />
       ))}
@@ -92,7 +92,7 @@ export default async function RoomSchemesPage({ params, searchParams }: { params
           {compare ? (
             <SchemeCompare schemes={latest} budgetCents={room.budgetCents} gstInclusive={project.gstInclusive} />
           ) : (
-            <CardGrid label="Proposed schemes" schemes={latest} budgetCents={room.budgetCents} gstInclusive={project.gstInclusive} />
+            <CardGrid label="Proposed schemes" data-guide="schemes.options" schemes={latest} budgetCents={room.budgetCents} gstInclusive={project.gstInclusive} />
           )}
         </>
       ) : (
@@ -105,7 +105,7 @@ export default async function RoomSchemesPage({ params, searchParams }: { params
         </EmptyState>
       )}
 
-      <Panel className="mt-10" title={latest.length ? "Propose Again" : "Propose Schemes"} description={latest.length ? "Three fresh schemes. The ones above move to Earlier Proposals, and nothing is lost." : undefined}>
+      <Panel className="mt-10" data-guide="schemes.propose" title={latest.length ? "Propose Again" : "Propose Schemes"} description={latest.length ? "Three fresh schemes. The ones above move to Earlier Proposals, and nothing is lost." : undefined}>
         <ProposeSchemes projectId={project.id} roomId={room.id} again={latest.length > 0} />
       </Panel>
 

@@ -44,7 +44,7 @@ export default async function ArrivingPage() {
           Items appear here once a purchase order has been sent, and leave when they are received.
         </EmptyState>
       ) : (
-        <div className="grid gap-6">
+        <div className="grid gap-6" data-guide="arriving.list">
           {groups.map((group, i) => (
             <Panel key={group.title} className="rise" title={group.title} description={`${group.description} ${group.lines.length === 1 ? "1 item." : `${group.lines.length} items.`}`} flush>
               <PanelList label={group.title}>

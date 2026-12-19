@@ -103,11 +103,11 @@ export function FormPage<T extends FieldValues>({
  * A titled group of fields on a card. Fields sit two across from tablet width up. Wrap a field in `Wide` to give
  * it the full width, which suits addresses and long text.
  */
-export function FormSection({ title, description, columns = 2, children, className }: { title: string; description?: string; columns?: 1 | 2; children: ReactNode; className?: string }) {
+export function FormSection({ title, description, columns = 2, children, className, "data-guide": guide }: { title: string; description?: string; columns?: 1 | 2; children: ReactNode; className?: string; "data-guide"?: string }) {
   const { embedded } = useContext(FormPageContext);
   if (embedded) {
     return (
-      <fieldset className={cn("min-w-0 border-t border-border/70 pt-5 first:border-t-0 first:pt-0", className)}>
+      <fieldset data-guide={guide} className={cn("min-w-0 border-t border-border/70 pt-5 first:border-t-0 first:pt-0", className)}>
         <legend className="float-left w-full font-heading text-[1.3rem] leading-tight">{title}</legend>
         {description ? <p className="clear-both pt-0.5 text-sm leading-relaxed text-muted-foreground">{description}</p> : null}
         <div className={cn("clear-both grid gap-x-5 gap-y-2 pt-3", columns === 2 && "sm:grid-cols-2")}>{children}</div>
@@ -115,7 +115,7 @@ export function FormSection({ title, description, columns = 2, children, classNa
     );
   }
   return (
-    <fieldset className={cn("min-w-0 rounded-2xl bg-card px-5 pb-4 pt-5 shadow-[var(--shadow-soft)] ring-1 ring-foreground/[0.06] sm:px-7 sm:pb-5 sm:pt-6", className)}>
+    <fieldset data-guide={guide} className={cn("min-w-0 rounded-2xl bg-card px-5 pb-4 pt-5 shadow-[var(--shadow-soft)] ring-1 ring-foreground/[0.06] sm:px-7 sm:pb-5 sm:pt-6", className)}>
       <legend className="float-left w-full font-heading text-[1.5rem] leading-tight">{title}</legend>
       {description ? <p className="clear-both pt-1 text-sm leading-relaxed text-muted-foreground">{description}</p> : null}
       <div className={cn("clear-both grid gap-x-5 gap-y-2 pt-4", columns === 2 && "sm:grid-cols-2")}>{children}</div>

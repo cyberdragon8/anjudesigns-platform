@@ -92,11 +92,11 @@ export default async function InspirationPage({ params, searchParams }: { params
         </p>
       ) : null}
 
-      <Panel className="rise" title="Add Inspiration">
+      <Panel className="rise" title="Add Inspiration" data-guide="inspiration.add">
         <AddInspiration key={room?.id ?? "project"} projectId={project.id} rooms={rooms.map((r) => ({ id: r.id, name: r.name }))} roomId={room?.id ?? ""} />
       </Panel>
 
-      <section className="mt-8">
+      <section className="mt-8" data-guide="inspiration.grid">
         <h2 className="mb-3 text-xl leading-tight">
           {room ? `${room.name} Inspiration` : "All Inspiration"} <span className="font-sans text-sm text-muted-foreground">({inspiration.length})</span>
         </h2>

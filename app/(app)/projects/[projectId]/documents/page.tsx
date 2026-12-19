@@ -25,7 +25,7 @@ export default async function ProjectDocumentsPage({ params }: { params: Promise
       <SectionHeader title="Documents" intro="Proposals, specifications and briefs read into this project as drafts for you to check." route="/projects/[projectId]/documents" />
 
       {documents.length ? (
-        <Panel className="rise mb-4" flush>
+        <Panel className="rise mb-4" flush data-guide="documents.list">
           <table className={stackTable}>
             <thead className={stackHead}>
               <tr>
@@ -63,7 +63,7 @@ export default async function ProjectDocumentsPage({ params }: { params: Promise
         </Panel>
       ) : null}
 
-      <Panel className="rise" title="Import a Proposal or Specification" description="Upload a PDF, Word or text file, or paste the text. It is read into a draft of the brief, budget and rooms for you to check.">
+      <Panel className="rise" data-guide="documents.upload" title="Import a Proposal or Specification" description="Upload a PDF, Word or text file, or paste the text. It is read into a draft of the brief, budget and rooms for you to check.">
         <ImportPanel projectId={project.id} />
       </Panel>
     </>

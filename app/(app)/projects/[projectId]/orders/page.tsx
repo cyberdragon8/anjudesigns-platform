@@ -46,7 +46,7 @@ export default async function OrdersPage({ params }: { params: Promise<{ project
       </SectionHeader>
 
       {requests.length ? (
-        <Panel className="rise mb-6" title="Requests and Orders" description={received.total ? `${rollUpText(received)}.` : undefined} flush>
+        <Panel className="rise mb-6" data-guide="orders.list" title="Requests and Orders" description={received.total ? `${rollUpText(received)}.` : undefined} flush>
           <table className={stackTable}>
             <thead className={stackHead}>
               <tr>
@@ -94,7 +94,7 @@ export default async function OrdersPage({ params }: { params: Promise<{ project
         </Panel>
       ) : null}
 
-      <section className="rise" style={{ animationDelay: "60ms" }}>
+      <section className="rise" data-guide="orders.new" style={{ animationDelay: "60ms" }}>
         <h2 className="mb-3 text-xl">Selected Items by Supplier</h2>
         {groups.length === 0 ? (
           <p className="text-sm text-muted-foreground">

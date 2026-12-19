@@ -24,7 +24,7 @@ export default async function PlansPage({ params }: { params: Promise<{ projectI
     <>
       <SectionHeader title="Floor Plans" intro="Upload a plan to have it redrawn, check it, then see it in 3D." route="/projects/[projectId]/plans" />
       {plans.length ? (
-        <Panel className="rise mb-5" flush>
+        <Panel className="rise mb-5" flush data-guide="plans.list">
           <table className={stackTable}>
             <thead className={stackHead}>
               <tr>
@@ -69,7 +69,7 @@ export default async function PlansPage({ params }: { params: Promise<{ projectI
           </table>
         </Panel>
       ) : null}
-      <Panel title="Add a Floor Plan" className={plans.length ? undefined : "rise"}>
+      <Panel data-guide="plans.new" title="Add a Floor Plan" className={plans.length ? undefined : "rise"}>
         <NewPlan projectId={project.id} />
       </Panel>
     </>

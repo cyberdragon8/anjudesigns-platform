@@ -92,7 +92,7 @@ export function RoomsManager({ projectId, rooms }: { projectId: string; rooms: R
           {rooms.length === 0 ? "No rooms yet. Add each room or space you are designing so you can budget and present them one by one." : `${rooms.length} ${rooms.length === 1 ? "room" : "rooms"} in this project`}
         </p>
         {editing !== "new" ? (
-          <Button type="button" variant="outline" onClick={() => setEditing("new")}>
+          <Button type="button" variant="outline" data-guide="rooms.add" onClick={() => setEditing("new")}>
             <Plus aria-hidden className="size-4" />
             Add a Room
           </Button>

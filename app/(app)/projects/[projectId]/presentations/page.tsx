@@ -25,7 +25,7 @@ export default async function PresentationsPage({ params }: { params: Promise<{ 
     <>
       <SectionHeader title="Presentations" intro="Show clients the moodboard, renders and selections, and collect their comments and approvals." route="/projects/[projectId]/presentations" />
       <div className="rise grid items-start gap-4 xl:grid-cols-[minmax(0,1fr)_24rem]">
-        <Panel title="All Presentations" flush={rows.length > 0}>
+        <Panel title="All Presentations" data-guide="presentations.list" flush={rows.length > 0}>
           {rows.length ? (
             <ul aria-label="Presentations" className="divide-y divide-border/70">
               {rows.map((p) => {
@@ -48,7 +48,7 @@ export default async function PresentationsPage({ params }: { params: Promise<{ 
           )}
         </Panel>
         <div className="grid gap-4">
-          <Panel title="New Presentation">
+          <Panel title="New Presentation" data-guide="presentations.new">
             <PresentationForm projectId={project.id} presentationId={null} initial={{ title: "", intro: "" }} />
           </Panel>
           <Panel title="Clients on This Project" description="Invited clients sign in with an emailed code and see every published presentation. They never see costs or margin.">

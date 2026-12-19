@@ -56,7 +56,7 @@ export default async function PresentationPage({ params }: { params: Promise<{ p
     <>
       <SectionHeader back={{ href: `/projects/${project.id}/presentations`, label: "Back to Presentations" }} title={presentation.title} intro={published && presentation.publishedAt ? `Published ${formatTimestamp(presentation.publishedAt)}. Clients can see this.` : "Draft. Clients cannot see this yet."} route="/projects/[projectId]/presentations/[presentationId]" />
 
-      <Panel className="rise">
+      <Panel className="rise" data-guide="presentation.share">
         <PublishControls projectId={project.id} presentationId={presentation.id} published={published} hasSections={sections.length > 0} />
       </Panel>
 
@@ -88,7 +88,7 @@ export default async function PresentationPage({ params }: { params: Promise<{ p
         </Panel>
 
         <div className="grid content-start gap-4">
-          <Panel title="Client Decisions" flush={decisions.length > 0} className="rise">
+          <Panel title="Client Decisions" data-guide="presentation.approvals" flush={decisions.length > 0} className="rise">
             {decisions.length ? (
               <ul className="divide-y divide-border/70">
                 {decisions.map((d) => (

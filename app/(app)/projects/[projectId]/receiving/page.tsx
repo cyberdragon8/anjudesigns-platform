@@ -146,7 +146,7 @@ export default async function ReceivingPage({ params, searchParams }: PageProps<
             </Panel>
           ) : null}
 
-          <div className="grid gap-4">
+          <div className="grid gap-4" data-guide="receiving.list">
             {orders.map((order) => {
               const first = order.lines[0];
               return (

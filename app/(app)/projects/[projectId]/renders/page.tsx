@@ -42,7 +42,7 @@ export default async function RendersPage({ params, searchParams }: { params: Pr
         </EmptyState>
       ) : (
         <>
-          <Panel title="Make a Render" className="rise">
+          <Panel title="Make a Render" className="rise" data-guide="renders.new">
             <NewRender projectId={project.id} rooms={rooms} defaultRoomId={rooms.find((r) => r.id === requested)?.id ?? (rooms.length === 1 ? rooms[0].id : "")} />
           </Panel>
 
@@ -50,7 +50,7 @@ export default async function RendersPage({ params, searchParams }: { params: Pr
             const mine = renders.filter((r) => r.roomId === room.id);
             if (!mine.length) return null;
             return (
-              <section key={room.id} aria-label={`${room.name} renders`} className="rise mt-8">
+              <section key={room.id} aria-label={`${room.name} renders`} data-guide="renders.grid" className="rise mt-8">
                 <h2 className="mb-3 text-xl leading-tight">
                   {room.name} <span className="font-sans text-sm text-muted-foreground">({mine.length})</span>
                 </h2>

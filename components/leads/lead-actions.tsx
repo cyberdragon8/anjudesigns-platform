@@ -126,7 +126,7 @@ export function LeadStageControls({ leadId, status, lostReason }: { leadId: stri
     );
   }
   return (
-    <div className="flex flex-wrap gap-3">
+    <div data-guide="leads.actions" className="flex flex-wrap gap-3">
       <button type="button" className={quietButton} onClick={() => setMode("signed")}>
         Signed Elsewhere
       </button>
