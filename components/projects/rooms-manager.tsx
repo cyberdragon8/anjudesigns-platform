@@ -3,7 +3,7 @@
 import { Pencil, Plus, Trash2 } from "lucide-react";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useRef, useState, type KeyboardEvent } from "react";
 import { FormProvider, useForm } from "react-hook-form";
 import { toast } from "sonner";
 import { deleteRoom, saveRoom } from "@/app/(app)/projects/actions";
@@ -11,11 +11,12 @@ import { applyServerErrors, FormError, genericFailure, TextAreaField, TextField 
 import { BudgetBar, type BudgetUse } from "@/components/projects/budget-bar";
 import { formActions, formBox, iconAction, iconActionDanger, secondAction } from "@/components/projects/workspace/ui";
 import { Button } from "@/components/ui/button";
+import { formatMoney } from "@/lib/pricing/money";
 import { cn } from "@/lib/utils";
 import { roomSchema, type RoomInput } from "@/lib/validation/projects";
 
 // spend: what is selected for the room against its budget, when there is something to show.
-export type RoomRow = { id: string; name: string; type: string | null; dimensions: string | null; budget: string; notes: string | null; values: RoomInput; spend?: BudgetUse | null };
+export type RoomRow = { id: string; name: string; type: string | null; dimensions: string | null; budget: string; notes: string | null; values: RoomInput; spend?: BudgetUse | null; budgetCents?: number | null; selectedCents?: number };
 
 const empty: RoomInput = { name: "", type: "", length: "", width: "", height: "", budget: "", notes: "" };
 
@@ -69,6 +70,91 @@ function RoomForm({ projectId, roomId, initial, onDone }: { projectId: string; r
   );
 }
 
+/**
+ * One value of a room that can be changed in place: click it, type, then Enter (or click away) saves and Escape
+ * leaves it as it was. The rest of the room is sent unchanged, so the same save and checks are used as the form.
+ */
+function InlineCell({ projectId, room, field, label, display, align, suffix, inputMode }: { projectId: string; room: RoomRow; field: "name" | "type" | "length" | "width" | "budget"; label: string; display: string; align?: "right"; suffix?: string; inputMode?: "decimal" }) {
+  const router = useRouter();
+  const [editing, setEditing] = useState(false);
+  const [value, setValue] = useState(room.values[field]);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const done = useRef(false);
+
+  const save = async () => {
+    if (done.current) return;
+    done.current = true;
+    if (value.trim() === room.values[field].trim()) return setEditing(false);
+    setBusy(true);
+    const result = await saveRoom(projectId, room.id, { ...room.values, [field]: value }).catch(() => null);
+    setBusy(false);
+    if (!result) {
+      done.current = false;
+      return setError(genericFailure);
+    }
+    if (!result.ok) {
+      done.current = false;
+      return setError("fieldErrors" in result ? (Object.values(result.fieldErrors).flat()[0] ?? "Check the value") : result.formError);
+    }
+    setError(null);
+    setEditing(false);
+    toast.success(`${label} saved`);
+    router.refresh();
+  };
+  const onKey = (e: KeyboardEvent<HTMLInputElement>) => {
+    if (e.key === "Enter") {
+      e.preventDefault();
+      void save();
+    } else if (e.key === "Escape") {
+      setValue(room.values[field]);
+      setError(null);
+      setEditing(false);
+    }
+  };
+
+  if (!editing) {
+    return (
+      <button
+        type="button"
+        aria-label={`${label} for ${room.name}: ${display}. Change`}
+        onClick={() => {
+          done.current = false;
+          setValue(room.values[field]);
+          setEditing(true);
+        }}
+        className={cn("-mx-1.5 block w-[calc(100%+0.75rem)] min-w-0 cursor-text truncate rounded-md px-1.5 py-1 text-left transition-colors hover:bg-muted", align === "right" && "text-right")}
+      >
+        {display}
+      </button>
+    );
+  }
+  return (
+    <span className="grid gap-1">
+      <span className="flex items-center gap-1">
+        <input
+          autoFocus
+          aria-label={`${label} for ${room.name}`}
+          value={value}
+          disabled={busy}
+          inputMode={inputMode}
+          onChange={(e) => setValue(e.target.value)}
+          onKeyDown={onKey}
+          onBlur={() => void save()}
+          aria-invalid={error ? true : undefined}
+          className={cn("h-9 w-full min-w-0 rounded-md border border-input bg-card px-2 text-sm aria-invalid:border-destructive", align === "right" && "text-right")}
+        />
+        {suffix ? <span className="text-[13px] text-muted-foreground">{suffix}</span> : null}
+      </span>
+      {error ? (
+        <span role="alert" className="text-[12px] font-medium text-destructive">
+          {error}
+        </span>
+      ) : null}
+    </span>
+  );
+}
+
 export function RoomsManager({ projectId, rooms }: { projectId: string; rooms: RoomRow[] }) {
   const router = useRouter();
   const [editing, setEditing] = useState<string | "new" | null>(null);
@@ -89,10 +175,10 @@ export function RoomsManager({ projectId, rooms }: { projectId: string; rooms: R
     <div>
       <div className="flex min-h-13 flex-wrap items-center justify-between gap-x-4 gap-y-2 px-5 py-2">
         <p className="text-sm text-muted-foreground">
-          {rooms.length === 0 ? "No rooms yet. Add each room or space you are designing so you can budget and present them one by one." : `${rooms.length} ${rooms.length === 1 ? "room" : "rooms"} in this project`}
+          {rooms.length === 0 ? "No rooms yet. Add each room you are designing." : `${rooms.length} ${rooms.length === 1 ? "room" : "rooms"}. Click a name, size or budget to change it.`}
         </p>
         {editing !== "new" ? (
-          <Button type="button" variant="outline" data-guide="rooms.add" onClick={() => setEditing("new")}>
+          <Button type="button" data-guide="rooms.add" onClick={() => setEditing("new")}>
             <Plus aria-hidden className="size-4" />
             Add a Room
           </Button>
@@ -105,7 +191,7 @@ export function RoomsManager({ projectId, rooms }: { projectId: string; rooms: R
       ) : null}
       {rooms.length > 0 ? (
         <>
-          <div aria-hidden className={cn("hidden border-t border-border/70 px-5 py-2 text-[0.6875rem] font-semibold uppercase tracking-[0.08em] text-muted-foreground", columns)}>
+          <div aria-hidden className={cn("hidden border-t border-border/70 px-5 py-2 text-[12.5px] font-medium text-muted-foreground", columns)}>
             <span>Room</span>
             <span>Size</span>
             <span>Selected</span>
@@ -121,16 +207,20 @@ export function RoomsManager({ projectId, rooms }: { projectId: string; rooms: R
                   </div>
                 ) : (
                   <div className={cn("grid grid-cols-[minmax(0,1fr)_auto] gap-x-4 gap-y-1", columns)}>
-                    <p className="min-w-0">
-                      <span className="block truncate font-medium">{room.name}</span>
-                      {room.type ? <span className="block truncate text-[13px] text-muted-foreground">{room.type}</span> : null}
-                    </p>
-                    <p className="col-start-1 min-w-0 text-[13px] text-muted-foreground sm:col-start-auto" title={room.notes ?? undefined}>
-                      <span className="block truncate">{room.dimensions ?? "No dimensions yet"}</span>
-                      {room.notes ? <span className="block truncate">{room.notes}</span> : null}
-                    </p>
+                    <div className="min-w-0">
+                      <InlineCell projectId={projectId} room={room} field="name" label="Room Name" display={room.name} />
+                      <span className="block text-[13px] text-muted-foreground">
+                        <InlineCell projectId={projectId} room={room} field="type" label="Room Type" display={room.type || "Add a type"} />
+                      </span>
+                    </div>
+                    <div className="col-start-1 grid min-w-0 grid-cols-2 gap-1 text-[13px] text-muted-foreground sm:col-start-auto" title={room.notes ?? undefined}>
+                      <InlineCell projectId={projectId} room={room} field="length" label="Length" display={room.values.length ? `${room.values.length} m long` : "Add length"} suffix="m" inputMode="decimal" />
+                      <InlineCell projectId={projectId} room={room} field="width" label="Width" display={room.values.width ? `${room.values.width} m wide` : "Add width"} suffix="m" inputMode="decimal" />
+                    </div>
                     <div className="col-start-1 min-w-0 sm:col-start-auto">{room.spend ? <BudgetBar use={room.spend} className="gap-1 [&>p]:text-[13px]" barClassName="h-1" /> : <span className="text-[13px] text-muted-foreground">Nothing selected yet</span>}</div>
-                    <p className="col-start-2 row-start-1 text-right font-medium tabular-nums sm:col-start-auto sm:row-start-auto">{room.budget}</p>
+                    <div className="col-start-2 row-start-1 text-right font-medium tabular-nums sm:col-start-auto sm:row-start-auto">
+                      <InlineCell projectId={projectId} room={room} field="budget" label="Room Budget" display={room.budget} align="right" inputMode="decimal" />
+                    </div>
                     <div className="col-span-2 flex items-center gap-1 sm:col-span-1 sm:justify-end">
                       {confirming === room.id ? (
                         <>
@@ -157,6 +247,15 @@ export function RoomsManager({ projectId, rooms }: { projectId: string; rooms: R
               </li>
             ))}
           </ul>
+          {rooms.length > 1 ? (
+            <div className={cn("grid grid-cols-[minmax(0,1fr)_auto] gap-x-4 border-t border-border bg-muted/40 px-5 py-3 text-sm font-medium", columns)}>
+              <span>Total, {rooms.length} rooms</span>
+              <span className="hidden sm:block" />
+              <span className="text-[13px] text-muted-foreground">{formatMoney(rooms.reduce((n, r) => n + (r.selectedCents ?? 0), 0))} selected</span>
+              <span className="text-right">{formatMoney(rooms.reduce((n, r) => n + (r.budgetCents ?? 0), 0))}</span>
+              <span className="hidden sm:block" />
+            </div>
+          ) : null}
         </>
       ) : null}
     </div>

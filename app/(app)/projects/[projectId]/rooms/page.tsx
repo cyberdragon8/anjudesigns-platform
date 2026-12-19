@@ -32,10 +32,27 @@ export default async function RoomsPage({ params }: { params: Promise<{ projectI
     <>
       <SectionHeader
         title="Rooms"
-        intro="Every room or space in the project, with its size, its budget and what is selected so far."
+        intro="Each room, its size and its budget. Click a value to change it."
         route="/projects/[projectId]/rooms"
       />
 
+      <Panel id="rooms" data-guide="rooms.list" className="rise mb-6" flush bodyClassName="border-t-0">
+        <RoomsManager
+            projectId={project.id}
+            rooms={rooms.map((r) => ({
+              id: r.id,
+              name: r.name,
+              type: r.type,
+              dimensions: formatDimensions(r.lengthMm, r.widthMm, r.heightMm),
+              budget: r.budgetCents == null ? "No budget" : formatMoney(r.budgetCents),
+              notes: r.notes,
+              values: { name: r.name, type: r.type ?? "", length: mmToMetres(r.lengthMm), width: mmToMetres(r.widthMm), height: mmToMetres(r.heightMm), budget: moneyInputValue(r.budgetCents), notes: r.notes ?? "" },
+              spend: r.budgetCents != null || spendByRoom.get(r.id) ? budgetUse(spendByRoom.get(r.id) ?? 0, r.budgetCents) : null,
+              budgetCents: r.budgetCents,
+              selectedCents: spendByRoom.get(r.id) ?? 0,
+            }))}
+          />
+      </Panel>
       {budget.hasBudget ? (
         <section aria-label="Room budgets" className="rise mb-6">
           <StatGrid className="lg:grid-cols-3">
@@ -52,7 +69,7 @@ export default async function RoomsPage({ params }: { params: Promise<{ projectI
       ) : null}
 
       {rooms.length ? (
-        <Panel className="rise mb-6" flush title="Room Progress" description="Each room goes from inspiration to schemes, then chosen products, then a render. The button shows the next step.">
+        <Panel className="rise" flush title="Room Progress" description="Four steps for each room. Choose any step to open it for that room.">
           <ul aria-label="Room progress" className="divide-y divide-border/70">
             {rooms.map((r) => {
               const journey = journeys.get(r.id);
@@ -65,22 +82,6 @@ export default async function RoomsPage({ params }: { params: Promise<{ projectI
           </ul>
         </Panel>
       ) : null}
-
-      <Panel id="rooms" data-guide="rooms.list" className="rise" flush bodyClassName="border-t-0">
-        <RoomsManager
-            projectId={project.id}
-            rooms={rooms.map((r) => ({
-              id: r.id,
-              name: r.name,
-              type: r.type,
-              dimensions: formatDimensions(r.lengthMm, r.widthMm, r.heightMm),
-              budget: r.budgetCents == null ? "No budget" : formatMoney(r.budgetCents),
-              notes: r.notes,
-              values: { name: r.name, type: r.type ?? "", length: mmToMetres(r.lengthMm), width: mmToMetres(r.widthMm), height: mmToMetres(r.heightMm), budget: moneyInputValue(r.budgetCents), notes: r.notes ?? "" },
-              spend: r.budgetCents != null || spendByRoom.get(r.id) ? budgetUse(spendByRoom.get(r.id) ?? 0, r.budgetCents) : null,
-            }))}
-          />
-      </Panel>
     </>
   );
 }

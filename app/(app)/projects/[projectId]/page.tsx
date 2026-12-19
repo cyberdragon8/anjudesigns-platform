@@ -1,11 +1,11 @@
-import { Activity as ActivityIcon, CalendarDays, CalendarRange, FileText, Link2, PiggyBank, ShoppingBag, Users, Wallet, LayoutTemplate } from "lucide-react";
+import { Activity as ActivityIcon, CalendarRange, FileText, LayoutTemplate, Link2, Users } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Fragment } from "react";
 import { PlanningStatus } from "@/components/planning/planning-status";
 import { ActivityTimeline } from "@/components/projects/activity-timeline";
 import { budgetUse } from "@/components/projects/budget-bar";
-import { KeyNumbers, NextStepPanel, OverviewBlock, RailCard, RailFacts, RoomsGlance, StageBar, WaitingPanel, type KeyNumber, type OverviewSection, type RoomGlance } from "@/components/projects/overview";
+import { NextStepPanel, OverviewBlock, RailCard, RailFacts, RoomsGlance, StageBar, WaitingPanel, type OverviewSection, type RoomGlance } from "@/components/projects/overview";
 import { SetupStrip } from "@/components/projects/setup-strip";
 import { ClampedText } from "@/components/projects/workspace/clamped-text";
 import { HashRedirect } from "@/components/projects/workspace/hash-redirect";
@@ -14,7 +14,6 @@ import { can } from "@/lib/auth/permissions";
 import { formatDate } from "@/lib/format";
 import { nameForTitle, SITE_NAME } from "@/lib/metadata";
 import { projectNameForTitle } from "@/lib/metadata/records";
-import { formatMoney } from "@/lib/pricing/money";
 import { loadProjectActivity } from "@/lib/projects/activity";
 import { listDesigners } from "@/lib/projects/designers";
 import { loadProject } from "@/lib/projects/load";
@@ -40,9 +39,6 @@ const RECENT = 8;
 
 const linkClass = "inline-flex min-h-11 items-center text-sm font-medium underline decoration-foreground/25 underline-offset-4 transition-colors hover:decoration-foreground pointer-fine:min-h-0";
 const tileButton = "inline-flex h-8 items-center rounded-md px-3 text-[13px] font-medium ring-1 ring-inset ring-foreground/15 transition-colors hover:bg-muted pointer-coarse:h-10";
-
-/** Whole dollars, for the overview. */
-const dollars = (cents: number) => formatMoney(Math.round(cents / 100) * 100);
 
 function daysNote(today: string, day: string | null) {
   if (!day) return undefined;
@@ -75,34 +71,6 @@ export default async function ProjectOverviewPage({ params }: { params: Promise<
   const checklist = setupFacts && !setupFacts.dismissed ? checklistState(setupFacts, base, project.clientId ? `/clients/${project.clientId}` : `${base}/edit`) : null;
   const waitingRows = waitingOnYou(project.id, waiting);
   const setDates = `${base}/edit#details-dates`;
-
-  const budget = project.budgetCents;
-  const spend = budgetUse(summary.selectedCents, budget, "project");
-  const numbers: KeyNumber[] = [
-    {
-      label: "Budget",
-      icon: Wallet,
-      value: budget == null ? "Not Set" : dollars(budget),
-      note: budget == null ? undefined : project.gstInclusive ? "Including GST" : "Before GST",
-      action: budget == null ? <Link href={`${base}/edit#details-budget`} className={tileButton}>Set Budget</Link> : undefined,
-    },
-    {
-      label: "Selected Spend",
-      icon: ShoppingBag,
-      value: dollars(summary.selectedCents),
-      tone: spend.over ? "warn" : undefined,
-      bar: spend.share == null ? undefined : { share: spend.share, over: spend.over },
-      note: budget ? `${Math.round((summary.selectedCents / budget) * 100)}% of the budget` : undefined,
-    },
-    ...(showCosts ? [{ label: "Margin", icon: PiggyBank, value: dollars(summary.marginCents), note: "Before GST" }] : []),
-    {
-      label: "Target Completion",
-      icon: CalendarDays,
-      value: project.targetDate ? formatDate(project.targetDate) : "Not Set",
-      note: daysNote(today, project.targetDate),
-      action: project.targetDate ? undefined : <Link href={setDates} className={tileButton}>Set Dates</Link>,
-    },
-  ];
 
   // Each room's steps from inspiration to a render, with its spend against its own budget.
   const rooms: RoomGlance[] = flow.schedule.rooms.flatMap((r) => {
@@ -270,11 +238,10 @@ export default async function ProjectOverviewPage({ params }: { params: Promise<
     <>
       <HashRedirect routes={{ "#messages": `${base}/messages`, "#rooms": `${base}/rooms`, "#finishes": `${base}/finishes` }} />
       <div className="grid gap-5">
-        {/* The header band: the stage with Change Stage at its end, the schedule line and the key numbers. */}
+        {/* The stage with Change Stage at its end, then the schedule line. The key figures are in the project header. */}
         <StageBar phase={phaseFor(project.stage, facts.deliveries.complete)} projectId={project.id} stage={project.stage} />
         {/* The status slot: the project's status line (On Track or At Risk) and its next deadlines. */}
         <PlanningStatus studioId={ctx.studio.id} projectId={project.id} />
-        <KeyNumbers numbers={numbers} />
         <div className="grid items-start gap-5 xl:grid-cols-[minmax(0,1fr)_20rem]">
           <div className="grid min-w-0 gap-6">{list(main)}</div>
           <aside aria-label="Project at a glance" className="grid min-w-0 gap-4 xl:sticky xl:top-[calc(var(--tabs-top,0px)+var(--tabs-h,0px)+1.25rem)]">

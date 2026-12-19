@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { ProjectForm } from "@/components/projects/project-form";
 import { SectionHeader } from "@/components/shell/page-header";
 import { can } from "@/lib/auth/permissions";
-import { moneyInputValue } from "@/lib/pricing/money";
+import { projectFormValues } from "@/lib/projects/form-values";
 import { loadProject } from "@/lib/projects/load";
 import { listClients } from "@/lib/projects/queries";
 
@@ -22,22 +22,7 @@ export default async function EditProjectPage({ params }: { params: Promise<{ pr
           projectId={project.id}
           clients={clients.map((c) => ({ id: c.id, name: c.name }))}
           canEditMargin={can({ platformRole: ctx.user.platformRole, role: ctx.role }, "studio.manage_pricing_policy")}
-          initial={{
-            name: project.name,
-            clientId: project.clientId ?? "",
-            newClientName: "",
-            siteAddress: project.siteAddress ?? "",
-            budget: moneyInputValue(project.budgetCents),
-            gstInclusive: project.gstInclusive,
-            targetMargin: String(project.targetMarginBps / 100),
-            sellPolicy: project.sellPolicy === "markup" || project.sellPolicy === "discount" ? project.sellPolicy : "retail",
-            sellAdjust: project.sellAdjustBps ? String(project.sellAdjustBps / 100) : "",
-            startDate: project.startDate ?? "",
-            targetDate: project.targetDate ?? "",
-            brief: project.brief ?? "",
-            scope: project.scope ?? "",
-            constraints: project.constraints ?? "",
-          }}
+          initial={projectFormValues(project)}
         />
       </div>
     </>

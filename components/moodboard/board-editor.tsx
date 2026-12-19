@@ -151,12 +151,14 @@ export function BoardEditor({ projectId, roomId, initial, saved, images, tray, p
     };
   }, [height]);
 
-  // A trackpad pinch arrives as a wheel event with Ctrl held. It has to be cancelled before the page zooms.
+  // The wheel and the trackpad scroll the page, as anywhere else. Only Ctrl or Cmd with the wheel zooms the board,
+  // and a trackpad pinch arrives as a wheel event with Ctrl held, so it zooms too. Either has to be cancelled
+  // before the browser zooms the whole page.
   useEffect(() => {
     const el = viewport.current;
     if (!el) return;
     const onWheel = (e: WheelEvent) => {
-      if (!e.ctrlKey) return;
+      if (!e.ctrlKey && !e.metaKey) return;
       e.preventDefault();
       setZoom((z) => clampZoom(z * Math.exp(-e.deltaY / 200)));
     };
@@ -388,7 +390,10 @@ export function BoardEditor({ projectId, roomId, initial, saved, images, tray, p
 
         <div
           ref={viewport}
-          className="relative max-h-[78vh] touch-none overflow-auto overscroll-contain rounded-xl bg-muted/60 p-px outline-none select-none"
+          // At its normal size the board is not a scroll box, so the wheel and one finger scroll the page. Zoomed
+          // in, it can be panned, and a scroll that reaches its edge carries on to the page. Only the things on the
+          // board take the finger for dragging.
+          className={cn("relative rounded-xl bg-muted/60 p-px outline-none select-none [touch-action:pan-x_pan-y]", zoom > 1 ? "max-h-[78vh] overflow-auto" : "overflow-hidden")}
           onPointerDown={onPointerDown}
           onPointerMove={onPointerMove}
           onPointerUp={onPointerEnd}
@@ -416,7 +421,7 @@ export function BoardEditor({ projectId, roomId, initial, saved, images, tray, p
                   tabIndex={0}
                   aria-pressed={isSelected}
                   aria-label={itemLabel(item, tray)}
-                  className={cn("absolute cursor-move outline-none", isSelected ? "ring-2 ring-brand" : "focus-visible:ring-2 focus-visible:ring-ring")}
+                  className={cn("absolute cursor-move touch-none outline-none", isSelected ? "ring-2 ring-brand" : "focus-visible:ring-2 focus-visible:ring-ring")}
                   style={itemBox(item, height)}
                   onFocus={() => {
                     if (pointers.current.size === 0 && !selected.includes(item.id)) setSelected([item.id]);
@@ -442,7 +447,7 @@ export function BoardEditor({ projectId, roomId, initial, saved, images, tray, p
             })}
           </div>
         </div>
-        <p className="mt-2 text-[13px] text-muted-foreground">Drag to move. Pull a corner to resize and the top handle to turn. Shift selects more than one. Pinch or use the zoom buttons to look closer.</p>
+        <p className="mt-2 text-[13px] text-muted-foreground">Drag to move. Pull a corner to resize and the top handle to turn. Shift selects more than one. Hold Ctrl or Cmd and scroll, pinch, or use the zoom buttons to look closer.</p>
       </div>
 
       <aside aria-label="Board settings and things to add" className="grid content-start gap-5">

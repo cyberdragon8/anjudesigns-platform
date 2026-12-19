@@ -234,20 +234,20 @@ function PageList({ group, isActive, current, needsFor, onPick, big }: { group: 
           scroll={false}
           aria-current={current(tab)}
           onClick={onPick}
-          className={cn("flex items-center gap-3 rounded-lg px-2.5 py-2 transition-colors hover:bg-muted", big ? "min-h-14" : "min-h-13", focusRing, here && "bg-muted ring-1 ring-inset ring-foreground/10")}
+          className={cn("flex h-14 items-center gap-3 rounded-lg px-2.5 transition-colors hover:bg-muted", big && "h-15", focusRing, here && "bg-muted ring-1 ring-inset ring-foreground/10")}
         >
           <span aria-hidden className={cn("flex size-9 shrink-0 items-center justify-center rounded-lg", here ? "bg-foreground text-background" : "bg-background text-foreground/80 ring-1 ring-border")}>
             <ProjectIcon name={tab.icon} className="size-4" />
           </span>
           <span className="min-w-0 flex-1">
-            <span className={cn("block font-medium text-foreground", big ? "text-[16px]" : "text-[14px]")}>{tab.label}</span>
+            <span className={cn("block truncate font-medium text-foreground", big ? "text-[16px]" : "text-[14px]")}>{tab.label}</span>
             {needs.short ? (
-              <span className={cn("block font-medium leading-snug text-clay", big ? "text-[13px]" : "text-[12.5px]")}>
+              <span className={cn("block truncate font-medium leading-snug text-clay", big ? "text-[13px]" : "text-[12.5px]")}>
                 <span aria-hidden>{needs.short}</span>
                 {needs.text ? <span className="sr-only">{needs.text}</span> : null}
               </span>
             ) : tab.clearText ? (
-              <span className={cn("block leading-snug text-sage", big ? "text-[13px]" : "text-[12.5px]")}>{tab.clearText}</span>
+              <span className={cn("block truncate leading-snug text-sage", big ? "text-[13px]" : "text-[12.5px]")}>{tab.clearText}</span>
             ) : (
               <span className={cn("block truncate leading-snug text-muted-foreground", big ? "text-[13px]" : "text-[12.5px]")}>{tab.description}</span>
             )}
@@ -292,7 +292,11 @@ export function ProjectTabs({ base, groups }: { base: string; groups: ProjectGro
   const current = (tab: ProjectTab) => (!isActive(tab) ? undefined : pathname === tab.href ? ("page" as const) : ("true" as const));
   const activeGroup = groups.find((g) => g.match.includes(section) || g.pages.some(isActive)) ?? groups[0];
   const onLanding = activeGroup.match.includes(section);
-  const showPages = activeGroup.pages.length > 1;
+  // The second row is always there, so the bar is the same height on every page and nothing moves between pages.
+  // On an area with one page, such as Overview, it holds shortcuts to the pages used most.
+  const shortcutKeys = ["brief", "rooms", "selections", "renders", "presentations", "orders", "tasks", "budget"];
+  const shortcuts: ProjectGroup = { key: "shortcuts", label: "Shortcut", icon: "overview", href: activeGroup.href, match: [], pages: shortcutKeys.flatMap((k) => pages.filter((p) => p.key === k)) };
+  const rowGroup = activeGroup.pages.length > 1 ? activeGroup : shortcuts;
 
   // Which area's panel is open, and whether a click or the keyboard opened it (then it stays until closed).
   const [open, setOpen] = useState<{ key: string; pinned: boolean } | null>(null);
@@ -458,7 +462,7 @@ export function ProjectTabs({ base, groups }: { base: string; groups: ProjectGro
                     index >= groups.length - 2 && index > 1 ? "right-0" : "left-0",
                   )}
                 >
-                  <ul aria-label={`${group.label} pages`} className="grid grid-cols-2 gap-0.5">
+                  <ul aria-label={`${group.label} pages`} className="grid grid-cols-[repeat(2,minmax(0,1fr))] gap-0.5">
                     <PageList group={group} isActive={isActive} current={current} needsFor={needsFor} onPick={close} />
                   </ul>
                   <Link href={group.href} onClick={close} className={cn("mt-1.5 flex items-center justify-between rounded-lg border-t border-border/70 px-2.5 pt-2.5 pb-1 text-[13px] font-medium text-muted-foreground hover:text-foreground", focusRing)}>
@@ -521,12 +525,10 @@ export function ProjectTabs({ base, groups }: { base: string; groups: ProjectGro
         </dialog>
       </div>
 
-      {/* The current area's pages. An area with one page, such as Overview, has no second row. */}
-      {showPages ? (
-        <div className="border-t border-border/60">
-          <PageMenu group={activeGroup} isActive={isActive} current={current} needsFor={needsFor} />
-        </div>
-      ) : null}
+      {/* The current area's pages, or shortcuts on an area with one page. */}
+      <div className="border-t border-border/60">
+        <PageMenu group={rowGroup} isActive={isActive} current={current} needsFor={needsFor} />
+      </div>
     </nav>
   );
 }

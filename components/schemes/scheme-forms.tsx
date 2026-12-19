@@ -1,5 +1,7 @@
 "use client";
 
+import { Check, CircleDashed, Plus, Sofa, Sparkles } from "lucide-react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { createContext, useContext, useEffect, useId, useState, type ReactNode } from "react";
 import { toast } from "sonner";
@@ -257,5 +259,111 @@ export function SwapPiece({ projectId, schemeId, pieceId, variantId, productName
     >
       {busy ? "Swapping" : "Use This"}
     </Button>
+  );
+}
+
+export type SchemeReadiness = { key: string; label: string; done: boolean; fix?: { label: string; href: string } }[];
+
+const steerExamples = ["Light and Coastal", "Keep Existing Pieces", "Budget Friendly", "Warm Timbers", "Soft Modern"];
+
+/**
+ * Asking for schemes for a room, as one card: what schemes are, what the room has ready (inspiration, size,
+ * budget), an optional steer with example chips to tap, and one big button. Used when a room has no schemes yet,
+ * and again under the schemes to ask for a fresh three.
+ */
+export function ProposeHero({ projectId, roomId, roomName, readiness, again }: { projectId: string; roomId: string; roomName: string; readiness: SchemeReadiness; again: boolean }) {
+  const router = useRouter();
+  const field = useId();
+  const [steer, setSteer] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const checked = steerSchema.safeParse({ steer });
+  const tooLong = checked.success ? null : (checked.error.issues[0]?.message ?? "Keep this under 300 characters");
+  const addExample = (text: string) => setSteer((s) => (s.toLowerCase().includes(text.toLowerCase()) ? s : `${s.trim() ? `${s.trim().replace(/[.,]$/, "")}, ` : ""}${text.toLowerCase()}`.slice(0, 300)));
+
+  return (
+    <section aria-label={again ? "Propose again" : "No schemes yet"} data-guide="schemes.propose" className="rise rounded-2xl bg-card p-5 shadow-[var(--shadow-soft)] ring-1 ring-foreground/[0.06] sm:p-7">
+      <div className="flex flex-wrap items-start gap-4">
+        <span aria-hidden className="flex size-14 shrink-0 items-center justify-center rounded-2xl bg-brand/10 text-brand">
+          <Sofa className="size-7" strokeWidth={1.5} />
+        </span>
+        <div className="min-w-0 flex-1">
+          <h2 className="text-[1.45rem] leading-tight">{again ? "Propose Again" : "No Schemes Yet"}</h2>
+          <p className="mt-1 max-w-2xl text-[15px] leading-relaxed text-muted-foreground">
+            {again ? `Three fresh ways to furnish the ${roomName}. The ones above move to Earlier Proposals; nothing is lost.` : `A scheme is one complete way to furnish the ${roomName}, made of products your suppliers sell. You get three to choose from.`}
+          </p>
+        </div>
+      </div>
+
+      {!again ? (
+        <ul aria-label="Ready for schemes" className="mt-5 grid gap-2 sm:grid-cols-3">
+          {readiness.map((r) => (
+            <li key={r.key} className={cn("flex min-h-12 items-center gap-2.5 rounded-xl px-3 py-2", r.done ? "bg-sage/10" : "ring-1 ring-inset ring-border")}>
+              <span aria-hidden className={cn("flex size-7 shrink-0 items-center justify-center rounded-lg", r.done ? "bg-sage/15 text-sage" : "bg-muted text-muted-foreground")}>
+                {r.done ? <Check className="size-4" strokeWidth={2.6} /> : <CircleDashed className="size-4" strokeWidth={1.8} />}
+              </span>
+              <span className="min-w-0 flex-1 text-[13.5px]">
+                {r.label}
+                <span className="sr-only">{r.done ? ", done" : ", not yet"}</span>
+              </span>
+              {!r.done && r.fix ? (
+                <Link href={r.fix.href} className="inline-flex h-8 shrink-0 items-center rounded-md px-2.5 text-[12.5px] font-medium ring-1 ring-inset ring-foreground/15 hover:bg-muted">
+                  {r.fix.label}
+                </Link>
+              ) : null}
+            </li>
+          ))}
+        </ul>
+      ) : null}
+
+      <form
+        noValidate
+        aria-label="Propose Schemes"
+        className="mt-5 grid gap-3"
+        onSubmit={async (e) => {
+          e.preventDefault();
+          if (tooLong) return;
+          setBusy(true);
+          setError(null);
+          const result = await proposeRoomSchemes(projectId, roomId, { steer }).catch(() => null);
+          setBusy(false);
+          const message = errorOf(result);
+          if (message) return setError(message);
+          setSteer("");
+          toast.success("Proposing three schemes. This takes a few minutes.");
+          router.refresh();
+        }}
+      >
+        <div className="grid gap-1.5">
+          <div className="flex min-h-6 items-center gap-1.5">
+            <Label htmlFor={field}>Anything to Steer the Schemes</Label>
+            <span className="text-[13px] text-muted-foreground">Optional</span>
+            <HelpTip tip="schemes.steer" />
+          </div>
+          <Input id={field} value={steer} maxLength={300} placeholder="Tap an idea below or type your own" onChange={(e) => setSteer(e.target.value)} aria-invalid={tooLong ? true : undefined} aria-describedby={`${field}-msg`} className="bg-background/60" />
+          {tooLong ? (
+            <p id={`${field}-msg`} role="alert" className="text-sm font-medium text-destructive">
+              {tooLong}
+            </p>
+          ) : null}
+          <div role="group" aria-label="Ideas to steer the schemes" className="flex flex-wrap gap-1.5">
+            {steerExamples.map((x) => (
+              <button key={x} type="button" onClick={() => addExample(x)} className="inline-flex h-8 cursor-pointer items-center gap-1 rounded-full px-3 text-[12.5px] ring-1 ring-inset ring-border transition-colors hover:bg-muted pointer-coarse:h-10">
+                <Plus aria-hidden className="size-3" strokeWidth={2} />
+                {x}
+              </button>
+            ))}
+          </div>
+        </div>
+        <FormError message={error} />
+        <div className="flex flex-wrap items-center gap-3">
+          <Button type="submit" size="lg" disabled={busy} className="h-12 px-6 text-[15px]">
+            <Sparkles aria-hidden className="size-4" strokeWidth={1.7} />
+            {busy ? "Starting" : again ? "Propose 3 New Schemes" : "Propose 3 Schemes"}
+          </Button>
+          <span className="text-[13px] text-muted-foreground">Takes a few minutes. You can leave this page.</span>
+        </div>
+      </form>
+    </section>
   );
 }

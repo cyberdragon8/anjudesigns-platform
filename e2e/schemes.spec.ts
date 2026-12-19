@@ -59,7 +59,7 @@ test("schemes: the AI furnishes a room three ways from real products, and one is
   // The field stops at 300 characters.
   await expect(form(page, "Propose Schemes").getByLabel("Anything to Steer the Schemes")).toHaveValue("x".repeat(300));
   await form(page, "Propose Schemes").getByLabel("Anything to Steer the Schemes").fill("Light and relaxed.");
-  await button(page, "Propose Schemes").click();
+  await button(page, "Propose 3 Schemes").click();
   // While they are being made, each card says where it is up to, updating in place. The schemes start with
   // "Getting started", so a line shows even when the AI is mocked and the work is quick.
   await expect(page.getByRole("status").filter(shown).filter({ hasText: progressText }).first()).toBeVisible({ timeout: 30_000 });

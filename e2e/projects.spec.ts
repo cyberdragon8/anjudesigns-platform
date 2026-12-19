@@ -51,7 +51,7 @@ test.describe("projects", () => {
     await expect(page.getByRole("heading", { level: 1 }).filter({ visible: true })).toHaveText("Paddington Terrace");
     await expect(page.getByText("Morgan Lee").filter({ visible: true })).toBeVisible();
     // The overview has the key numbers and the dates; the full budget breakdown is on the Budget page.
-    await expect(page.getByRole("region", { name: "Key Numbers" }).filter({ visible: true })).toContainText("$110,000");
+    await expect(page.getByRole("list", { name: "Key facts" }).filter({ visible: true })).toContainText("$110,000");
     await expect(page.getByText("1 Mar 2027 to 28 May 2027").filter({ visible: true })).toBeVisible();
     await projectTab(page, "Budget").click();
     await page.waitForURL(/\/budget$/);
@@ -80,7 +80,7 @@ test.describe("projects", () => {
     await add.getByLabel("Length (m)").filter({ visible: true }).fill("6.2");
     await add.getByLabel("Room Budget (AUD)").filter({ visible: true }).fill("60000");
     await add.getByRole("button", { name: "Add Room" }).filter({ visible: true }).click();
-    await expect(page.getByText("6.2 m by 4.5 m").filter({ visible: true })).toBeVisible();
+    await expect(page.getByText("6.2 m long").filter({ visible: true })).toBeVisible();
     await expect(figure(page, "Allocated to Rooms")).toHaveText("$60,000");
     await expect(figure(page, "Left to Allocate")).toHaveText("$50,000");
 
@@ -99,7 +99,7 @@ test.describe("projects", () => {
 
     await page.getByRole("button", { name: "Remove Living Room" }).filter({ visible: true }).click();
     await page.getByRole("button", { name: "Confirm Remove" }).filter({ visible: true }).click();
-    await expect(page.getByText("6.2 m by 4.5 m").filter({ visible: true })).toHaveCount(0);
+    await expect(page.getByText("6.2 m long").filter({ visible: true })).toHaveCount(0);
     await expect(figure(page, "Allocated to Rooms")).toHaveText("$40,000");
   });
 
@@ -140,7 +140,7 @@ test.describe("projects", () => {
     await expect(page.getByRole("button", { name: "Edit Living Room" }).filter({ visible: true })).toBeVisible();
     // The room's budget bar, with nothing selected yet, and its steps from inspiration to a render.
     await expect(page.getByText("$0 selected of $20,000").filter({ visible: true })).toBeVisible();
-    await expect(page.getByRole("list", { name: "Room progress" }).filter({ visible: true }).getByRole("link", { name: /Add Inspiration/ })).toHaveAttribute("href", /\/inspiration\?room=/);
+    await expect(page.getByRole("list", { name: "Room progress" }).filter({ visible: true }).getByRole("link", { name: /^Inspiration/ })).toHaveAttribute("href", /\/inspiration\?room=/);
 
     await projectTab(page, "Overview").click();
     await page.waitForURL(/\/projects\/[0-9a-f-]{36}$/);
