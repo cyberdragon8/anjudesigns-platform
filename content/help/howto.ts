@@ -303,6 +303,243 @@ export const howTos: HowTo[] = [
     ],
     related: ["team", "presentations"],
   },
+  // Batch 2: getting around, projects and planning.
+  {
+    slug: "getting-started",
+    purpose: "A quick tour of where everything lives.",
+    steps: [
+      { text: "The menu on the left takes you to every part of the studio.", picture: "getting-around.menu" },
+      { text: "Press Cmd K, or click Search, to find anything fast.", picture: "getting-around.search" },
+      { text: "The bell shows what needs you today.", picture: "getting-around.inbox" },
+      { text: "Stuck? Press the ? key or click Help on any page.", picture: "getting-around.help" },
+    ],
+    problems: [
+      { q: "I cannot see Finance or Team.", a: "Those are for studio admins. Ask an admin for access." },
+      { q: "The menu is folded away.", a: "Click the panel button at the top to open it." },
+    ],
+    related: ["learn", "search", "dashboard"],
+  },
+  {
+    slug: "dashboard",
+    purpose: "See what needs doing today and how the studio is going.",
+    steps: [
+      { text: "Click Dashboard at the top of the menu.", picture: "getting-around.menu" },
+      { text: "The tabs show today, your projects, money and the studio.", picture: "getting-around.help" },
+    ],
+    problems: [
+      { q: "A number looks wrong.", a: "Practice projects are left out on purpose." },
+    ],
+    related: ["inbox", "tasks", "finance"],
+  },
+  {
+    slug: "search",
+    purpose: "Find a project, client, product or answer from one box.",
+    steps: [
+      { text: "Press Cmd K, or click Search at the top of the menu.", picture: "getting-around.search" },
+      { text: "Type a few words, then press Enter on the result you want.", picture: "getting-around.search" },
+    ],
+    problems: [
+      { q: "Nothing comes up.", a: "Try fewer words, or just one." },
+      { q: "Can I ask a question?", a: "Yes. Type it in full and choose Ask." },
+    ],
+    related: ["getting-started", "catalogue", "keyboard-shortcuts"],
+  },
+  {
+    slug: "learn",
+    purpose: "Short picture lessons for every part of the studio.",
+    steps: [
+      { text: "Click Learn in the menu on the left.", picture: "getting-around.learn" },
+      { text: "Pick a stop on the path, or any lesson card.", picture: "getting-around.learn" },
+    ],
+    problems: [
+      { q: "A lesson says Updated.", a: "The screen changed. Take the 30 second refresher." },
+    ],
+    related: ["getting-started", "projects"],
+  },
+  {
+    slug: "roles-and-permissions",
+    purpose: "Know what admins, designers and clients can each do.",
+    steps: [
+      { text: "Open Team to see each person's role.", picture: "team.team" },
+      { text: "Change a person's role from the list.", picture: "team.team" },
+    ],
+    problems: [
+      { q: "Can clients see my costs?", a: "Never. Clients only see client prices." },
+      { q: "A designer cannot see Team.", a: "Only studio admins manage the team." },
+    ],
+    related: ["team", "passkeys"],
+  },
+  {
+    slug: "projects",
+    purpose: "Find your way round a project, from brief to complete.",
+    steps: [
+      { text: "Each project has its own menu along the top.", picture: "brief-plans.tabs" },
+      { text: "The overview shows the brief and what to do next.", picture: "brief-plans.brief" },
+      { text: "Each area groups its pages, like Design or Delivery.", picture: "pic.area-design" },
+    ],
+    problems: [
+      { q: "I cannot find a page.", a: "Open the area in the project menu to see all its pages." },
+      { q: "How do I change the stage?", a: "Open Project Settings and pick the new stage." },
+    ],
+    related: ["project-setup", "budgets-and-margin", "tasks"],
+  },
+  {
+    slug: "importing-a-document",
+    purpose: "Turn a client's document into a draft brief, budget and rooms.",
+    steps: [
+      { text: "Open Documents in the project, then upload or paste the text.", picture: "brief-plans.documents" },
+      { text: "AI reads it. Check the draft, then click Apply to Project.", picture: "pic.project-documents" },
+    ],
+    problems: [
+      { q: "Nothing was found.", a: "Scanned pictures of text may not read. Paste the text." },
+      { q: "Is anything saved without me?", a: "No. Nothing changes until you apply it." },
+    ],
+    related: ["project-setup", "projects"],
+  },
+  {
+    slug: "site-visits",
+    purpose: "Capture photos, notes and sizes at the client's home.",
+    steps: [
+      { text: "Open Site Visits in the project, then start a visit.", picture: "pic.project-visits" },
+      { text: "Add photos, voice notes and sizes as you walk round.", picture: "pic.project-visits" },
+    ],
+    problems: [
+      { q: "There is no signal on site.", a: "Keep going. It uploads when you are back online." },
+    ],
+    related: ["meeting-notes", "projects"],
+  },
+  {
+    slug: "meeting-notes",
+    purpose: "Record a meeting, then accept the notes and tasks AI drafts.",
+    steps: [
+      { text: "Open Meeting Notes in the project, then start a new one.", picture: "pic.project-meetings" },
+      { text: "Check the summary and tasks, then accept the ones you want.", picture: "pic.project-meetings" },
+    ],
+    problems: [
+      { q: "Did the client agree to recording?", a: "Always ask first. Tick that they agreed." },
+    ],
+    related: ["tasks", "site-visits"],
+  },
+  {
+    slug: "tasks",
+    purpose: "Keep track of what needs doing on every project.",
+    steps: [
+      { text: "Click Tasks in the menu to see your own tasks.", picture: "pic.tasks" },
+      { text: "Open a project's Tasks page to add tasks for it.", picture: "pic.project-tasks" },
+    ],
+    problems: [
+      { q: "A task is overdue.", a: "Open it and change the due date, or mark it done." },
+    ],
+    related: ["timeline", "project-templates", "planning-and-deadlines"],
+  },
+  {
+    slug: "timeline",
+    purpose: "See a project's phases and tasks against the calendar.",
+    steps: [
+      { text: "Open the project's Tasks page, then choose Timeline.", picture: "pic.project-tasks" },
+      { text: "Drag a bar to change its dates.", picture: "pic.project-tasks" },
+    ],
+    problems: [
+      { q: "Later tasks did not move.", a: "Only tasks set to come after it move with it." },
+    ],
+    related: ["tasks", "planning-and-deadlines"],
+  },
+  {
+    slug: "planning-and-deadlines",
+    purpose: "Know when to order each piece so it arrives in time.",
+    steps: [
+      { text: "Open the project calendar to see the key dates and what arrives when.", picture: "pic.project-calendar" },
+      { text: "Open Arriving to see what may come late.", picture: "orders.arriving" },
+    ],
+    problems: [
+      { q: "An item is at risk.", a: "Order it now, or pick one with a shorter lead time." },
+    ],
+    related: ["delivery-calendar", "tasks", "ordering"],
+  },
+  {
+    slug: "project-templates",
+    purpose: "Start each project with a ready made list of phases and tasks.",
+    steps: [
+      { text: "Open Settings, then Project Templates.", picture: "pic.settings-templates" },
+      { text: "Make a template, then pick it when you set up a project.", picture: "pic.settings-templates" },
+    ],
+    problems: [
+      { q: "Dates look wrong.", a: "Due dates count from the project's start date." },
+    ],
+    related: ["tasks", "project-setup"],
+  },
+  {
+    slug: "weekly-summary",
+    purpose: "Each Monday, see what moved on every project and what to chase.",
+    steps: [
+      { text: "Turn the Monday email on or off in Notifications.", picture: "pic.settings-notifications" },
+    ],
+    problems: [
+      { q: "I did not get the email.", a: "Check Notifications, and check your junk folder." },
+    ],
+    related: ["tasks", "dashboard"],
+  },
+  {
+    slug: "budgets-and-margin",
+    purpose: "See how the budget, GST and your margin fit together.",
+    steps: [
+      { text: "Open the project's Budget page to see the client budget.", picture: "pic.project-budget" },
+      { text: "Watch the figures in Selections as you choose products.", picture: "selections.budget" },
+    ],
+    problems: [
+      { q: "Does the budget include GST?", a: "Tick This Budget Includes GST if it does." },
+    ],
+    related: ["selections", "client-pricing", "margin-guardrails"],
+  },
+  {
+    slug: "clients",
+    purpose: "Keep client details and give clients access to their portal.",
+    steps: [
+      { text: "Click Clients in the menu on the left.", picture: "pic.clients" },
+      { text: "Open a client to see their projects and give portal access.", picture: "pic.clients" },
+    ],
+    problems: [
+      { q: "The client cannot sign in.", a: "Open the client and click Resend Invite." },
+    ],
+    related: ["leads", "presentations"],
+  },
+  {
+    slug: "email",
+    purpose: "Send and receive project email, filed by project.",
+    steps: [
+      { text: "Open the Inbox, then the Email tab.", picture: "pic.inbox-email" },
+      { text: "Open a project's Email page to see only its mail.", picture: "pic.project-mail" },
+      { text: "Set your sending address and signature in Email Settings.", picture: "pic.settings-email" },
+    ],
+    problems: [
+      { q: "An email is in Needs Sorting.", a: "Pick the project it belongs to." },
+    ],
+    related: ["ordering", "inbox"],
+  },
+  {
+    slug: "time-tracking",
+    purpose: "Log your time and see how much of the fee it has used.",
+    steps: [
+      { text: "Click My Time, then start the timer for a project.", picture: "pic.time" },
+      { text: "Open the project's Time page to see the fee used.", picture: "pic.project-time" },
+    ],
+    problems: [
+      { q: "I forgot to start the timer.", a: "Add the time by hand on My Time." },
+    ],
+    related: ["variations", "invoices-and-bills"],
+  },
+  {
+    slug: "variations",
+    purpose: "Get the client's okay before changing approved work.",
+    steps: [
+      { text: "Open the project's Variations page, then raise a variation.", picture: "pic.project-variations" },
+      { text: "Send it for signature. The change waits for their okay.", picture: "pic.project-variations" },
+    ],
+    problems: [
+      { q: "The client agreed by phone.", a: "Click Record an Approval and note how they agreed." },
+    ],
+    related: ["selections", "invoices-and-bills", "signatures"],
+  },
 ];
 
 export function getHowTo(slug: string) {

@@ -208,7 +208,9 @@ describe("help how-tos", () => {
   it("every how-to passes the reading, picture and link rules", async () => {
     const { howTos } = await import("@/content/help/howto");
     const { helpArticles } = await import("@/content/help/registry");
-    const r = runLearnCheck({ modules, sources: [], routes: [], exempt: {}, helpSlugs: helpArticles.map((a) => a.slug), howTos });
+    const { pictures } = await import("@/content/learn/pictures");
+    const r = runLearnCheck({ modules, sources: [], routes: [], exempt: {}, helpSlugs: helpArticles.map((a) => a.slug), howTos, pictures });
+    // Only the how-to rules here: pages and anchors are checked by pnpm learn:check against the real source.
     expect(r.errors.filter((e) => e.startsWith("help "))).toEqual([]);
     expect(howTos.length).toBeGreaterThanOrEqual(20);
   });
