@@ -41,10 +41,11 @@ function barPath(x: number, baseline: number, width: number, height: number, up:
   return `M${x},${baseline} L${x},${end + turn} Q${x},${end} ${x + r},${end} L${x + width - r},${end} Q${x + width},${end} ${x + width},${end + turn} L${x + width},${baseline} Z`;
 }
 
-export function TrendChart({ months }: { months: TrendMonth[] }) {
+/** compact: drawn for a narrower column, such as the Finance overview, so it keeps its height there. */
+export function TrendChart({ months, compact }: { months: TrendMonth[]; compact?: boolean }) {
   const [active, setActive] = useState<number | null>(null);
   const width = 760;
-  const height = 250;
+  const height = compact ? 300 : 250;
   const left = 56;
   const right = 12;
   const top = 12;
@@ -79,7 +80,7 @@ export function TrendChart({ months }: { months: TrendMonth[] }) {
       </ul>
       {empty ? <p className="rounded-xl bg-background/60 px-4 py-6 text-sm text-muted-foreground ring-1 ring-foreground/[0.06]">No invoices or bills in the last twelve months yet. Each month gets its bars once an invoice or a bill is dated in it.</p> : null}
       <div className={empty ? "sr-only" : "overflow-x-auto"}>
-        <div className="relative min-w-[36rem]" onPointerLeave={() => setActive(null)}>
+        <div className={compact ? "relative min-w-[26rem]" : "relative min-w-[36rem]"} onPointerLeave={() => setActive(null)}>
           <svg role="group" aria-label="Revenue, cost of sales and gross profit by month for the last twelve months. The same figures are in the table below." viewBox={`0 0 ${width} ${height}`} className="h-auto w-full">
             <defs>
               <pattern id="cost-hatch" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
