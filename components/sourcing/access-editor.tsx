@@ -77,7 +77,7 @@ function AccessForm({ projectId, visitId, rooms, point, onDone }: { projectId: s
 
   return (
     <FormProvider {...form}>
-      <form onSubmit={onSubmit} noValidate aria-label={point ? "Edit access size" : "Add access size"} className="@container grid gap-3 rounded-xl bg-background/70 p-5 ring-1 ring-foreground/[0.08] sm:p-6">
+      <form onSubmit={onSubmit} noValidate aria-label={point ? "Edit access size" : "Add access size"} className="@container grid max-w-3xl gap-2 rounded-xl bg-background/60 p-4 ring-1 ring-foreground/[0.07]">
         <div className="grid gap-x-5 gap-y-3 @lg:grid-cols-3">
           <SelectField<AccessPointInput> name="kind" label="Kind of Opening" placeholder="Choose a kind" options={kindOptions} />
           <TextField<AccessPointInput> name="label" label="Name" maxLength={60} placeholder="For example, Front Door" autoComplete="off" />
@@ -175,27 +175,27 @@ export function AccessEditor({ projectId, uploadPrefix, rooms, points, visitId }
   const groups = [{ id: null as string | null, name: "Way In to the Home" }, ...rooms].map((g) => ({ ...g, points: points.filter((p) => p.roomId === g.id) })).filter((g) => g.points.length);
 
   return (
-    <div className="grid gap-6">
+    <div className="grid gap-4">
       {groups.length ? (
         groups.map((group) => (
           <section key={group.id ?? "entry"} aria-label={`${group.name} access sizes`}>
-            <h3 className="text-xl">{group.name}</h3>
-            <ul className="mt-3 grid gap-3">
+            <h3 className="border-b border-border/70 pb-1.5 font-sans text-sm font-semibold tracking-normal">{group.name}</h3>
+            <ul className="divide-y divide-border/60">
               {group.points.map((p) =>
                 editing === p.id ? (
                   <li key={p.id}>
                     <AccessForm projectId={projectId} rooms={rooms} point={p} onDone={() => setEditing(null)} />
                   </li>
                 ) : (
-                  <li key={p.id} className="rounded-xl bg-background/60 p-4 ring-1 ring-foreground/[0.06] sm:p-5">
+                  <li key={p.id} className="py-2.5">
                     <div className="flex flex-wrap items-start justify-between gap-x-6 gap-y-2">
                       <div className="min-w-0">
-                        <p className="flex flex-wrap items-center gap-2 font-medium">
+                        <p className="flex flex-wrap items-baseline gap-x-3 gap-y-0.5 text-sm font-medium">
                           {p.label}
                           <Pill>{accessKindLabels[p.kind]}</Pill>
                           {p.fromVisit ? <Pill tone="slate">Measured on a Site Visit</Pill> : null}
                         </p>
-                        <p className="mt-1 text-sm text-muted-foreground">{accessSizeText(p) || "No sizes yet"}</p>
+                        <p className="mt-0.5 text-[13px] tabular-nums text-muted-foreground">{accessSizeText(p) || "No sizes yet"}</p>
                         {p.notes ? <p className="mt-1 text-sm leading-relaxed whitespace-pre-line">{p.notes}</p> : null}
                       </div>
                       <div className="flex flex-wrap items-center gap-x-5 gap-y-1">
@@ -224,7 +224,7 @@ export function AccessEditor({ projectId, uploadPrefix, rooms, points, visitId }
           </section>
         ))
       ) : (
-        <p className="text-muted-foreground">No access sizes yet. Start with the front door, then any hallway, stairs or lift on the way to each room.</p>
+        <p className="text-sm text-muted-foreground">No access sizes yet. Start with the front door, then any hallway, stairs or lift on the way to each room.</p>
       )}
 
       {adding ? (

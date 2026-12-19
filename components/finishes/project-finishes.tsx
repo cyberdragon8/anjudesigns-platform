@@ -47,10 +47,10 @@ function AddFinishForm({ projectId, rooms, library, roomId, onDone }: { projectI
 
   return (
     <FormProvider {...form}>
-      <form onSubmit={onSubmit} noValidate aria-label="Add a finish to the project" className="@container grid gap-3 rounded-2xl bg-background/70 p-4 ring-1 ring-foreground/[0.06] sm:p-5">
-        <div className="grid gap-x-5 gap-y-3 @xl:grid-cols-3">
+      <form onSubmit={onSubmit} noValidate aria-label="Add a finish to the project" className="@container grid max-w-3xl gap-1 rounded-xl bg-background/60 p-4 ring-1 ring-foreground/[0.07]">
+        <div className="grid gap-x-3 gap-y-1 @xl:grid-cols-3">
           {/* Grouped by kind, so a long library stays easy to scan. */}
-          <div className="grid gap-1.5">
+          <div className="grid content-start gap-1">
             <label htmlFor={finishFieldId} className="flex min-h-6 items-center text-sm font-medium">
               Finish
             </label>
@@ -79,7 +79,7 @@ function AddFinishForm({ projectId, rooms, library, roomId, onDone }: { projectI
             </select>
             <div className="min-h-5">
               {finishError ? (
-                <p id={`${finishFieldId}-error`} role="alert" className="text-sm font-medium text-destructive">
+                <p id={`${finishFieldId}-error`} role="alert" className="text-[13px] font-medium text-destructive">
                   {finishError}
                 </p>
               ) : null}
@@ -94,7 +94,7 @@ function AddFinishForm({ projectId, rooms, library, roomId, onDone }: { projectI
           </datalist>
         </div>
         <FormError message={formError} />
-        <div className="flex flex-wrap gap-3">
+        <div className="flex flex-wrap gap-2">
           <Button type="submit" disabled={form.formState.isSubmitting} className="pointer-coarse:h-11">
             {form.formState.isSubmitting ? "Adding" : "Add Finish"}
           </Button>
@@ -123,7 +123,7 @@ export function ProjectFinishes({ projectId, rooms, items, library }: { projectI
 
   if (!library.length) {
     return (
-      <p className="text-[15px] leading-relaxed text-muted-foreground">
+      <p className="text-sm leading-relaxed text-muted-foreground">
         Your finish library is empty.{" "}
         <Link href="/finishes" className="font-medium text-foreground underline underline-offset-4">
           Add paints, tiles and other finishes
@@ -134,11 +134,11 @@ export function ProjectFinishes({ projectId, rooms, items, library }: { projectI
   }
 
   return (
-    <div className="grid gap-7">
+    <div className="grid gap-5">
       {visible.map((group) => (
-        <section key={group.id || "project"} aria-label={`${group.name} finishes`} className="grid gap-3">
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <h3 className="text-xl">{group.name}</h3>
+        <section key={group.id || "project"} aria-label={`${group.name} finishes`} className="grid gap-1.5">
+          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border/70 pb-1.5">
+            <h3 className="font-sans text-sm font-semibold tracking-normal">{group.name}</h3>
             {adding !== group.id ? (
               <Button type="button" variant="outline" size="sm" className="pointer-coarse:h-11" aria-label={`Add a finish to ${group.name}`} onClick={() => setAdding(group.id)}>
                 Add a Finish
@@ -146,15 +146,15 @@ export function ProjectFinishes({ projectId, rooms, items, library }: { projectI
             ) : null}
           </div>
           {group.items.length ? (
-            <ul className="grid gap-2">
+            <ul className="divide-y divide-border/60">
               {group.items.map((item) => (
-                <li key={item.id} className="flex flex-wrap items-center gap-x-4 gap-y-2 rounded-xl bg-background/60 p-3 ring-1 ring-foreground/[0.05]">
+                <li key={item.id} className="flex flex-wrap items-center gap-x-4 gap-y-1 py-2">
                   <span className="w-12 shrink-0 overflow-hidden rounded-lg">
                     <Swatch colourHex={item.finish.colourHex} imageSrc={item.finish.imageSrc} label={item.finish.kindLabel.slice(0, 1)} />
                   </span>
                   <span className="min-w-0 flex-1">
-                    <span className="block font-medium">{item.location}</span>
-                    <span className="block truncate text-sm text-muted-foreground">
+                    <span className="block text-sm font-medium">{item.location}</span>
+                    <span className="block truncate text-[13px] text-muted-foreground">
                       {[item.finish.brand, item.finish.name].filter(Boolean).join(" ")}
                       {item.finish.code ? `, ${item.finish.code}` : ""}, {item.finish.kindLabel.toLowerCase()}
                       {item.finish.finish ? `, ${item.finish.finish}` : ""}
@@ -181,7 +181,7 @@ export function ProjectFinishes({ projectId, rooms, items, library }: { projectI
               ))}
             </ul>
           ) : adding !== group.id ? (
-            <p className="text-sm text-muted-foreground">No finishes chosen yet.</p>
+            <p className="text-[13px] text-muted-foreground">No finishes chosen yet.</p>
           ) : null}
           {adding === group.id ? <AddFinishForm projectId={projectId} rooms={rooms} library={library} roomId={group.id} onDone={() => setAdding(null)} /> : null}
         </section>
