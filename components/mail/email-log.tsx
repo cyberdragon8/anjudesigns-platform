@@ -106,7 +106,7 @@ export async function EmailLog({ studioId, basePath, params, fixedProjectId, pro
           <div className="overflow-x-auto">
             <table className="w-full min-w-[46rem] text-left text-sm">
               <caption className="sr-only">Messages sent, newest first</caption>
-              <thead className="text-xs uppercase tracking-[0.12em] text-muted-foreground">
+              <thead className="text-[0.8125rem] text-muted-foreground">
                 <tr>
                   <th className="py-3 pl-6 pr-3 font-semibold sm:pl-8">Sent</th>
                   <th className="px-3 py-3 font-semibold">To</th>

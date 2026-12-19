@@ -73,7 +73,7 @@ export function ProjectsSection({ board, tiles, completeThisYear, byStage, cards
                 .map((g) => (
                   <tbody key={g.stage} className="border-t border-border/60">
                     <tr>
-                      <th scope="rowgroup" colSpan={5} className="bg-muted/35 px-6 py-2 text-left text-xs font-semibold tracking-[0.12em] text-muted-foreground uppercase">
+                      <th scope="rowgroup" colSpan={5} className="bg-foreground/[0.03] px-6 py-2 text-left text-[0.8125rem] font-medium text-muted-foreground">
                         {g.label}, {g.rows.length}
                       </th>
                     </tr>

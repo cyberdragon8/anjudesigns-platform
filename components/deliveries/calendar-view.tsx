@@ -125,7 +125,7 @@ function MonthGrid({ month, entries, today, agendaHref }: { month: string; entri
         <thead>
           <tr>
             {weekdays.map((d) => (
-              <th key={d} scope="col" className="border-b border-border/70 px-2 py-2 text-left text-[0.68rem] font-semibold uppercase tracking-[0.14em] text-muted-foreground">
+              <th key={d} scope="col" className="border-b border-border/70 px-2 py-2 text-left text-[0.8125rem] font-medium text-muted-foreground">
                 <abbr title={d} className="no-underline">
                   {d.slice(0, 3)}
                 </abbr>

@@ -245,7 +245,7 @@ export function ImportWizard({ projectId, rooms, codes }: { projectId: string; r
             <div className="mt-5 max-h-[28rem] overflow-auto rounded-xl ring-1 ring-foreground/[0.08]" data-scroll-x>
               <table className="w-full min-w-[46rem] text-sm">
                 <caption className="sr-only">Rows read from the file</caption>
-                <thead className="sticky top-0 bg-card text-left text-[11px] font-semibold tracking-[0.08em] text-muted-foreground uppercase">
+                <thead className="sticky top-0 bg-card text-left text-[0.8125rem] font-medium text-muted-foreground">
                   <tr>
                     <th scope="col" className="px-3 py-2">
                       Row

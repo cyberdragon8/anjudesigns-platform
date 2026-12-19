@@ -57,7 +57,7 @@ export function ReportTableView({ table, sort, sortHref, csvHref, footnote, clas
                       const value = row.cells[c.key] ?? null;
                       if (c.key === firstKey) {
                         return (
-                          <th key={c.key} scope="row" className="py-3.5 pr-4 text-left font-normal">
+                          <th key={c.key} scope="row" className="min-w-[14rem] py-3.5 pr-4 text-left font-normal">
                             {row.href ? (
                               <Link href={row.href} className="font-medium underline-offset-4 hover:underline">
                                 {displayValue(kind, value)}
@@ -71,7 +71,7 @@ export function ReportTableView({ table, sort, sortHref, csvHref, footnote, clas
                       }
                       return (
                         <td key={c.key} className={cn(numeric.has(kind) && "text-right tabular-nums whitespace-nowrap", c.kind === "date" && "whitespace-nowrap", value == null && "text-muted-foreground")}>
-                          {kind === "status" && typeof value === "string" ? <Pill tone={c.tones?.[value] ?? "neutral"}>{value}</Pill> : value == null ? <span aria-label="None">None</span> : displayValue(kind, value)}
+                          {kind === "status" && typeof value === "string" ? <Pill tone={c.tones?.[value] ?? "neutral"}>{value}</Pill> : value == null ? <span role="img" aria-label="None" className="inline-block h-px w-3 bg-current align-middle opacity-60" /> : displayValue(kind, value)}
                         </td>
                       );
                     })}

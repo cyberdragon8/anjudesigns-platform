@@ -92,7 +92,7 @@ function List({ rows }: { rows: LeadCard[] }) {
   return (
     <Panel flush data-guide="leads.board" className="overflow-hidden" bodyClassName="border-t-0">
       <table className={cn("w-full text-left text-sm", stackTable)}>
-        <thead className={cn("bg-muted/40 text-xs text-muted-foreground", stackHead)}>
+        <thead className={cn("text-[0.8125rem] text-muted-foreground", stackHead)}>
           <tr>
             <th scope="col" className="px-6 py-3 font-medium sm:px-8">
               Client
