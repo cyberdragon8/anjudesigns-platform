@@ -2,7 +2,9 @@ import { Breadcrumbs } from "@/components/shell/breadcrumbs";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { getHowTo } from "@/content/help/howto";
 import { getArticle } from "@/content/help/registry";
+import { HowToArticle } from "@/components/help-centre/how-to";
 import { Panel } from "@/components/ui/panel";
 import { requireContext } from "@/lib/auth/session";
 import { helpTitle } from "@/lib/metadata";
@@ -21,6 +23,31 @@ export default async function HelpArticlePage({ params }: { params: Promise<{ sl
   if (!article || (article.audience === "studio" && ctx.role === "client")) notFound();
 
   const { default: Content } = await import(`@/content/help/${article.slug}.mdx`);
+  const howTo = getHowTo(article.slug);
+  const body = (
+    // Diagrams use the full width. Running text keeps a comfortable line length.
+    <div className="prose-help !max-w-none [&>h2]:max-w-[68ch] [&>ol]:max-w-[68ch] [&>p]:max-w-[68ch] [&>ul]:max-w-[68ch]">
+      <Content />
+    </div>
+  );
+
+  if (howTo) {
+    return (
+      <article className="rise">
+        <Breadcrumbs items={[{ label: "Help Centre", href: "/help" }, { label: article.title }]} />
+        <HowToArticle howTo={howTo} title={article.title} category={article.category} canShowMe={ctx.role !== "client"}>
+          {body}
+        </HowToArticle>
+        <p className="mt-8 max-w-4xl px-1 text-sm text-muted-foreground">
+          Still stuck?{" "}
+          <Link href="/help/support" className="text-foreground underline decoration-brand underline-offset-4">
+            Contact support
+          </Link>
+          .
+        </p>
+      </article>
+    );
+  }
 
   return (
     <article className="rise">
@@ -31,10 +58,7 @@ export default async function HelpArticlePage({ params }: { params: Promise<{ sl
         <p className="mt-4 max-w-2xl text-[17px] leading-relaxed text-muted-foreground">{article.summary}</p>
       </header>
       <Panel className="max-w-4xl" bodyClassName="sm:px-10 sm:pb-10 sm:pt-9">
-        {/* Diagrams use the panel's full width. Running text keeps a comfortable line length. */}
-        <div className="prose-help !max-w-none [&>h2]:max-w-[68ch] [&>ol]:max-w-[68ch] [&>p]:max-w-[68ch] [&>ul]:max-w-[68ch]">
-          <Content />
-        </div>
+        {body}
       </Panel>
       <p className="mt-8 max-w-4xl px-1 text-sm text-muted-foreground">
         Still stuck?{" "}

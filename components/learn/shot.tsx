@@ -5,17 +5,17 @@ import { LearnIcon } from "./icons";
 const pct = (n: number) => `${(n * 100).toFixed(3)}%`;
 
 /** The numbered markers over a picture. Each outlines its element and has its number at the top left corner. */
-function Markers({ boxes, className }: { boxes: MarkerBox[]; className?: string }) {
+function Markers({ boxes, label, className }: { boxes: MarkerBox[]; label?: number; className?: string }) {
   return (
     <div aria-hidden className={cn("pointer-events-none absolute inset-0", className)}>
-      {boxes.slice(0, 3).map((b, i) => (
+      {(label ? boxes.slice(0, 1) : boxes.slice(0, 3)).map((b, i) => (
         <div key={i} className="absolute" style={{ left: pct(b.x), top: pct(b.y), width: pct(b.w), height: pct(b.h) }}>
           <div className="absolute -inset-1.5 rounded-lg ring-2 ring-clay/80" />
           <span
             className="learn-pulse absolute -left-4 -top-4 flex size-8 items-center justify-center rounded-full bg-clay font-heading text-base text-white shadow-[var(--shadow-soft)]"
             style={{ animationDelay: `${i * 0.4}s` }}
           >
-            {i + 1}
+            {label ?? i + 1}
           </span>
         </div>
       ))}
@@ -59,7 +59,26 @@ function Zoomed({ image, box, alt, priority }: { image: CapturedImage; box?: Mar
   );
 }
 
-export function Shot({ shot, alt, icon, markers = true, zoom = false, priority, className }: { shot?: CapturedStep; alt: string; icon: string; markers?: boolean; zoom?: boolean; priority?: boolean; className?: string }) {
+export function Shot({
+  shot,
+  alt,
+  icon,
+  markers = true,
+  markerLabel,
+  zoom = false,
+  priority,
+  className,
+}: {
+  shot?: CapturedStep;
+  alt: string;
+  icon: string;
+  markers?: boolean;
+  /** Show only the first marker, numbered with this, such as a help step's own number. */
+  markerLabel?: number;
+  zoom?: boolean;
+  priority?: boolean;
+  className?: string;
+}) {
   const frame = "relative overflow-hidden rounded-xl bg-muted ring-1 ring-foreground/10 shadow-[var(--shadow-lift)]";
   if (!shot?.light && !shot?.dark) {
     return (
@@ -95,7 +114,7 @@ export function Shot({ shot, alt, icon, markers = true, zoom = false, priority, 
             <Img image={t.image} alt={alt} priority={priority} />
           )}
           {t.clip?.type === "video" ? <Img image={{ ...t.image, src: t.clip.poster }} alt={alt} className="hidden motion-reduce:block" /> : null}
-          {markers && !zoom ? <Markers boxes={t.boxes} /> : null}
+          {markers && !zoom ? <Markers boxes={t.boxes} label={markerLabel} /> : null}
         </div>
       ))}
     </div>
