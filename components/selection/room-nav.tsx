@@ -118,14 +118,14 @@ export function RoomRail({ rooms, active, collapsed, onCollapsed, label = "Rooms
   }, [active]);
 
   return (
-    <nav aria-label={label} className={cn("flex min-h-0 flex-col", collapsed ? "w-11" : "w-[11.5rem]")}>
-      <div className={cn("mb-1 flex items-center", collapsed ? "justify-center" : "justify-between pl-2.5")}>
-        {collapsed ? null : <p className="eyebrow">{label}</p>}
+    <nav aria-label={label} className={cn("flex min-h-0 flex-col", collapsed ? "w-11" : "w-[12.5rem]")}>
+      <div className={cn("mb-1.5 flex h-8 items-center", collapsed ? "justify-center" : "justify-between pl-3")}>
+        {collapsed ? null : <p className="text-xs font-medium text-muted-foreground">{label}</p>}
         <IconButton label={collapsed ? "Show Names" : "Collapse to Icons"} aria-expanded={!collapsed} onClick={() => onCollapsed(!collapsed)}>
           {collapsed ? <PanelLeftOpen aria-hidden /> : <PanelLeftClose aria-hidden />}
         </IconButton>
       </div>
-      <ul ref={list} className="relative min-h-0 flex-1 overflow-y-auto overscroll-contain pr-0.5 [scrollbar-width:thin]">
+      <ul ref={list} className="relative grid min-h-0 flex-1 content-start gap-0.5 overflow-y-auto overscroll-contain pr-0.5 [scrollbar-width:thin]">
         {rooms.map((room) => {
           const current = room.id === active;
           const link = (
@@ -138,9 +138,9 @@ export function RoomRail({ rooms, active, collapsed, onCollapsed, label = "Rooms
                 goToRoom(room.id);
               }}
               className={cn(
-                "block rounded-md outline-none transition-colors focus-visible:ring-3 focus-visible:ring-ring/50",
-                collapsed ? "px-1 py-1.5 pointer-coarse:flex pointer-coarse:min-h-11 pointer-coarse:flex-col pointer-coarse:justify-center" : "px-2.5 py-2",
-                current ? "bg-foreground/[0.07] text-foreground" : "text-muted-foreground hover:bg-foreground/[0.04] hover:text-foreground",
+                "relative block rounded-lg outline-none transition-colors focus-visible:ring-3 focus-visible:ring-ring/50",
+                collapsed ? "px-1 py-1.5 pointer-coarse:flex pointer-coarse:min-h-11 pointer-coarse:flex-col pointer-coarse:justify-center" : "px-3 py-2",
+                current ? "bg-card text-foreground shadow-[var(--shadow-soft)] ring-1 ring-foreground/[0.07]" : "text-muted-foreground hover:bg-foreground/[0.04] hover:text-foreground",
               )}
             >
               {collapsed ? (
@@ -150,8 +150,16 @@ export function RoomRail({ rooms, active, collapsed, onCollapsed, label = "Rooms
                 </>
               ) : (
                 <>
-                  <span className={cn("block truncate text-sm", current ? "font-semibold text-foreground" : "font-medium text-foreground/85")}>{room.name}</span>
-                  <span className={cn("mt-0.5 block truncate text-xs", isOver(room) ? "text-destructive" : "text-muted-foreground")}>{room.items === 0 ? "Nothing listed yet" : figures(room)}</span>
+                  <span className="flex items-baseline justify-between gap-2">
+                    <span className={cn("min-w-0 truncate text-sm", current ? "font-semibold text-foreground" : "font-medium text-foreground/85")}>{room.name}</span>
+                    {room.items ? (
+                      <span className={cn("shrink-0 text-xs tabular-nums", room.chosen === room.items ? "text-[var(--success)]" : "text-muted-foreground")}>
+                        {room.chosen} of {room.items}
+                        <span className="sr-only"> chosen</span>
+                      </span>
+                    ) : null}
+                  </span>
+                  <span className={cn("mt-0.5 block truncate text-xs tabular-nums", isOver(room) ? "text-destructive" : "text-muted-foreground")}>{room.items === 0 && room.budgetCents == null ? "Nothing listed yet" : figures(room)}</span>
                   <Meter room={room} className="mt-1.5" />
                 </>
               )}
@@ -163,7 +171,7 @@ export function RoomRail({ rooms, active, collapsed, onCollapsed, label = "Rooms
                 <Tooltip>
                   <TooltipTrigger render={link} />
                   <TooltipContent side="right">
-                    {room.name}, {figures(room)}
+                    {room.name}, {figures(room)}, {room.chosen} of {room.items} chosen
                   </TooltipContent>
                 </Tooltip>
               ) : (
@@ -174,6 +182,36 @@ export function RoomRail({ rooms, active, collapsed, onCollapsed, label = "Rooms
         })}
       </ul>
     </nav>
+  );
+}
+
+/** On a phone, the rooms as one list to jump between, with how far the current one is along. */
+export function RoomPicker({ rooms, active, jumpLabel = "Jump to Room" }: { rooms: NavRoom[]; active: string | null; jumpLabel?: string }) {
+  const room = rooms.find((r) => r.id === active) ?? rooms[0];
+  return (
+    <div className="flex items-center gap-3">
+      <label className="relative min-w-0 flex-1">
+        <span className="sr-only">{jumpLabel}</span>
+        <select
+          value={active ?? ""}
+          onChange={(e) => goToRoom(e.target.value)}
+          className="h-11 w-full cursor-pointer truncate rounded-lg border border-input bg-card py-0 pr-8 pl-3 text-sm font-medium outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50"
+        >
+          {rooms.map((r) => (
+            <option key={r.id} value={r.id}>
+              {r.name}
+              {r.items ? `, ${r.chosen} of ${r.items} chosen` : ""}
+            </option>
+          ))}
+        </select>
+      </label>
+      {room ? (
+        <span className="grid w-28 shrink-0 gap-1 text-right">
+          <span className={cn("truncate text-xs tabular-nums", isOver(room) ? "text-destructive" : "text-muted-foreground")}>{figures(room)}</span>
+          <Meter room={room} />
+        </span>
+      ) : null}
+    </div>
   );
 }
 

@@ -40,7 +40,7 @@ const defs: ColumnDef[] = [
   { key: "margin", label: "Margin", width: 5.25, align: "right", costOnly: true, money: true },
   { key: "marginRate", label: "Margin Rate", width: 5, align: "right", costOnly: true },
   { key: "budgetShare", label: "Of Room Budget", width: 5.5, align: "right" },
-  { key: "status", label: "Status", width: 6.25 },
+  { key: "status", label: "Status", width: 7 },
 ];
 
 export const columnDefs: Record<string, ColumnDef> = Object.fromEntries(defs.map((d) => [d.key, d]));
@@ -74,8 +74,9 @@ const f = (key: string) => fieldColumnKey(key);
 
 /** The columns each schedule starts with. */
 export const scheduleColumns: Record<ScheduleType | "all", string[]> = {
-  all: ["image", "item", "options", "qty", "price", "cost", "margin", "status"],
-  ffe: ["image", "item", "options", "qty", "price", "cost", "margin", "status"],
+  // How many options an item has shows under its name, so it needs no column of its own.
+  all: ["image", "item", "qty", "price", "cost", "margin", "status"],
+  ffe: ["image", "item", "qty", "price", "cost", "margin", "status"],
   lighting: ["image", "item", f("spec.lighting.lamp_type"), f("spec.lighting.wattage"), f("spec.lighting.colour_temperature"), "qty", "price", "status"],
   finishes: ["image", "item", f("spec.finish.finish"), f("spec.finish.colour"), "supplier", "qty", "price", "status"],
   joinery: ["image", "item", f("spec.joinery.material"), f("spec.joinery.hardware"), "qty", "price", "cost", "margin", "status"],
