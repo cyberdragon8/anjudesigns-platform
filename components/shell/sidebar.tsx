@@ -107,7 +107,7 @@ export function Sidebar({
       ) : null}
 
       {/* Only the links scroll. The logo, bell and search stay at the top and the account at the foot, however short the screen. */}
-      <nav aria-label="Main" className={cn(canSearch ? "mt-6" : "mt-8", "-mx-1 flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-contain px-1 [@media(max-height:820px)]:mt-4", collapsed ? "gap-3" : "gap-4 [@media(max-height:820px)]:gap-2")}>
+      <nav aria-label="Main" data-guide="nav.menu" className={cn(canSearch ? "mt-6" : "mt-8", "-mx-1 flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-contain px-1 [@media(max-height:820px)]:mt-4", collapsed ? "gap-3" : "gap-4 [@media(max-height:820px)]:gap-2")}>
         {groups.map((group, gi) => {
           const open = collapsed || !closed.includes(group);
           const listId = `nav-${group.toLowerCase()}`;
@@ -138,6 +138,7 @@ export function Sidebar({
                         <li key={item.href}>
                           <Link
                             href={item.href}
+                            data-guide={`nav.${item.icon}`}
                             aria-current={active ? "page" : undefined}
                             title={collapsed ? item.label : undefined}
                             className={cn(

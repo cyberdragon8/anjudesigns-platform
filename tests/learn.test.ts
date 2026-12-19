@@ -3,7 +3,9 @@ import { getArticle } from "@/content/help/registry";
 import { allSteps, journey, modules, modulesFor } from "@/content/learn/modules";
 import { anchorExists, runLearnCheck } from "@/lib/learn/check";
 import { checkLessonText, fleschKincaidGrade, sentences, syllables, words } from "@/lib/learn/readability";
+import { byStep, moduleProgress, overallProgress, stepState } from "@/lib/learn/progress";
 import { fillRoute, matchRoute, routeParams, stepsForRoute } from "@/lib/learn/routes";
+import { keyWords, lessonMatches } from "@/lib/learn/search";
 
 describe("readability", () => {
   it("counts syllables in everyday words", () => {
@@ -129,5 +131,52 @@ describe("learn check", () => {
 
   it("does not check the anchors of a module pending capture", () => {
     expect(runLearnCheck({ ...base, modules: [mod("wizard.not.yet", "/a", true)], sources: [] }).errors).toEqual([]);
+  });
+});
+
+describe("progress", () => {
+  const mod = modules.find((m) => m.id === "leads")!;
+  const rec = (stepId: string, completedVersion = 1) => ({ stepId, completedVersion, completedAt: new Date("2026-12-19T00:00:00Z") });
+
+  it("starts new, then in progress, then done", () => {
+    expect(moduleProgress(mod, byStep([])).state).toBe("new");
+    const some = moduleProgress(mod, byStep([rec(mod.steps[0].id)]));
+    expect(some.state).toBe("started");
+    expect(some.next.id).toBe(mod.steps[1].id);
+    const all = moduleProgress(mod, byStep(mod.steps.map((s) => rec(s.id, s.version))));
+    expect(all.state).toBe("done");
+    expect(all.fraction).toBe(1);
+  });
+
+  it("marks a step updated when its version went up after it was finished", () => {
+    const changed = { ...mod, steps: mod.steps.map((s, i) => (i === 1 ? { ...s, version: s.version + 1 } : s)) };
+    const p = moduleProgress(changed, byStep(mod.steps.map((s) => rec(s.id, s.version))));
+    expect(p.state).toBe("updated");
+    expect(p.updated.map((s) => s.id)).toEqual([mod.steps[1].id]);
+    expect(stepState(changed.steps[1], rec(mod.steps[1].id, 1))).toBe("updated");
+    expect(stepState(changed.steps[0], rec(mod.steps[0].id, 1))).toBe("done");
+    expect(p.fraction).toBe(1);
+  });
+
+  it("adds up progress across modules", () => {
+    const list = modulesFor("designer");
+    const first = list[0];
+    const o = overallProgress(list, byStep(first.steps.map((s) => rec(s.id, s.version))));
+    expect(o.modulesDone).toBe(1);
+    expect(o.steps).toBe(first.steps.length);
+  });
+});
+
+describe("lesson search", () => {
+  it("answers how do I questions with lessons", () => {
+    expect(keyWords("How do I add a lead?")).toEqual(["add", "lead"]);
+    expect(lessonMatches("how do I add a lead", "studio_admin").map((s) => s.id)).toContain("leads.new");
+    expect(lessonMatches("passkey", "studio_admin").map((s) => s.id)).toContain("team.security");
+  });
+
+  it("keeps lessons from roles they are not for", () => {
+    expect(lessonMatches("cash flow", "designer")).toEqual([]);
+    expect(lessonMatches("cash flow", "studio_admin").length).toBeGreaterThan(0);
+    expect(lessonMatches("anything", null)).toEqual([]);
   });
 });

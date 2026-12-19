@@ -10,6 +10,7 @@ import { variationInvoiceLines } from "@/lib/variations/totals";
 import { asLikelihood, balanceToday, brisbaneToday, buildForecast, businessDaysBefore, nextFourWeeks, withoutBilledOrders, type FlowItem, type Forecast, type NextFourWeeks, type OpeningBalance } from "./cashflow";
 import { outstanding } from "./figures";
 import { brisbaneDate } from "./periods";
+import { notPractice, notPracticeProject } from "@/lib/learn/practice";
 
 // Every query takes the studio id and filters on it. The forecast includes what the studio pays suppliers, so
 // callers must have checked projects.view_costs. Nothing here is ever read for a client.
@@ -57,17 +58,17 @@ export async function loadCashflowItems(studioId: string, today = brisbaneToday(
       .select({ id: invoices.id, projectId: invoices.projectId, kind: invoices.kind, title: invoices.title, status: invoices.status, dueDate: invoices.dueDate, totalCents: invoices.totalCents, amountPaidCents: invoices.amountPaidCents, number: invoices.xeroNumber, clientName: clients.name })
       .from(invoices)
       .innerJoin(clients, eq(invoices.clientId, clients.id))
-      .where(and(eq(invoices.studioId, studioId), ne(invoices.status, "voided"))),
+      .where(and(eq(invoices.studioId, studioId), ne(invoices.status, "voided"), notPracticeProject(invoices.projectId))),
     db
       .select({ id: bills.id, projectId: bills.projectId, requestId: bills.requestId, status: bills.status, dueDate: bills.dueDate, totalCents: bills.totalCents, amountPaidCents: bills.amountPaidCents, reference: bills.supplierReference, supplierName: suppliers.name })
       .from(bills)
       .innerJoin(suppliers, eq(bills.supplierId, suppliers.id))
-      .where(and(eq(bills.studioId, studioId), ne(bills.status, "voided"))),
-    db.select({ id: projects.id, name: projects.name, stage: projects.stage, startDate: projects.startDate }).from(projects).where(eq(projects.studioId, studioId)),
+      .where(and(eq(bills.studioId, studioId), ne(bills.status, "voided"), notPracticeProject(bills.projectId))),
+    db.select({ id: projects.id, name: projects.name, stage: projects.stage, startDate: projects.startDate }).from(projects).where(and(eq(projects.studioId, studioId), notPractice())),
     optional("expected payment dates", () => db.select().from(receivableExpectations).where(eq(receivableExpectations.studioId, studioId)), []),
     getProjectPlans(studioId),
     allSupplierPayments(studioId, today),
-    db.select({ id: agreements.id, projectId: agreements.projectId, content: agreements.content, signedAt: agreements.signedAt, version: agreements.version }).from(agreements).where(and(eq(agreements.studioId, studioId), eq(agreements.status, "signed"), isNotNull(agreements.projectId))).orderBy(desc(agreements.version)),
+    db.select({ id: agreements.id, projectId: agreements.projectId, content: agreements.content, signedAt: agreements.signedAt, version: agreements.version }).from(agreements).where(and(eq(agreements.studioId, studioId), eq(agreements.status, "signed"), isNotNull(agreements.projectId), notPracticeProject(agreements.projectId))).orderBy(desc(agreements.version)),
     db.select().from(variations).where(and(eq(variations.studioId, studioId), eq(variations.status, "approved"), isNull(variations.invoiceId))),
   ]);
 

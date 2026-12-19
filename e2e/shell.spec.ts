@@ -12,7 +12,9 @@ test("dashboard shows studio, role and a working help tip", async ({ page }) => 
   await expect(page.getByText("Clients never see trade costs or studio margin.").filter({ visible: true })).toBeVisible();
   await expect(page.getByRole("link", { name: "Learn More" }).filter({ visible: true })).toHaveAttribute("href", "/help/roles-and-permissions");
   await page.keyboard.press("Escape");
+  // Help for This Page opens the help panel, which links to the page's article.
   await page.getByRole("link", { name: "Help for This Page" }).filter({ visible: true }).click();
+  await page.getByRole("dialog", { name: "Help for This Page" }).getByRole("link", { name: /Read the Help Article/ }).click();
   await expect(page.getByRole("heading", { level: 1 }).filter({ visible: true })).toHaveText("Getting Started With Studio Anju");
 });
 

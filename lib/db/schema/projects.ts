@@ -57,6 +57,9 @@ export const projects = pgTable(
     createdBy: text("created_by").references(() => users.id, { onDelete: "set null" }),
     // The designer who runs this project. Empty means nobody is assigned yet.
     assignedTo: text("assigned_to").references(() => users.id, { onDelete: "set null" }),
+    // A made up project for trying things out (the Practice Home). Left out of reports, finance, cash flow, the
+    // inbox and the dashboard. See lib/learn/practice.ts.
+    isPractice: boolean("is_practice").notNull().default(false),
     createdAt: createdAt(),
     updatedAt: updatedAt(),
   },

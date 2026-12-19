@@ -4,6 +4,7 @@ import { alias } from "drizzle-orm/pg-core";
 import { can } from "@/lib/auth/permissions";
 import type { StudioContext } from "@/lib/auth/session";
 import { db } from "@/lib/db";
+import { notPractice, notPracticeProject } from "@/lib/learn/practice";
 import {
   agreements,
   auditLog,
@@ -95,7 +96,7 @@ export async function inboxFeed(ctx: StudioContext, options: { limit?: number; n
     db
       .select({ id: projectMessages.id, author: projectMessages.authorName, body: projectMessages.body, at: projectMessages.createdAt, projectId: projects.id, projectName: projects.name })
       .from(projectMessages)
-      .innerJoin(projects, and(eq(projectMessages.projectId, projects.id), eq(projects.studioId, studioId)))
+      .innerJoin(projects, and(eq(projectMessages.projectId, projects.id), eq(projects.studioId, studioId), notPractice()))
       .where(
         and(
           eq(projectMessages.studioId, studioId),
@@ -128,7 +129,7 @@ export async function inboxFeed(ctx: StudioContext, options: { limit?: number; n
       .from(presentationComments)
       .innerJoin(presentationSections, eq(presentationComments.sectionId, presentationSections.id))
       .innerJoin(presentations, eq(presentationComments.presentationId, presentations.id))
-      .innerJoin(projects, and(eq(presentations.projectId, projects.id), eq(projects.studioId, studioId)))
+      .innerJoin(projects, and(eq(presentations.projectId, projects.id), eq(projects.studioId, studioId), notPractice()))
       .where(
         and(
           eq(presentationComments.studioId, studioId),
@@ -163,7 +164,7 @@ export async function inboxFeed(ctx: StudioContext, options: { limit?: number; n
       .from(presentationDecisions)
       .innerJoin(presentationSections, eq(presentationDecisions.sectionId, presentationSections.id))
       .innerJoin(presentations, eq(presentationDecisions.presentationId, presentations.id))
-      .innerJoin(projects, and(eq(presentations.projectId, projects.id), eq(projects.studioId, studioId)))
+      .innerJoin(projects, and(eq(presentations.projectId, projects.id), eq(projects.studioId, studioId), notPractice()))
       .where(and(eq(presentationDecisions.studioId, studioId), gte(presentationDecisions.createdAt, recent)))
       .orderBy(desc(presentationDecisions.createdAt))
       .limit(per),
@@ -185,7 +186,7 @@ export async function inboxFeed(ctx: StudioContext, options: { limit?: number; n
           .from(emailMessages)
           .innerJoin(supplierRequests, eq(emailMessages.requestId, supplierRequests.id))
           .innerJoin(suppliers, eq(supplierRequests.supplierId, suppliers.id))
-          .innerJoin(projects, and(eq(supplierRequests.projectId, projects.id), eq(projects.studioId, studioId)))
+          .innerJoin(projects, and(eq(supplierRequests.projectId, projects.id), eq(projects.studioId, studioId), notPractice()))
           .where(and(eq(emailMessages.studioId, studioId), eq(emailMessages.direction, "in"), ne(supplierRequests.status, "closed"), gte(emailMessages.createdAt, recent)))
           .orderBy(desc(emailMessages.createdAt))
           .limit(per)
@@ -209,7 +210,7 @@ export async function inboxFeed(ctx: StudioContext, options: { limit?: number; n
           .from(supplierRequestLines)
           .innerJoin(supplierRequests, eq(supplierRequestLines.requestId, supplierRequests.id))
           .innerJoin(suppliers, eq(supplierRequests.supplierId, suppliers.id))
-          .innerJoin(projects, and(eq(supplierRequests.projectId, projects.id), eq(projects.studioId, studioId)))
+          .innerJoin(projects, and(eq(supplierRequests.projectId, projects.id), eq(projects.studioId, studioId), notPractice()))
           .where(and(eq(supplierRequestLines.studioId, studioId), inArray(supplierRequestLines.status, ["backordered", "unavailable"]), ne(supplierRequests.status, "closed")))
           .orderBy(desc(supplierRequests.updatedAt))
           .limit(per)
@@ -220,7 +221,7 @@ export async function inboxFeed(ctx: StudioContext, options: { limit?: number; n
       .select({ id: renders.id, status: renders.status, error: renders.error, at: renders.createdAt, roomName: rooms.name, projectId: projects.id, projectName: projects.name })
       .from(renders)
       .innerJoin(rooms, eq(renders.roomId, rooms.id))
-      .innerJoin(projects, and(eq(renders.projectId, projects.id), eq(projects.studioId, studioId)))
+      .innerJoin(projects, and(eq(renders.projectId, projects.id), eq(projects.studioId, studioId), notPractice()))
       .where(and(eq(renders.studioId, studioId), inArray(renders.status, ["ready", "failed"]), isNull(renders.schemeId), gte(renders.createdAt, finished)))
       .orderBy(desc(renders.createdAt))
       .limit(per),
@@ -240,7 +241,7 @@ export async function inboxFeed(ctx: StudioContext, options: { limit?: number; n
       })
       .from(roomSchemes)
       .innerJoin(rooms, eq(roomSchemes.roomId, rooms.id))
-      .innerJoin(projects, and(eq(roomSchemes.projectId, projects.id), eq(projects.studioId, studioId)))
+      .innerJoin(projects, and(eq(roomSchemes.projectId, projects.id), eq(projects.studioId, studioId), notPractice()))
       .where(and(eq(roomSchemes.studioId, studioId), gte(roomSchemes.createdAt, finished)))
       .orderBy(desc(roomSchemes.createdAt))
       .limit(per * 3),
@@ -249,7 +250,7 @@ export async function inboxFeed(ctx: StudioContext, options: { limit?: number; n
     db
       .select({ id: floorPlans.id, name: floorPlans.name, status: floorPlans.status, error: floorPlans.error, at: floorPlans.updatedAt, projectId: projects.id, projectName: projects.name })
       .from(floorPlans)
-      .innerJoin(projects, and(eq(floorPlans.projectId, projects.id), eq(projects.studioId, studioId)))
+      .innerJoin(projects, and(eq(floorPlans.projectId, projects.id), eq(projects.studioId, studioId), notPractice()))
       .where(and(eq(floorPlans.studioId, studioId), inArray(floorPlans.status, ["draft", "failed"]), isNotNull(floorPlans.sourcePathname), gte(floorPlans.updatedAt, recent)))
       .orderBy(desc(floorPlans.updatedAt))
       .limit(per),
@@ -258,7 +259,7 @@ export async function inboxFeed(ctx: StudioContext, options: { limit?: number; n
     db
       .select({ id: documents.id, filename: documents.filename, status: documents.status, error: documents.error, at: documents.createdAt, projectId: projects.id, projectName: projects.name })
       .from(documents)
-      .innerJoin(projects, and(eq(documents.projectId, projects.id), eq(projects.studioId, studioId)))
+      .innerJoin(projects, and(eq(documents.projectId, projects.id), eq(projects.studioId, studioId), notPractice()))
       .where(and(eq(documents.studioId, studioId), inArray(documents.status, ["draft", "failed"]), gte(documents.createdAt, recent)))
       .orderBy(desc(documents.createdAt))
       .limit(per),
@@ -277,7 +278,7 @@ export async function inboxFeed(ctx: StudioContext, options: { limit?: number; n
             projectName: projects.name,
           })
           .from(invoices)
-          .innerJoin(projects, and(eq(invoices.projectId, projects.id), eq(projects.studioId, studioId)))
+          .innerJoin(projects, and(eq(invoices.projectId, projects.id), eq(projects.studioId, studioId), notPractice()))
           .where(and(eq(invoices.studioId, studioId), inArray(invoices.status, ["in_xero", "part_paid"]), lt(invoices.dueDate, todayIn(now))))
           .orderBy(desc(invoices.dueDate))
           .limit(per)
@@ -297,7 +298,7 @@ export async function inboxFeed(ctx: StudioContext, options: { limit?: number; n
           })
           .from(bills)
           .innerJoin(suppliers, eq(bills.supplierId, suppliers.id))
-          .innerJoin(projects, and(eq(bills.projectId, projects.id), eq(projects.studioId, studioId)))
+          .innerJoin(projects, and(eq(bills.projectId, projects.id), eq(projects.studioId, studioId), notPractice()))
           .where(and(eq(bills.studioId, studioId), eq(bills.status, "in_xero")))
           .orderBy(desc(bills.updatedAt))
           .limit(per)
@@ -329,6 +330,8 @@ export async function inboxFeed(ctx: StudioContext, options: { limit?: number; n
           inArray(signatureRequests.status, ["signed", "declined"]),
           gte(signatureRequests.respondedAt, recent),
           or(isNotNull(projects.id), isNotNull(leads.id)),
+          // Practice Home work never needs anyone.
+          notPracticeProject(projects.id),
         ),
       )
       .orderBy(desc(signatureRequests.respondedAt))
@@ -357,6 +360,7 @@ export async function inboxFeed(ctx: StudioContext, options: { limit?: number; n
           eq(mailMessages.direction, "in"),
           eq(mailThreads.status, "needs_reply"),
           isNull(mailThreads.supplierRequestId),
+          notPracticeProject(projects.id),
           gte(mailMessages.createdAt, recent),
           or(isNull(mailThreads.snoozedUntil), lt(mailThreads.snoozedUntil, now)),
           or(eq(mailThreads.assignedTo, ctx.user.id), and(isNull(mailThreads.assignedTo), isAdmin ? sql`true` : or(isNull(mailThreads.projectId), sql`coalesce(${projects.assignedTo}, ${projects.createdBy}) = ${ctx.user.id}`, and(isNull(projects.assignedTo), isNull(projects.createdBy))))),

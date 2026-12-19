@@ -42,8 +42,8 @@ export const modules: LessonModule[] = [
         capture: clip("Search open with a word typed", [{ do: "wait", ms: 400 }, { do: "click", target: "nav.search" }, { do: "wait", ms: 500 }, { do: "type", text: "oak" }, { do: "wait", ms: 1400 }]),
       },
       { slug: "inbox", title: "Your Inbox", route: "/dashboard", target: "nav.inbox", markers: ["dashboard.attention"], caption: "The bell shows things that need you, like client comments.", help: "inbox", capture: still("Dashboard with new inbox items") },
-      { slug: "help", title: "Help on Every Page", route: "/dashboard", target: "page.help", caption: "Stuck? Press the ? key, or click Help, on any page.", line: "It shows you how, right on the page.", help: "keyboard-shortcuts", capture: still("Dashboard, help button in view") },
-      { slug: "learn", title: "Come Back to Learn", route: "/dashboard", target: "nav.learn", caption: "Come back to Learn any time you want a quick refresher.", help: "getting-started", capture: still("Dashboard, Learn in the menu") },
+      { slug: "help", title: "Help on Every Page", route: "/dashboard", target: "page.help", caption: "Stuck? Press the ? key, or click Help, on any page.", line: "It shows you how, right on the page.", help: "learn", capture: still("Dashboard, help button in view") },
+      { slug: "learn", title: "Come Back to Learn", route: "/dashboard", target: "nav.learn", caption: "Come back to Learn any time you want a quick refresher.", help: "learn", capture: still("Dashboard, Learn in the menu") },
     ],
   }),
   mod({

@@ -2,7 +2,7 @@ import { defineConfig, devices } from "@playwright/test";
 
 // E2E_PORT lets a second checkout run the tests beside another one. The default stays 3100.
 const port = Number(process.env.E2E_PORT) || 3100;
-export const captureFile = "/tmp/studioanju-e2e-mail.jsonl";
+export const captureFile = process.env.E2E_MAIL_FILE ?? "/tmp/studioanju-e2e-mail.jsonl";
 export const smsCaptureFile = "/tmp/studioanju-e2e-sms.jsonl";
 // A signing secret used only by the tests to send the app a correctly signed inbound mail webhook.
 // Signs pretend Xero webhooks in the browser tests.
