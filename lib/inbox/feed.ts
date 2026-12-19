@@ -397,6 +397,7 @@ export async function inboxFeed(ctx: StudioContext, options: { limit?: number; n
       projectName: "Leads",
       at: e.at.toISOString(),
       href: `/leads/${e.id}`,
+      action: { label: "Set Up Project", href: `/projects/new?lead=${e.id}` },
     })),
     ...messages.map((m) => ({
       id: `message:${m.id}`,

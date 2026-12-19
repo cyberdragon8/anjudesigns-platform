@@ -171,6 +171,14 @@ export const helpArticles: HelpArticle[] = [
     keywords: ["budget", "gst", "margin", "trade", "allocate", "profit"],
   },
   {
+    slug: "project-setup",
+    title: "Setting Up a New Project",
+    summary: "Use the Project Setup Wizard to turn a lead, a document or a fresh idea into a project, one step at a time.",
+    category: "Projects",
+    audience: "studio",
+    keywords: ["new project", "setup", "set up", "wizard", "start", "lead", "enquiry", "client", "rooms", "brief", "pinterest", "checklist", "draft", "continue"],
+  },
+  {
     slug: "leads",
     title: "Leads and Enquiries",
     summary: "Keep enquiries as leads, track them from new to signed, and turn a signed lead into a client and a project.",
@@ -629,7 +637,7 @@ export const routeHelp: Record<string, string> = {
   "/privacy": "getting-started",
   "/terms": "getting-started",
   "/projects": "projects",
-  "/projects/new": "projects",
+  "/projects/new": "project-setup",
   "/projects/[projectId]": "projects",
   "/projects/[projectId]/edit": "projects",
   "/projects/[projectId]/activity": "projects",

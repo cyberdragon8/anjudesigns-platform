@@ -1,21 +1,31 @@
 import { FileUp, Handshake, PencilLine, type LucideIcon } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
+import { redirect } from "next/navigation";
 import { ImportPanel } from "@/components/projects/import-panel";
 import { ProjectForm } from "@/components/projects/project-form";
+import { SetupDrafts } from "@/components/projects/setup-drafts";
+import { SetupWizard } from "@/components/projects/setup-wizard";
 import { SignedLeadPicker } from "@/components/projects/signed-lead-picker";
 import { PageHeader } from "@/components/shell/page-header";
 import { WhatNext } from "@/components/shell/what-next";
 import { EmptyState, Panel } from "@/components/ui/panel";
 import { can } from "@/lib/auth/permissions";
 import { requirePermission } from "@/lib/auth/session";
+import { getFinanceSettings } from "@/lib/finance/queries";
+import { getMarginSettings } from "@/lib/finance/margin-guard";
 import { formatTimestamp } from "@/lib/format";
+import { catalogueMarginTargetBps } from "@/lib/pricing/guardrail";
+import { listDesigners } from "@/lib/projects/designers";
+import { getSetup, listOpenSetups, openLeadsForWizard, openSetupForLead } from "@/lib/setup/queries";
+import { isSetupStep, prefillFromLead, readSetupData, stepLabel } from "@/lib/setup/wizard";
 import { signedLeadsWaiting } from "@/lib/leads/queries";
 import { listClients } from "@/lib/projects/queries";
 import { listTemplates } from "@/lib/tasks/templates-server";
 import { proposalTypeLabels } from "@/lib/proposals/types";
 import { accentSoft, type Accent } from "@/lib/ui/accents";
 import { cn } from "@/lib/utils";
+import { z } from "zod";
 
 // Every screen here needs the signed-in session, so it renders on the server per request.
 export const instant = false;
@@ -71,8 +81,89 @@ function PathCard({ href, icon: Icon, title, text, meta, accent, active }: { hre
   );
 }
 
+const uuid = z.uuid();
+const one = (v: string | string[] | undefined) => (typeof v === "string" ? v : "");
+
+// The Project Setup Wizard: one step per screen, saved after each step. The document import, the full form and
+// signed leads waiting are still reachable with ?start=document, ?start=scratch and ?start=lead.
+async function Wizard({ query }: { query: Record<string, string | string[] | undefined> }) {
+  const ctx = await requirePermission("projects.manage");
+  const studioId = ctx.studio.id;
+  const actor = { platformRole: ctx.user.platformRole, role: ctx.role };
+  const isAdmin = ctx.user.platformRole === "super_admin" || ctx.role === "studio_admin";
+  const [leads, clients, designers, finance, margin, drafts] = await Promise.all([openLeadsForWizard(studioId), listClients(studioId), listDesigners(studioId), getFinanceSettings(studioId), getMarginSettings(studioId), listOpenSetups(studioId)]);
+  const defaults = {
+    targetMargin: String(catalogueMarginTargetBps(margin) / 100),
+    gstInclusive: finance.gstRegistered,
+    assignedTo: designers.some((d) => d.id === ctx.user.id) ? ctx.user.id : null,
+  };
+
+  // A saved setup to carry on with: named in the address, or the one already started for the lead asked for.
+  const setupParam = one(query.setup);
+  const leadParam = one(query.lead);
+  let saved = uuid.safeParse(setupParam).success ? await getSetup(studioId, setupParam) : null;
+  if (!saved && uuid.safeParse(leadParam).success) saved = await openSetupForLead(studioId, leadParam);
+  if (saved?.completedProjectId) redirect(`/projects/${saved.completedProjectId}`);
+  const presetLead = !saved && leads.some((l) => l.id === leadParam) ? leadParam : null;
+  const presetClient = one(query.client);
+  const initial = saved ? readSetupData(saved.data, defaults) : readSetupData({}, defaults);
+  if (!saved && clients.some((c) => c.id === presetClient)) {
+    initial.start = "fresh";
+    initial.client.existingId = presetClient;
+  }
+
+  // Arriving from a lead's page or the Inbox opens at the Client step with that lead filled in.
+  const preset = presetLead ? leads.find((l) => l.id === presetLead)! : null;
+  const data = preset ? prefillFromLead(initial, preset, preset.answers) : initial;
+  const firstStep = saved && isSetupStep(saved.step) ? saved.step : preset ? "client" : "start";
+
+  const others = drafts.filter((d) => d.id !== saved?.id);
+  return (
+    <>
+      <PageHeader title="New Project" intro="Set up the project one step at a time. Your answers are saved after each step, so you can finish later." route="/projects/new" />
+      <div className="grid gap-8">
+        {others.length ? (
+          <SetupDrafts
+            drafts={others.map((d) => ({
+              id: d.id,
+              title: d.data.project.name || d.data.client.name || "Untitled Setup",
+              detail: `Up to ${stepLabel(d.step)}, saved ${formatTimestamp(d.updatedAt)}${d.createdBy ? ` by ${d.createdBy}` : ""}`,
+            }))}
+          />
+        ) : null}
+        <SetupWizard
+          key={saved?.id ?? presetLead ?? "new"}
+          setupId={saved?.id ?? null}
+          initialStep={firstStep}
+          initialData={data}
+          leads={leads}
+          clients={clients.map((c) => ({ id: c.id, name: c.name, email: c.email, phone: c.phone }))}
+          designers={designers}
+          isAdmin={isAdmin}
+          canPrice={can(actor, "studio.manage_pricing_policy")}
+          defaults={defaults}
+          presetLeadId={presetLead}
+        />
+        <p className="text-sm text-muted-foreground">
+          Prefer one form?{" "}
+          <Link href="/projects/new?start=scratch" className="underline underline-offset-4">
+            Use the full project form
+          </Link>
+          {" "}or{" "}
+          <Link href="/projects/new?start=lead" className="underline underline-offset-4">
+            see signed leads waiting
+          </Link>
+          .
+        </p>
+      </div>
+    </>
+  );
+}
+
 export default async function NewProjectPage({ searchParams }: PageProps<"/projects/new">) {
-  const [ctx, query] = await Promise.all([requirePermission("projects.manage"), searchParams]);
+  const query = await searchParams;
+  if (query.start !== "lead" && query.start !== "document" && query.start !== "scratch") return <Wizard query={query} />;
+  const ctx = await requirePermission("projects.manage");
   // Templates are an extra on this page: a problem reading them never stops a project being created.
   const [clients, waiting, templates] = await Promise.all([listClients(ctx.studio.id), signedLeadsWaiting(ctx.studio.id), listTemplates(ctx.studio.id).catch(() => [])]);
   // Starting from a client's page picks that client.
@@ -148,7 +239,7 @@ export default async function NewProjectPage({ searchParams }: PageProps<"/proje
           <WhatNext steps={flows[start ?? "all"]} title={start ? "What Happens Next" : "Three Ways to Start"} />
           {start ? (
             <Link href={preset ? `/projects/new?client=${preset}` : "/projects/new"} className="text-sm underline underline-offset-4">
-              Show every way to start
+              Back to the setup wizard
             </Link>
           ) : waiting.length ? (
             <p className="rounded-2xl bg-sage/10 px-5 py-4 text-sm leading-relaxed ring-1 ring-sage/25">
