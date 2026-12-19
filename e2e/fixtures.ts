@@ -39,6 +39,15 @@ export function projectTab(page: Page, name: string) {
   return link;
 }
 
+/**
+ * A product's card on a catalogue page: the link that opens the product. The card also carries a "Find similar to
+ * {name}" link, which a search by the product's name alone would match as well.
+ */
+export function productCard(page: Page, name: string) {
+  const escaped = name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  return page.getByRole("link", { name: new RegExp(`^(?!Find similar to ).*${escaped}`) }).filter({ visible: true });
+}
+
 /** Opens a project page that is not in the current area, such as Site Visits. Kept for the specs that used the old More menu. */
 export async function openProjectMore(page: Page, name: string) {
   await projectTab(page, name).click();

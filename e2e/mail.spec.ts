@@ -165,7 +165,10 @@ test("mail: an unknown sender lands in Needs Sorting and is filed to a project",
   await page.goto("/mail?view=sorting");
   const list = page.getByRole("list", { name: "Conversations" }).filter(shown);
   await list.getByRole("link", { name: new RegExp(`Cushions for ${name}`) }).click();
-  await expect(page.getByRole("region", { name: "Needs sorting" }).filter(shown)).toBeVisible();
+  // The list beside it is the "Needs Sorting conversations" region, so wait for the conversation itself to open
+  // before reloading, or the reload lands back on the list.
+  await page.waitForURL(/thread=[0-9a-f-]{36}/);
+  await expect(page.getByRole("region", { name: "Needs sorting", exact: true }).filter(shown)).toBeVisible();
   await expect(async () => {
     await page.reload();
     await expect(text(page, `Suggested: ${name}`)).toBeVisible({ timeout: 3_000 });

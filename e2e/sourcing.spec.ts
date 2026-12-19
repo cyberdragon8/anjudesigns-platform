@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { openProjectMore, people, projectTab, signIn } from "./fixtures";
+import { openProjectMore, people, projectTab, settled, signIn } from "./fixtures";
 
 // Find Similar, Fit Check, favourites and room templates, price and stock alerts, and the sample library.
 // Runs with AI_MOCK=1, so looking at a photo and describing products give fixed answers.
@@ -75,7 +75,8 @@ test("sourcing: fit check, find similar, favourites, room templates, price alert
   await expect(text(page, "Item added")).toBeVisible();
   await button(page, "0 Options").click();
   await page.getByLabel("Add a Product From the Catalogue").filter(shown).fill("Harbour Sofa Large");
-  await button(page, "Search").click();
+  // The side menu has a Search button too, so press the one in the catalogue search.
+  await page.getByRole("search", { name: "Search the catalogue" }).filter(shown).getByRole("button", { name: "Search" }).click();
   await button(page, "Add Harbour Sofa Large as an option").click();
   await expect(text(page, "Option added")).toBeVisible();
   const options = list(page, "Options for Sofa");
@@ -120,7 +121,9 @@ test("sourcing: fit check, find similar, favourites, room templates, price alert
   await expect(text(page, "Will not fit through Front Door, 80 mm too big.").first()).toBeVisible();
 
   // ----- Find Similar, opened from the option, adds a match to the item in one press -----
-  await button(page, "1 Option").click();
+  // Coming back by the tab shows the page as it was left, so the item's options can still be open.
+  await settled(page);
+  if (await button(page, "1 Option").count()) await button(page, "1 Option").click();
   await link(page, "Find similar to Harbour Sofa Large").click();
   await page.waitForURL(/\/catalogue\/similar\?product=/);
   await expect(page.getByRole("heading", { name: "Find Similar", level: 1 }).filter(shown)).toBeVisible();
