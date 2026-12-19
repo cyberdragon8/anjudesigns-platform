@@ -3,7 +3,7 @@
 import { Settings2 } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useCallback, useEffect, useMemo, useOptimistic, useRef, useState, useTransition } from "react";
+import { useCallback, useEffect, useMemo, useOptimistic, useRef, useState, useTransition, type ReactNode } from "react";
 import { toast } from "sonner";
 import { numberItems } from "@/app/(app)/projects/[projectId]/schedule/actions";
 import { findOptions } from "@/app/(app)/projects/selection-actions";
@@ -31,7 +31,7 @@ const menuItem = "min-h-9 px-2.5 pointer-coarse:min-h-11";
  * room's items as a schedule table. Selecting, locking and changing a quantity show at once and are then confirmed
  * by the server. The bar above the schedule switches between schedules and layouts, groups, filters and saves views.
  */
-export function ScheduleWorkspace({ view: saved, canSeeCosts, fields, studioFields, views }: { view: ScheduleView; canSeeCosts: boolean; fields: FieldDef[]; studioFields: StudioFieldRow[]; views: SavedView[] }) {
+export function ScheduleWorkspace({ view: saved, canSeeCosts, fields, studioFields, views, children }: { view: ScheduleView; canSeeCosts: boolean; fields: FieldDef[]; studioFields: StudioFieldRow[]; views: SavedView[]; children?: ReactNode }) {
   const router = useRouter();
   const [view, applyOptimistic] = useOptimistic(saved, applyChange);
   const [, startTransition] = useTransition();
@@ -191,6 +191,8 @@ export function ScheduleWorkspace({ view: saved, canSeeCosts, fields, studioFiel
             </div>
           </>
         )}
+        {/* Budget Tools sit inside the same block, so the figures above stay pinned while they are in view. */}
+        {children}
       </div>
 
       <OptionsDrawer

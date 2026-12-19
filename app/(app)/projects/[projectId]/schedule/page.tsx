@@ -69,7 +69,7 @@ export default async function SchedulePage({ params }: { params: Promise<{ proje
         </p>
       ) : null}
 
-      <ScheduleWorkspace view={view} canSeeCosts={canSeeCosts} fields={allFields(studioFields)} studioFields={studioFields} views={views} />
+      <ScheduleWorkspace view={view} canSeeCosts={canSeeCosts} fields={allFields(studioFields)} studioFields={studioFields} views={views}>
 
       {tools ? (
         <section id="budget-tools" aria-label="Budget tools" className="mt-14 grid scroll-mt-[calc(var(--tabs-top,0px)+var(--tabs-h,0px)+8rem)] gap-6">
@@ -107,6 +107,7 @@ export default async function SchedulePage({ params }: { params: Promise<{ proje
           ) : null}
         </section>
       ) : null}
+      </ScheduleWorkspace>
     </>
   );
 }
