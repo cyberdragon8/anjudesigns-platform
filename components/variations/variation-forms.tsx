@@ -7,7 +7,7 @@ import { useId, useState } from "react";
 import { FormProvider, useFieldArray, useForm, useWatch } from "react-hook-form";
 import { toast } from "sonner";
 import { applyVariationNow, billVariation, cancelVariation, deleteVariation, recordApproval, recordDecline, reopenVariation, saveVariation } from "@/app/(app)/projects/variation-actions";
-import { applyServerErrors, FormError, genericFailure, SelectField, TextAreaField, TextField } from "@/components/form/field";
+import { applyServerErrors, FieldLayoutProvider, FormError, genericFailure, SelectField, TextAreaField, TextField } from "@/components/form/field";
 import { FormActions, FormPage } from "@/components/form/form-page";
 import { useMarginGuard } from "@/components/pricing/margin-guard";
 import { Button } from "@/components/ui/button";
@@ -130,7 +130,7 @@ export function VariationForm({
       {/* Beside the form, not inside it, so keys pressed in the margin dialog never save or cancel the form. */}
       {guard.dialog}
       {/* A full page form: the shared layout with its action bar, in the workspace's tighter spacing. */}
-      <FormPage form={form} onSubmit={submit} onCancel={() => router.push(`/projects/${projectId}/variations`)} label={variationId ? "Edit variation" : "Raise a variation"} embedded className="gap-4" bodyClassName="gap-4">
+      <FormPage hints="tip" form={form} onSubmit={submit} onCancel={() => router.push(`/projects/${projectId}/variations`)} label={variationId ? "Edit variation" : "Raise a variation"} embedded className="gap-4" bodyClassName="gap-4">
         <div className="grid max-w-3xl gap-x-3 gap-y-0.5">
           <TextField<VariationInput> name="title" label="Title" maxLength={120} autoComplete="off" placeholder="For example, Swap the Sofa in the Living Room" />
           <TextAreaField<VariationInput> name="reason" label="Reason for the Change" rows={3} maxLength={2000} hint="The client reads this, so say it plainly." />
@@ -295,6 +295,7 @@ function ApprovalForm({ projectId, variationId, onDone }: { projectId: string; v
   });
   return (
     <FormProvider {...form}>
+      <FieldLayoutProvider hints="tip">
       <form onSubmit={submit} noValidate aria-label="Record an approval" className="grid max-w-2xl gap-1 rounded-xl bg-background/70 p-4 ring-1 ring-foreground/[0.08]">
         <TextField<DecisionNoteInput> name="note" label="How the Client Approved" maxLength={300} autoComplete="off" placeholder="For example, approved by phone on Tuesday" hint="Kept with the variation. The schedule is changed straight away." />
         <FormError message={formError} />
@@ -307,6 +308,7 @@ function ApprovalForm({ projectId, variationId, onDone }: { projectId: string; v
           </button>
         </div>
       </form>
+          </FieldLayoutProvider>
     </FormProvider>
   );
 }

@@ -3,7 +3,7 @@
 
 import { formatAbn } from "@/lib/validation/common";
 
-export type FieldFormat = "email" | "money" | "dollars" | "url" | "abn" | "postcode" | "whole" | "percent";
+export type FieldFormat = "email" | "money" | "dollars" | "url" | "abn" | "postcode" | "whole" | "percent" | "number";
 
 const grouped = new Intl.NumberFormat("en-AU", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
@@ -57,10 +57,16 @@ export function tidyWhole(value: string): string {
   return /^\d+$/.test(cleaned) ? String(Number(cleaned)) : value.trim();
 }
 
-/** A percentage without the % sign, such as 12.5. */
+/** A percentage without the % sign or leading zeros, such as 12.5. */
 export function tidyPercent(value: string): string {
   const cleaned = value.replace(/[%\s]/g, "");
-  return /^\d+(\.\d+)?$/.test(cleaned) ? cleaned : value.trim();
+  return /^\d+(\.\d+)?$/.test(cleaned) ? String(Number(cleaned)) : value.trim();
+}
+
+/** A measurement or other number, without spaces, commas or leading zeros, such as 4.2. */
+export function tidyNumber(value: string): string {
+  const cleaned = value.replace(/[,\s]/g, "");
+  return /^\d+(\.\d+)?$/.test(cleaned) ? String(Number(cleaned)) : value.trim();
 }
 
 export const tidy: Record<FieldFormat, (value: string) => string> = {
@@ -72,6 +78,7 @@ export const tidy: Record<FieldFormat, (value: string) => string> = {
   postcode: tidyPostcode,
   whole: tidyWhole,
   percent: tidyPercent,
+  number: tidyNumber,
 };
 
 /** The keyboard a phone shows for each kind of field. */
@@ -84,4 +91,5 @@ export const formatInputMode: Record<FieldFormat, "email" | "decimal" | "url" | 
   postcode: "numeric",
   whole: "numeric",
   percent: "decimal",
+  number: "decimal",
 };

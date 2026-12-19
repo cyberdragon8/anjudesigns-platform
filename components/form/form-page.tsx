@@ -4,7 +4,7 @@ import { ArrowDown, ArrowUp, Check, Plus, X } from "lucide-react";
 import Link from "next/link";
 import { createContext, useContext, useEffect, useId, useRef, useState, type FormEventHandler, type KeyboardEvent, type ReactNode } from "react";
 import { FormProvider, get, useController, useFormContext, useFormState, type FieldValues, type Path, type UseFormReturn } from "react-hook-form";
-import { FieldLayoutContext, FieldLayoutProvider, FieldSectionContext, FormError, HintTip, rowsGrid } from "@/components/form/field";
+import { FieldLayoutProvider, FieldSectionContext, fieldGrid, FormError, HintTip } from "@/components/form/field";
 import { HelpTip } from "@/components/help-tip";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -104,7 +104,7 @@ export function FormPage<T extends FieldValues>({
           noValidate
           aria-label={label}
           // Fields scroll clear of the action bar when they take the focus, so it never covers what is being typed.
-          className={cn("grid items-start gap-5 [&_input]:scroll-mb-28 [&_select]:scroll-mb-28 [&_textarea]:scroll-mb-28", aside ? "xl:grid-cols-[minmax(0,48rem)_17rem] xl:gap-x-6" : embedded ? "" : layout !== "stacked" ? "max-w-5xl" : "max-w-3xl", className)}
+          className={cn("grid items-start gap-5 [&_input]:scroll-mb-28 [&_select]:scroll-mb-28 [&_textarea]:scroll-mb-28", aside ? "xl:grid-cols-[minmax(0,48rem)_17rem] xl:gap-x-6" : embedded ? "" : layout !== "stacked" ? "max-w-[60rem]" : "max-w-3xl", className)}
         >
           <div className={cn("grid min-w-0", bodyClassName ?? (layout !== "stacked" && embedded ? "gap-0" : "gap-4"))}>{children}</div>
           {aside ? <div className="min-w-0 max-xl:hidden xl:sticky xl:top-6">{aside}</div> : null}
@@ -123,52 +123,46 @@ export function FormPage<T extends FieldValues>({
 export function FormSection({ title, description, columns = 2, children, className, "data-guide": guide }: { title: string; description?: string; columns?: 1 | 2; children: ReactNode; className?: string; "data-guide"?: string }) {
   const { embedded, layout } = useContext(FormPageContext);
   const fields = <FieldSectionContext.Provider value={{ title }}>{children}</FieldSectionContext.Provider>;
-  const heading = <SectionHeading title={title} description={description} />;
-  if (layout === "settings") {
+  if (layout === "settings" || layout === "rows") {
+    // A hairline and 24px above and below each section. From 1024px up the title sits in a 12rem column and the
+    // fields in a regular two column grid beside it.
     return (
-      <fieldset data-guide={guide} className={cn(embedded ? "min-w-0 border-t border-border/70 py-6 first:border-t-0 first:pt-0" : cardSection, "lg:grid lg:grid-cols-[14rem_minmax(0,1fr)] lg:gap-x-8", className)}>
-        {/* The legend names the group for screen readers. The title people see sits in the left column. */}
+      <fieldset data-guide={guide} className={cn("min-w-0 border-t border-border/70 py-6 first:border-t-0 first:pt-0 lg:grid lg:grid-cols-[12rem_minmax(0,1fr)] lg:gap-x-8", className)}>
         <legend className="sr-only">{title}</legend>
-        <div className="min-w-0 pb-3 lg:pb-0 lg:pt-1">{heading}</div>
-        <div className={cn("flex min-w-0 flex-wrap items-start gap-x-5", columns === 1 && "flex-col flex-nowrap")}>{fields}</div>
+        <div className="min-w-0 pb-4 lg:pb-0">
+          <SectionHeading title={title} description={description} />
+        </div>
+        <div className={cn(fieldGrid, columns === 1 && "sm:grid-cols-1")}>{fields}</div>
       </fieldset>
     );
   }
-  if (layout === "rows") {
-    // One field to a row: the label and hint on the left, the field at its own width on the right.
-    const rows = <div className={cn(rowsGrid, "pt-4")}>{fields}</div>;
-    return (
-      <fieldset data-guide={guide} className={cn(embedded ? "min-w-0 border-t border-border/70 py-6 first:border-t-0 first:pt-0" : cardSection, className)}>
-        <legend className="sr-only">{title}</legend>
-        {heading}
-        {rows}
-      </fieldset>
-    );
-  }
+  // Every section uses the same tight two column grid, with its title above the fields.
   return (
-    <fieldset data-guide={guide} className={cn(embedded ? "min-w-0 border-t border-border/70 pt-6 first:border-t-0 first:pt-0" : cardSection, className)}>
+    <fieldset data-guide={guide} className={cn(embedded ? "min-w-0 border-t border-border/70 py-6 first:border-t-0 first:pt-0" : cardSection, className)}>
       <legend className="sr-only">{title}</legend>
-      {heading}
-      <div className={cn("grid gap-x-5 pt-3", columns === 2 && "sm:grid-cols-2")}>{fields}</div>
+      <SectionHeading title={title} description={description} />
+      <FieldLayoutProvider flow>
+        <div className={cn(fieldGrid, "pt-4", columns === 1 && "sm:grid-cols-1")}>{fields}</div>
+      </FieldLayoutProvider>
     </fieldset>
   );
 }
 
-const cardSection = "min-w-0 rounded-2xl bg-card px-5 pb-3 pt-5 shadow-[var(--shadow-soft)] ring-1 ring-foreground/[0.06] sm:px-7 sm:pb-4 sm:pt-6";
-// Descriptions longer than this would wrap in the settings column, so on wide screens they move into a help tip.
-const shortDescription = 34;
+const cardSection = "min-w-0 rounded-2xl bg-card px-5 py-5 shadow-[var(--shadow-soft)] ring-1 ring-foreground/[0.06] sm:px-7 sm:py-6";
+// Descriptions longer than this would wrap in the 12rem title column, so on wide screens they move into a help tip.
+const shortDescription = 30;
 
-/** A section's title, 16px, with its description on one line. A longer description is a help tip on wide screens. */
+/** A section's title, 15px medium, with one muted line under it. A longer description is a help tip on wide screens. */
 function SectionHeading({ title, description }: { title: string; description?: string }) {
   const long = (description?.length ?? 0) > shortDescription;
   return (
-    <div aria-hidden={false} className="min-w-0">
+    <div className="min-w-0">
       <div className="flex min-h-6 items-center gap-1.5">
-        <p aria-hidden className="text-base font-medium leading-tight">
+        <p aria-hidden className="text-[15px] font-medium leading-tight">
           {title}
         </p>
         {description && long ? (
-          <span className="max-lg:hidden">
+          <span className="flex max-lg:hidden">
             <HintTip text={description} label={`About ${title}`} />
           </span>
         ) : null}
@@ -182,14 +176,16 @@ function SectionHeading({ title, description }: { title: string; description?: s
  * Two short fields side by side, such as Phone and Account Number, in the settings layout. Each takes half the row
  * and keeps to its own size within it. On a phone they stack.
  */
-export function FieldPair({ children, className }: { children: ReactNode; className?: string }) {
-  return <div className={cn("grid w-full basis-full gap-x-5 sm:grid-cols-2", className)}>{children}</div>;
+export function FieldPair({ children }: { children: ReactNode; className?: string }) {
+  // The settings grid already sets short fields two across, so a pair only keeps them next to each other in order.
+  return <>{children}</>;
 }
 
 /** A field that takes the full width of its section. */
 export function Wide({ children, className }: { children: ReactNode; className?: string }) {
   const { layout } = useContext(FormPageContext);
-  return <div className={cn("min-w-0", layout === "stacked" || layout === undefined ? "sm:col-span-2" : layout === "settings" ? "w-full basis-full" : "", className)}>{children}</div>;
+  // In the settings grid anything that is not a one column field already takes both columns.
+  return <div className={cn("min-w-0", (layout === "stacked" || layout === undefined) && "sm:col-span-2", className)}>{children}</div>;
 }
 
 /**
@@ -370,7 +366,8 @@ export function RowList<T extends FieldValues>({
   maxItemLength?: number;
 }) {
   const id = useId();
-  const { rows: asRows } = useContext(FieldLayoutContext);
+  // A list of rows always keeps its label above it, in every layout.
+  const asRows = false;
   const { control, formState } = useFormContext<T>();
   const { field } = useController({ control, name });
   const error = (get(formState.errors, name) as { message?: string } | undefined)?.message;

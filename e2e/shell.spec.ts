@@ -23,12 +23,13 @@ test("branding form validates colours and saves", async ({ page }) => {
   await expect(page.getByAltText("Studio Anju logo on a light background").filter({ visible: true })).toBeVisible();
   const primary = page.getByLabel("Primary Colour").filter({ visible: true });
   const save = page.getByRole("button", { name: "Save Branding" }).filter({ visible: true });
-  await expect(save).toBeDisabled();
+  // Nothing to save yet: the bar says so in words, with no Save button.
+  await expect(page.getByRole("status").filter({ hasText: "No Changes" }).filter({ visible: true })).toBeVisible();
+  await expect(save).toHaveCount(0);
   const initial = await primary.inputValue();
 
   await primary.fill("red");
   await expect(page.locator("p[role=alert]:visible")).toContainText("Use a 6 digit hex colour");
-  await expect(save).toBeDisabled();
 
   // Pick a colour that differs from the saved one so the form has a change to save.
   // Each device uses its own colours, since the desktop and iPad runs save to the same studio at the same time.

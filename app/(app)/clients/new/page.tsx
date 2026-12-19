@@ -14,7 +14,7 @@ export default async function NewClientPage() {
   return (
     <>
       <PageHeader title="Add Client" route="/clients/new" />
-      <Panel className="rise max-w-3xl">
+      <Panel className="rise max-w-[60rem]">
         <ClientForm clientId={null} initial={{ name: "", email: "", phone: "", address: "", notes: "" }} />
       </Panel>
     </>

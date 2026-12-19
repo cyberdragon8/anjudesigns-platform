@@ -27,15 +27,6 @@ export const fieldWidth: Record<FieldSize, string> = {
   lg: "max-w-[34rem]",
   full: "max-w-[48rem]",
 };
-// The same widths as a fixed width, for fields that flow along a row and wrap (the settings layout). Full width on a phone.
-const flowWidth: Record<FieldSize, string> = {
-  xs: "w-32",
-  sm: "w-56 max-w-full",
-  md: "w-full max-w-full sm:w-[22rem]",
-  lg: "w-full max-w-full sm:w-[34rem]",
-  full: "max-w-[48rem]",
-};
-
 /** The look every field control shares: 40px high (44px on touch screens), 15px text. */
 export const controlClass = "h-10 bg-card text-[15px] md:text-[15px] pointer-coarse:h-11";
 
@@ -59,8 +50,9 @@ export const FieldSectionContext = createContext<{ title?: string }>({});
 
 /**
  * How the fields inside lay themselves out.
- * `rows`: each field is a row, with its label and hint in a 16rem column on the left and the field at its own width
- * on the right, a hairline between rows. For long settings forms. On narrow screens the label and hint sit above.
+ * `rows` or `flow` (the settings layout): fields sit in a regular grid of two equal columns, 16px apart both ways.
+ * Short fields (names, emails, phones, numbers) take one column and long ones (addresses, links, notes) both, so
+ * left and right edges line up. A narrow field (xs, sm) keeps its width, left aligned in its column.
  * `hints: "tip"`: a field's hint is a small question mark beside its label instead of a line under the field, so
  * every row of a short form lines up.
  */
@@ -74,25 +66,27 @@ export function FieldLayoutProvider({ rows, flow, hints, children }: FieldLayout
 }
 
 /**
- * The grid for fields laid out as rows: one column, a hairline between rows and 16px above and below each.
- * FormSection uses it in the rows layout. Use it around a form's fields when the form has no sections.
+ * The grid the settings layout puts fields in: two equal columns from 640px up, 16px between columns and rows.
+ * Anything that is not a one column field (a long field, a switch, a preview, a save bar) takes both columns.
+ * FormSection uses it. Use it around a form's fields when the form has no sections.
  */
-export const rowsGrid = "@container grid w-full min-w-0 grid-cols-1 [&>*]:col-span-full! divide-y divide-border/60 [&>*]:py-4 [&>*:first-child]:pt-0 [&>*:last-child]:pb-0 [&>:has(>[data-slot=save-bar])]:border-t-0";
+export const fieldGrid = "grid w-full min-w-0 grid-cols-1 gap-x-4 gap-y-4 sm:grid-cols-2 sm:[&>*:not([data-span='1'])]:col-span-2";
+/** The same grid. Kept under its earlier name. */
+export const rowsGrid = fieldGrid;
 export function FieldRows({ children, className }: { children: ReactNode; className?: string }) {
   return (
     <FieldLayoutProvider rows>
-      <div className={cn(rowsGrid, className)}>{children}</div>
+      <div className={cn(fieldGrid, className)}>{children}</div>
     </FieldLayoutProvider>
   );
 }
 
 /**
- * Something that belongs to the field column of a rows layout but is not a field, such as a preview of how a client
- * reads a setting. It lines up with the fields and is no wider than the widest of them.
+ * Something in the settings grid that is not a field, such as a preview of how a client reads a setting. It takes
+ * both columns, so it lines up with the fields' left and right edges.
  */
 export function FieldColumn({ children, className }: { children: ReactNode; className?: string }) {
-  const { rows } = useContext(FieldLayoutContext);
-  return <div className={cn("min-w-0 max-w-[34rem]", rows && "@xl:ml-[calc(16rem+2rem)]", className)}>{children}</div>;
+  return <div className={cn("min-w-0", className)}>{children}</div>;
 }
 
 // A help tip with words of its own, for a hint shown as a question mark rather than a line under the field.
@@ -145,7 +139,8 @@ export function FieldShell({
   children: ReactNode;
 }) {
   const { rows, flow, hints } = useContext(FieldLayoutContext);
-  const asTip = !rows && hints === "tip" && Boolean(hint);
+  const grid = rows || flow;
+  const asTip = (hints === "tip" && Boolean(hint)) || false;
   // Labels stay on one line. A label too long for its field is cut short with its full words on hover.
   const labelText = (
     <Label htmlFor={id} className={cn("min-w-0", hideLabel && "sr-only")}>
@@ -155,20 +150,22 @@ export function FieldShell({
       {labelHidden ? <span className="sr-only">{labelHidden}</span> : null}
     </Label>
   );
-  // A fixed height keeps fields in a row lined up whether or not they have a help tip. The label sits about 6px
-  // above the field. Buttons lined up beside a field are moved down by this height (mt-6).
-  const labelRow =
-    hideLabel && !tip && !asTip ? (
-      labelText
-    ) : (
-      <div className="flex min-h-6 min-w-0 items-center gap-1.5 whitespace-nowrap">
-        {labelText}
-        {tip ? <HelpTip tip={tip} /> : null}
-        {asTip ? <HintTip text={hint!} /> : null}
-      </div>
-    );
+  const tips = (
+    <>
+      {tip ? (
+        <span className={cn("flex", grid && "-my-1")}>
+          <HelpTip tip={tip} />
+        </span>
+      ) : null}
+      {asTip ? (
+        <span className={cn("flex", grid && "-my-1")}>
+          <HintTip text={hint!} />
+        </span>
+      ) : null}
+    </>
+  );
   const hintText = hint ? (
-    <p id={`${id}-hint`} title={hint} className={cn("min-w-0 text-[13px] leading-4 text-muted-foreground", asTip ? "sr-only" : rows ? "leading-snug" : "truncate")}>
+    <p id={`${id}-hint`} title={hint} className={cn("min-w-0 text-[13px] leading-4 text-muted-foreground", asTip ? "sr-only" : "truncate")}>
       {hint}
     </p>
   ) : null;
@@ -178,37 +175,54 @@ export function FieldShell({
       <span>{error}</span>
     </p>
   ) : null;
-  const control = <div className={cn("min-w-0", flow && size !== "full" ? flowWidth[size] : cn("w-full", fieldWidth[size]))}>{children}</div>;
 
-  if (rows) {
+  if (grid) {
+    // In the settings grid: label 6px above the field, the hint or message only when there is one, and no space
+    // kept otherwise, so rows sit a regular 16px apart. A long field takes both columns.
+    const wide = size === "lg" || size === "full";
+    const line = errorText ?? (hint && !asTip ? hintText : null);
     return (
-      <div className="grid min-w-0 @xl:grid-cols-[16rem_minmax(0,1fr)] @xl:gap-x-8">
-        <div className="grid min-w-0 content-start gap-0.5 pb-1.5 @xl:pb-0 @xl:pt-2">
-          {labelRow}
-          {hintText}
-        </div>
-        <div className="min-w-0">
-          {control}
-          {/* Space for the message is always reserved, so a message appearing never moves a button out from under the pointer. */}
-          <div className={cn("flex min-h-4 items-start justify-between gap-3 pt-1 text-[13px] leading-4", fieldWidth[size])}>
-            {errorText ?? <span />}
+      <div data-span={wide ? undefined : "1"} className="grid min-w-0 grid-cols-[minmax(0,1fr)] content-start gap-1.5">
+        {hideLabel && !tip && !asTip ? (
+          labelText
+        ) : (
+          <div className="flex h-4 min-w-0 items-center gap-1.5 whitespace-nowrap">
+            {labelText}
+            {tips}
+          </div>
+        )}
+        <div className={cn("min-w-0", size === "xs" ? "w-32 max-w-full" : size === "sm" ? "w-56 max-w-full" : "w-full")}>{children}</div>
+        {asTip ? hintText : null}
+        {line || aside ? (
+          <div className={cn("-mt-0.5 flex min-w-0 items-start justify-between gap-3 text-[13px] leading-4", size === "xs" ? "w-32 max-w-full" : size === "sm" ? "w-56 max-w-full" : "")}>
+            {line ?? <span />}
             {aside}
           </div>
-        </div>
+        ) : null}
       </div>
     );
   }
 
+  // A fixed height keeps fields in a row lined up whether or not they have a help tip. The label sits about 6px
+  // above the field. Buttons lined up beside a field are moved down by this height (mt-6).
+  const labelRow =
+    hideLabel && !tip && !asTip ? (
+      labelText
+    ) : (
+      <div className="flex min-h-6 min-w-0 items-center gap-1.5 whitespace-nowrap">
+        {labelText}
+        {tips}
+      </div>
+    );
+  const control = <div className={cn("w-full min-w-0", fieldWidth[size])}>{children}</div>;
   return (
-    <div className={cn("grid min-w-0 grid-cols-[minmax(0,1fr)] content-start pb-1", flow && (size === "full" ? "w-full basis-full" : "w-full sm:w-auto"))}>
+    <div className="grid min-w-0 grid-cols-[minmax(0,1fr)] content-start pb-1">
       {labelRow}
       <div className="grid min-w-0 grid-cols-[minmax(0,1fr)]">
         {control}
         {/* Space for the message is always reserved. Otherwise a message appearing as someone clicks a button
             moves the button out from under the pointer and the click is lost. */}
-        <div className={cn("flex min-h-4 min-w-0 items-start justify-between gap-3 pt-1 text-[13px] leading-4", !flow && fieldWidth[size === "xs" || size === "sm" ? "md" : size], flow && "sm:w-0 sm:min-w-full")}>
-          {/* In the settings layout the line is held to the field's own width, so a message wraps under the field and
-              never widens it or pushes the field beside it. */}
+        <div className={cn("flex min-h-4 min-w-0 items-start justify-between gap-3 pt-1 text-[13px] leading-4", fieldWidth[size === "xs" || size === "sm" ? "md" : size])}>
           {errorText ?? (hint && !asTip ? hintText : <span>{asTip ? hintText : null}</span>)}
           {aside}
         </div>
@@ -259,6 +273,7 @@ function defaultFormat(props: { type?: string; inputMode?: string }, unit: { bef
   if (unit.before === "$") return "money";
   if (unit.after === "%") return "percent";
   if (unit.after && /^(days?|weeks?|months?|rounds?)$/i.test(unit.after)) return "whole";
+  if (unit.after && /^(mm|cm|m|kg|hours?)$/i.test(unit.after)) return "number";
   return undefined;
 }
 
@@ -330,6 +345,28 @@ export function TextField<T extends FieldValues>({
       }
     : registered;
   if (format && !props.inputMode) props.inputMode = formatInputMode[format];
+  // A number field selects what it holds when it is clicked or tabbed into, so typing replaces a 0 or a default
+  // rather than adding to it (0 then 140 used to read 0140).
+  const numeric = props.inputMode === "decimal" || props.inputMode === "numeric";
+  const selectOnFocus = numeric
+    ? {
+        onFocus: (e: React.FocusEvent<HTMLInputElement>) => {
+          e.currentTarget.select();
+          e.currentTarget.dataset.justFocused = "1";
+          props.onFocus?.(e);
+        },
+        // The mouse button coming up after a click would put the caret back and undo the selection, once.
+        onMouseUp: (e: React.MouseEvent<HTMLInputElement>) => {
+          if (e.currentTarget.dataset.justFocused) e.preventDefault();
+          delete e.currentTarget.dataset.justFocused;
+          props.onMouseUp?.(e);
+        },
+        onKeyDown: (e: React.KeyboardEvent<HTMLInputElement>) => {
+          delete e.currentTarget.dataset.justFocused;
+          props.onKeyDown?.(e);
+        },
+      }
+    : {};
   // Studio records are never filled from the browser's saved details unless a field asks for it. Numbers and links
   // get a length limit when the field gives none. Longer text is limited by its own rule, which says how long it may be.
   const mode = props.inputMode;
@@ -343,7 +380,7 @@ export function TextField<T extends FieldValues>({
               {before}
             </span>
           ) : null}
-          <Input autoComplete="off" maxLength={limit} {...props} {...aria} className={cn(controlClass, before && "pl-8", after && (after.length > 2 ? "pr-14" : "pr-9"), className)} {...field} />
+          <Input autoComplete="off" maxLength={limit} {...props} {...aria} className={cn(controlClass, before && "pl-8", after && (after.length > 2 ? "pr-14" : "pr-9"), className)} {...selectOnFocus} {...field} />
           {after ? (
             <span aria-hidden className="pointer-events-none absolute inset-y-0 right-3.5 flex items-center text-sm text-muted-foreground">
               {after}
@@ -351,7 +388,7 @@ export function TextField<T extends FieldValues>({
           ) : null}
         </div>
       ) : (
-        <Input autoComplete="off" maxLength={limit} {...props} {...aria} className={cn(controlClass, className)} {...field} />
+        <Input autoComplete="off" maxLength={limit} {...props} {...aria} className={cn(controlClass, className)} {...selectOnFocus} {...field} />
       )}
     </FieldFrame>
   );
@@ -505,11 +542,9 @@ export function applyServerErrors<T extends FieldValues>(
 
 export function CheckboxField<T extends FieldValues>({ name, label, tip }: { name: Path<T>; label: string; tip?: TipKey }) {
   const { register } = useFormContext<T>();
-  const { rows, flow } = useContext(FieldLayoutContext);
   const id = useId();
   return (
-    // In the rows layout a tick sits in the field column, in line with the fields above and below it.
-    <div className={cn("flex min-h-6 items-center gap-2", rows && "@xl:ml-[calc(16rem+2rem)]", flow && "w-full basis-full pb-4")}>
+    <div className="flex min-h-6 items-center gap-2">
       <input id={id} type="checkbox" className="size-4 accent-[var(--foreground)]" {...register(name)} />
       <Label htmlFor={id}>{label}</Label>
       {tip ? <HelpTip tip={tip} /> : null}
@@ -518,54 +553,35 @@ export function CheckboxField<T extends FieldValues>({ name, label, tip }: { nam
 }
 
 /**
- * An on or off setting: the switch, then its name, then a one line explanation, all on the left of the row. It is a
+ * An on or off setting: the switch, its name and help tip, and a one line explanation under the name. It is a
  * checkbox with the switch role, so it is ticked and read like a CheckboxField.
  */
 export function SwitchField<T extends FieldValues>({ name, label, description, tip }: { name: Path<T>; label: string; description?: string; tip?: TipKey }) {
   const { register } = useFormContext<T>();
   const { rows, flow } = useContext(FieldLayoutContext);
   const id = useId();
-  const toggle = (
-    <input
-      id={id}
-      type="checkbox"
-      role="switch"
-      aria-describedby={description ? `${id}-description` : undefined}
-      className="relative h-6 w-11 shrink-0 cursor-pointer appearance-none rounded-full bg-foreground/15 transition-colors before:absolute before:left-0.5 before:top-0.5 before:size-5 before:rounded-full before:bg-white before:shadow before:transition-transform checked:bg-[var(--success)] checked:before:translate-x-5 focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
-      {...register(name)}
-    />
-  );
-  const name_ = (
-    <>
-      <Label htmlFor={id} className={cn("cursor-pointer", !rows && "whitespace-nowrap")}>
-        {label}
-      </Label>
-      {tip ? <HelpTip tip={tip} /> : null}
-    </>
-  );
-  const words = description ? (
-    <p id={`${id}-description`} className="text-[13px] leading-snug text-muted-foreground">
-      {description}
-    </p>
-  ) : null;
-  if (rows) {
-    // As a row: the name and explanation in the label column, the switch in the field column.
-    return (
-      <div className="grid min-w-0 gap-y-1.5 @xl:grid-cols-[16rem_minmax(0,1fr)] @xl:gap-x-8">
-        <div className="grid min-w-0 content-start gap-0.5">
-          <div className="flex min-h-6 items-center gap-1.5">{name_}</div>
-          {words}
-        </div>
-        <div className="@xl:pt-0.5">{toggle}</div>
-      </div>
-    );
-  }
   return (
-    <div className={cn("flex min-w-0 items-start gap-3 pb-4", flow && "w-full basis-full")}>
-      {toggle}
-      <div className="flex min-h-6 min-w-0 flex-wrap items-center gap-x-2 gap-y-0.5">
-        {name_}
-        {words}
+    <div className={cn("flex min-w-0 items-start gap-3", !(rows || flow) && "pb-4")}>
+      <input
+        id={id}
+        type="checkbox"
+        role="switch"
+        aria-describedby={description ? `${id}-description` : undefined}
+        className="relative h-6 w-11 shrink-0 cursor-pointer appearance-none rounded-full bg-foreground/15 transition-colors before:absolute before:left-0.5 before:top-0.5 before:size-5 before:rounded-full before:bg-white before:shadow before:transition-transform checked:bg-[var(--success)] checked:before:translate-x-5 focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
+        {...register(name)}
+      />
+      <div className="grid min-w-0 gap-0.5">
+        <div className="flex min-h-6 items-center gap-1.5">
+          <Label htmlFor={id} className="cursor-pointer">
+            {label}
+          </Label>
+          {tip ? <HelpTip tip={tip} /> : null}
+        </div>
+        {description ? (
+          <p id={`${id}-description`} className="text-[13px] leading-snug text-muted-foreground">
+            {description}
+          </p>
+        ) : null}
       </div>
     </div>
   );

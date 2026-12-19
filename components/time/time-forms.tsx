@@ -7,7 +7,7 @@ import { useEffect, useState } from "react";
 import { FormProvider, useForm } from "react-hook-form";
 import { toast } from "sonner";
 import { addRevisionRound, deleteRevisionRound, deleteTimeEntry, discardTimer, invoiceExtraHours, saveFeeSettings, saveStudioTimeSettings, saveTimeEntry, startTimer, stopTimer } from "@/app/(app)/projects/time-actions";
-import { applyServerErrors, CheckboxField, FormError, genericFailure, SelectField, TextField } from "@/components/form/field";
+import { applyServerErrors, CheckboxField, FieldLayoutProvider, FormError, genericFailure, SelectField, TextField } from "@/components/form/field";
 import { FormActions, FormPage } from "@/components/form/form-page";
 import { Button } from "@/components/ui/button";
 import { ConfirmInline } from "@/components/ui/confirm-inline";
@@ -113,6 +113,7 @@ export function TimerBar({ running, now, projects, fixedProjectId }: { running: 
 
   return (
     <FormProvider {...form}>
+      <FieldLayoutProvider hints="tip">
       <form onSubmit={start} noValidate aria-label="Start a timer" className={fixedProjectId ? "grid gap-x-3 gap-y-0.5 sm:grid-cols-[13rem_minmax(0,1fr)] lg:grid-cols-[13rem_minmax(0,22rem)_auto]" : "grid gap-x-3 gap-y-0.5 sm:grid-cols-2 lg:grid-cols-[minmax(0,1.2fr)_12rem_minmax(0,1.2fr)_auto]"}>
         {fixedProjectId ? null : <SelectField<StartTimerInput> name="projectId" label="Project" placeholder="Choose a project" options={projects} />}
         <SelectField<StartTimerInput> name="category" label="Kind of Work" placeholder="Choose" options={timeCategories} />
@@ -126,6 +127,7 @@ export function TimerBar({ running, now, projects, fixedProjectId }: { running: 
           <FormError message={formError} />
         </div>
       </form>
+          </FieldLayoutProvider>
     </FormProvider>
   );
 }
@@ -163,6 +165,7 @@ export function TimeEntryForm({
   });
   return (
     <FormProvider {...form}>
+      <FieldLayoutProvider hints="tip">
       <form onSubmit={submit} noValidate aria-label={entryId ? "Edit time" : "Log time"} className="grid gap-x-3 gap-y-0.5 sm:grid-cols-2 lg:grid-cols-[10.5rem_9rem_minmax(0,1fr)_minmax(0,1fr)]">
         {fixedProjectId ? null : (
           <div className="sm:col-span-2 lg:col-span-4 lg:max-w-md">
@@ -189,6 +192,7 @@ export function TimeEntryForm({
           <FormError message={formError} />
         </div>
       </form>
+          </FieldLayoutProvider>
     </FormProvider>
   );
 }
@@ -297,7 +301,7 @@ export function FeeSettingsForm({ projectId, initial }: { projectId: string; ini
     router.refresh();
   });
   return (
-    <FormPage form={form} onSubmit={submit} label="Fee settings" embedded bodyClassName="grid max-w-4xl gap-x-3 gap-y-0.5 sm:grid-cols-2 lg:grid-cols-4">
+    <FormPage hints="tip" form={form} onSubmit={submit} label="Fee settings" embedded bodyClassName="grid max-w-4xl gap-x-3 gap-y-0.5 sm:grid-cols-2 lg:grid-cols-4">
         <TextField<FeeSettingsInput> name="designFee" label="Design Fee Before GST (AUD)" inputMode="decimal" before="$" hint="The fixed fee in the agreement" />
         <TextField<FeeSettingsInput> name="hoursAllowed" label="Time Allowed for the Fee (Hours)" inputMode="decimal" after="hours" hint="Leave empty for no limit" />
         <TextField<FeeSettingsInput> name="hourlyRate" label="Hourly Rate for Extra Work (AUD)" inputMode="decimal" before="$" hint="Before GST" />
@@ -323,7 +327,7 @@ export function StudioTimeSettingsForm({ initial }: { initial: StudioTimeSetting
     router.refresh();
   });
   return (
-    <FormPage form={form} onSubmit={submit} label="Hourly rate settings" embedded bodyClassName="grid max-w-2xl gap-x-5 gap-y-1 sm:grid-cols-2">
+    <FormPage hints="tip" form={form} onSubmit={submit} label="Hourly rate settings" embedded bodyClassName="grid max-w-2xl gap-x-5 gap-y-1 sm:grid-cols-2">
         <TextField<StudioTimeSettingsInput> name="hourlyRate" label="Hourly Rate for Extra Work (AUD)" inputMode="decimal" before="$" hint="Before GST" />
         <TextField<StudioTimeSettingsInput> name="revisionRounds" label="Revision Rounds Included" inputMode="numeric" autoComplete="off" />
         <div className="sm:col-span-2">
@@ -350,6 +354,7 @@ export function RevisionRoundForm({ projectId, today }: { projectId: string; tod
   });
   return (
     <FormProvider {...form}>
+      <FieldLayoutProvider hints="tip">
       <form onSubmit={submit} noValidate aria-label="Record a revision round" className="grid max-w-4xl gap-x-3 gap-y-0.5 sm:grid-cols-[10.5rem_minmax(0,1fr)] lg:grid-cols-[10.5rem_minmax(0,1fr)_auto]">
         <TextField<RevisionRoundInput> name="roundDate" label="Date" type="date" />
         <TextField<RevisionRoundInput> name="note" label="What Was Revised" maxLength={200} autoComplete="off" placeholder="For example, living room layout reworked" />
@@ -362,6 +367,7 @@ export function RevisionRoundForm({ projectId, today }: { projectId: string; tod
           <FormError message={formError} />
         </div>
       </form>
+          </FieldLayoutProvider>
     </FormProvider>
   );
 }
