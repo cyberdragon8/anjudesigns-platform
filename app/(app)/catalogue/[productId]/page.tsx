@@ -11,7 +11,10 @@ import { HelpTip } from "@/components/help-tip";
 import { PageHeader } from "@/components/shell/page-header";
 import { CollectionPicker, FavouriteButton } from "@/components/sourcing/favourite-button";
 import { Panel, stackBody, stackCaption, stackCell, stackHead, stackRow, stackTable } from "@/components/ui/panel";
+import { and, eq } from "drizzle-orm";
 import { requirePermission } from "@/lib/auth/session";
+import { db } from "@/lib/db";
+import { productClips } from "@/lib/db/schema";
 import { productTypeName } from "@/lib/catalogue/product-types";
 import { getProduct, listRules } from "@/lib/catalogue/queries";
 import { moreLikeThis } from "@/lib/catalogue/search";
@@ -29,6 +32,7 @@ export const instant = false;
 export const metadata: Metadata = { title: "Product" };
 
 const sourceText = { manual: "entered by hand", csv: "from a price list", scrape: "from the supplier's website" };
+const addedHow = { manual: "Added by hand", csv: "From a price list", scrape: "By supplier import" };
 
 export default async function ProductPage({ params }: { params: Promise<{ productId: string }> }) {
   const ctx = await requirePermission("suppliers.manage");
@@ -36,14 +40,32 @@ export default async function ProductPage({ params }: { params: Promise<{ produc
   const found = z.uuid().safeParse(productId).success ? await getProduct(ctx.studio.id, productId) : null;
   if (!found) notFound();
   const { product, supplier, variants, history } = found;
-  const [rules, similar, projects, starred, collections, memberOf] = await Promise.all([
+  const [rules, similar, projects, starred, collections, memberOf, [clip]] = await Promise.all([
     listRules(ctx.studio.id, supplier.id),
     moreLikeThis(ctx.studio.id, product.id, 8),
     listProjectsForPicker(ctx.studio.id),
     isFavourite(ctx.studio.id, product.id),
     listCollections(ctx.studio.id),
     collectionsOf(ctx.studio.id, product.id),
+    db.select({ via: productClips.via, addedByName: productClips.addedByName }).from(productClips).where(and(eq(productClips.studioId, ctx.studio.id), eq(productClips.productId, product.id))).limit(1),
   ]);
+
+  // The record's dates. A change to an option's price, stock or name counts as an update to the product.
+  const lastUpdated = new Date(Math.max(product.updatedAt.getTime(), ...variants.map((v) => v.updatedAt.getTime())));
+  // A price is recorded when an option is first priced and each time it changes, so a record with an older one
+  // before it for the same option is a change. History is newest first.
+  const priceChange = history.flatMap((h, i) => {
+    const before = history.slice(i + 1).find((o) => o.variantId === h.variantId);
+    return before ? [{ at: h.capturedAt, variantId: h.variantId, ...(before.retailCents !== h.retailCents ? { from: before.retailCents, to: h.retailCents, kind: "" } : { from: before.tradeCents, to: h.tradeCents, kind: " trade" }) }] : [];
+  })[0];
+  const facts = [
+    { label: "Added", value: formatTimestamp(product.createdAt), detail: clip ? `${clip.via === "clipper" ? "With the Web Clipper" : "From a link"}, by ${clip.addedByName}` : addedHow[product.source] },
+    { label: "Last Updated", value: formatTimestamp(lastUpdated), detail: lastUpdated.getTime() - product.createdAt.getTime() > 86_400_000 ? "Details, price or stock" : "Not changed since it was added" },
+    priceChange
+      ? { label: "Last Price Change", value: formatTimestamp(priceChange.at), detail: `${formatMoney(priceChange.from)} to ${formatMoney(priceChange.to)}${priceChange.kind}${variants.length > 1 ? `, ${variants.find((v) => v.id === priceChange.variantId)?.name ?? ""}` : ""}` }
+      : { label: "Last Price Change", value: "None", detail: "The price has not changed since it was added" },
+    { label: "Last Checked by an Import", value: product.lastSeenAt ? formatTimestamp(product.lastSeenAt) : "Never", detail: product.lastSeenAt ? (product.source === "scrape" ? "Seen on the supplier's website" : "Seen in an import or a refresh") : "No import has read this product" },
+  ];
   const variantName = (id: string) => variants.find((v) => v.id === id)?.name ?? "";
 
   return (
@@ -77,6 +99,16 @@ export default async function ProductPage({ params }: { params: Promise<{ produc
         </p>
       ) : null}
 
+      <dl aria-label="Catalogue record" className="rise mb-6 grid grid-cols-2 gap-x-6 gap-y-4 rounded-2xl bg-card px-6 py-5 shadow-[var(--shadow-soft)] ring-1 ring-foreground/[0.06] sm:mb-8 sm:px-8 lg:grid-cols-4">
+        {facts.map((f) => (
+          <div key={f.label} className="min-w-0">
+            <dt className="text-[13px] text-muted-foreground">{f.label}</dt>
+            <dd className="mt-1 text-[15px] font-medium">{f.value}</dd>
+            <dd className="mt-0.5 text-[13px] leading-snug text-muted-foreground">{f.detail}</dd>
+          </div>
+        ))}
+      </dl>
+
       <div className="grid items-start gap-6 sm:gap-8 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)]">
         <figure className="rise lg:sticky lg:top-8">
           {productImageSrc(product) ? (
@@ -85,10 +117,9 @@ export default async function ProductPage({ params }: { params: Promise<{ produc
           ) : (
             <div className="flex aspect-square items-center justify-center rounded-[1.75rem] bg-[linear-gradient(135deg,#ebe7df,#d9d2c5)] text-sm text-muted-foreground">No image</div>
           )}
-          <figcaption className="mt-4 px-1 text-sm leading-relaxed text-muted-foreground">
-            Added {sourceText[product.source]}
-            {product.lastSeenAt ? `, last checked ${formatTimestamp(product.lastSeenAt)}` : ""}. {product.imageBlobPathname ? "The picture is stored in your library." : product.imageUrl ? "The picture is shown from the supplier's site until a copy is stored." : ""}
-          </figcaption>
+          {product.imageBlobPathname || product.imageUrl ? (
+            <figcaption className="mt-4 px-1 text-sm leading-relaxed text-muted-foreground">{product.imageBlobPathname ? "The picture is stored in your library." : "The picture is shown from the supplier's site until a copy is stored."}</figcaption>
+          ) : null}
         </figure>
 
         <Panel

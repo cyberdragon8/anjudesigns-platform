@@ -5,7 +5,7 @@ import { aiMocked } from "@/lib/ai/models";
 import { db } from "@/lib/db";
 import { products, productVariants, suppliers } from "@/lib/db/schema";
 import { productTypeName } from "./product-types";
-import { CATALOGUE_PAGE_SIZE, catalogueConditions, loadProductCards, lowestRetail, type CatalogueFilter, type ProductCard } from "./queries";
+import { allRules, CATALOGUE_PAGE_SIZE, catalogueConditions, lastUpdated, loadProductCards, lowestRetail, lowestTrade, marginBpsOf, type CatalogueFilter, type ProductCard } from "./queries";
 import { combinePriceLimits, combineSizeLimits, noSize, parseSearchQuery, rankResults, sortResults, type ParsedQuery, type Shape, type SizeLimits } from "./search-query";
 
 // Smart search for the catalogue and the command palette. A search like "oat boucle armchair under 2k" is read
@@ -42,7 +42,8 @@ const LOOK_CANDIDATES = 120;
 
 export type SmartSearchResult = { rows: ProductCard[]; total: number; page: number; pages: number; parsed: ParsedQuery; minCents: number | null; maxCents: number | null; shape: Shape | null; size: SizeLimits };
 
-export async function smartSearch(studioId: string, filter: CatalogueFilter & { q: string }, pageSize = CATALOGUE_PAGE_SIZE): Promise<SmartSearchResult> {
+export async function smartSearch(studioId: string, filter: CatalogueFilter & { q: string }, defaultPageSize = CATALOGUE_PAGE_SIZE): Promise<SmartSearchResult> {
+  const pageSize = filter.pageSize ?? defaultPageSize;
   const parsed = parseSearchQuery(filter.q);
   const { minCents, maxCents } = combinePriceLimits(parsed, { minCents: filter.minCents ?? null, maxCents: filter.maxCents ?? null });
   // Sizes typed in the words and in the size fields both apply. A shape chosen in the filter wins over one in the words.
@@ -89,6 +90,12 @@ export async function smartSearch(studioId: string, filter: CatalogueFilter & { 
     typeMatch: types.length ? sql<boolean>`coalesce(${inArray(products.productType, types)}, false)` : sql<boolean>`false`,
     price: lowestRetail,
     createdAt: products.createdAt,
+    // For the other sort orders.
+    updatedAt: lastUpdated,
+    supplierName: suppliers.name,
+    supplierId: products.supplierId,
+    supplierDiscountBps: suppliers.defaultDiscountBps,
+    minTradeCents: lowestTrade,
   };
   const select = (where: SQL | undefined, limit: number, byLook: boolean) =>
     db
@@ -107,7 +114,11 @@ export async function smartSearch(studioId: string, filter: CatalogueFilter & { 
 
   const merged = new Map<string, (typeof byText)[number]>();
   for (const row of [...byText, ...byLook]) merged.set(row.id, { ...row, skuMatch: Boolean(row.skuMatch), typeMatch: Boolean(row.typeMatch), price: row.price == null ? null : Number(row.price), distance: row.distance == null ? null : Number(row.distance) });
-  const ranked = sortResults(rankResults([...merged.values()], parsed.words, parsed.words.join(" ")), filter.sort ?? "best");
+  const sort = filter.sort ?? "best";
+  // Margin follows the discount rules, so it is worked out here for the products found, by the same sums as the cards.
+  const rules = sort === "margin" ? await allRules(studioId) : [];
+  const scored = rankResults([...merged.values()], parsed.words, parsed.words.join(" "));
+  const ranked = sortResults(sort === "margin" ? scored.map((r) => ({ ...r, marginBps: marginBpsOf({ ...r, minRetailCents: r.price }, rules) })) : scored, sort);
 
   const total = ranked.length;
   const pages = Math.max(1, Math.ceil(total / pageSize));
