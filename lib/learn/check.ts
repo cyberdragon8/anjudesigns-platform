@@ -1,3 +1,4 @@
+import type { HowTo } from "@/content/help/howto";
 import type { LessonModule } from "@/content/learn/types";
 import { checkLessonText, hasDash, fleschKincaidGrade, MAX_GRADE } from "./readability";
 
@@ -11,6 +12,8 @@ export type CheckInput = {
   routes: string[];
   exempt: Record<string, string>;
   helpSlugs: string[];
+  /** The visual how-tos on help articles (content/help/howto.ts). */
+  howTos?: HowTo[];
 };
 
 export type CheckResult = { errors: string[]; notes: string[] };
@@ -68,6 +71,29 @@ export function runLearnCheck(input: CheckInput): CheckResult {
         }
       }
     }
+  }
+
+  // Help how-tos: one short Year 8 sentence a step, each with a real picture.
+  const stepIds = new Set(input.modules.filter((m) => !m.pendingCapture).flatMap((m) => m.steps.map((s) => s.id)));
+  const howSlugs = new Set<string>();
+  for (const h of input.howTos ?? []) {
+    const where = `help ${h.slug}`;
+    if (howSlugs.has(h.slug)) errors.push(`${where}: how-to written twice`);
+    howSlugs.add(h.slug);
+    if (!input.helpSlugs.includes(h.slug)) errors.push(`${where}: no help article with that slug`);
+    for (const p of checkLessonText(h.purpose)) errors.push(`${where}: purpose ${p.detail}`);
+    if (!h.steps.length) errors.push(`${where}: has no steps`);
+    h.steps.forEach((step, i) => {
+      for (const p of checkLessonText(step.text)) errors.push(`${where} step ${i + 1}: ${p.detail}`);
+      if (!step.picture) errors.push(`${where} step ${i + 1}: has no picture`);
+      else if (!stepIds.has(step.picture)) errors.push(`${where} step ${i + 1}: picture "${step.picture}" is not a captured Learn step`);
+    });
+    for (const id of h.showMe ?? []) if (!stepIds.has(id)) errors.push(`${where}: Show Me step "${id}" is not a Learn step`);
+    for (const q of h.problems) {
+      if (hasDash(q.q) || hasDash(q.a)) errors.push(`${where}: em or en dash in a common problem`);
+      if (fleschKincaidGrade(`${q.q} ${q.a}`) > MAX_GRADE) errors.push(`${where}: common problem "${q.q}" reads above grade ${MAX_GRADE}`);
+    }
+    for (const r of h.related) if (!input.helpSlugs.includes(r)) errors.push(`${where}: related article "${r}" does not exist`);
   }
 
   for (const route of input.routes) {

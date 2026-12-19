@@ -203,3 +203,21 @@ describe("help centre home", () => {
     expect(findHelp("", { tasks: popularTasks, articles: helpArticles, role: null }).articles).toEqual([]);
   });
 });
+
+describe("help how-tos", () => {
+  it("every how-to passes the reading, picture and link rules", async () => {
+    const { howTos } = await import("@/content/help/howto");
+    const { helpArticles } = await import("@/content/help/registry");
+    const r = runLearnCheck({ modules, sources: [], routes: [], exempt: {}, helpSlugs: helpArticles.map((a) => a.slug), howTos });
+    expect(r.errors.filter((e) => e.startsWith("help "))).toEqual([]);
+    expect(howTos.length).toBeGreaterThanOrEqual(20);
+  });
+
+  it("fails a step with no picture or a long, hard sentence", () => {
+    const bad = [{ slug: "leads", purpose: "Find leads.", steps: [{ text: "Click.", picture: "" }, { text: "Comprehensive organisational documentation necessitates considerable administrative consideration regarding responsibilities.", picture: "leads.board" }], problems: [], related: ["nope"] }];
+    const errors = runLearnCheck({ modules, sources: [], routes: [], exempt: {}, helpSlugs: ["leads"], howTos: bad }).errors.join("\n");
+    expect(errors).toMatch(/step 1: has no picture/);
+    expect(errors).toMatch(/step 2: reading grade/);
+    expect(errors).toMatch(/related article "nope"/);
+  });
+});
