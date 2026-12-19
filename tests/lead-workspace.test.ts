@@ -1,6 +1,10 @@
 import { describe, expect, it } from "vitest";
 import {
   agreementUpdatesFromLead,
+  budgetRanges,
+  feeBasisShort,
+  sendChecklist,
+  timings,
   emptyLead,
   fillFromEnquiry,
   hasRoom,
@@ -235,5 +239,38 @@ describe("Proposal Settings readiness", () => {
       setup: { fees: true, payment: true, types: true, terms: true },
     };
     expect(proposalReadiness(done).ready).toBe(true);
+  });
+});
+
+describe("short wording for the workspace", () => {
+  it("says how the fee was suggested briefly", () => {
+    expect(feeBasisShort("Based on 3 rooms at $1,500 a room, before GST.")).toBe("Suggested from 3 rooms at $1,500 a room");
+    expect(feeBasisShort("Based on the minimum fee, before GST.")).toBe("Suggested from your minimum fee");
+    expect(feeBasisShort("Based on your set fee, before GST.")).toBe("Suggested from your set fee");
+    expect(feeBasisShort("Based on the minimum fee, as 2 rooms at $500 a room comes to less, before GST.")).toBe("Suggested from your minimum fee, as 2 rooms at $500 a room comes to less");
+  });
+
+  it("keeps the notes wording for budget and timing, with short labels to show", () => {
+    expect(budgetRanges.map((b) => b.short)).toEqual(["Under 10k", "10 to 25k", "25 to 50k", "50 to 100k", "100 to 250k", "250k+"]);
+    expect(budgetRanges[2].label).toBe("$25,000 to $50,000");
+    expect(timings.map((t) => t.short)).toEqual(["ASAP", "Under 3 Months", "3 to 6 Months", "6 to 12 Months", "Over a Year", "Flexible"]);
+    expect(timings[1].label).toBe("Within 3 Months");
+  });
+});
+
+describe("the Send step checklist", () => {
+  it("marks what is missing and where to fix it", () => {
+    const items = sendChecklist({ clientName: "Sam", email: "", site: "1 Road", rooms: [], typeLabel: "Full Interior Design", feeCents: null, scopeSections: null });
+    expect(items.map((i) => i.key)).toEqual(["clientName", "email", "site", "rooms", "type", "fee", "scope"]);
+    expect(items.filter((i) => i.value).length).toBe(3);
+    expect(items.find((i) => i.key === "email")).toMatchObject({ value: null, step: "client" });
+    expect(items.find((i) => i.key === "rooms")).toMatchObject({ value: null, step: "project" });
+  });
+
+  it("shows the values once ready", () => {
+    const items = sendChecklist({ clientName: "Sam", email: "s@example.test", site: "1 Road", rooms: ["Kitchen", "Study"], typeLabel: "Furniture and Styling", feeCents: 450_000, scopeSections: 1 });
+    expect(items.every((i) => i.value)).toBe(true);
+    expect(items.find((i) => i.key === "fee")?.value).toBe("$4,500 + GST");
+    expect(items.find((i) => i.key === "scope")?.value).toBe("1 section");
   });
 });

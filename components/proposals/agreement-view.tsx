@@ -1,4 +1,5 @@
 import type { AgreementDocument, Block } from "@/lib/proposals/types";
+import type { ReactNode } from "react";
 import { cn } from "@/lib/utils";
 
 // An interior design agreement as a page, laid out like the PDF: the two parties side by side, each section under
@@ -7,22 +8,36 @@ import { cn } from "@/lib/utils";
 
 export type SignedMarks = { typedName: string; dateText: string; drawnSignature: string | null };
 
-function Blocks({ blocks, small }: { blocks: Block[]; small?: boolean }) {
+// In the builder's live preview, anything not filled in yet, such as [Client Name], shows as a soft highlight.
+type Mark = (text: string) => ReactNode;
+const plain: Mark = (text) => text;
+const gaps: Mark = (text) =>
+  text.split(/(\[[A-Z][A-Za-z ]{1,40}\])/).map((part, i) =>
+    i % 2 ? (
+      <span key={i} className="rounded-[4px] bg-ochre/15 px-1 py-px text-[0.92em] text-foreground ring-1 ring-inset ring-ochre/25">
+        {part.slice(1, -1)}
+      </span>
+    ) : (
+      part
+    ),
+  );
+
+function Blocks({ blocks, small, mark = plain }: { blocks: Block[]; small?: boolean; mark?: Mark }) {
   return (
     <>
       {blocks.map((b, i) =>
         b.type === "p" ? (
           <p key={i} className={cn("mb-3 leading-relaxed", small && "text-[15px]")}>
-            {b.text}
+            {mark(b.text)}
           </p>
         ) : b.type === "h" ? (
           <h4 key={i} className="mb-2 mt-5 font-semibold">
-            {b.text}
+            {mark(b.text)}
           </h4>
         ) : (
           <ul key={i} className={cn("mb-3 list-disc space-y-1.5 pl-5 leading-relaxed marker:text-foreground/40", small && "text-[15px]")}>
             {b.items.map((item, j) => (
-              <li key={j}>{item}</li>
+              <li key={j}>{mark(item)}</li>
             ))}
           </ul>
         ),
@@ -31,7 +46,10 @@ function Blocks({ blocks, small }: { blocks: Block[]; small?: boolean }) {
   );
 }
 
-const capsHeading = "text-[0.72rem] font-semibold uppercase tracking-[0.18em]";
+// Section labels: spaced capitals in the agreement itself, Title Case in the builder's preview where the page is
+// read side by side with the form.
+const capsHeading = "text-[0.8rem] font-semibold uppercase tracking-[0.16em]";
+const previewHeading = "text-[0.95rem] font-semibold";
 
 function SignatureLine({ label, value, image }: { label: string; value?: string; image?: string | null }) {
   return (
@@ -49,7 +67,9 @@ function SignatureLine({ label, value, image }: { label: string; value?: string;
   );
 }
 
-export function AgreementView({ document: doc, signed, className }: { document: AgreementDocument; signed?: SignedMarks | null; className?: string }) {
+export function AgreementView({ document: doc, signed, className, preview }: { document: AgreementDocument; signed?: SignedMarks | null; className?: string; preview?: boolean }) {
+  const mark = preview ? gaps : plain;
+  const label = preview ? previewHeading : capsHeading;
   return (
     <article aria-label="Document to sign" className={cn("text-[16px]", className)}>
       <header>
@@ -63,10 +83,10 @@ export function AgreementView({ document: doc, signed, className }: { document: 
           { label: "Designer", lines: doc.designer },
         ].map((party) => (
           <section key={party.label} aria-label={party.label} className="border-t border-border pt-3">
-            <h3 className={cn(capsHeading, "mb-2 text-brand")}>{party.label}</h3>
+            <h3 className={cn(label, "mb-2 text-brand")}>{party.label}</h3>
             {party.lines.map((line, i) => (
               <p key={i} className={cn("break-words leading-relaxed", i === 0 ? "font-semibold" : "text-muted-foreground")}>
-                {line}
+                {mark(line)}
               </p>
             ))}
           </section>
@@ -83,9 +103,9 @@ export function AgreementView({ document: doc, signed, className }: { document: 
 
       {doc.sections.map((s, i) => (
         <section key={i} className="mt-8">
-          <h3 className={cn(capsHeading, "mb-3 border-b border-border pb-2")}>{s.heading}</h3>
+          <h3 className={cn(label, "mb-3 border-b border-border pb-2")}>{s.heading}</h3>
           {s.lead ? <p className="mb-3 font-heading text-[1.35rem] leading-snug">{s.lead}</p> : null}
-          <Blocks blocks={s.blocks} />
+          <Blocks blocks={s.blocks} mark={mark} />
         </section>
       ))}
 
@@ -98,7 +118,7 @@ export function AgreementView({ document: doc, signed, className }: { document: 
                 {t.number ? <span className="mr-1.5 text-muted-foreground">{t.number}.</span> : null}
                 {t.heading}
               </h4>
-              <Blocks blocks={t.blocks} small />
+              <Blocks blocks={t.blocks} small mark={mark} />
             </section>
           ))}
         </section>
@@ -106,8 +126,8 @@ export function AgreementView({ document: doc, signed, className }: { document: 
 
       <section aria-label="Signatures" className="mt-10 grid gap-8 border-t border-border pt-6 sm:grid-cols-2">
         <div>
-          <p className={cn(capsHeading, "text-muted-foreground")}>Signed for the Client</p>
-          <p className="mb-4 mt-1 font-semibold">For: {doc.signatures.client}</p>
+          <p className={cn(label, "text-muted-foreground")}>Signed for the Client</p>
+          <p className="mb-4 mt-1 font-semibold">For: {mark(doc.signatures.client)}</p>
           <dl className="grid gap-3">
             <SignatureLine label="By" value={signed?.typedName} />
             <SignatureLine label="Signature" image={signed?.drawnSignature} value={signed && !signed.drawnSignature ? "Signed electronically" : undefined} />
@@ -115,8 +135,8 @@ export function AgreementView({ document: doc, signed, className }: { document: 
           </dl>
         </div>
         <div>
-          <p className={cn(capsHeading, "text-muted-foreground")}>Signed for the Designer</p>
-          <p className="mb-4 mt-1 font-semibold">For: {doc.signatures.studio}</p>
+          <p className={cn(label, "text-muted-foreground")}>Signed for the Designer</p>
+          <p className="mb-4 mt-1 font-semibold">For: {mark(doc.signatures.studio)}</p>
           <dl className="grid gap-3">
             <SignatureLine label="By" value={doc.signatures.signatories.join(", ")} />
             <SignatureLine label="Signature" />

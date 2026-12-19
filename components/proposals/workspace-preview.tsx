@@ -1,34 +1,17 @@
 "use client";
 
 import { X } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef } from "react";
 import type { AgreementDocument } from "@/lib/proposals/types";
 import { AgreementView } from "./agreement-view";
 
-// The live preview beside the New Lead and Proposal workspace: the agreement exactly as the client reads it,
-// laid out at the width of the signing page and scaled down to fit the pane.
+// The live preview beside the New Lead and Proposal workspace: the agreement as the client reads it, at a
+// readable size in a column that scrolls on its own. Gaps not filled in yet are softly highlighted.
 
-const PAPER_WIDTH = 800;
-
-export function ScaledPaper({ doc }: { doc: AgreementDocument }) {
-  const box = useRef<HTMLDivElement | null>(null);
-  const [scale, setScale] = useState(0.6);
-  useEffect(() => {
-    const el = box.current;
-    if (!el) return;
-    const fit = () => {
-      if (el.clientWidth > 0) setScale(Math.min(1, el.clientWidth / PAPER_WIDTH));
-    };
-    fit();
-    const observer = new ResizeObserver(fit);
-    observer.observe(el);
-    return () => observer.disconnect();
-  }, []);
+export function PreviewPaper({ doc }: { doc: AgreementDocument }) {
   return (
-    <div ref={box} className="w-full">
-      <div style={{ width: PAPER_WIDTH, zoom: scale }} className="rounded-2xl bg-card px-12 py-11 shadow-[var(--shadow-soft)] ring-1 ring-foreground/[0.06]">
-        <AgreementView document={doc} />
-      </div>
+    <div className="rounded-2xl bg-card px-6 py-7 shadow-[var(--shadow-soft)] ring-1 ring-foreground/[0.06] 2xl:px-9 2xl:py-9">
+      <AgreementView document={doc} preview />
     </div>
   );
 }
@@ -50,7 +33,7 @@ export function PreviewSheet({ doc, onClose }: { doc: AgreementDocument; onClose
     };
   }, [onClose]);
   return (
-    <div role="dialog" aria-modal="true" aria-label="Proposal preview" className="fixed inset-0 z-50 flex flex-col bg-background xl:hidden">
+    <div role="dialog" aria-modal="true" aria-label="Proposal preview" className="fixed inset-0 z-50 flex flex-col bg-background">
       <div className="flex items-center justify-between gap-3 border-b border-border/70 bg-card px-4 py-2.5">
         <p className="text-sm">
           <span className="font-medium">Live Preview</span> <span className="text-muted-foreground">As the client sees it</span>
@@ -67,7 +50,7 @@ export function PreviewSheet({ doc, onClose }: { doc: AgreementDocument; onClose
       </div>
       <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-3 py-4 sm:px-6">
         <div className="mx-auto max-w-3xl rounded-2xl bg-card p-5 shadow-[var(--shadow-soft)] ring-1 ring-foreground/[0.06] sm:p-10">
-          <AgreementView document={doc} />
+          <AgreementView document={doc} preview />
         </div>
       </div>
     </div>

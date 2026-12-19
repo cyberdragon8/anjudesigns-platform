@@ -147,7 +147,7 @@ export default async function LeadPage({ params }: { params: Promise<{ leadId: s
             {project && (status === "signed" || !latest) ? (
               <Link href={`/projects/${project.project.id}`} className="inline-flex h-10 items-center gap-2 rounded-md bg-primary px-5 font-medium text-primary-foreground pointer-coarse:h-11">
                 Open the Project
-                <ArrowUpRight aria-hidden className="size-4" />
+                <ArrowUpRight data-icon="inline-end" aria-hidden className="size-4" />
               </Link>
             ) : latest ? (
               <Link href={`/proposals/${latest.agreement.id}`} className="inline-flex h-10 items-center gap-2 rounded-md bg-primary px-5 font-medium text-primary-foreground pointer-coarse:h-11">

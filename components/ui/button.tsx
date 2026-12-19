@@ -4,7 +4,24 @@
 // can still use it. Without this, a server page that renders a Button fails to load.
 import { Button as ButtonPrimitive } from "@base-ui/react/button"
 import { cva, type VariantProps } from "class-variance-authority"
+import { Children, cloneElement, isValidElement, type ReactElement, type ReactNode } from "react"
 import { cn } from "cn"
+
+// An icon written after the words, such as an arrow on Next, is marked data-icon="inline-end" so the main button
+// style puts its tile on the right with a proper gap, instead of treating it as a leading icon. An icon that
+// already says where it sits is left alone.
+function markTrailingIcon(children: ReactNode): ReactNode {
+  const items = Children.toArray(children)
+  if (items.length < 2) return children
+  const last = items[items.length - 1]
+  const before = items.slice(0, -1)
+  if (!isValidElement(last) || (typeof last.type === "string" && last.type !== "svg")) return children
+  const props = last.props as { "aria-hidden"?: unknown; "data-icon"?: string }
+  if (!props["aria-hidden"] || props["data-icon"]) return children
+  // Only a button with words first: one that starts with its own icon keeps that as its only tile.
+  if (isValidElement(before[0]) || !before.some((c) => typeof c === "string" || typeof c === "number")) return children
+  return [...before, cloneElement(last as ReactElement<Record<string, unknown>>, { "data-icon": "inline-end" })]
+}
 
 const buttonVariants = cva(
   "group/button inline-flex shrink-0 items-center justify-center rounded-md border border-transparent bg-clip-padding text-sm font-medium whitespace-nowrap transition-all outline-none select-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 active:not-aria-[haspopup]:translate-y-px disabled:pointer-events-none disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 dark:aria-invalid:border-destructive/50 dark:aria-invalid:ring-destructive/40 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
@@ -48,6 +65,7 @@ function Button({
   variant = "default",
   size = "default",
   onMouseDown,
+  children,
   ...props
 }: ButtonPrimitive.Props & VariantProps<typeof buttonVariants>) {
   return (
@@ -62,7 +80,9 @@ function Button({
         if (props.type === "submit") event.preventDefault()
         onMouseDown?.(event)
       }}
-    />
+    >
+      {markTrailingIcon(children as ReactNode)}
+    </ButtonPrimitive>
   )
 }
 

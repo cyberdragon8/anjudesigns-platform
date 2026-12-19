@@ -1,4 +1,4 @@
-import { moneyInputValue, parseMoney } from "@/lib/pricing/money";
+import { formatMoney, moneyInputValue, parseMoney } from "@/lib/pricing/money";
 import { suggestFee, type FeeSuggestion } from "@/lib/proposals/fees";
 import { contentFromForm, roomsFromText, roomsToText, type AgreementForm } from "@/lib/proposals/form";
 import { missingForSending, newAgreementContent, placeholderValues, renderAgreement, unknownPlaceholders } from "@/lib/proposals/render";
@@ -132,8 +132,23 @@ export const noteKeys = {
 } as const;
 
 export const projectKinds = ["New Build", "Renovation", "Furnishing a Home", "Investment Property", "Commercial"] as const;
-export const budgetRanges = enquiryBudgetRanges.filter((b) => b.estimateCents !== null).map((b) => ({ label: b.label, estimateCents: b.estimateCents as number }));
-export const timings = enquiryTimings.map((t) => t.label);
+// label is what is written in the notes, the same as the website form. short is what the segmented choice shows.
+const shortBudget: Record<string, string> = { under_10k: "Under 10k", "10k_to_25k": "10 to 25k", "25k_to_50k": "25 to 50k", "50k_to_100k": "50 to 100k", "100k_to_250k": "100 to 250k", over_250k: "250k+" };
+export const budgetRanges = enquiryBudgetRanges
+  .filter((b) => b.estimateCents !== null)
+  .map((b) => ({ label: b.label, short: shortBudget[b.value] ?? b.label, estimateCents: b.estimateCents as number }));
+const shortTiming: Record<string, string> = { asap: "ASAP", within_3_months: "Under 3 Months", "3_to_6_months": "3 to 6 Months", "6_to_12_months": "6 to 12 Months", over_12_months: "Over a Year", flexible: "Flexible" };
+export const timings = enquiryTimings.map((t) => ({ label: t.label as string, short: shortTiming[t.value] ?? t.label }));
+
+// The suggested fee's reason, said briefly under the figure: "Suggested from 3 rooms at $1,500 a room".
+export function feeBasisShort(basis: string): string {
+  const core = basis
+    .replace(/^Based on\s+/i, "")
+    .replace(/,?\s*before GST\.?$/i, "")
+    .replace(/\.$/, "")
+    .replace(/^the minimum fee/i, "your minimum fee");
+  return core ? `Suggested from ${core}` : "Suggested from your fee rules";
+}
 
 const lineFor = (key: string) => new RegExp(`^${key.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}:[ \\t]*(.*)$`, "m");
 const anyAnswer = new RegExp(`^(${Object.values(noteKeys).join("|")}):`);
@@ -272,4 +287,24 @@ export function proposalReadiness(settings: ProposalSettings): Readiness {
     missing: open[0].missing,
     href: `/settings/proposals?section=${open[0].key}`,
   };
+}
+
+// ----- Ready to send -----
+
+export type ChecklistKey = "clientName" | "email" | "site" | "rooms" | "type" | "fee" | "scope";
+export type ChecklistItem = { key: ChecklistKey; group: "Client" | "Project" | "Proposal"; label: string; value: string | null; step: WorkspaceStep };
+
+// What the Send step checks before the proposal can go out, grouped the way the steps are. value is null while
+// the item is missing. feeCents and scopeSections are null until the proposal has been drafted.
+export function sendChecklist(input: { clientName: string; email: string; site: string; rooms: string[]; typeLabel: string | null; feeCents: number | null; scopeSections: number | null }): ChecklistItem[] {
+  const text = (v: string) => (v.trim() ? v.trim() : null);
+  return [
+    { key: "clientName", group: "Client", label: "Client Name", value: text(input.clientName), step: "client" },
+    { key: "email", group: "Client", label: "Email", value: text(input.email), step: "client" },
+    { key: "site", group: "Client", label: "Site", value: text(input.site), step: "client" },
+    { key: "rooms", group: "Project", label: "Rooms", value: input.rooms.length ? input.rooms.join(", ") : null, step: "project" },
+    { key: "type", group: "Proposal", label: "Proposal Type", value: input.typeLabel, step: "proposal" },
+    { key: "fee", group: "Proposal", label: "Design Fee", value: input.feeCents && input.feeCents > 0 ? `${formatMoney(input.feeCents)} + GST` : null, step: "proposal" },
+    { key: "scope", group: "Proposal", label: "Scope Drafted", value: input.scopeSections === null ? null : `${input.scopeSections} ${input.scopeSections === 1 ? "section" : "sections"}`, step: "proposal" },
+  ];
 }

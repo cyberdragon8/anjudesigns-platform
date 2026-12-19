@@ -1,15 +1,47 @@
 "use client";
 
 import { zodResolver } from "@hookform/resolvers/zod";
-import { AlertCircle, ArrowLeft, ArrowRight, Check, ChevronDown, Eye, HelpCircle, Sparkles } from "lucide-react";
+import {
+  ArrowLeft,
+  ArrowRight,
+  Bath,
+  BedDouble,
+  BedSingle,
+  Building2,
+  Check,
+  ChevronDown,
+  CircleAlert,
+  CircleCheck,
+  CookingPot,
+  DoorOpen,
+  Eye,
+  Hammer,
+  HelpCircle,
+  House,
+  KeyRound,
+  LampDesk,
+  Layers,
+  PaintRoller,
+  Pencil,
+  Send,
+  ShowerHead,
+  Sofa,
+  Sparkles,
+  Store,
+  Trees,
+  Tv,
+  UtensilsCrossed,
+  WashingMachine,
+  type LucideIcon,
+} from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useId, useMemo, useRef, useState, type ReactNode } from "react";
 import { FormProvider, useFieldArray, useForm, useFormContext, useWatch, type Path } from "react-hook-form";
 import { toast } from "sonner";
 import { createLead, readEnquiry, updateLead } from "@/app/(app)/leads/actions";
-import { deleteAgreement, redraftAgreement, refreshStudioDetails, saveAgreement, startAgreement } from "@/app/(app)/proposals/actions";
-import { applyServerErrors, EmailField, FormError, genericFailure, PhoneField, SelectField, TextAreaField, TextField } from "@/components/form/field";
+import { deleteAgreement, redraftAgreement, refreshStudioDetails, saveAgreement, sendAgreement, startAgreement } from "@/app/(app)/proposals/actions";
+import { applyServerErrors, FormError, genericFailure } from "@/components/form/field";
 import { Button } from "@/components/ui/button";
 import { dangerOutline, Pill } from "@/components/ui/panel";
 import { Textarea } from "@/components/ui/textarea";
@@ -22,8 +54,11 @@ import {
   checkProposal,
   commonRooms,
   emptyLead,
+  feeBasisShort,
+  sendChecklist,
+  type ChecklistItem,
+  type ChecklistKey,
   fillFromEnquiry,
-  hasRoom,
   leadProposalPreview,
   noteKeys,
   noteLine,
@@ -40,16 +75,17 @@ import {
   type WorkspaceStep,
 } from "@/lib/leads/workspace";
 import { formatMoney, moneyInputValue, parseMoney } from "@/lib/pricing/money";
-import { feeBreakdown, suggestFee } from "@/lib/proposals/fees";
+import { suggestFee } from "@/lib/proposals/fees";
 import { formFromContent, roomsFromText, type AgreementForm } from "@/lib/proposals/form";
 import { isProposalType, proposalTypeLabels, proposalTypes, type AgreementContent, type ProposalSettings, type ProposalType } from "@/lib/proposals/types";
 import { cn } from "@/lib/utils";
 import { formatAuPhone } from "@/lib/validation/common";
 import { enquirySchema, leadSchema, type EnquiryInput, type LeadInput } from "@/lib/validation/leads";
-import { agreementFormSchema } from "@/lib/validation/proposals";
+import { agreementFormSchema, sendAgreementSchema, type SendAgreementInput } from "@/lib/validation/proposals";
 import { FeeSummary, MoreWording, ScopeSections, WordingField } from "./agreement-builder";
-import { AgreementRequests, SendAgreementForm, type AgreementRequestRow, type DayChoice } from "./send-panel";
-import { PreviewSheet, ScaledPaper } from "./workspace-preview";
+import { AgreementRequests, type AgreementRequestRow, type DayChoice } from "./send-panel";
+import { CompactArea, CompactSelect, CompactText, IconTiles, RoomPicker, Segmented, StepCard } from "./workspace-fields";
+import { PreviewPaper, PreviewSheet } from "./workspace-preview";
 
 // The New Lead and Proposal workspace. On the left, the lead and its proposal in four steps: Client, Project,
 // Proposal and Send. On the right, the agreement exactly as the client will read it, following every change.
@@ -96,42 +132,10 @@ function useSettled<T>(value: T, ms = 250): T {
   return settled;
 }
 
-// A small on or off choice, such as a room to add.
-function Chip({ on, onClick, children, label }: { on: boolean; onClick: () => void; children: ReactNode; label?: string }) {
-  return (
-    <button
-      type="button"
-      aria-pressed={on}
-      aria-label={label}
-      onClick={onClick}
-      className={cn(
-        "inline-flex h-8 items-center gap-1 rounded-full px-3 text-[13px] font-medium ring-1 ring-inset transition-colors pointer-coarse:h-10",
-        on ? "bg-foreground text-background ring-foreground" : "bg-card text-foreground/80 ring-foreground/15 hover:text-foreground hover:ring-foreground/35",
-      )}
-    >
-      {on ? <Check aria-hidden className="size-3.5" /> : null}
-      {children}
-    </button>
-  );
-}
-
-function ChipGroup({ label, hint, children }: { label: string; hint?: string; children: ReactNode }) {
-  const id = useId();
-  return (
-    <div role="group" aria-labelledby={id} className="grid gap-1.5">
-      <p id={id} className="text-sm font-medium">
-        {label}
-        {hint ? <span className="ml-2 font-normal text-muted-foreground">{hint}</span> : null}
-      </p>
-      <div className="flex flex-wrap gap-1.5">{children}</div>
-    </div>
-  );
-}
-
 // A soft highlight on a field just filled from the enquiry, until the designer changes it.
 function Filled({ on, onEdit, wide, children }: { on: boolean; onEdit: () => void; wide?: boolean; children: ReactNode }) {
   return (
-    <div onInput={on ? onEdit : undefined} className={cn("rounded-lg transition-colors duration-500", wide && "sm:col-span-2", on && "-mx-2 bg-brand/[0.07] px-2 pt-1 ring-1 ring-brand/20")}>
+    <div onInput={on ? onEdit : undefined} className={cn("rounded-md transition-colors duration-500", wide && "sm:col-span-2", on && "-m-1.5 bg-brand/[0.07] p-1.5 ring-1 ring-brand/20")}>
       {children}
     </div>
   );
@@ -140,11 +144,35 @@ function Filled({ on, onEdit, wide, children }: { on: boolean; onEdit: () => voi
 function SectionTitle({ title, children }: { title: string; children?: ReactNode }) {
   return (
     <div className="mb-3 flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
-      <h2 className="text-[1.2rem] leading-tight">{title}</h2>
+      <h2 className="text-[1.1rem] leading-tight">{title}</h2>
       {children}
     </div>
   );
 }
+
+const kindIcons: Record<string, LucideIcon> = { "New Build": Building2, Renovation: Hammer, "Furnishing a Home": Sofa, "Investment Property": KeyRound, Commercial: Store };
+const roomIcons: Record<string, LucideIcon> = {
+  "living room": Sofa,
+  "dining room": UtensilsCrossed,
+  kitchen: CookingPot,
+  "main bedroom": BedDouble,
+  bedroom: BedSingle,
+  bathroom: Bath,
+  ensuite: ShowerHead,
+  study: LampDesk,
+  laundry: WashingMachine,
+  entry: DoorOpen,
+  "media room": Tv,
+  "outdoor area": Trees,
+};
+const roomIcon = (room: string): LucideIcon => roomIcons[room.toLowerCase()] ?? House;
+
+// What each kind of proposal covers, said in a few words for its tile.
+const typeBlurbs: Record<ProposalType, { text: string; icon: LucideIcon }> = {
+  furniture_styling: { text: "Furniture, Art and Styling", icon: Sofa },
+  interiors_finishes: { text: "Finishes, Fixtures and Selections", icon: PaintRoller },
+  full_interior_design: { text: "Finishes and Furniture Together", icon: Layers },
+};
 
 // ----- Step 1 and 2 for a lead -----
 
@@ -152,11 +180,7 @@ function EnquiryBox({ onFill }: { onFill: (draft: Parameters<typeof fillFromEnqu
   const [open, setOpen] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const panel = useId();
-  const enquiry = useForm<EnquiryInput>({
-    resolver: zodResolver(enquirySchema),
-    mode: "onTouched",
-    defaultValues: { text: "" },
-  });
+  const enquiry = useForm<EnquiryInput>({ resolver: zodResolver(enquirySchema), mode: "onTouched", defaultValues: { text: "" } });
   const read = enquiry.handleSubmit(async (values) => {
     setError(null);
     const result = await readEnquiry(values).catch(() => null);
@@ -167,8 +191,8 @@ function EnquiryBox({ onFill }: { onFill: (draft: Parameters<typeof fillFromEnqu
     setOpen(false);
   });
   return (
-    <section aria-label="Read an enquiry" className="mb-4 rounded-xl bg-background/60 ring-1 ring-foreground/[0.07]">
-      <button type="button" aria-expanded={open} aria-controls={panel} onClick={() => setOpen(!open)} className="flex min-h-11 w-full items-center justify-between gap-3 px-4 py-2 text-left">
+    <section aria-label="Read an enquiry" className="mb-5 rounded-lg bg-background/60 ring-1 ring-foreground/[0.07]">
+      <button type="button" aria-expanded={open} aria-controls={panel} onClick={() => setOpen(!open)} className="flex h-10 w-full items-center justify-between gap-3 px-3 text-left">
         <span className="flex min-w-0 items-center gap-2.5">
           <Sparkles aria-hidden className="size-4 shrink-0 text-plum" strokeWidth={1.8} />
           <span className="text-sm font-medium">Paste an Enquiry</span>
@@ -177,10 +201,10 @@ function EnquiryBox({ onFill }: { onFill: (draft: Parameters<typeof fillFromEnqu
         <ChevronDown aria-hidden className={cn("size-4 shrink-0 text-muted-foreground transition-transform", open && "rotate-180")} />
       </button>
       {open ? (
-        <div id={panel} className="border-t border-border/70 px-4 pb-3 pt-2">
+        <div id={panel} className="border-t border-border/70 p-3">
           <FormProvider {...enquiry}>
-            <form onSubmit={read} noValidate aria-label="Paste an enquiry" className="grid gap-1">
-              <TextAreaField<EnquiryInput> name="text" label="Enquiry Text" rows={4} className="min-h-24" />
+            <form onSubmit={read} noValidate aria-label="Paste an enquiry" className="grid gap-3">
+              <CompactArea<EnquiryInput> name="text" label="Enquiry Text" rows={4} placeholder="Paste the email or website form here" />
               <FormError message={error} />
               <div className="flex flex-wrap items-center gap-3">
                 <Button type="submit" variant="outline" disabled={enquiry.formState.isSubmitting}>
@@ -196,30 +220,29 @@ function EnquiryBox({ onFill }: { onFill: (draft: Parameters<typeof fillFromEnqu
   );
 }
 
+const sourceOptions = leadSources.map((s) => ({ value: s.value, label: s.label }));
+
 function LeadClientFields({ filled, unmark }: { filled: Set<string>; unmark: (name: string) => void }) {
-  const f = (name: keyof LeadInput) => ({
-    on: filled.has(name),
-    onEdit: () => unmark(name),
-  });
+  const f = (name: keyof LeadInput) => ({ on: filled.has(name), onEdit: () => unmark(name) });
   return (
-    <div className="grid gap-x-4 sm:grid-cols-2">
+    <div className="grid gap-x-4 gap-y-5 sm:grid-cols-2">
       <Filled {...f("clientName")}>
-        <TextField<LeadInput> name="clientName" label="Client Name" maxLength={120} autoComplete="off" hint="Required. A person, a couple or a company" />
+        <CompactText<LeadInput> name="clientName" label="Client Name" required maxLength={120} placeholder="A person, a couple or a company" />
       </Filled>
       <Filled {...f("contactName")}>
-        <TextField<LeadInput> name="contactName" label="Contact Name" maxLength={120} autoComplete="off" hint="Optional. The person you talk to" />
+        <CompactText<LeadInput> name="contactName" label="Contact Name" maxLength={120} placeholder="If you talk to someone else" />
       </Filled>
       <Filled {...f("email")}>
-        <EmailField<LeadInput> name="email" label="Email Address" />
+        <CompactText<LeadInput> name="email" label="Email Address" type="email" inputMode="email" autoCapitalize="none" spellCheck={false} maxLength={254} placeholder="name@example.com" />
       </Filled>
       <Filled {...f("phone")}>
-        <PhoneField<LeadInput> name="phone" label="Mobile" />
+        <CompactText<LeadInput> name="phone" label="Mobile" type="tel" inputMode="tel" maxLength={20} phone placeholder="0412 345 678" />
       </Filled>
       <Filled {...f("siteAddress")}>
-        <TextField<LeadInput> name="siteAddress" label="Suburb or Address" maxLength={300} autoComplete="off" hint="Where the work is" />
+        <CompactText<LeadInput> name="siteAddress" label="Suburb or Address" maxLength={300} placeholder="Where the work is" />
       </Filled>
       <Filled {...f("source")}>
-        <SelectField<LeadInput> name="source" label="How They Found You" placeholder="Choose" options={leadSources} />
+        <CompactSelect<LeadInput> name="source" label="How They Found You" options={sourceOptions} />
       </Filled>
     </div>
   );
@@ -228,10 +251,7 @@ function LeadClientFields({ filled, unmark }: { filled: Set<string>; unmark: (na
 function LeadProjectFields({ filled, unmark }: { filled: Set<string>; unmark: (name: string) => void }) {
   const { control, setValue, getValues } = useFormContext<LeadInput>();
   const [rooms, notes] = useWatch({ control, name: ["rooms", "notes"] });
-  const f = (name: keyof LeadInput) => ({
-    on: filled.has(name),
-    onEdit: () => unmark(name),
-  });
+  const f = (name: keyof LeadInput) => ({ on: filled.has(name), onEdit: () => unmark(name) });
   const set = (name: "rooms" | "notes" | "budget", value: string) => setValue(name, value, { shouldDirty: true, shouldValidate: true });
   const answer = (key: string, value: string) => set("notes", setNoteLine(getValues("notes"), key, noteLine(getValues("notes"), key) === value ? null : value));
   const kind = noteLine(notes ?? "", noteKeys.kind);
@@ -239,57 +259,32 @@ function LeadProjectFields({ filled, unmark }: { filled: Set<string>; unmark: (n
   const timing = noteLine(notes ?? "", noteKeys.timing);
   return (
     <div className="grid gap-4">
-      <ChipGroup label="Project Type">
-        {projectKinds.map((k) => (
-          <Chip key={k} on={kind === k} onClick={() => answer(noteKeys.kind, k)}>
-            {k}
-          </Chip>
-        ))}
-      </ChipGroup>
-      <div className="grid gap-2">
-        <ChipGroup label="Rooms" hint="Tap to add or take out">
-          {commonRooms.map((r) => (
-            <Chip key={r} on={hasRoom(rooms ?? "", r)} onClick={() => set("rooms", toggleRoom(getValues("rooms"), r))}>
-              {r}
-            </Chip>
-          ))}
-        </ChipGroup>
-        <Filled {...f("rooms")}>
-          <TextField<LeadInput> name="rooms" label="Room List" maxLength={1500} autoComplete="off" hint="Separate rooms with commas. Type any room not listed" />
+      <StepCard title="The Project">
+        <IconTiles label="Project Type" options={projectKinds.map((k) => ({ value: k, icon: kindIcons[k] }))} value={kind} onChange={(k) => answer(noteKeys.kind, k)} />
+        <RoomPicker rooms={roomsFromText(rooms ?? "")} common={commonRooms} iconFor={roomIcon} onToggle={(r) => set("rooms", toggleRoom(getValues("rooms"), r))} />
+        <Filled {...f("notes")}>
+          <CompactArea<LeadInput> name="notes" label="Notes" rows={4} maxLength={6000} placeholder="What they want and anything from the first call. The scope is drafted from these." />
         </Filled>
-      </div>
-      <div className="grid gap-2">
-        <ChipGroup label="Budget Range">
-          {budgetRanges.map((b) => (
-            <Chip
-              key={b.label}
-              on={range === b.label}
-              onClick={() => {
-                const picking = range !== b.label;
-                answer(noteKeys.budget, b.label);
-                if (picking) set("budget", moneyInputValue(b.estimateCents));
-              }}
-            >
-              {b.label}
-            </Chip>
-          ))}
-        </ChipGroup>
-        <div className="grid gap-x-4 sm:grid-cols-2">
+      </StepCard>
+      <StepCard title="Budget and Timing">
+        <div className="grid items-end gap-x-4 gap-y-5 sm:grid-cols-[minmax(0,1fr)_9.5rem]">
+          <Segmented
+            label="Budget Range"
+            options={budgetRanges.map((b) => ({ value: b.label, short: b.short, title: b.label }))}
+            value={range}
+            onChange={(label) => {
+              const picking = range !== label;
+              answer(noteKeys.budget, label);
+              const band = budgetRanges.find((b) => b.label === label);
+              if (picking && band) set("budget", moneyInputValue(band.estimateCents));
+            }}
+          />
           <Filled {...f("budget")}>
-            <TextField<LeadInput> name="budget" label="Budget Estimate (AUD)" inputMode="decimal" before="$" hint="Including GST. A range fills the middle" />
+            <CompactText<LeadInput> name="budget" label="Estimate" inputMode="decimal" maxLength={20} before="$" placeholder="Including GST" />
           </Filled>
         </div>
-      </div>
-      <ChipGroup label="Timing">
-        {timings.map((t) => (
-          <Chip key={t} on={timing === t} onClick={() => answer(noteKeys.timing, t)}>
-            {t}
-          </Chip>
-        ))}
-      </ChipGroup>
-      <Filled {...f("notes")}>
-        <TextAreaField<LeadInput> name="notes" label="Notes" rows={5} className="min-h-28" count={6000} hint="What they want and anything from the first call. The scope is drafted from these" />
-      </Filled>
+        <Segmented label="Timing" options={timings.map((t) => ({ value: t.label, short: t.short, title: t.label }))} value={timing} onChange={(t) => answer(noteKeys.timing, t)} />
+      </StepCard>
     </div>
   );
 }
@@ -298,14 +293,12 @@ function LeadProjectFields({ filled, unmark }: { filled: Set<string>; unmark: (n
 
 function AgreementClientFields() {
   return (
-    <div className="grid gap-x-4 sm:grid-cols-2">
-      <TextField<AgreementForm> name="client.name" label="Client Name" maxLength={160} autoComplete="off" />
-      <TextField<AgreementForm> name="client.attention" label="Contact Name" maxLength={160} autoComplete="off" hint="Optional. The person to address" />
-      <EmailField<AgreementForm> name="client.email" label="Email Address" />
-      <PhoneField<AgreementForm> name="client.phone" label="Mobile" />
-      <div className="sm:col-span-2">
-        <TextField<AgreementForm> name="siteAddress" label="Suburb or Address" maxLength={300} autoComplete="off" />
-      </div>
+    <div className="grid gap-x-4 gap-y-5 sm:grid-cols-2">
+      <CompactText<AgreementForm> name="client.name" label="Client Name" required maxLength={160} placeholder="A person, a couple or a company" />
+      <CompactText<AgreementForm> name="client.attention" label="Contact Name" maxLength={160} placeholder="The person to address" />
+      <CompactText<AgreementForm> name="client.email" label="Email Address" type="email" inputMode="email" autoCapitalize="none" spellCheck={false} maxLength={254} placeholder="name@example.com" />
+      <CompactText<AgreementForm> name="client.phone" label="Mobile" type="tel" inputMode="tel" maxLength={20} phone placeholder="0412 345 678" />
+      <CompactText<AgreementForm> name="siteAddress" label="Suburb or Address" maxLength={300} placeholder="Where the work is" className="sm:col-span-2" />
     </div>
   );
 }
@@ -315,39 +308,25 @@ function AgreementProjectFields() {
   const rooms = useWatch({ control, name: "rooms" });
   return (
     <div className="grid gap-4">
-      <div className="grid gap-2">
-        <ChipGroup label="Rooms" hint="Tap to add or take out">
-          {commonRooms.map((r) => (
-            <Chip
-              key={r}
-              on={hasRoom(rooms ?? "", r)}
-              onClick={() =>
-                setValue("rooms", toggleRoom(getValues("rooms"), r), {
-                  shouldDirty: true,
-                })
-              }
-            >
-              {r}
-            </Chip>
-          ))}
-        </ChipGroup>
-        <TextField<AgreementForm> name="rooms" label="Room List" maxLength={1500} autoComplete="off" hint="Separate rooms with commas. Fills {roomList}" />
-      </div>
-      <div className="grid gap-x-4 sm:grid-cols-2">
-        <TextField<AgreementForm> name="budgetAmount" label="Budget Estimate (AUD)" inputMode="decimal" before="$" hint="Including GST. Fills {budget}" />
-      </div>
+      <StepCard title="The Project">
+        <RoomPicker rooms={roomsFromText(rooms ?? "")} common={commonRooms} iconFor={roomIcon} onToggle={(r) => setValue("rooms", toggleRoom(getValues("rooms"), r), { shouldDirty: true })} />
+      </StepCard>
+      <StepCard title="Budget">
+        <CompactText<AgreementForm> name="budgetAmount" label="Estimate" inputMode="decimal" maxLength={20} before="$" placeholder="Including GST" className="max-w-56" />
+      </StepCard>
     </div>
   );
 }
 
 // ----- Step 3 -----
 
-function TypeTiles({ value, onChange, settings, feeFor }: { value: ProposalType | ""; onChange: (t: ProposalType) => void; settings: ProposalSettings; feeFor: (t: ProposalType) => number }) {
+function TypeTiles({ value, onChange, feeFor }: { value: ProposalType | ""; onChange: (t: ProposalType) => void; feeFor: (t: ProposalType) => number }) {
   return (
     <div role="radiogroup" aria-label="Proposal Type" className="grid gap-2 sm:grid-cols-3">
       {proposalTypes.map((t) => {
         const on = value === t;
         const fee = feeFor(t);
+        const Icon = typeBlurbs[t].icon;
         return (
           <button
             key={t}
@@ -357,16 +336,19 @@ function TypeTiles({ value, onChange, settings, feeFor }: { value: ProposalType 
             aria-label={typeTitle(t)}
             onClick={() => onChange(t)}
             className={cn(
-              "grid content-start gap-1 rounded-xl p-3.5 text-left ring-1 ring-inset transition-colors",
-              on ? "bg-foreground/[0.04] ring-2 ring-foreground" : "bg-card ring-foreground/12 hover:ring-foreground/30",
+              "relative flex min-h-[8.5rem] flex-col items-start gap-2 rounded-xl p-3.5 text-left ring-1 ring-inset transition-colors",
+              on ? "bg-sage/[0.07] ring-2 ring-sage" : "bg-card ring-foreground/12 hover:ring-foreground/30",
             )}
           >
-            <span className="flex items-start justify-between gap-2">
-              <span className="text-[15px] font-medium leading-snug">{typeTitle(t)}</span>
-              {on ? <Check aria-hidden className="mt-0.5 size-4 shrink-0" /> : null}
+            <span className={cn("flex size-8 items-center justify-center rounded-md", on ? "bg-sage/15 text-sage" : "bg-muted text-foreground/70")}>
+              <Icon aria-hidden className="size-4" strokeWidth={1.8} />
             </span>
-            <span className="line-clamp-2 text-[13px] leading-snug text-muted-foreground">{settings.types[t].serviceName}</span>
-            {fee > 0 ? <span className="mt-1 text-[13px]">From {formatMoney(fee)} + GST</span> : null}
+            {on ? <CircleCheck aria-hidden className="absolute right-3 top-3 size-5 text-sage" strokeWidth={2} /> : null}
+            <span className="grid gap-0.5">
+              <span className="text-[15px] font-medium leading-snug">{typeTitle(t)}</span>
+              <span className="text-[13px] leading-snug text-muted-foreground">{typeBlurbs[t].text}</span>
+            </span>
+            <span className="mt-auto pt-1 text-[13px] text-muted-foreground">{fee > 0 ? `From ${formatMoney(fee)} + GST` : "Fee set when drafted"}</span>
           </button>
         );
       })}
@@ -377,42 +359,157 @@ function TypeTiles({ value, onChange, settings, feeFor }: { value: ProposalType 
 function ReadinessNotice({ readiness }: { readiness: Readiness }) {
   if (readiness.ready) return null;
   return (
-    <p className="mb-4 flex items-start gap-2 text-sm text-clay">
-      <AlertCircle aria-hidden className="mt-0.5 size-4 shrink-0" />
-      <span>
-        Proposal Settings are not finished: {readiness.missing.charAt(0).toLowerCase() + readiness.missing.slice(1)}.{" "}
-        <Link href={readiness.href} className="font-medium underline underline-offset-4">
-          Finish Proposal Settings
-        </Link>
-      </span>
-    </p>
+    <div role="note" className="mb-5 flex flex-wrap items-center gap-x-3 gap-y-2 rounded-lg bg-clay/[0.06] px-3 py-2.5 ring-1 ring-clay/25">
+      <CircleAlert aria-hidden className="size-4 shrink-0 text-clay" />
+      <p className="min-w-0 flex-1 text-sm text-clay">Proposal Settings need finishing: {readiness.missing.charAt(0).toLowerCase() + readiness.missing.slice(1)}.</p>
+      <Link href={readiness.href} className="inline-flex h-8 shrink-0 items-center rounded-md bg-card px-3 text-[13px] font-medium ring-1 ring-inset ring-foreground/12 hover:ring-foreground/30">
+        Finish Settings
+      </Link>
+    </div>
   );
 }
 
-function Checks({ missing, unknown }: { missing: string[]; unknown: string[] }) {
-  if (!missing.length && !unknown.length) {
-    return (
-      <p role="status" className="flex items-start gap-2 text-sm text-[var(--success)]">
-        <Check aria-hidden className="mt-0.5 size-4 shrink-0" />
-        Everything needed is filled in.
-      </p>
-    );
-  }
+// The fee as one figure, with how it was suggested. Edit opens the amounts underneath.
+function FeeTile({ amount, note, onEdit, editing }: { amount: string; note: string; onEdit?: () => void; editing?: boolean }) {
   return (
-    <div role="status" className="grid gap-1 text-sm text-clay">
-      {missing.length ? (
-        <p className="flex items-start gap-2">
-          <AlertCircle aria-hidden className="mt-0.5 size-4 shrink-0" />
-          <span>Before sending, fill in {missing.join(", ")}.</span>
-        </p>
-      ) : null}
-      {unknown.length ? (
-        <p className="flex items-start gap-2">
-          <AlertCircle aria-hidden className="mt-0.5 size-4 shrink-0" />
-          <span>Unknown placeholders: {unknown.map((u) => `{${u}}`).join(", ")}. Check the spelling.</span>
-        </p>
+    <div className="flex items-center justify-between gap-4 rounded-xl bg-background/60 px-4 py-3 ring-1 ring-foreground/[0.07]">
+      <div className="min-w-0">
+        <p className="font-heading text-[1.5rem] leading-tight">{amount}</p>
+        <p className="mt-0.5 text-[13px] text-muted-foreground">{note}</p>
+      </div>
+      {onEdit ? (
+        <button type="button" aria-expanded={editing} onClick={onEdit} className="inline-flex h-10 shrink-0 items-center gap-1.5 rounded-md px-2 text-sm font-medium underline-offset-4 hover:underline">
+          <Pencil aria-hidden className="size-3.5" />
+          {editing ? "Done" : "Edit"}
+        </button>
       ) : null}
     </div>
+  );
+}
+
+// ----- Step 4 -----
+
+function Checklist({ items, onFix }: { items: ChecklistItem[]; onFix: (item: ChecklistItem) => void }) {
+  const ready = items.filter((i) => i.value).length;
+  const groups = ["Client", "Project", "Proposal"] as const;
+  return (
+    <section aria-label="Ready to send" className="grid gap-3">
+      <div className="flex items-baseline justify-between gap-3">
+        <h2 className="text-[1.1rem] leading-tight">Ready to Send</h2>
+        <p className={cn("text-sm font-medium", ready === items.length ? "text-[var(--success)]" : "text-muted-foreground")}>
+          {ready} of {items.length} Ready
+        </p>
+      </div>
+      <div aria-hidden className="h-1.5 overflow-hidden rounded-full bg-foreground/10">
+        <div className="h-full rounded-full bg-sage transition-[width] duration-500" style={{ width: `${Math.round((ready / items.length) * 100)}%` }} />
+      </div>
+      <div className="grid gap-3">
+        {groups.map((g) => (
+          <div key={g} className="overflow-hidden rounded-lg ring-1 ring-foreground/[0.07]">
+            <p className="border-b border-border/60 bg-muted/40 px-3 py-1.5 text-[12px] font-medium text-muted-foreground">{g}</p>
+            <ul className="divide-y divide-border/60">
+              {items
+                .filter((i) => i.group === g)
+                .map((i) => (
+                  <li key={i.key} className="flex min-h-11 items-center gap-3 bg-card px-3 py-1.5 text-sm">
+                    {i.value ? <CircleCheck aria-hidden className="size-4 shrink-0 text-[var(--success)]" /> : <CircleAlert aria-hidden className="size-4 shrink-0 text-clay" />}
+                    <span className="w-28 shrink-0 text-muted-foreground">{i.label}</span>
+                    {i.value ? (
+                      <span className="min-w-0 flex-1 truncate">{i.value}</span>
+                    ) : (
+                      <>
+                        <span className="min-w-0 flex-1 text-clay">Missing</span>
+                        <button
+                          type="button"
+                          onClick={() => onFix(i)}
+                          aria-label={`Fix ${i.label}`}
+                          className="inline-flex h-8 shrink-0 items-center rounded-md px-3 text-[13px] font-medium ring-1 ring-inset ring-foreground/12 hover:ring-foreground/30"
+                        >
+                          Fix
+                        </button>
+                      </>
+                    )}
+                  </li>
+                ))}
+            </ul>
+          </div>
+        ))}
+      </div>
+    </section>
+  );
+}
+
+// Sends the saved proposal. The button stays off until everything is ready, with the one thing in the way said
+// underneath. When it is ready it says who it goes to, with a way to change that and to see it as the client will.
+function SendCard({ agreement, blocked, onPreview }: { agreement: WorkspaceAgreement | null; blocked: string | null; onPreview: () => void }) {
+  const router = useRouter();
+  const [change, setChange] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const form = useForm<SendAgreementInput>({ resolver: zodResolver(sendAgreementSchema), mode: "onTouched", defaultValues: agreement?.send.defaults ?? { name: "", email: "", days: "14" } });
+  const [name, email, days] = useWatch({ control: form.control, name: ["name", "email", "days"] });
+  const submit = form.handleSubmit(
+    async (values) => {
+      if (!agreement) return;
+      setError(null);
+      const result = await sendAgreement(agreement.id, values).catch(() => null);
+      if (!result) return setError(genericFailure);
+      if (!result.ok) {
+        if ("fieldErrors" in result) {
+          applyServerErrors<SendAgreementInput>(form.setError, result.fieldErrors);
+          setChange(true);
+        } else setError(result.formError);
+        return;
+      }
+      toast.success(result.emailed ? "Sent for signature" : "Saved, but the email could not be sent. Use Resend to try again.");
+      router.refresh();
+    },
+    () => setChange(true),
+  );
+  return (
+    <section aria-label="Send to sign" className="grid gap-3 rounded-xl bg-background/60 p-4 ring-1 ring-foreground/[0.07]">
+      <h2 className="text-[1.1rem] leading-tight">Send to Sign</h2>
+      {agreement?.requests.length ? (
+        <div className="overflow-hidden rounded-lg bg-card ring-1 ring-foreground/[0.07] [&_li]:px-3! [&_li]:py-3!">
+          <AgreementRequests rows={agreement.requests} days={agreement.send.days} defaultDays={agreement.send.defaults.days} />
+        </div>
+      ) : null}
+      <FormProvider {...form}>
+        <form onSubmit={submit} noValidate aria-label="Send for signature" className="grid gap-3">
+          {!blocked ? (
+            <p className="text-sm leading-relaxed">
+              Goes to <span className="font-medium">{name || "the client"}</span> at <span className="font-medium">{email || "their email"}</span>. The private link lasts {days} days.{" "}
+              <button type="button" aria-expanded={change} onClick={() => setChange(!change)} className="font-medium underline underline-offset-4">
+                {change ? "Done" : "Change"}
+              </button>{" "}
+              <button type="button" onClick={onPreview} className="inline-flex items-center gap-1 font-medium underline underline-offset-4">
+                <Eye aria-hidden className="size-3.5" />
+                See It as the Client Will
+              </button>
+            </p>
+          ) : null}
+          <div className={cn("grid gap-x-4 gap-y-5 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_8.5rem]", !(change && !blocked) && "hidden")}>
+            <CompactText<SendAgreementInput> name="name" label="Who Signs" maxLength={120} />
+            <CompactText<SendAgreementInput> name="email" label="Their Email" type="email" inputMode="email" autoCapitalize="none" spellCheck={false} maxLength={254} />
+            <CompactSelect<SendAgreementInput> name="days" label="Link Expires After" options={agreement?.send.days ?? []} />
+          </div>
+          <div className="grid justify-items-start gap-1.5">
+            <Button type="submit" disabled={Boolean(blocked) || form.formState.isSubmitting}>
+              <Send aria-hidden className="size-4" />
+              {form.formState.isSubmitting ? "Sending" : "Send to Sign"}
+            </Button>
+            {blocked ? (
+              <p className="flex items-start gap-1.5 text-[13px] text-clay">
+                <CircleAlert aria-hidden className="mt-0.5 size-3.5 shrink-0" />
+                {blocked}
+              </p>
+            ) : (
+              <p className="text-[13px] text-muted-foreground">They read it on any device and sign with their name. No account needed.</p>
+            )}
+            <FormError message={error} />
+          </div>
+        </form>
+      </FormProvider>
+    </section>
   );
 }
 
@@ -427,6 +524,7 @@ export function ProposalWorkspace({ title, meta, actions, helpHref, lead, agreem
   const [filled, setFilled] = useState<Set<string>>(new Set());
   const [redraftNotes, setRedraftNotes] = useState("");
   const [confirmDelete, setConfirmDelete] = useState(false);
+  const [editFee, setEditFee] = useState(false);
   const top = useRef<HTMLDivElement | null>(null);
   const tabsId = useId();
 
@@ -730,12 +828,31 @@ export function ProposalWorkspace({ title, meta, actions, helpHref, lead, agreem
   const current = workspaceSteps.find((s) => s.key === step)!;
   const index = workspaceSteps.indexOf(current);
   const saveLabel = agreement ? "Save Proposal" : "Save Lead";
-  const fee = agreement ? feeBreakdown(parseMoney(agreementValues.feeExGst) ?? 0, agreement.base.fee.gstRegistered, agreement.base.fee.depositBps) : null;
 
   const leadFormLabel = lead ? "Lead details" : "New lead";
   const submitSave = (e: React.FormEvent) => {
     e.preventDefault();
     void save();
+  };
+
+  // Opens the step with a missing item and puts the cursor where it is filled in.
+  const fix = (item: ChecklistItem) => {
+    setStep(item.step);
+    if (item.key === "fee") setEditFee(true);
+    const selector: Record<ChecklistKey, string> = {
+      clientName: agreement && !lead ? '[name="client.name"]' : '[name="clientName"]',
+      email: agreement && !lead ? '[name="client.email"]' : '[name="email"]',
+      site: '[name="siteAddress"]',
+      rooms: "[data-room-input]",
+      type: '[role="radiogroup"][aria-label="Proposal Type"] [role="radio"]',
+      fee: '[name="feeExGst"]',
+      scope: agreement ? '[name^="scope."]' : "[data-draft-scope]",
+    };
+    window.setTimeout(() => {
+      const el = document.querySelector<HTMLElement>(selector[item.key]);
+      el?.scrollIntoView({ block: "center" });
+      el?.focus();
+    }, 60);
   };
 
   let body: ReactNode;
@@ -771,66 +888,69 @@ export function ProposalWorkspace({ title, meta, actions, helpHref, lead, agreem
       </FormProvider>
     );
   } else if (step === "proposal") {
+    const feeNow = agreement ? (parseMoney(agreementValues.feeExGst) ?? 0) : suggestion.cents;
+    const feeNote = agreement && feeNow !== suggestion.cents ? `Set by you. ${feeBasisShort(suggestion.basis)} would be ${formatMoney(suggestion.cents)}` : feeBasisShort(suggestion.basis);
+    const draftLine = busy === "draft" || busy === "redraft" ? "Drafting from your notes. This can take up to a minute." : null;
     body = (
-      <>
+      <div className="grid gap-6">
         <ReadinessNotice readiness={readiness} />
-        <section aria-label="Proposal type" className="mb-6">
+        <section aria-label="Proposal type" className="-mt-1">
           <SectionTitle title="Proposal Type">
             {agreement && type ? (
               <button type="button" className="text-[13px] text-muted-foreground underline underline-offset-4 hover:text-foreground" onClick={applyStandardWording}>
-                Use the Standard {typeTitle(type)} Wording
+                Use the Standard Wording
               </button>
             ) : null}
           </SectionTitle>
-          <TypeTiles value={type} onChange={chooseType} settings={settings} feeFor={(t) => feeFor(t).cents} />
+          <TypeTiles value={type} onChange={chooseType} feeFor={(t) => feeFor(t).cents} />
         </section>
         {agreement ? (
           <FormProvider {...agreementForm}>
             <form onSubmit={submitSave} noValidate aria-label="Edit proposal" className="grid gap-6">
               <section aria-label="Design fee">
                 <SectionTitle title="Design Fee" />
-                <div className="grid gap-x-4 sm:grid-cols-3">
-                  <TextField<AgreementForm> name="feeExGst" label="Design Fee Before GST (AUD)" inputMode="decimal" autoComplete="off" />
-                  <TextField<AgreementForm> name="depositPercent" label="Deposit on Signing (%)" inputMode="decimal" autoComplete="off" />
-                  <TextField<AgreementForm> name="balanceBusinessDays" label="Balance Due, Business Days Before" inputMode="numeric" autoComplete="off" />
-                </div>
-                <div className="mb-3 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm">
-                  <span className="text-muted-foreground">
-                    Suggested <span className="font-medium text-foreground">{formatMoney(suggestion.cents)}</span>. {suggestion.basis}
-                  </span>
+                <FeeTile amount={feeNow ? `${formatMoney(feeNow)} + GST` : "Not set"} note={feeNote} editing={editFee} onEdit={() => setEditFee(!editFee)} />
+                <div className={cn("mt-4 grid gap-4", !editFee && "hidden")}>
+                  <div className="grid gap-x-4 gap-y-5 sm:grid-cols-3">
+                    <CompactText<AgreementForm> name="feeExGst" label="Design Fee Before GST (AUD)" inputMode="decimal" maxLength={20} before="$" />
+                    <CompactText<AgreementForm> name="depositPercent" label="Deposit on Signing (%)" inputMode="decimal" maxLength={6} />
+                    <CompactText<AgreementForm> name="balanceBusinessDays" label="Balance Due (Business Days)" inputMode="numeric" maxLength={3} />
+                  </div>
                   {moneyInputValue(suggestion.cents) !== agreementValues.feeExGst ? (
-                    <button
-                      type="button"
-                      className="text-sm underline underline-offset-4"
-                      onClick={() => agreementForm.setValue("feeExGst", moneyInputValue(suggestion.cents), { shouldDirty: true, shouldValidate: true })}
-                    >
-                      Use the Suggested Fee
-                    </button>
+                    <div>
+                      <button
+                        type="button"
+                        className="text-sm underline underline-offset-4"
+                        onClick={() => agreementForm.setValue("feeExGst", moneyInputValue(suggestion.cents), { shouldDirty: true, shouldValidate: true })}
+                      >
+                        Use the Suggested Fee of {formatMoney(suggestion.cents)}
+                      </button>
+                    </div>
                   ) : null}
+                  <FeeSummary base={agreement.base} />
                 </div>
-                <FeeSummary base={agreement.base} />
               </section>
               <section aria-label="Scope of services">
                 <SectionTitle title="Scope of Services" />
-                <div className="mb-4 grid gap-2 rounded-xl bg-background/60 p-3.5 ring-1 ring-foreground/[0.07]">
-                  <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
-                    <Textarea
-                      value={redraftNotes}
-                      onChange={(e) => setRedraftNotes(e.target.value)}
-                      rows={1}
-                      aria-label="Anything to add for the draft"
-                      placeholder="Anything to add, such as the outdoor area"
-                      className="min-h-10 flex-1 bg-card"
-                      maxLength={4000}
-                    />
+                <div className="mb-5 grid gap-2">
+                  <Textarea
+                    value={redraftNotes}
+                    onChange={(e) => setRedraftNotes(e.target.value)}
+                    rows={1}
+                    aria-label="Anything to add for the draft"
+                    placeholder="Anything to add, such as the outdoor area"
+                    className="min-h-10 bg-card"
+                    maxLength={4000}
+                  />
+                  <div className="grid justify-items-start gap-1.5">
                     <Button type="button" variant="outline" disabled={busy !== null} onClick={redraft}>
                       <Sparkles aria-hidden className="size-4" />
                       {busy === "redraft" ? "Drafting" : "Draft Scope Again"}
                     </Button>
+                    <p role="status" className="text-[13px] text-muted-foreground">
+                      {draftLine ?? "AI redrafts the summary, scope and deliverables from your notes. Your terms stay as they are."}
+                    </p>
                   </div>
-                  <p className="text-[13px] text-muted-foreground">
-                    {busy === "redraft" ? "Drafting from your notes. This can take up to a minute." : "AI drafts the summary, scope and deliverables from your notes. Your terms stay as they are."}
-                  </p>
                 </div>
                 <div className="grid gap-3">
                   <WordingField name="scopeIntro" label="Introduction" rows={3} />
@@ -845,96 +965,62 @@ export function ProposalWorkspace({ title, meta, actions, helpHref, lead, agreem
           </FormProvider>
         ) : (
           <>
-            <section aria-label="Design fee" className="mb-6">
+            <section aria-label="Design fee">
               <SectionTitle title="Design Fee" />
-              <p className="text-sm text-muted-foreground">
-                Suggested <span className="font-medium text-foreground">{formatMoney(suggestion.cents)} + GST</span>. {suggestion.basis} You can change it once the proposal is drafted.
-              </p>
+              <FeeTile amount={`${formatMoney(suggestion.cents)} + GST`} note={`${feeBasisShort(suggestion.basis)}. You can change it once drafted`} />
             </section>
             <section aria-label="Scope of services">
               <SectionTitle title="Scope of Services" />
-              <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
-                <Button type="button" size="lg" disabled={busy !== null} onClick={draftScope}>
+              <div className="grid justify-items-start gap-1.5">
+                <Button type="button" disabled={busy !== null} onClick={draftScope} data-draft-scope>
                   <Sparkles aria-hidden className="size-4" />
                   {busy === "draft" ? "Drafting" : "Draft Scope"}
                 </Button>
-                <p role="status" className="text-sm text-muted-foreground">
-                  {busy === "draft" ? "Drafting from your notes. This can take up to a minute." : "Saves the lead and drafts the scope from your notes."}
+                <p role="status" className="text-[13px] text-muted-foreground">
+                  {draftLine ?? `Saves the lead and drafts the scope from your notes. Until then, the preview shows your standard ${typeTitle(type || "furniture_styling")} wording.`}
                 </p>
               </div>
-              <p className="mt-3 text-[13px] text-muted-foreground">Until then, the preview shows your standard wording for {typeTitle(type || "furniture_styling")}.</p>
             </section>
           </>
         )}
-      </>
+      </div>
     );
   } else {
     const rooms = roomsFromText((agreement ? agreementValues.rooms : leadValues.rooms) ?? "");
-    const review: [string, string][] = [
-      ["Client", (agreement ? agreementValues.client?.name : leadValues.clientName) || "Not added"],
-      ["Email", (agreement ? agreementValues.client?.email : leadValues.email) || "Not added"],
-      ["Site", (agreement ? agreementValues.siteAddress : leadValues.siteAddress) || "Not added"],
-      ["Rooms", rooms.length ? rooms.join(", ") : "None yet"],
-      ["Proposal Type", type ? typeTitle(type) : "Not chosen"],
-      ["Design Fee", fee ? (fee.exGstCents ? `${formatMoney(fee.exGstCents)} + GST` : "Not set") : `${formatMoney(suggestion.cents)} + GST suggested`],
-      ...(fee && fee.exGstCents ? ([["Deposit on Signing", formatMoney(fee.depositCents)]] as [string, string][]) : []),
-      ["Scope", `${check.content.scope.filter((s) => s.heading.trim() || s.body.trim()).length} sections, ${check.doc.terms.length} terms`],
-    ];
+    const items = sendChecklist({
+      clientName: (agreement ? agreementValues.client?.name : leadValues.clientName) ?? "",
+      email: (agreement ? agreementValues.client?.email : leadValues.email) ?? "",
+      site: (agreement ? agreementValues.siteAddress : leadValues.siteAddress) ?? "",
+      rooms,
+      typeLabel: type ? typeTitle(type) : null,
+      feeCents: agreement ? (parseMoney(agreementValues.feeExGst) ?? 0) : null,
+      scopeSections: agreement ? check.content.scope.filter((x) => x.heading.trim() || x.body.trim()).length : null,
+    });
+    const firstMissing = items.find((i) => !i.value);
+    const blocked = !agreement
+      ? "Draft the scope in the Proposal step first."
+      : firstMissing
+        ? `Add the ${firstMissing.label.toLowerCase()} first.`
+        : check.missing.length
+          ? `Fill in ${check.missing[0]} first.`
+          : check.unknown.length
+            ? `Check the placeholder {${check.unknown[0]}}. It is not one the proposal knows.`
+            : dirty
+              ? "Save your changes first."
+              : null;
     body = (
       <div className="grid gap-6">
-        <section aria-label="Review">
-          <SectionTitle title="Review" />
-          <dl className="grid overflow-hidden rounded-xl ring-1 ring-foreground/[0.07]">
-            {review.map(([label, value]) => (
-              <div key={label} className="grid grid-cols-[8.5rem_minmax(0,1fr)] gap-3 border-b border-border/60 bg-background/60 px-3.5 py-2 text-sm last:border-b-0">
-                <dt className="text-muted-foreground">{label}</dt>
-                <dd className="break-words">{value}</dd>
-              </div>
-            ))}
-          </dl>
-          {agreement ? (
-            <div className="mt-2 flex flex-wrap items-center justify-between gap-x-3 text-[13px] text-muted-foreground">
-              <span>
-                Designer: <span className="text-foreground">{agreement.base.studio.legalName || "Not set yet"}</span>
-              </span>
-              <button type="button" className="min-h-10 underline underline-offset-4 hover:text-foreground disabled:opacity-50" disabled={busy !== null || dirty} onClick={refreshStudio}>
-                {busy === "studio" ? "Updating" : "Refresh From Proposal Settings"}
-              </button>
-            </div>
-          ) : null}
-        </section>
-        <section aria-label="Send for signature">
-          <SectionTitle title="Send to Sign" />
-          {agreement ? (
-            <div className="grid gap-4">
-              <Checks missing={check.missing} unknown={check.unknown} />
-              <p className="text-sm text-muted-foreground">The client gets a private link by email. They read the agreement on any device and sign with their name. No account needed.</p>
-              {agreement.requests.length ? (
-                <div className="overflow-hidden rounded-xl ring-1 ring-foreground/[0.07] [&_li]:px-4! [&_li]:py-3!">
-                  <AgreementRequests rows={agreement.requests} days={agreement.send.days} defaultDays={agreement.send.defaults.days} />
-                </div>
-              ) : null}
-              <SendAgreementForm agreementId={agreement.id} defaults={agreement.send.defaults} days={agreement.send.days} disabledReason={dirty ? "Save your changes before sending." : null} />
-            </div>
-          ) : (
-            <p className="flex items-start gap-2 text-sm text-clay">
-              <AlertCircle aria-hidden className="mt-0.5 size-4 shrink-0" />
-              <span>
-                Draft the proposal first.{" "}
-                <button type="button" className="font-medium underline underline-offset-4" onClick={() => setStep("proposal")}>
-                  Go to Proposal
-                </button>
-              </span>
-            </p>
-          )}
-        </section>
-        {leadMode ? (
-          <section aria-label="Finish later" className="flex flex-wrap items-center gap-3 border-t border-border/70 pt-5">
-            <Button type="button" variant="outline" disabled={busy !== null} onClick={finishLater}>
-              {busy === "finish" ? "Saving" : "Save Lead and Finish Later"}
-            </Button>
-            <p className="text-sm text-muted-foreground">Everything is kept. Come back from the lead.</p>
-          </section>
+        <Checklist items={items} onFix={fix} />
+        <SendCard key={agreement?.id ?? "none"} agreement={agreement} blocked={blocked} onPreview={() => setPreviewOpen(true)} />
+        {agreement ? (
+          <p className="flex flex-wrap items-center justify-between gap-x-3 text-[13px] text-muted-foreground">
+            <span>
+              Designer: <span className="text-foreground">{agreement.base.studio.legalName || "Not set yet"}</span>
+            </span>
+            <button type="button" className="min-h-10 underline underline-offset-4 hover:text-foreground disabled:opacity-50" disabled={busy !== null || dirty} onClick={refreshStudio}>
+              {busy === "studio" ? "Updating" : "Refresh From Proposal Settings"}
+            </button>
+          </p>
         ) : null}
         {agreement?.canDelete ? (
           <section aria-label="Delete draft" className="flex flex-wrap items-center gap-3 border-t border-border/70 pt-5">
@@ -944,7 +1030,7 @@ export function ProposalWorkspace({ title, meta, actions, helpHref, lead, agreem
                 <Button type="button" variant="destructive" disabled={busy !== null} onClick={removeDraft}>
                   {busy === "delete" ? "Deleting" : "Confirm Delete"}
                 </Button>
-                <button type="button" className="min-h-11 px-2 text-sm underline underline-offset-4" onClick={() => setConfirmDelete(false)}>
+                <button type="button" className="min-h-10 px-2 text-sm underline underline-offset-4" onClick={() => setConfirmDelete(false)}>
                   Keep It
                 </button>
               </>
@@ -991,7 +1077,7 @@ export function ProposalWorkspace({ title, meta, actions, helpHref, lead, agreem
         </div>
       </header>
 
-      <div className="rise grid items-start gap-6 xl:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
+      <div className="rise grid items-start gap-6 xl:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)]">
         <div className="min-w-0">
           <div role="tablist" aria-label="Steps" className="mb-4 grid grid-cols-4 gap-1 rounded-xl bg-card p-1 shadow-[var(--shadow-soft)] ring-1 ring-foreground/[0.06]">
             {workspaceSteps.map((s, i) => {
@@ -1031,9 +1117,15 @@ export function ProposalWorkspace({ title, meta, actions, helpHref, lead, agreem
 
           <div className="sticky bottom-3 z-10 mt-4 flex flex-wrap items-center justify-between gap-x-4 gap-y-2 rounded-2xl bg-card/95 px-4 py-3 shadow-[var(--shadow-lift)] ring-1 ring-foreground/10 backdrop-blur">
             <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-2">
-              <Button type="button" variant="outline" disabled={busy !== null || (Boolean(lead || agreement) && !dirty)} onClick={save}>
-                {busy === "save" ? "Saving" : saveLabel}
-              </Button>
+              {step === "send" ? (
+                <Button type="button" variant="outline" disabled={busy !== null} onClick={finishLater}>
+                  {busy === "finish" ? "Saving" : "Save and Finish Later"}
+                </Button>
+              ) : (
+                <Button type="button" variant="outline" disabled={busy !== null || (Boolean(lead || agreement) && !dirty)} onClick={save}>
+                  {busy === "save" ? "Saving" : saveLabel}
+                </Button>
+              )}
               {dirty ? <Pill tone="ochre">Unsaved Changes</Pill> : lead || agreement ? <span className="text-sm text-muted-foreground">All changes saved</span> : null}
             </div>
             <div className="flex items-center gap-2">
@@ -1061,8 +1153,8 @@ export function ProposalWorkspace({ title, meta, actions, helpHref, lead, agreem
             <span className="font-medium">Live Preview</span>
             <span className="text-muted-foreground">As the client sees it</span>
           </div>
-          <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-4">
-            <ScaledPaper doc={check.doc} />
+          <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-3 2xl:p-4">
+            <PreviewPaper doc={check.doc} />
           </div>
         </aside>
       </div>
