@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { expect, test, type Page } from "@playwright/test";
 import { db } from "../lib/db";
-import { supplierCredentials, suppliers } from "../lib/db/schema";
+import { pricingRules, supplierCredentials, suppliers } from "../lib/db/schema";
 import { eq } from "drizzle-orm";
 import { config } from "dotenv";
 import { people, productCard, signIn } from "./fixtures";
@@ -98,6 +98,84 @@ test("suppliers: validation, discount rules, import settings and trade login", a
   expect(stored.passwordEncrypted.startsWith("v1.")).toBe(true);
   expect(JSON.stringify(stored)).not.toContain("s3cret-Trade-Pass");
   expect(JSON.stringify(stored)).not.toContain("studio@example.com");
+});
+
+test("suppliers list: rows open inline with contact, pricing, catalogue and access", async ({ page }) => {
+  await signIn(page, people.pm.email);
+  const name = `Inline Row Supplier ${Date.now()}`;
+  const supplierId = (await addSupplier(page, name, "20")).split("/").pop()!;
+  const [supplier] = await db.select({ studioId: suppliers.studioId }).from(suppliers).where(eq(suppliers.id, supplierId));
+  await db.update(suppliers).set({ phone: "07 3000 1234", contactName: "Robin Trade", freightNote: "Free over $500" }).where(eq(suppliers.id, supplierId));
+  await db.insert(pricingRules).values({ studioId: supplier.studioId, supplierId, matchType: "brand", matchValue: "Coco", discountBps: 3500 });
+
+  await page.goto("/suppliers");
+  const list = page.getByRole("table", { name: "Suppliers" });
+  const row = list.getByRole("row").filter({ hasText: name }).first();
+  // Quiet words instead of coloured badges.
+  await expect(list.locator("[data-slot=pill]")).toHaveCount(0);
+  await expect(row).toContainText("Needs Order Email");
+  await expect(row).toContainText("In Use");
+  await expect(row).toHaveAttribute("aria-expanded", "false");
+  await expect(page.locator("[data-guide='suppliers.row']").first()).toBeVisible();
+
+  // The actions menu and inline edits do not open the row.
+  await row.getByRole("button", { name: `Actions for ${name}` }).click();
+  const menu = page.getByRole("menu", { name: `Actions for ${name}` });
+  await expect(menu).toBeVisible();
+  await menu.press("Escape");
+  await expect(menu).toBeHidden();
+  await row.getByRole("button", { name: `Edit Lead time for ${name}` }).click();
+  await page.keyboard.press("Escape");
+  await expect(row).toHaveAttribute("aria-expanded", "false");
+
+  // Clicking the row opens its details below it, and the address remembers it.
+  await row.getByText(name, { exact: true }).click();
+  await expect(row).toHaveAttribute("aria-expanded", "true");
+  await expect(page).toHaveURL(new RegExp(`[?&]open=${supplierId}`));
+  const detail = page.getByRole("region", { name: `${name} details` });
+  await expect(detail).toBeVisible();
+  await expect(detail).toHaveAttribute("data-guide", "suppliers.detail");
+  for (const heading of ["Contact", "Pricing", "Catalogue", "Access"]) await expect(detail.getByRole("heading", { name: heading })).toBeVisible();
+  await expect(detail).toContainText("Stock checks and orders have nowhere to go");
+  await expect(detail).toContainText("Robin Trade");
+  await expect(detail).toContainText("07 3000 1234");
+  await expect(detail).toContainText("Free over $500");
+  await expect(detail).toContainText("Coco");
+  await expect(detail).toContainText("35% off");
+  await expect(detail.getByRole("link", { name: /in the catalogue/ })).toHaveAttribute("href", `/catalogue?supplier=${supplierId}`);
+  await expect(detail.getByRole("link", { name: "Open Full Page" })).toHaveAttribute("href", `/suppliers/${supplierId}`);
+  await expect(detail.getByRole("button", { name: "Import Now" })).toBeDisabled();
+
+  // The order email is set right there, and the row's health clears.
+  await detail.getByRole("button", { name: `Edit Order email for ${name}` }).click();
+  await detail.getByLabel(`Order email for ${name}`).fill("orders@");
+  await detail.getByLabel(`Order email for ${name}`).press("Enter");
+  await expect(detail.getByText("Enter an email address like name@example.com")).toBeVisible();
+  await detail.getByLabel(`Order email for ${name}`).fill("Orders@Inline.example.com");
+  await detail.getByLabel(`Order email for ${name}`).press("Enter");
+  await expect(text(page, "Order email saved")).toBeVisible();
+  await expect(detail).toContainText("orders@inline.example.com");
+  await expect(row).toContainText("Ready");
+  await expect(row).not.toContainText("Needs Order Email");
+
+  // A refresh keeps it open; Enter on the focused row closes it. Only one is open at a time.
+  await page.reload();
+  await expect(row).toHaveAttribute("aria-expanded", "true");
+  await expect(detail).toBeVisible();
+  await row.focus();
+  await page.keyboard.press("Enter");
+  await expect(row).toHaveAttribute("aria-expanded", "false");
+  await expect(page).not.toHaveURL(/open=/);
+  await page.keyboard.press(" ");
+  await expect(row).toHaveAttribute("aria-expanded", "true");
+  await expect(list.locator("tr[aria-expanded=true]")).toHaveCount(1);
+
+  // Pause from the panel shows quietly on the row.
+  await detail.getByRole("button", { name: "Pause Supplier" }).click();
+  await expect(text(page, `${name} is paused`)).toBeVisible();
+  await expect(row).toContainText("Paused");
+  await detail.getByRole("button", { name: "Resume Supplier" }).click();
+  await expect(row).toContainText("In Use");
 });
 
 test("catalogue: manual products, trade cost precedence, price list import and isolation", async ({ page }) => {

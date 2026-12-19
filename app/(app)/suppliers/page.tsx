@@ -1,16 +1,19 @@
 import { Plus } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
-import { and, count, desc, eq, gte, sum } from "drizzle-orm";
+import { and, asc, count, desc, eq, gte, sum } from "drizzle-orm";
 import { HelpLink } from "@/components/shell/page-header";
 import { SupplierList, type SupplierRowData } from "@/components/suppliers/supplier-list";
 import { runCounts } from "@/components/suppliers/run-result";
 import { Panel } from "@/components/ui/panel";
 import { requirePermission } from "@/lib/auth/session";
 import { listSuppliers } from "@/lib/catalogue/queries";
+import { can } from "@/lib/auth/permissions";
 import { db } from "@/lib/db";
-import { products, scrapeConfigs, scrapeRuns, supplierCredentials } from "@/lib/db/schema";
+import { pricingRules, products, scrapeConfigs, scrapeRuns, supplierCredentials } from "@/lib/db/schema";
 import { formatDateTime, formatTimestamp } from "@/lib/format";
+import { proxyConfigured } from "@/lib/scraping/supplier-fetch";
+import { tierLabels } from "@/lib/validation/catalogue";
 
 // Every screen here needs the signed-in session, so it renders on the server per request.
 export const instant = false;
@@ -26,12 +29,15 @@ function daysAgo(days: number) {
 
 const percent = (bps: number) => String(Math.round(bps) / 100).replace(/\.0+$/, "");
 
-export default async function SuppliersPage() {
+export default async function SuppliersPage({ searchParams }: { searchParams: Promise<{ open?: string | string[] }> }) {
   const ctx = await requirePermission("suppliers.manage");
   const studioId = ctx.studio.id;
+  const { open } = await searchParams;
+  // How each supplier's import signs in and fetches is shown to studio admins only.
+  const isAdmin = can({ platformRole: ctx.user.platformRole, role: ctx.role }, "studio.manage_team");
   // One window for both weekly figures, so they describe the same seven days.
   const weekAgo = daysAgo(7);
-  const [rows, latestRuns, configs, logins, [added], [changes]] = await Promise.all([
+  const [rows, latestRuns, configs, logins, rules, [added], [changes]] = await Promise.all([
     listSuppliers(studioId),
     db
       .selectDistinctOn([scrapeRuns.supplierId], {
@@ -48,8 +54,14 @@ export default async function SuppliersPage() {
       .from(scrapeRuns)
       .where(eq(scrapeRuns.studioId, studioId))
       .orderBy(scrapeRuns.supplierId, desc(scrapeRuns.startedAt)),
-    db.select({ supplierId: scrapeConfigs.supplierId, schedule: scrapeConfigs.schedule, startUrls: scrapeConfigs.startUrls, tier: scrapeConfigs.tier }).from(scrapeConfigs).where(eq(scrapeConfigs.studioId, studioId)),
+    db.select({ supplierId: scrapeConfigs.supplierId, schedule: scrapeConfigs.schedule, startUrls: scrapeConfigs.startUrls, tier: scrapeConfigs.tier, useProxy: scrapeConfigs.useProxy }).from(scrapeConfigs).where(eq(scrapeConfigs.studioId, studioId)),
     db.select({ supplierId: supplierCredentials.supplierId }).from(supplierCredentials).where(eq(supplierCredentials.studioId, studioId)),
+    // Brand and category discounts, shown when a supplier's row is opened.
+    db
+      .select({ id: pricingRules.id, supplierId: pricingRules.supplierId, matchType: pricingRules.matchType, matchValue: pricingRules.matchValue, discountBps: pricingRules.discountBps })
+      .from(pricingRules)
+      .where(eq(pricingRules.studioId, studioId))
+      .orderBy(asc(pricingRules.matchType), asc(pricingRules.matchValue)),
     // Products that are new to the catalogue this week, whether imported, from a price list or added by hand.
     // Counted from the catalogue itself, so it can never exceed the products there are.
     db.select({ n: count() }).from(products).where(and(eq(products.studioId, studioId), gte(products.createdAt, weekAgo))),
@@ -66,6 +78,10 @@ export default async function SuppliersPage() {
       name: supplier.name,
       website: supplier.website,
       orderEmail: supplier.orderEmail,
+      contactName: supplier.contactName,
+      phone: supplier.phone,
+      freightNote: supplier.freightNote,
+      rules: rules.filter((r) => r.supplierId === supplier.id).map((r) => ({ id: r.id, matchType: r.matchType, matchValue: r.matchValue, discount: percent(r.discountBps) })),
       discount: percent(supplier.defaultDiscountBps),
       leadTimeDays: supplier.leadTimeDays,
       active: supplier.active,
@@ -74,6 +90,9 @@ export default async function SuppliersPage() {
       canImport: Boolean(config?.startUrls?.length),
       // Set to read a signed in trade portal, with no login saved to read it with.
       loginNeeded: config?.tier === "browser" && !withLogin.has(supplier.id),
+      access: isAdmin
+        ? { loginSaved: withLogin.has(supplier.id), reads: config?.startUrls?.length ? tierLabels[config.tier] : null, proxy: config?.useProxy ? (proxyConfigured() ? "On" : "On, but no proxy account is set up") : "Off" }
+        : null,
       lastRun: run
         ? {
             status: run.status,
@@ -109,7 +128,7 @@ export default async function SuppliersPage() {
           </Link>
         </Panel>
       ) : (
-        <SupplierList rows={data} week={{ added: Number(added?.n ?? 0), priceChanges: Number(changes?.n ?? 0) }} />
+        <SupplierList rows={data} initialOpen={typeof open === "string" ? open : null} week={{ added: Number(added?.n ?? 0), priceChanges: Number(changes?.n ?? 0) }} />
       )}
     </>
   );
