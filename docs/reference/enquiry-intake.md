@@ -8,7 +8,7 @@ The studio's marketing website posts its enquiry form to the platform, server to
 
 ## Switching It On
 
-Set `ENQUIRY_SECRET` on the platform and the same value on the website. Set `ENQUIRY_STUDIO_SLUG` to the studio that receives enquiries. Without the secret the address answers 404. See [ENVIRONMENT.md](../ENVIRONMENT.md).
+Set `ENQUIRY_SECRET` on the platform and the same value on the website. Set `ENQUIRY_STUDIO_SLUG` to the studio that receives enquiries. `ENQUIRY_NOTIFY_EMAILS` (comma separated) adds people to the New Enquiry email, for example someone who is not on the platform yet. Without the secret the address answers 404. See [ENVIRONMENT.md](../ENVIRONMENT.md).
 
 Post from the website's server only, never from the browser: the secret must not reach the page. The route sends no CORS headers and reads no cookies.
 

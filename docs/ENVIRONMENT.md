@@ -62,6 +62,7 @@ The studio's website posts its enquiry form to `/api/public/enquiry`, and each e
 |---|---|---|
 | `ENQUIRY_SECRET` | The secret shared with the website, used to sign each enquiry. At least 16 characters; use 32 random bytes, such as `openssl rand -hex 32`. Set the same value on the website | The address answers 404 and no enquiries are taken. This is the default |
 | `ENQUIRY_STUDIO_SLUG` | The slug of the studio that receives enquiries, such as `studio-anju` | The only studio is used when exactly one exists (test studios aside). With more than one, the address answers 404 |
+| `ENQUIRY_NOTIFY_EMAILS` | Extra addresses, comma separated, that also get the New Enquiry email alongside the studio admins | Only the studio admins are told |
 
 ## Card Payments
 
