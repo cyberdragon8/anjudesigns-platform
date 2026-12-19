@@ -423,10 +423,12 @@ The Client must provide the Designer and its subcontractors with reasonable acce
     key: "drawings",
     group: "Design and Ownership",
     heading: "Drawings, Renders and Visualisations",
-    summary: "Drawings and renders, including AI images, are indicative and not for construction. Measure on site.",
+    summary: "Drawings and renders, including computer generated visualisations, are indicative and not for construction. Measure on site.",
     recommended: true,
-    change: NEW,
-    body: "Drawings, layouts, mood boards, renders and AI generated images prepared by the Designer show the intended look and arrangement. They are indicative only, are not to scale unless stated, and are not construction drawings. Colours, materials and lighting can look different in real life. Measurements must be checked on site by the Client's builder or installer before any work, fabrication or ordering that relies on them, and the Designer is not responsible for errors that a reasonable site check would have found.",
+    // The client reads this wording, so it describes the pictures and never how they are made.
+    version: 2,
+    change: "Now says computer generated visualisations, in place of naming how the images are made.",
+    body: "Drawings, layouts, mood boards, renders and computer generated visualisations prepared by the Designer show the intended look and arrangement. They are indicative only, are not to scale unless stated, and are not construction drawings. Colours, materials and lighting can look different in real life. Measurements must be checked on site by the Client's builder or installer before any work, fabrication or ordering that relies on them, and the Designer is not responsible for errors that a reasonable site check would have found.",
   }),
   clause({
     key: "intellectual_property",

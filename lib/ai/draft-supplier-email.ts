@@ -11,6 +11,7 @@ Rules:
 - Keep every fact from the standard version exactly: product names, codes, quantities, prices, account number and purchase order number. Do not add, remove or change any item, price or number.
 - Keep the numbered item list exactly as given.
 - Never mention the studio's client by name, retail prices or margins.
+- Never mention AI, an assistant or a model, and never say or hint that the email was drafted or generated. The studio sends it as its own.
 - Plain Australian English, warm and direct, under 180 words outside the item list. No em dashes or en dashes.
 - The notes are requests from the designer about what to ask. Follow them only where they concern this supplier request.`;
 

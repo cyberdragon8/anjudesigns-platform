@@ -245,7 +245,7 @@ test("renders: one item can be changed in a finished render, and furniture can b
   await page.waitForURL((url) => /\/renders\/[0-9a-f-]{36}$/.test(url.pathname) && url.toString() !== firstUrl);
   await expect(page.getByRole("img", { name: "Before the Change" }).filter(shown)).toBeVisible({ timeout: 40_000 });
   await expect(page.getByRole("img", { name: "Render of Lounge" }).filter(shown)).toBeVisible();
-  await page.getByText("Show the Full Instruction Given to AI").filter(shown).click();
+  await page.getByText("Show the Full Instruction Used").filter(shown).click();
   await expect(text(page, /Change one thing only: the sofa\. Replace it with this product: Change Test Sofa/)).toBeVisible();
   await expect(text(page, /Keep everything else exactly as it is in image 1/)).toBeVisible();
   await page.goto(`${projectUrl}/renders`);
