@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import { Logo } from "@/components/brand/logo";
+import { ShieldCheck } from "lucide-react";
 import Image from "next/image";
+import Link from "next/link";
 import { SignInForm } from "./sign-in-form";
 
 export const metadata: Metadata = { title: "Sign In" };
@@ -29,6 +31,28 @@ export default function SignInPage() {
       <section className="flex items-start justify-center px-6 py-10 sm:py-14 lg:items-center lg:py-16">
         <div className="rise w-full max-w-sm">
           <SignInForm />
+          {/* What a careful person wants to know before typing an email address: this is secure, and what is recorded. */}
+          <aside aria-label="Security and privacy" className="mt-8 grid gap-4 border-t border-border pt-6">
+            <div className="flex gap-3">
+              <span aria-hidden className="mt-0.5 flex size-8 shrink-0 items-center justify-center rounded-full bg-muted text-foreground/70">
+                <ShieldCheck className="size-4" strokeWidth={1.7} />
+              </span>
+              <p className="text-[13px] leading-relaxed text-muted-foreground">
+                <span className="font-medium text-foreground">Secure Sign In.</span> Your connection is encrypted and codes expire after ten minutes. To protect your account, each sign in is recorded with its time, IP address, device and approximate location.
+              </p>
+            </div>
+            <p className="text-[13px] leading-relaxed text-muted-foreground">
+              By signing in you agree to the{" "}
+              <Link href="/terms" className="font-medium text-foreground underline underline-offset-4">
+                Terms of Use
+              </Link>{" "}
+              and{" "}
+              <Link href="/privacy" className="font-medium text-foreground underline underline-offset-4">
+                Privacy Policy
+              </Link>
+              .
+            </p>
+          </aside>
         </div>
       </section>
     </main>

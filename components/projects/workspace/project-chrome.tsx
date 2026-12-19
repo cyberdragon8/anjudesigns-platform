@@ -62,6 +62,7 @@ export function ProjectTabs({ base, tabs, more }: { base: string; tabs: ProjectT
   const section = useSection(base);
   const pathname = usePathname();
   const scroller = useRef<HTMLDivElement>(null);
+  const bar = useRef<HTMLElement>(null);
   const [open, setOpen] = useState(false);
   // Opening the Messages tab marks the messages read, so the number goes once it has been opened, until more arrive.
   const unread = tabs.find((t) => t.key === "messages")?.count ?? 0;
@@ -103,6 +104,21 @@ export function ProjectTabs({ base, tabs, more }: { base: string; tabs: ProjectT
     if (left < box.scrollLeft || right > box.scrollLeft + box.clientWidth) box.scrollTo({ left: Math.max(0, left - (box.clientWidth - tab.offsetWidth) / 2) });
   }, [section]);
 
+  // Moving between tabs must not make the bar jump. The links do not scroll the page; here, when the bar is
+  // pinned to the top, the page is put where the bar first pins, so the new tab starts from its beginning
+  // with the bar exactly where it was. When the header is still in view nothing moves at all.
+  const lastPath = useRef(pathname);
+  useEffect(() => {
+    if (lastPath.current === pathname) return;
+    lastPath.current = pathname;
+    const nav = bar.current;
+    const mark = nav?.previousElementSibling as HTMLElement | null;
+    if (!nav || !mark) return;
+    const pinAt = Number.parseFloat(getComputedStyle(nav).top) || 0;
+    const pinnedFrom = mark.getBoundingClientRect().bottom + window.scrollY - pinAt + Number.parseFloat(getComputedStyle(nav).marginTop || "0");
+    if (window.scrollY > pinnedFrom) window.scrollTo({ top: pinnedFrom, behavior: "instant" });
+  }, [pathname]);
+
   const tabClass = (active: boolean) =>
     cn(
       "relative inline-flex h-12 items-center gap-1.5 rounded-md px-3 text-sm whitespace-nowrap transition-colors pointer-fine:h-11",
@@ -112,6 +128,7 @@ export function ProjectTabs({ base, tabs, more }: { base: string; tabs: ProjectT
 
   return (
     <nav
+      ref={bar}
       aria-label="Project sections"
       className="sticky top-(--tabs-top) z-20 -mx-5 mb-8 mt-6 border-b border-border/80 bg-background/90 px-5 backdrop-blur-md supports-[backdrop-filter]:bg-background/80 sm:-mx-10 sm:px-10 xl:-mx-14 xl:px-14"
     >
@@ -123,7 +140,7 @@ export function ProjectTabs({ base, tabs, more }: { base: string; tabs: ProjectT
                 const active = isActive(tab);
                 return (
                   <li key={tab.key}>
-                    <Link href={tab.href} aria-current={current(tab)} className={tabClass(active)}>
+                    <Link href={tab.href} scroll={false} aria-current={current(tab)} className={tabClass(active)}>
                       {tab.label}
                       <Count tab={tab} value={countFor(tab)} />
                     </Link>
@@ -163,6 +180,7 @@ export function ProjectTabs({ base, tabs, more }: { base: string; tabs: ProjectT
                       <li key={tab.key}>
                         <Link
                           href={tab.href}
+                          scroll={false}
                           aria-current={current(tab)}
                           onClick={() => setOpen(false)}
                           className={cn("flex h-11 items-center gap-2 rounded-lg px-3 text-[14px] transition-colors hover:bg-muted pointer-fine:h-10", active ? "font-medium text-foreground" : "text-foreground/85")}
