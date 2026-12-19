@@ -68,6 +68,8 @@ export async function dashboardInsights(studioId: string, actor: Actor, now: Dat
     },
   ];
 
+  // Client invoices past their due date, for the quiet count on the Money tab.
+  let overdueInvoices = 0;
   if (fin) {
     const gst = fin.settings.gstRegistered;
     const summary = (range: { from: string; to: string }) => summarisePeriod({ invoices: fin.invoices, bills: fin.bills, movements: fin.movements, range, gstRegistered: gst });
@@ -76,18 +78,30 @@ export async function dashboardInsights(studioId: string, actor: Actor, now: Dat
     const trend = monthlyTrend({ months, invoices: fin.invoices, bills: fin.bills, gstRegistered: gst });
     const ageing = ageDocuments(fin.invoices, today);
     const overdue = ageing.totalCents - ageing.buckets[0].totalCents;
+    overdueInvoices = ageing.buckets.slice(1).reduce((n, b) => n + b.docs.length, 0);
     tiles.push(
       {
         key: "invoiced",
-        label: "Invoiced This Month",
+        label: "Money In",
         value: wholeMoney(current.revenue.exGst),
-        sub: gst ? "To clients, before GST" : "To clients",
+        sub: gst ? "Invoiced to clients this month, before GST" : "Invoiced to clients this month",
         delta: delta(current.revenue.exGst, before.revenue.exGst),
         deltaKind: "percent",
         upIsGood: true,
         against: `on ${wholeMoney(before.revenue.exGst)} by this day last month`,
         href: "/reports/studio-performance?period=month",
         trend: { values: trend.map((m) => m.revenueCents), labels: months.map((m) => m.label), kind: "money" },
+      },
+      {
+        key: "billed",
+        label: "Money Out",
+        value: wholeMoney(current.costOfSales.exGst),
+        sub: gst ? "Billed by suppliers this month, before GST" : "Billed by suppliers this month",
+        delta: delta(current.costOfSales.exGst, before.costOfSales.exGst),
+        deltaKind: "percent",
+        against: `on ${wholeMoney(before.costOfSales.exGst)} by this day last month`,
+        href: "/reports/studio-performance?period=month",
+        trend: { values: trend.map((m) => m.costCents), labels: months.map((m) => m.label), kind: "money" },
       },
       {
         key: "margin",
@@ -163,5 +177,5 @@ export async function dashboardInsights(studioId: string, actor: Actor, now: Dat
   for (const s of signatures) events.push({ id: `signature-${s.id}`, kind: "signature", on: brisbaneDate(s.expiresAt), title: s.title, detail: `Not yet signed by ${s.recipientName}`, href: `/projects/${s.projectId}` });
   for (const s of samples) if (s.dueBackOn) events.push({ id: `sample-${s.id}`, kind: "sample", on: s.dueBackOn, title: s.description, detail: s.supplierName ? `Back to ${s.supplierName}` : "Back to the supplier", href: "/finishes/samples" });
 
-  return { tiles, byStage, completeThisYear, events, today, seesCosts };
+  return { tiles, byStage, completeThisYear, events, today, seesCosts, overdueInvoices };
 }

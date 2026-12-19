@@ -20,18 +20,45 @@ const reports = [
   { slug: "ai-usage", title: "AI Usage", table: "Month by Month" },
 ];
 
-test("dashboard: key figures, projects by stage, coming up and recent activity", async ({ page }) => {
+test("dashboard: sections across the top, each with its figures, and the address follows the tab", async ({ page }) => {
   await signIn(page, people.pm.email);
   await expect(heading(page)).toHaveText(/^Good (morning|afternoon|evening), Parker$/);
+  const tabs = page.getByRole("tablist", { name: "Dashboard sections" }).filter(shown);
+  const tab = (name: string) => tabs.getByRole("tab", { name: new RegExp(`^${name}`) });
+  for (const name of ["Today", "Projects", "Money", "Studio"]) await expect(tab(name)).toBeVisible();
+  await expect(tab("Today")).toHaveAttribute("aria-selected", "true");
+  // Today: Needs You when something waits, otherwise one calm line.
+  await expect(region(page, "Needs You").or(region(page, "You are up to date"))).toBeVisible();
+
+  // The arrow keys move between tabs, and the address keeps the open section.
+  await tab("Today").focus();
+  await page.keyboard.press("ArrowRight");
+  await expect(tab("Projects")).toHaveAttribute("aria-selected", "true");
+  await expect(tab("Projects")).toBeFocused();
+  await expect(page).toHaveURL(/\/dashboard\?view=projects$/);
+  await expect(region(page, "Project figures").getByText("Active Projects", { exact: true })).toBeVisible();
+  await expect(region(page, "Projects in Progress").getByRole("link", { name: /All Projects/ })).toHaveAttribute("href", "/projects");
+  await expect(region(page, "Coming Up").getByRole("heading", { name: "Coming Up" })).toBeVisible();
+  await expect(region(page, "Project figures").getByRole("link", { name: "Waiting on Clients" })).toHaveAttribute("href", "/reports/client-decisions");
+
+  await tab("Money").click();
+  await expect(page).toHaveURL(/\/dashboard\?view=money$/);
   const figures = region(page, "Key figures");
-  for (const label of ["Active Projects", "Invoiced This Month", "Gross Margin", "Owed to You", "Waiting on Clients"]) await expect(figures.getByText(label, { exact: true })).toBeVisible();
-  await expect(figures.getByRole("link", { name: "Waiting on Clients" })).toHaveAttribute("href", "/reports/client-decisions");
-  await expect(region(page, "Needs You")).toBeVisible();
-  await expect(region(page, "At a glance").getByText("Projects in Progress")).toBeVisible();
-  await expect(region(page, "Projects by stage").getByRole("heading", { name: "Projects by Stage" })).toBeVisible();
-  await expect(region(page, "Coming up").getByRole("heading", { name: "Coming Up" })).toBeVisible();
+  for (const label of ["Money In", "Money Out", "Gross Margin", "Owed to You"]) await expect(figures.getByText(label, { exact: true })).toBeVisible();
+  await expect(figures.getByRole("link", { name: /Open Finance/ })).toHaveAttribute("href", "/finance");
+  await expect(region(page, "Next Four Weeks")).toBeVisible();
+
+  // A bookmarked section opens straight away.
+  await page.goto("/dashboard?view=studio");
+  await expect(tab("Studio")).toHaveAttribute("aria-selected", "true");
+  for (const label of ["Projects in Progress", "Rooms With a Scheme", "Selections Chosen", "Renders This Month", "Team Activity"]) await expect(region(page, "At a glance").getByText(label, { exact: true })).toBeVisible();
   await expect(region(page, "Recent activity").getByRole("heading", { name: "Recent Activity" })).toBeVisible();
-  await expect(page.getByRole("link", { name: /All Projects/ }).filter(shown)).toHaveAttribute("href", "/projects");
+});
+
+test("dashboard: a designer gets the same sections, with Money because designers may open Finance", async ({ page }) => {
+  await signIn(page, people.pmDesigner.email);
+  const tabs = page.getByRole("tablist", { name: "Dashboard sections" }).filter(shown);
+  for (const name of ["Today", "Projects", "Money", "Studio"]) await expect(tabs.getByRole("tab", { name: new RegExp(`^${name}`) })).toBeVisible();
 });
 
 test("reports: an admin opens the hub and each report, switches the period and downloads a table", async ({ page }) => {

@@ -19,6 +19,14 @@ export const helpArticles: HelpArticle[] = [
     keywords: ["tour", "overview", "start", "workspace", "dashboard"],
   },
   {
+    slug: "dashboard",
+    title: "Your Dashboard",
+    summary: "The tabs across the top: what needs doing today, your projects by stage, this month's money and the studio at a glance.",
+    category: "Basics",
+    audience: "studio",
+    keywords: ["dashboard", "home", "today", "needs you", "overdue", "due today", "at risk", "projects", "money", "margin", "owed", "cash", "studio", "activity", "tabs"],
+  },
+  {
     slug: "inbox",
     title: "Your Inbox and Notifications",
     summary: "One list of client comments, supplier replies, finished work and overdue invoices that need you.",
@@ -598,7 +606,7 @@ export const helpArticles: HelpArticle[] = [
 
 // Every signed-in screen maps to the article that explains it. Checked by tests.
 export const routeHelp: Record<string, string> = {
-  "/dashboard": "getting-started",
+  "/dashboard": "dashboard",
   "/inbox": "inbox",
   "/mail": "email",
   "/mail/contacts": "email",

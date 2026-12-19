@@ -8,7 +8,7 @@ import { describeActivity, type ActivityItem } from "@/lib/projects/activity-tex
 // the project's name in front. Built from the audit log. Only work on projects shows: team, security, settings
 // and sign in records stay on their own pages.
 
-const projectWork = ["project.", "room.", "document.", "site_visit.", "inspiration.", "schemes.", "schedule.", "render.", "presentation.", "proposal.", "order.", "invoice.", "bill.", "bills.", "signature.", "plan.", "project_finish."];
+export const projectWork = ["project.", "room.", "document.", "site_visit.", "inspiration.", "schemes.", "schedule.", "render.", "presentation.", "proposal.", "order.", "invoice.", "bill.", "bills.", "signature.", "plan.", "project_finish."];
 
 export type StudioActivity = ActivityItem & { projectId: string; projectName: string };
 
