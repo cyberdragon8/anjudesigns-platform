@@ -1,4 +1,5 @@
 import type { HowTo } from "@/content/help/howto";
+import type { PictureTarget } from "@/content/learn/pictures";
 import type { LessonModule } from "@/content/learn/types";
 import { checkLessonText, hasDash, fleschKincaidGrade, MAX_GRADE } from "./readability";
 
@@ -14,6 +15,8 @@ export type CheckInput = {
   helpSlugs: string[];
   /** The visual how-tos on help articles (content/help/howto.ts). */
   howTos?: HowTo[];
+  /** Pictures taken for help only (content/learn/pictures.ts). */
+  pictures?: PictureTarget[];
 };
 
 export type CheckResult = { errors: string[]; notes: string[] };
@@ -75,6 +78,12 @@ export function runLearnCheck(input: CheckInput): CheckResult {
 
   // Help how-tos: one short Year 8 sentence a step, each with a real picture.
   const stepIds = new Set(input.modules.filter((m) => !m.pendingCapture).flatMap((m) => m.steps.map((s) => s.id)));
+  for (const pic of input.pictures ?? []) {
+    if (stepIds.has(pic.id)) errors.push(`${pic.id}: picture id used twice`);
+    stepIds.add(pic.id);
+    if (!routeSet.has(pic.route)) errors.push(`${pic.id}: route ${pic.route} is not a page`);
+    for (const anchor of [pic.target, ...(pic.markers ?? [])]) if (!anchorExists(anchor, input.sources)) errors.push(`${pic.id}: anchor "${anchor}" is not in app/ or components/`);
+  }
   const howSlugs = new Set<string>();
   for (const h of input.howTos ?? []) {
     const where = `help ${h.slug}`;
@@ -86,7 +95,7 @@ export function runLearnCheck(input: CheckInput): CheckResult {
     h.steps.forEach((step, i) => {
       for (const p of checkLessonText(step.text)) errors.push(`${where} step ${i + 1}: ${p.detail}`);
       if (!step.picture) errors.push(`${where} step ${i + 1}: has no picture`);
-      else if (!stepIds.has(step.picture)) errors.push(`${where} step ${i + 1}: picture "${step.picture}" is not a captured Learn step`);
+      else if (!stepIds.has(step.picture)) errors.push(`${where} step ${i + 1}: picture "${step.picture}" is not a Learn step or a help picture`);
     });
     for (const id of h.showMe ?? []) if (!stepIds.has(id)) errors.push(`${where}: Show Me step "${id}" is not a Learn step`);
     for (const q of h.problems) {
