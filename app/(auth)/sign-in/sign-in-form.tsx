@@ -82,7 +82,7 @@ export function SignInForm() {
       <FormProvider {...emailForm}>
         <form onSubmit={submitEmail} noValidate className="mt-8 grid gap-6 lg:mt-0">
           <div>
-            <h1 className="text-4xl">Sign In</h1>
+            <h1 className="text-4xl">Sign In to Your Project</h1>
             <p className="mt-2 text-muted-foreground">Enter your email and we will send you a one time code. No password needed.</p>
           </div>
           <EmailField<SignInEmailInput> name="email" label="Email Address" tip="auth.email" autoComplete="email" autoFocus placeholder="name@example.com" />
@@ -99,11 +99,11 @@ export function SignInForm() {
                   {passkeyError}
                 </p>
               ) : (
-                <p className="text-sm text-muted-foreground">For accounts that have added one under Security.</p>
+                <p className="text-sm text-muted-foreground">Signed in on this device before? Use your face or fingerprint.</p>
               )}
             </div>
           ) : null}
-          <p className="text-sm text-muted-foreground">Accounts are by invitation. If you do not have one yet, ask your designer or studio admin.</p>
+          <p className="text-sm text-muted-foreground">Your designer sends your invitation when your project begins.</p>
         </form>
       </FormProvider>
     );
