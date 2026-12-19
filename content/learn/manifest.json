@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-19T14:47:58.496Z",
+  "generatedAt": "2026-12-19T14:57:18.216Z",
   "steps": {
     "getting-around.menu": {
       "version": 1,
@@ -959,14 +959,14 @@
           }
         ]
       },
-      "capturedAt": "2026-12-19T14:46:17.983Z",
+      "capturedAt": "2026-12-19T14:56:26.709Z",
       "light": {
-        "src": "/learn-pictures/light-7e4e0603cd.webp",
+        "src": "/learn-pictures/light-0c17c18a04.webp",
         "width": 1440,
         "height": 900
       },
       "dark": {
-        "src": "/learn-pictures/dark-b2d277208d.webp",
+        "src": "/learn-pictures/dark-7fd55245eb.webp",
         "width": 1440,
         "height": 900
       }
@@ -983,9 +983,9 @@
           },
           {
             "x": 0.2028,
-            "y": 0.6618,
+            "y": 0.7046,
             "w": 0.7583,
-            "h": 0.3382
+            "h": 0.2954
           }
         ],
         "dark": [
@@ -997,20 +997,20 @@
           },
           {
             "x": 0.2028,
-            "y": 0.6618,
+            "y": 0.7046,
             "w": 0.7583,
-            "h": 0.3382
+            "h": 0.2954
           }
         ]
       },
-      "capturedAt": "2026-12-19T14:46:24.186Z",
+      "capturedAt": "2026-12-19T14:56:35.429Z",
       "light": {
-        "src": "/learn-pictures/light-7e4e0603cd.webp",
+        "src": "/learn-pictures/light-855c2776b3.webp",
         "width": 1440,
         "height": 900
       },
       "dark": {
-        "src": "/learn-pictures/dark-b2d277208d.webp",
+        "src": "/learn-pictures/dark-7fd55245eb.webp",
         "width": 1440,
         "height": 900
       }
@@ -1035,7 +1035,7 @@
           }
         ]
       },
-      "capturedAt": "2026-12-19T14:46:28.834Z",
+      "capturedAt": "2026-12-19T14:56:40.713Z",
       "light": {
         "src": "/learn-pictures/light-baf28893b1.webp",
         "width": 1440,
@@ -1067,7 +1067,7 @@
           }
         ]
       },
-      "capturedAt": "2026-12-19T14:46:32.454Z",
+      "capturedAt": "2026-12-19T14:56:44.376Z",
       "light": {
         "src": "/learn-pictures/light-790c39442b.webp",
         "width": 1440,
@@ -1099,7 +1099,7 @@
           }
         ]
       },
-      "capturedAt": "2026-12-19T14:46:36.832Z",
+      "capturedAt": "2026-12-19T14:56:48.773Z",
       "light": {
         "src": "/learn-pictures/light-4712c6d8a7.webp",
         "width": 1440,
@@ -3345,7 +3345,7 @@
           }
         ]
       },
-      "capturedAt": "2026-12-19T14:46:41.543Z",
+      "capturedAt": "2026-12-19T14:57:06.830Z",
       "light": {
         "src": "/learn-pictures/light-085d6bcfc9.webp",
         "width": 1440,
@@ -3377,7 +3377,7 @@
           }
         ]
       },
-      "capturedAt": "2026-12-19T14:46:45.583Z",
+      "capturedAt": "2026-12-19T14:57:11.161Z",
       "light": {
         "src": "/learn-pictures/light-2aa36ca6d3.webp",
         "width": 1440,
@@ -3409,7 +3409,7 @@
           }
         ]
       },
-      "capturedAt": "2026-12-19T14:46:49.470Z",
+      "capturedAt": "2026-12-19T14:57:14.468Z",
       "light": {
         "src": "/learn-pictures/light-5de41c754b.webp",
         "width": 1440,

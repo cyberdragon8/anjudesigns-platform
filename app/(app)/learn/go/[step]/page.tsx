@@ -19,5 +19,9 @@ export default async function LearnGoPage({ params, searchParams }: { params: Pr
   if (!step || ctx.role === "client" || !step.roles.includes(ctx.role) || getModule(step.module)?.pendingCapture) notFound();
   const { href } = await resolveStepHref(ctx.studio.id, step, query.project);
   const tour = typeof query.tour === "string" ? query.tour : step.id;
-  redirect(tour === "none" ? href : `${href}?tour=${encodeURIComponent(tour)}`);
+  // A step pictured on one tab of a page, such as the Leads board on the All tab, opens on that tab too.
+  const tab = step.capture.query && !step.capture.query.includes("[") ? new URLSearchParams(step.capture.query) : new URLSearchParams();
+  if (tour !== "none") tab.set("tour", tour);
+  const search = tab.toString();
+  redirect(search ? `${href}?${search}` : href);
 }
