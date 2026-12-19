@@ -6,6 +6,7 @@ import { requirePermission } from "@/lib/auth/session";
 import { db } from "@/lib/db";
 import { audit } from "@/lib/db/audit";
 import { presentations, signatureRequests } from "@/lib/db/schema";
+import { marginGate } from "@/lib/finance/margin-guard";
 import { appOrigin } from "@/lib/presentations/notify";
 import { newToken } from "@/lib/presentations/tokens";
 import { getProject } from "@/lib/projects/queries";
@@ -22,14 +23,15 @@ const kindSchema = z.enum(projectSignatureKinds);
 
 // Sends a proposal, a presentation's final selections, or a variation, to one person on the project to sign. What is sent is
 // copied and fingerprinted now, so the client signs exactly this, whatever changes later.
-export async function sendForSignature(projectId: string, kind: unknown, targetId: string, input: unknown) {
+export async function sendForSignature(projectId: string, kind: unknown, targetId: string, input: unknown, marginAck?: unknown) {
   const ctx = await requirePermission("projects.manage");
   const parsedKind = kindSchema.safeParse(kind);
   const parsed = sendForSignatureSchema.safeParse(input);
   if (!parsed.success) return { ok: false as const, fieldErrors: z.flattenError(parsed.error).fieldErrors as Record<string, string[] | undefined> };
   if (!parsedKind.success || !uuid.safeParse(projectId).success || !uuid.safeParse(targetId).success) return fail("That document no longer exists.");
   const studioId = ctx.studio.id;
-  if (!(await getProject(studioId, projectId))) return fail("That project no longer exists.");
+  const found = await getProject(studioId, projectId);
+  if (!found) return fail("That project no longer exists.");
 
   const recipient = (await signerChoices(studioId, projectId)).find((p) => p.email === parsed.data.recipient.toLowerCase());
   if (!recipient) return { ok: false as const, fieldErrors: { recipient: ["Choose someone invited to this project"] } };
@@ -45,6 +47,11 @@ export async function sendForSignature(projectId: string, kind: unknown, targetI
   const built = await buildDocument(studioId, projectId, parsedKind.data, targetId);
   if (!built) return fail("That document no longer exists.");
   if (built.document.kind === "presentation" && !built.document.rooms.length) return fail("Add a room's furniture and finishes to the presentation first. There is nothing to sign off yet.");
+  if (parsedKind.data === "presentation") {
+    // Signing off the selections fixes their prices, so the project's margin is checked first.
+    const stop = await marginGate(ctx, found.project, "send_for_signature", marginAck);
+    if (stop) return stop;
+  }
 
   // One request out at a time for each document, so a client is never asked to sign two versions.
   const open = await db

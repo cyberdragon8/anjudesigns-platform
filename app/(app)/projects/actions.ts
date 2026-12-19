@@ -8,6 +8,7 @@ import { requirePermission, type StudioContext } from "@/lib/auth/session";
 import { db } from "@/lib/db";
 import { audit } from "@/lib/db/audit";
 import { clients, documents, projects, proposals, rooms } from "@/lib/db/schema";
+import { marginGate } from "@/lib/finance/margin-guard";
 import { jobs } from "@/lib/jobs/start";
 import { formatMoney, parseMoney } from "@/lib/pricing/money";
 import { getClient, getDocument, getProject, getProposal, getRoom, listRooms } from "@/lib/projects/queries";
@@ -60,7 +61,7 @@ async function findOrCreateClient(ctx: StudioContext, name: string, extra: { ema
   return row.id;
 }
 
-export async function saveProject(projectId: string | null, input: unknown) {
+export async function saveProject(projectId: string | null, input: unknown, marginAck?: unknown) {
   const ctx = await requirePermission("projects.manage");
   const parsed = projectSchema.safeParse(input);
   if (!parsed.success) return invalid(parsed.error);
@@ -91,6 +92,15 @@ export async function saveProject(projectId: string | null, input: unknown) {
   };
 
   if (projectId) {
+    // Changing how client prices are set, such as a discount off retail, reprices every item. The margin is checked
+    // as the project would stand under the new pricing.
+    if ("sellPolicy" in values && id.safeParse(projectId).success) {
+      const [current] = await db.select({ sellPolicy: projects.sellPolicy, sellAdjustBps: projects.sellAdjustBps, targetMarginBps: projects.targetMarginBps }).from(projects).where(and(eq(projects.studioId, ctx.studio.id), eq(projects.id, projectId))).limit(1);
+      if (current && (current.sellPolicy !== values.sellPolicy || current.sellAdjustBps !== values.sellAdjustBps)) {
+        const stop = await marginGate(ctx, { id: projectId, targetMarginBps: values.targetMarginBps ?? current.targetMarginBps }, "project_pricing", marginAck, { policy: { policy: values.sellPolicy ?? "retail", adjustBps: values.sellAdjustBps ?? 0 } });
+        if (stop) return stop;
+      }
+    }
     const updated = await db
       .update(projects)
       .set({ ...values, updatedAt: new Date() })

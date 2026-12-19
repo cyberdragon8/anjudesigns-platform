@@ -17,6 +17,8 @@ import { COST_SORTS, DEFAULT_PAGE_SIZE, describeSize, formatDimensions, hasSize,
 import { productImageSrc } from "@/lib/catalogue/upsert";
 import { favouriteIds } from "@/lib/sourcing/queries";
 import { formatMoney, formatPercent, parseMoney } from "@/lib/pricing/money";
+import { getMarginSettings } from "@/lib/finance/margin-guard";
+import { catalogueMarginTargetBps } from "@/lib/pricing/guardrail";
 import { marginAtRetail, tradeCost } from "@/lib/pricing/trade";
 
 // Every screen here needs the signed-in session, so it renders on the server per request.
@@ -47,9 +49,6 @@ type Search = {
   updated?: string;
   fav?: string;
 };
-
-// The margin a new project aims for. A card's margin stands out only when it falls below this.
-const TARGET_MARGIN_BPS = 2500;
 
 // Size fields are in centimetres in the address and millimetres in the query. A range typed backwards is swapped.
 const sizeRange = (lo: string | undefined, hi: string | undefined) => {
@@ -86,7 +85,7 @@ export default async function CataloguePage({ searchParams }: { searchParams: Pr
     page: Math.max(1, Math.floor(Number(search.page)) || 1),
     pageSize: isPageSize(Number(search.per)) ? Number(search.per) : (remembered.per ?? DEFAULT_PAGE_SIZE),
   };
-  const [suppliers, categories, rules, result, withoutSizes] = await Promise.all([
+  const [suppliers, categories, rules, result, withoutSizes, marginSettings] = await Promise.all([
     listSuppliers(ctx.studio.id),
     listProductTypes(ctx.studio.id),
     allRules(ctx.studio.id),
@@ -94,7 +93,11 @@ export default async function CataloguePage({ searchParams }: { searchParams: Pr
     q ? smartSearch(ctx.studio.id, { ...filter, q }) : listProducts(ctx.studio.id, filter),
     // How many products a size field leaves out for having no size on file. Only without words, where it is exact.
     !q && hasSize(filter.size) ? countWithoutSizes(ctx.studio.id, filter) : Promise.resolve(0),
+    // Margins are only shown to people who see costs, so only they need the studio's margin figure.
+    showCosts ? getMarginSettings(ctx.studio.id) : Promise.resolve(null),
   ]);
+  // A card's margin stands out only when it falls below the studio's "warn below" figure, or 25% when none is set.
+  const targetMarginBps = catalogueMarginTargetBps(marginSettings);
   const starred = await favouriteIds(ctx.studio.id, result.rows.map((p) => p.id)).catch(() => new Set<string>());
   // The same address with Favourites Only switched the other way, back on the first page.
   const favLink = (() => {
@@ -218,7 +221,7 @@ export default async function CataloguePage({ searchParams }: { searchParams: Pr
                     price: p.minRetailCents == null ? null : `${p.variantCount > 1 && p.maxRetailCents !== p.minRetailCents ? "From " : ""}${formatMoney(p.minRetailCents)}`,
                     cost: showCosts && cost.costCents != null ? `Costs you ${formatMoney(cost.costCents)}` : null,
                     margin: showCosts && margin ? `${formatPercent(margin.marginBps)} margin` : null,
-                    marginLow: Boolean(margin && margin.marginBps < TARGET_MARGIN_BPS),
+                    marginLow: Boolean(margin && margin.marginBps < targetMarginBps),
                     added: dates.added,
                     updated: dates.updated,
                     datesTitle: dates.title,

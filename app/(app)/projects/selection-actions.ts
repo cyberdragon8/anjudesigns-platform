@@ -10,6 +10,7 @@ import { requirePermission, type StudioContext } from "@/lib/auth/session";
 import { db } from "@/lib/db";
 import { audit } from "@/lib/db/audit";
 import { productVariants, roomSlots, slotOptions, styleProfiles } from "@/lib/db/schema";
+import { marginGate } from "@/lib/finance/margin-guard";
 import { formatDimensions } from "@/lib/format";
 import { optimise, type OptRoom } from "@/lib/pricing/optimise";
 import { getProject, getRoom } from "@/lib/projects/queries";
@@ -40,7 +41,7 @@ async function slotScope(projectId: string, slotId: string) {
 
 // ----- Items a room needs -----
 
-export async function saveSlot(projectId: string, roomId: string, slotId: string | null, input: unknown) {
+export async function saveSlot(projectId: string, roomId: string, slotId: string | null, input: unknown, marginAck?: unknown) {
   const parsed = slotSchema.safeParse(input);
   if (!parsed.success) return invalid(parsed.error);
   const s = await projectScope(projectId);
@@ -50,6 +51,15 @@ export async function saveSlot(projectId: string, roomId: string, slotId: string
   const values = { name: parsed.data.name, searchTerms: blank(parsed.data.searchTerms), quantity: Number(parsed.data.quantity), notes: blank(parsed.data.notes), ...(mayPrice ? { sellOverrideCents: parseMoney(parsed.data.clientPrice) } : {}) };
   if (slotId) {
     if (!ids(slotId)) return missing;
+    // A new exact client price is a price override, so the margin is checked as the project would stand with it.
+    const price = mayPrice ? parseMoney(parsed.data.clientPrice) : null;
+    if (price != null) {
+      const current = await getSlot(s.ctx.studio.id, projectId, slotId);
+      if (current && current.slot.sellOverrideCents !== price) {
+        const stop = await marginGate(s.ctx, s.project, "price_override", marginAck, { overrideSlot: { slotId, sellCents: price, policy: { policy: "retail", adjustBps: 0 } } });
+        if (stop) return stop;
+      }
+    }
     const updated = await db
       .update(roomSlots)
       .set(values)

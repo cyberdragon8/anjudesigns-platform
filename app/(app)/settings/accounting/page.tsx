@@ -3,11 +3,13 @@ import { headers } from "next/headers";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { AccountingForms, CardAccountForm, CopyValue, FinanceSettingsForm, MappingForm } from "@/components/accounting/settings-forms";
+import { MarginSettingsForm } from "@/components/finance/reminder-controls";
 import { PageHeader } from "@/components/shell/page-header";
 import { StudioTimeSettingsForm } from "@/components/time/time-forms";
 import { Panel, Pill } from "@/components/ui/panel";
 import { cardPaymentsEnabled, stripeTestMode, webhookConfigured } from "@/lib/payments/stripe";
 import { requirePermission } from "@/lib/auth/session";
+import { getMarginSettings } from "@/lib/finance/margin-guard";
 import { getFinanceSettings } from "@/lib/finance/queries";
 import { monthOptions, percentText } from "@/lib/finance/settings";
 import { formatTimestamp } from "@/lib/format";
@@ -47,7 +49,7 @@ type ChecklistItem = { name: string; status: string; tone: Tone; detail: string;
 
 export default async function AccountingPage({ searchParams }: { searchParams: Promise<{ xero?: string }> }) {
   const ctx = await requirePermission("studio.manage_accounting");
-  const [{ xero: outcome }, connection, log, finance, origin, timeSettings] = await Promise.all([searchParams, getConnection(ctx.studio.id), recentSyncLog(ctx.studio.id), getFinanceSettings(ctx.studio.id), currentOrigin(), getStudioTimeSettings(ctx.studio.id)]);
+  const [{ xero: outcome }, connection, log, finance, origin, timeSettings, marginSettings] = await Promise.all([searchParams, getConnection(ctx.studio.id), recentSyncLog(ctx.studio.id), getFinanceSettings(ctx.studio.id), currentOrigin(), getStudioTimeSettings(ctx.studio.id), getMarginSettings(ctx.studio.id)]);
   const notice = outcome ? notices[outcome] : undefined;
   const live = connection?.status === "connected";
   const xeroReady = xeroConfigured();
@@ -209,6 +211,17 @@ export default async function AccountingPage({ searchParams }: { searchParams: P
             </Panel>
           </section>
         ) : null}
+
+        <section className="rise scroll-mt-6" aria-label="Margin guardrails" id="margin-guardrails">
+          <Panel
+            as="div"
+            title="Margin Guardrails"
+            description="When a designer commits prices to a client, such as publishing a presentation or creating an invoice, the project's margin is checked. Below Warn Below they are warned and can continue with a reason. Below Block Below only a studio admin can continue."
+            action={marginSettings.saved ? null : <Pill>Using Defaults</Pill>}
+          >
+            <MarginSettingsForm initial={{ warnBelow: marginSettings.warnBelowBps == null ? "" : percentText(marginSettings.warnBelowBps), blockBelow: marginSettings.blockBelowBps == null ? "" : percentText(marginSettings.blockBelowBps) }} />
+          </Panel>
+        </section>
 
         <section className="rise scroll-mt-6" aria-label="Finance settings" id="finance-settings">
           <Panel

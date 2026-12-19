@@ -9,6 +9,7 @@ import { toast } from "sonner";
 import { applyVariationNow, billVariation, cancelVariation, deleteVariation, recordApproval, recordDecline, reopenVariation, saveVariation } from "@/app/(app)/projects/variation-actions";
 import { applyServerErrors, FormError, genericFailure, SelectField, TextAreaField, TextField } from "@/components/form/field";
 import { FormActions, FormPage } from "@/components/form/form-page";
+import { useMarginGuard } from "@/components/pricing/margin-guard";
 import { Button } from "@/components/ui/button";
 import { ConfirmInline } from "@/components/ui/confirm-inline";
 import { Pill, quietButton } from "@/components/ui/panel";
@@ -108,9 +109,10 @@ export function VariationForm({
   const free = choices.filter((c) => !used.has(c.key));
   const listError = form.formState.errors.lines?.root?.message ?? form.formState.errors.lines?.message;
 
+  const guard = useMarginGuard();
   const submit = form.handleSubmit(async (values) => {
     setFormError(null);
-    const result = (await saveVariation(projectId, variationId ?? null, values).catch(() => null)) as (Result & { id?: string }) | null;
+    const result = (await guard.run((ack) => saveVariation(projectId, variationId ?? null, values, ack)).catch(() => null)) as (Result & { id?: string }) | null;
     if (!result) return setFormError(genericFailure);
     if (!result.ok) {
       applyServerErrors<VariationInput>(form.setError, Object.fromEntries(Object.entries(result.fieldErrors ?? {}).filter(([name]) => name !== "lines")));
@@ -124,110 +126,114 @@ export function VariationForm({
   });
 
   return (
-    <FormPage form={form} onSubmit={submit} onCancel={() => router.push(`/projects/${projectId}/variations`)} label={variationId ? "Edit variation" : "Raise a variation"} embedded className="gap-6">
-        <div className="grid gap-x-5 gap-y-1">
-          <TextField<VariationInput> name="title" label="Title" maxLength={120} autoComplete="off" placeholder="For example, Swap the Sofa in the Living Room" />
-          <TextAreaField<VariationInput> name="reason" label="Reason for the Change" rows={3} maxLength={2000} hint="The client reads this, so say it plainly." />
-        </div>
-
-        <fieldset className="grid gap-4">
-          <legend className="mb-3 font-heading text-2xl leading-tight">Lines</legend>
-          {lines.fields.length ? (
-            <ol aria-label="Variation lines" className="grid gap-3">
-              {lines.fields.map((field, i) => {
-                const kind = (watched[i]?.kind ?? field.kind) as LineKind;
-                return <LineFields key={field.id} index={i} kind={kind} amountText={totals.lines[i] ? signedMoney(totals.lines[i].incGst) : formatMoney(0)} ordered={Boolean(watched[i]?.slotId && orderedSlots.has(watched[i].slotId))} onRemove={() => lines.remove(i)} />;
-              })}
-            </ol>
-          ) : (
-            <p className="text-muted-foreground">No lines yet. Take an item off or put one on from the schedule, or add design hours or another amount.</p>
-          )}
-          {listError ? <FormError message={listError} /> : null}
-
-          <div className="grid gap-4 rounded-xl bg-background/50 p-4 ring-1 ring-foreground/[0.06] sm:p-5">
-            {choices.length ? (
-              <div className="flex flex-wrap items-end gap-3">
-                <div className="grid min-w-0 flex-1 basis-72 gap-1.5">
-                  <label htmlFor={pick} className="text-sm font-medium">
-                    Add From the Schedule
-                  </label>
-                  <select id={pick} value={chosen} onChange={(e) => setChosen(e.target.value)} className="h-11 w-full rounded-xl border border-input bg-card px-3.5 text-sm">
-                    <option value="">Choose an item</option>
-                    <optgroup label="Take Off (Credit)">
-                      {free
-                        .filter((c) => c.kind === "item_removed")
-                        .map((c) => (
-                          <option key={c.key} value={c.key}>
-                            {c.label}, {formatMoney(c.unitCents)}
-                            {c.approved ? ", approved" : ""}
-                            {c.ordered ? ", ordered" : ""}
-                          </option>
-                        ))}
-                    </optgroup>
-                    <optgroup label="Put On">
-                      {free
-                        .filter((c) => c.kind === "item_added")
-                        .map((c) => (
-                          <option key={c.key} value={c.key}>
-                            {c.label}, {formatMoney(c.unitCents)}
-                          </option>
-                        ))}
-                    </optgroup>
-                  </select>
-                </div>
-                <Button
-                  type="button"
-                  variant="outline"
-                  disabled={!chosen}
-                  onClick={() => {
-                    const choice = choices.find((c) => c.key === chosen);
-                    if (choice) lines.append(lineFromChoice(choice));
-                    setChosen("");
-                  }}
-                >
-                  Add Line
-                </Button>
-              </div>
-            ) : (
-              <p className="text-sm text-muted-foreground">
-                Nothing is selected on this project yet, so there is nothing to pull from the schedule. To put a new product on, add it as an option on{" "}
-                <Link href={`/projects/${projectId}/schedule`} className="underline underline-offset-4">
-                  Selections
-                </Link>{" "}
-                first.
-              </p>
-            )}
-            <div className="flex flex-wrap gap-3">
-              <button type="button" className={chip} onClick={() => lines.append(emptyLine("design_hours"))}>
-                Add Extra Design Hours
-              </button>
-              <button type="button" className={chip} onClick={() => lines.append(emptyLine("other"))}>
-                Add Other Amount
-              </button>
-              <button type="button" className={chip} onClick={() => lines.append(emptyLine("item_added"))}>
-                Add an Item by Hand
-              </button>
-            </div>
+    <>
+      {/* Beside the form, not inside it, so keys pressed in the margin dialog never save or cancel the form. */}
+      {guard.dialog}
+      <FormPage form={form} onSubmit={submit} onCancel={() => router.push(`/projects/${projectId}/variations`)} label={variationId ? "Edit variation" : "Raise a variation"} embedded className="gap-6">
+          <div className="grid gap-x-5 gap-y-1">
+            <TextField<VariationInput> name="title" label="Title" maxLength={120} autoComplete="off" placeholder="For example, Swap the Sofa in the Living Room" />
+            <TextAreaField<VariationInput> name="reason" label="Reason for the Change" rows={3} maxLength={2000} hint="The client reads this, so say it plainly." />
           </div>
-        </fieldset>
 
-        <section aria-label="Variation totals" className="grid gap-px overflow-hidden rounded-2xl bg-border ring-1 ring-foreground/[0.06] sm:grid-cols-3">
-          {(
-            [
-              [gstRegistered ? "Before GST" : "Total", signedMoney(totals.subtotalExGstCents)],
-              ...(gstRegistered ? ([["GST", signedMoney(totals.gstCents)], ["Including GST", signedMoney(totals.totalCents)]] as const) : []),
-            ] as const
-          ).map(([label, value]) => (
-            <div key={label} className="bg-card p-4 sm:p-5">
-              <p className="text-sm text-muted-foreground">{label}</p>
-              <p className="mt-1.5 font-heading text-[1.6rem] leading-none">{value}</p>
+          <fieldset className="grid gap-4">
+            <legend className="mb-3 font-heading text-2xl leading-tight">Lines</legend>
+            {lines.fields.length ? (
+              <ol aria-label="Variation lines" className="grid gap-3">
+                {lines.fields.map((field, i) => {
+                  const kind = (watched[i]?.kind ?? field.kind) as LineKind;
+                  return <LineFields key={field.id} index={i} kind={kind} amountText={totals.lines[i] ? signedMoney(totals.lines[i].incGst) : formatMoney(0)} ordered={Boolean(watched[i]?.slotId && orderedSlots.has(watched[i].slotId))} onRemove={() => lines.remove(i)} />;
+                })}
+              </ol>
+            ) : (
+              <p className="text-muted-foreground">No lines yet. Take an item off or put one on from the schedule, or add design hours or another amount.</p>
+            )}
+            {listError ? <FormError message={listError} /> : null}
+
+            <div className="grid gap-4 rounded-xl bg-background/50 p-4 ring-1 ring-foreground/[0.06] sm:p-5">
+              {choices.length ? (
+                <div className="flex flex-wrap items-end gap-3">
+                  <div className="grid min-w-0 flex-1 basis-72 gap-1.5">
+                    <label htmlFor={pick} className="text-sm font-medium">
+                      Add From the Schedule
+                    </label>
+                    <select id={pick} value={chosen} onChange={(e) => setChosen(e.target.value)} className="h-11 w-full rounded-xl border border-input bg-card px-3.5 text-sm">
+                      <option value="">Choose an item</option>
+                      <optgroup label="Take Off (Credit)">
+                        {free
+                          .filter((c) => c.kind === "item_removed")
+                          .map((c) => (
+                            <option key={c.key} value={c.key}>
+                              {c.label}, {formatMoney(c.unitCents)}
+                              {c.approved ? ", approved" : ""}
+                              {c.ordered ? ", ordered" : ""}
+                            </option>
+                          ))}
+                      </optgroup>
+                      <optgroup label="Put On">
+                        {free
+                          .filter((c) => c.kind === "item_added")
+                          .map((c) => (
+                            <option key={c.key} value={c.key}>
+                              {c.label}, {formatMoney(c.unitCents)}
+                            </option>
+                          ))}
+                      </optgroup>
+                    </select>
+                  </div>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    disabled={!chosen}
+                    onClick={() => {
+                      const choice = choices.find((c) => c.key === chosen);
+                      if (choice) lines.append(lineFromChoice(choice));
+                      setChosen("");
+                    }}
+                  >
+                    Add Line
+                  </Button>
+                </div>
+              ) : (
+                <p className="text-sm text-muted-foreground">
+                  Nothing is selected on this project yet, so there is nothing to pull from the schedule. To put a new product on, add it as an option on{" "}
+                  <Link href={`/projects/${projectId}/schedule`} className="underline underline-offset-4">
+                    Selections
+                  </Link>{" "}
+                  first.
+                </p>
+              )}
+              <div className="flex flex-wrap gap-3">
+                <button type="button" className={chip} onClick={() => lines.append(emptyLine("design_hours"))}>
+                  Add Extra Design Hours
+                </button>
+                <button type="button" className={chip} onClick={() => lines.append(emptyLine("other"))}>
+                  Add Other Amount
+                </button>
+                <button type="button" className={chip} onClick={() => lines.append(emptyLine("item_added"))}>
+                  Add an Item by Hand
+                </button>
+              </div>
             </div>
-          ))}
-        </section>
-        <EffectLines effect={effect} budget={budget} margin={margin} />
+          </fieldset>
 
-        <FormActions submitLabel={variationId ? "Save Variation" : "Save as Draft"} error={formError} cancelLabel={variationId ? "Back to Variations" : "Cancel"} />
-    </FormPage>
+          <section aria-label="Variation totals" className="grid gap-px overflow-hidden rounded-2xl bg-border ring-1 ring-foreground/[0.06] sm:grid-cols-3">
+            {(
+              [
+                [gstRegistered ? "Before GST" : "Total", signedMoney(totals.subtotalExGstCents)],
+                ...(gstRegistered ? ([["GST", signedMoney(totals.gstCents)], ["Including GST", signedMoney(totals.totalCents)]] as const) : []),
+              ] as const
+            ).map(([label, value]) => (
+              <div key={label} className="bg-card p-4 sm:p-5">
+                <p className="text-sm text-muted-foreground">{label}</p>
+                <p className="mt-1.5 font-heading text-[1.6rem] leading-none">{value}</p>
+              </div>
+            ))}
+          </section>
+          <EffectLines effect={effect} budget={budget} margin={margin} />
+
+          <FormActions submitLabel={variationId ? "Save Variation" : "Save as Draft"} error={formError} cancelLabel={variationId ? "Back to Variations" : "Cancel"} />
+      </FormPage>
+    </>
   );
 }
 

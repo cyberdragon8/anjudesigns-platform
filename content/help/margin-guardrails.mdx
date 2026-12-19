@@ -1,0 +1,79 @@
+**Margin Guardrails** check a project's margin whenever you commit prices to a client. If the margin is under the level your studio set, you see a warning with the items pulling it down before anything is sent. Clients never see any of this.
+
+<Flow label="What happens" steps={[
+  { title: "You Commit Prices", text: "Publish, send, invoice or reprice.", icon: "pen-line" },
+  { title: "Margin Is Checked", text: "Against target and the studio's levels.", icon: "badge-percent" },
+  { title: "Warning If Low", text: "With the lowest margin items.", icon: "list-checks" },
+  { title: "You Decide", text: "Review Prices or Continue Anyway.", icon: "circle-check" },
+]} />
+
+## When the Check Runs
+
+| You Are | The Check Looks At |
+| --- | --- |
+| Publishing a presentation, or making a one time link | The project's selections |
+| Sending selections for signature | The project's selections |
+| Raising a variation that adds items | The project as it would stand with the variation |
+| Creating an invoice from the selections | The project's selections |
+| Setting a client price on an item | The project with that price |
+| Changing how client prices are set, such as a discount off retail | The project under the new pricing |
+| Applying swaps in the Budget Rebalancer | The project after the swaps |
+
+## The Warning
+
+<UiMock caption="The margin warning" title="Margin Is Below Target">
+<MockTiles>
+<MockTile label="Project Margin" value="18.4%" highlight />
+<MockTile label="Project Target" value="25%" />
+<MockTile label="Warn Below" value="25%" />
+</MockTiles>
+<MockRow end>
+<MockButton variant="primary">Review Prices</MockButton>
+<MockButton>Continue Anyway</MockButton>
+</MockRow>
+</UiMock>
+
+The warning shows the project's margin, the target, and **What Is Pulling It Down**: the items with the lowest margin first. Margin is before GST, as a share of the client's price.
+
+<Callout type="note" title="Cost Unknown">
+An item with no trade cost on file is marked **Cost Unknown**. It is left out of the margin figure, and the warning says how many were left out. Add the trade price on the product to bring it in.
+</Callout>
+
+<Compare
+  left={{ title: "Review Prices", points: ["Nothing is sent or saved", "Opens Selections so you can change prices or products"] }}
+  right={{ title: "Continue Anyway", points: ["Asks for a reason first", "Records who, when and why", "Then does what you asked"] }}
+/>
+
+## Setting the Levels
+
+A studio admin sets the levels under **Margin Guardrails** in **Accounting** settings.
+
+<Steps>
+<Step title="Warn Below">
+Enter a percentage, or leave it empty to warn below each project's own target margin. Empty is the default.
+</Step>
+<Step title="Block Below">
+Enter a percentage to stop anyone but a studio admin continuing below it. Leave it empty for no block, which is the default.
+</Step>
+<Step title="Save">
+Choose **Save Margin Guardrails**. Block Below cannot be higher than Warn Below.
+</Step>
+</Steps>
+
+Each project's target margin is on its **Edit Details** screen.
+
+## Margin Health and Margin Watch
+
+People who can see costs get a **Margin Health** label in the facts under a project's name.
+
+<ScreenMap label="Margin health labels" items={[
+  { name: "Above Target", text: "The selections earn the project's target or more.", icon: "circle-check" },
+  { name: "Below Target", text: "Under the project's target margin.", icon: "badge-percent" },
+  { name: "Below Minimum", text: "Under the studio's Block Below level, or its Warn Below level when no block is set.", icon: "shield-check" },
+]} />
+
+**Margin Watch** on the **Finance** page lists every running project that is below target, furthest below first.
+
+## The Record
+
+Every **Continue Anyway** is kept in the studio's audit log with the person, the time, the margin and the reason. The project's Activity tab notes that it happened, without the figures.

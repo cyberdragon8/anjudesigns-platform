@@ -1,0 +1,82 @@
+**Payment Reminders** email a client when an invoice is coming due or overdue, on a schedule you control. They are off until a studio admin turns them on. Open **Finance**, then **Payment Reminders**.
+
+<Flow label="The schedule" steps={[
+  { title: "Friendly Reminder", text: "3 days before the due date.", icon: "calendar" },
+  { title: "Due Today", text: "On the due date.", icon: "receipt" },
+  { title: "Overdue", text: "At 7 days, then 14 days.", icon: "refresh-cw" },
+  { title: "Final Notice", text: "At 30 days overdue.", icon: "shield-check" },
+]} />
+
+## Turning Reminders On
+
+<Steps>
+<Step title="Open Schedule and Wording">
+On **Payment Reminders**, scroll to **Schedule and Wording**. Only studio admins can change it.
+</Step>
+<Step title="Choose the Steps">
+Each step has its own tick box, such as **Send the Friendly Reminder**. Untick any you do not want.
+</Step>
+<Step title="Check the Wording">
+Edit the subject and wording of each step. The invoice summary and the ways to pay are added underneath for you.
+</Step>
+<Step title="Add Who Is Copied and Your Bank Details">
+**Copy Every Reminder To** takes email addresses separated by commas. Replies from the client go to the first. **Bank Details for Transfers** is shown on every reminder.
+</Step>
+<Step title="Switch On and Save">
+Tick **Send Payment Reminders Automatically** and choose **Save Reminder Settings**.
+</Step>
+</Steps>
+
+## Merge Fields
+
+Type these into a subject or the wording, and each reminder fills them in.
+
+| Merge Field | What It Becomes |
+| --- | --- |
+| `{client.firstName}` | The client's first name |
+| `{invoice.number}` | The invoice number |
+| `{invoice.amount}` | The amount still owing |
+| `{invoice.dueDate}` | The date payment was due |
+| `{days.overdue}` | How many days past due |
+| `{pay.link}` | Where to pay online |
+| `{studio.name}` | Your studio's name |
+
+A field that is misspelt is pointed out when you save.
+
+## What Each Reminder Includes
+
+Under your wording, every reminder has the invoice summary, a **Pay by Card** button when card payments are on, the link to the online invoice when the accounting system gave one, and your bank details.
+
+## Quiet Rules
+
+<ScreenMap label="When a reminder is never sent" items={[
+  { name: "Weekends and Public Holidays", text: "Queensland public holidays. The reminder goes on the next working day.", icon: "calendar" },
+  { name: "Too Soon", text: "Never more than one reminder for an invoice in 3 days.", icon: "refresh-cw" },
+  { name: "Just Paid", text: "Never within 2 days of a payment being recorded.", icon: "banknote" },
+  { name: "Stopped", text: "Never once the invoice is paid, disputed or paused.", icon: "circle-check" },
+]} />
+
+Reminders go at 9am Brisbane time. If earlier reminders were missed, for example because reminders were turned on after an invoice was already overdue, only the latest one goes. A client never gets a backlog, and the same reminder is never sent twice.
+
+## What Will Be Sent Next
+
+**What Will Be Sent Next** lists every invoice still owing with its next reminder and the day. The same list for one project is under **Reminders** on its Money tab, with a timeline of what has gone, such as **Reminder 2 Sent 12 Jan**.
+
+<Compare
+  left={{ title: "Send Now", points: ["Sends the next reminder straight away", "Skips the quiet rules, since it is your call", "Asks you to confirm first"] }}
+  right={{ title: "Skip Once", points: ["Passes over the next reminder only", "The one after still goes on its day"] }}
+/>
+
+**Pause** stops reminders for **This Invoice** or for **Every Invoice for This Client**. Choose **The Invoice Is Disputed** as the reason when the client is querying it. **Resume Reminders** starts them again.
+
+## Preview Without Sending
+
+Choose **Show Me What Would Be Sent Today** to read every reminder that would go today, word for word. Nothing is sent. It works even while reminders are switched off, so you can check the wording first.
+
+## Where Reminders Are Recorded
+
+Each reminder is recorded on the invoice's timeline, on the project's **Activity** tab and in the project's **Email** tab. When a final notice goes, it appears in your **Inbox** so you can decide what happens next.
+
+<Callout type="note" title="Invoices Still in Draft">
+Reminders are only sent for invoices that have been sent to the client. A draft, or an invoice still a draft in the accounting system, gets none.
+</Callout>

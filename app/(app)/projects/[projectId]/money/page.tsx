@@ -2,9 +2,11 @@ import { and, desc, eq } from "drizzle-orm";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { BillRow, InvoiceRow, NewBill, NewInvoice, PayBills, RefreshMoney } from "@/components/accounting/money-forms";
+import { loadReminderRows, ReminderRows } from "@/components/finance/reminders-panel";
 import { HelpTip } from "@/components/help-tip";
 import { SectionHeader } from "@/components/shell/page-header";
-import { Panel, Pill, Stat, StatGrid } from "@/components/ui/panel";
+import { FigureGrid, FigureTile, figures } from "@/components/finance/ui";
+import { Panel, Pill } from "@/components/ui/panel";
 import { formatMarginBps, outstanding, projectPnl, shareOf } from "@/lib/finance/figures";
 import { daysBetween } from "@/lib/finance/periods";
 import { getFinanceSettings } from "@/lib/finance/queries";
@@ -33,7 +35,7 @@ const kindLabels: Record<string, string> = { deposit: "Deposit", progress: "Prog
 
 export default async function MoneyPage({ params }: { params: Promise<{ projectId: string }> }) {
   const { ctx, project } = await loadProjectForOrders(params);
-  const [money, schedule, awaiting, connection, cards, finance] = await Promise.all([
+  const [money, schedule, awaiting, connection, cards, finance, reminders] = await Promise.all([
     projectMoney(ctx.studio.id, project.id),
     invoiceableItems(ctx.studio.id, project.id),
     ordersAwaitingBill(ctx.studio.id, project.id),
@@ -47,6 +49,8 @@ export default async function MoneyPage({ params }: { params: Promise<{ projectI
       .orderBy(desc(cardPayments.createdAt))
       .limit(50),
     getFinanceSettings(ctx.studio.id),
+    // Payment reminders for this project's invoices. A problem reading them never stops the page.
+    loadReminderRows(ctx.studio.id, project.id).catch(() => null),
   ]);
   const admin = can({ platformRole: ctx.user.platformRole, role: ctx.role }, "studio.manage_accounting");
   const ready = connection?.status === "connected" && Boolean(connection.salesAccountCode && connection.salesTaxType && connection.purchasesAccountCode && connection.purchasesTaxType);
@@ -91,7 +95,7 @@ export default async function MoneyPage({ params }: { params: Promise<{ projectI
     { label: "GST Paid", value: formatMoney(pnl.billed.gst), sub: finance.gstRegistered ? "On supplier bills" : "Not registered for GST" },
   ];
 
-  const figures: { label: string; value: number; tip?: "money.margin" }[] = [
+  const moneyFigures: { label: string; value: number; tip?: "money.margin" }[] = [
     { label: "Invoiced to Client", value: totals.invoicedCents },
     { label: "Received From Client", value: totals.receivedCents },
     { label: "Still to Invoice", value: totals.stillToInvoiceCents },
@@ -132,11 +136,7 @@ export default async function MoneyPage({ params }: { params: Promise<{ projectI
           >
             <dl className="grid grid-cols-2 gap-px bg-border/70 sm:grid-cols-5">
               {pnlFigures.map((f) => (
-                <div key={f.label} className="bg-card px-4 py-4 sm:px-5">
-                  <dt className="text-xs text-muted-foreground">{f.label}</dt>
-                  <dd className={cn("mt-1 font-heading text-[1.4rem] leading-none", f.tone === "warn" && "text-destructive")}>{f.value}</dd>
-                  {f.sub ? <p className="mt-1.5 text-xs text-muted-foreground">{f.sub}</p> : null}
-                </div>
+                <FigureTile key={f.label} compact label={f.label} value={f.value} sub={f.sub} tone={f.tone} />
               ))}
             </dl>
             <div className="border-t border-border/70 px-6 py-5 sm:px-8">
@@ -144,7 +144,7 @@ export default async function MoneyPage({ params }: { params: Promise<{ projectI
                 <>
                   <div className="mb-2 flex flex-wrap items-baseline justify-between gap-x-4 text-sm">
                     <span className="font-medium">Received Against the {budget.hasBudget ? "Budget" : "Planned Sell"}</span>
-                    <span className="text-muted-foreground">
+                    <span className={cn("text-muted-foreground", figures)}>
                       {formatMoney(pnl.receivedCents)} of {formatMoney(target)}, {shareOf(pnl.receivedCents, target)}%
                     </span>
                   </div>
@@ -177,14 +177,14 @@ export default async function MoneyPage({ params }: { params: Promise<{ projectI
                   <li key={r.id} className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1.5 px-6 py-3.5 sm:px-8">
                     <span className="min-w-0">
                       <span className="block font-medium">{r.name}</span>
-                      <span className="block text-sm text-muted-foreground">
+                      <span className={cn("block text-sm text-muted-foreground", figures)}>
                         Due {formatDate(r.due)}
                         {r.owing > 0 && r.owing < r.total ? `, ${formatMoney(r.owing)} owing` : ""}
                       </span>
                     </span>
                     <span className="flex items-center gap-2">
-                      <Pill tone={r.state.tone}>{r.state.label}</Pill>
-                      <span className="font-medium">{formatMoney(r.total)}</span>
+                      {r.state.label === "Overdue" ? <Pill tone="warn">Overdue</Pill> : <span className="text-sm text-muted-foreground">{r.state.label}</span>}
+                      <span className={cn("min-w-[5.5rem] text-right font-medium", figures)}>{formatMoney(r.total)}</span>
                     </span>
                   </li>
                 ))}
@@ -192,8 +192,8 @@ export default async function MoneyPage({ params }: { params: Promise<{ projectI
                   <li className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1.5 bg-background/40 px-6 py-3.5 sm:px-8">
                     <span className="font-medium">Left to Invoice</span>
                     <span className="flex items-center gap-2">
-                      <Pill>Not Yet Invoiced</Pill>
-                      <span className="font-medium">{formatMoney(totals.stillToInvoiceCents)}</span>
+                      <span className="text-sm text-muted-foreground">Not Yet Invoiced</span>
+                      <span className={cn("min-w-[5.5rem] text-right font-medium", figures)}>{formatMoney(totals.stillToInvoiceCents)}</span>
                     </span>
                   </li>
                 ) : null}
@@ -206,11 +206,11 @@ export default async function MoneyPage({ params }: { params: Promise<{ projectI
       </div>
 
       <section className="rise" aria-label="Money summary">
-        <StatGrid className="grid-cols-2 lg:grid-cols-4">
-          {figures.map((f) => (
-            <Stat key={f.label} label={f.label} value={formatMoney(f.value)} help={f.tip ? <HelpTip tip={f.tip} /> : null} />
+        <FigureGrid className="lg:grid-cols-4">
+          {moneyFigures.map((f) => (
+            <FigureTile key={f.label} label={f.label} value={formatMoney(f.value)} tone={f.value < 0 ? "warn" : undefined} help={f.tip ? <HelpTip tip={f.tip} /> : null} />
           ))}
-        </StatGrid>
+        </FigureGrid>
         <p className="mt-3 text-sm text-muted-foreground">All amounts include GST. Drafts and voided documents are not counted.</p>
       </section>
 
@@ -263,6 +263,24 @@ export default async function MoneyPage({ params }: { params: Promise<{ projectI
         </Panel>
       </section>
 
+      {reminders?.rows.length ? (
+        <section className="rise mt-6 scroll-mt-[calc(var(--tabs-top,0px)+var(--tabs-h,0px)+1rem)]" aria-label="Reminders" id="reminders">
+          <Panel
+            as="div"
+            title="Reminders"
+            description={reminders.settings.enabled ? "Payment reminders for invoices still owing: what goes next, and what has gone." : "Payment reminders are switched off, so nothing is sent for you. You can still send one by hand."}
+            action={
+              <Link href="/finance/reminders" className="underline underline-offset-4">
+                All Reminders and Settings
+              </Link>
+            }
+            flush
+          >
+            <ReminderRows rows={reminders.rows} enabled={reminders.settings.enabled} today={reminders.today} showProject={false} canManage />
+          </Panel>
+        </section>
+      ) : null}
+
       {cards.length || cardPaymentsEnabled() ? (
         <section className="rise mt-6" aria-label="Card payments">
           <Panel as="div" title="Card Payments" description="Payments clients made by card from their portal. Each one is marked paid here and recorded in Xero against the invoice." flush>
@@ -285,7 +303,7 @@ export default async function MoneyPage({ params }: { params: Promise<{ projectI
                         {payment.status === "paid" && payment.xeroStatus !== "recorded" && payment.xeroError ? <span className="mt-1 block text-sm font-medium text-destructive">{payment.xeroError}</span> : null}
                       </span>
                       <span className="flex flex-wrap items-center gap-2">
-                        <span className="mr-2 font-heading text-[1.5rem] leading-none">{formatMoney(payment.amountCents)}</span>
+                        <span className={cn("mr-2 text-lg font-semibold", figures)}>{formatMoney(payment.amountCents)}</span>
                         <Pill tone={state.tone}>{state.label}</Pill>
                         {xeroState ? <Pill tone={xeroState.tone}>{xeroState.label}</Pill> : null}
                       </span>

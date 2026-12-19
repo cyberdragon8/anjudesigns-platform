@@ -4,16 +4,20 @@ import Link from "next/link";
 import { DesignerPicker } from "@/components/projects/workspace/designer-picker";
 import { OnOverview, ProjectCrumbs, ProjectTabs, ProjectTitle, type ProjectTab } from "@/components/projects/workspace/project-chrome";
 import { HelpLink } from "@/components/shell/page-header";
+import { Pill } from "@/components/ui/panel";
 import { can } from "@/lib/auth/permissions";
+import { getMarginSettings } from "@/lib/finance/margin-guard";
 import { formatDate } from "@/lib/format";
 import { unreadProjectMailCount } from "@/lib/mail/queries";
 import { projectTitles } from "@/lib/metadata";
 import { projectNameForTitle } from "@/lib/metadata/records";
 import { unreadText } from "@/lib/messages/unread";
+import { assessMargin, marginHealthLabels, marginPercent } from "@/lib/pricing/guardrail";
 import { formatMoney } from "@/lib/pricing/money";
 import { listDesigners } from "@/lib/projects/designers";
 import { loadProject } from "@/lib/projects/load";
-import { loadWorkspaceSummary } from "@/lib/projects/workspace";
+import { loadWorkspaceSummary, projectSchedule } from "@/lib/projects/workspace";
+import { scheduleMarginLines } from "@/lib/selection/margin-lines";
 import { countOpenAlerts } from "@/lib/sourcing/alerts-server";
 import { countOpenTasks } from "@/lib/tasks/queries";
 import { accentSolid, stageAccent } from "@/lib/ui/accents";
@@ -49,6 +53,12 @@ export default async function ProjectLayout({ children, params }: LayoutProps<"/
     countOpenTasks(ctx.studio.id, project.id).catch(() => 0),
   ]);
   const base = `/projects/${project.id}`;
+  // Margin health against the project's target and the studio's guardrails, for people allowed to see costs.
+  const health = showCosts
+    ? await Promise.all([projectSchedule(ctx.studio.id, project.id), getMarginSettings(ctx.studio.id)])
+        .then(([schedule, guardrails]) => assessMargin(scheduleMarginLines(schedule), { targetBps: project.targetMarginBps, warnBelowBps: guardrails.warnBelowBps, blockBelowBps: guardrails.blockBelowBps }))
+        .catch(() => null)
+    : null;
 
   // Trade cost and margin are only for people allowed to see costs. Clients never reach project pages at all.
   const facts = [
@@ -124,6 +134,15 @@ export default async function ProjectLayout({ children, params }: LayoutProps<"/
               <span className="font-medium text-foreground">{fact.value}</span>
             </li>
           ))}
+          {health && health.health !== "unknown" ? (
+            <li className="flex items-center gap-1.5">
+              <span className="text-muted-foreground">Margin Health</span>
+              {health.health === "above_target" ? <span className="font-medium text-foreground">{marginHealthLabels[health.health]}</span> : <Pill tone="warn">{marginHealthLabels[health.health]}</Pill>}
+              <span className="sr-only">
+                {marginPercent(health.marginBps)} against a target of {marginPercent(health.targetBps)}
+              </span>
+            </li>
+          ) : null}
         </ul>
       </header>
 

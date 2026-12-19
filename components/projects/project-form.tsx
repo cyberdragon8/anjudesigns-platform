@@ -9,6 +9,7 @@ import { saveProject } from "@/app/(app)/projects/actions";
 import { applyTemplate } from "@/app/(app)/projects/task-actions";
 import { applyServerErrors, CheckboxField, DateField, genericFailure, SelectField, TextAreaField, TextField } from "@/components/form/field";
 import { FormActions, FormPage, FormSection, FormSummary, RowList, Wide } from "@/components/form/form-page";
+import { useMarginGuard } from "@/components/pricing/margin-guard";
 import { summariseBudget } from "@/lib/pricing/budget";
 import { formatMoney, parseMoney } from "@/lib/pricing/money";
 import { projectSchema, type ProjectInput } from "@/lib/validation/projects";
@@ -69,11 +70,14 @@ export function ProjectForm({
   const clientId = useWatch({ control: form.control, name: "clientId" });
   const sellPolicy = useWatch({ control: form.control, name: "sellPolicy" });
 
+  // A change to how client prices are worked out can pull a project's margin under the studio's floor. The server
+  // answers with a warning instead of saving, and the guard asks for a reason before saving again.
+  const guard = useMarginGuard();
   const onSubmit = form.handleSubmit(
     async (values) => {
       setFormError(null);
       try {
-        const result = await saveProject(projectId, values);
+        const result = await guard.run((ack) => saveProject(projectId, values, ack));
         if (!result.ok) {
           if ("fieldErrors" in result) applyServerErrors<ProjectInput>(form.setError, result.fieldErrors);
           else setFormError(result.formError);
@@ -96,81 +100,85 @@ export function ProjectForm({
   );
 
   return (
-    <FormPage form={form} onSubmit={onSubmit} onCancel={() => router.back()} aside={<ProjectSummary control={form.control} />}>
-      <FormSection title="Project and Client" description="What the project is called, who it is for and where it is.">
-        <Wide>
-          <TextField<ProjectInput> name="name" label="Project Name" maxLength={120} placeholder="For example, Paddington Terrace Renovation" autoComplete="off" />
-        </Wide>
-        <SelectField<ProjectInput>
-          name="clientId"
-          label="Client"
-          placeholder="Choose a client"
-          options={[{ value: "new", label: "Add a New Client" }, ...clients.map((c) => ({ value: c.id, label: c.name }))]}
-          hint="You can leave this empty and add the client later"
-          allowEmpty
-        />
-        {clientId === "new" ? <TextField<ProjectInput> name="newClientName" label="New Client Name" maxLength={120} autoComplete="off" hint="Their email and phone can be added on the client's page" /> : null}
-        <Wide>
-          <TextField<ProjectInput> name="siteAddress" label="Site Address" maxLength={300} autoComplete="off" placeholder="Street, suburb, state and postcode" />
-        </Wide>
-        {!projectId && templates?.length ? (
+    <>
+      {/* Beside the form, not inside it, so keys pressed in the margin dialog never save or cancel the form. */}
+      {guard.dialog}
+      <FormPage form={form} onSubmit={onSubmit} onCancel={() => router.back()} aside={<ProjectSummary control={form.control} />}>
+        <FormSection title="Project and Client" description="What the project is called, who it is for and where it is.">
+          <Wide>
+            <TextField<ProjectInput> name="name" label="Project Name" maxLength={120} placeholder="For example, Paddington Terrace Renovation" autoComplete="off" />
+          </Wide>
           <SelectField<ProjectInput>
-            name="templateId"
-            label="Project Template"
-            placeholder="No Template"
-            options={templates.map((t) => ({ value: t.id, label: t.name }))}
-            hint="Optional. Adds the template's phases and tasks, with due dates counted from the start date"
+            name="clientId"
+            label="Client"
+            placeholder="Choose a client"
+            options={[{ value: "new", label: "Add a New Client" }, ...clients.map((c) => ({ value: c.id, label: c.name }))]}
+            hint="You can leave this empty and add the client later"
             allowEmpty
           />
-        ) : null}
-      </FormSection>
+          {clientId === "new" ? <TextField<ProjectInput> name="newClientName" label="New Client Name" maxLength={120} autoComplete="off" hint="Their email and phone can be added on the client's page" /> : null}
+          <Wide>
+            <TextField<ProjectInput> name="siteAddress" label="Site Address" maxLength={300} autoComplete="off" placeholder="Street, suburb, state and postcode" />
+          </Wide>
+          {!projectId && templates?.length ? (
+            <SelectField<ProjectInput>
+              name="templateId"
+              label="Project Template"
+              placeholder="No Template"
+              options={templates.map((t) => ({ value: t.id, label: t.name }))}
+              hint="Optional. Adds the template's phases and tasks, with due dates counted from the start date"
+              allowEmpty
+            />
+          ) : null}
+        </FormSection>
 
-      <FormSection title="Dates" description="When work starts and when the client expects it finished.">
-        <DateField<ProjectInput> name="startDate" label="Start Date" />
-        <DateField<ProjectInput> name="targetDate" label="Target Completion Date" />
-      </FormSection>
+        <FormSection title="Dates" description="When work starts and when the client expects it finished.">
+          <DateField<ProjectInput> name="startDate" label="Start Date" />
+          <DateField<ProjectInput> name="targetDate" label="Target Completion Date" />
+        </FormSection>
 
-      <FormSection title="Budget and Pricing" description="What the client has to spend, and how their prices and your margin are worked out.">
-        <div className="grid content-start gap-2">
-          <TextField<ProjectInput> name="budget" label="Client Budget (AUD)" tip="project.budget" inputMode="decimal" before="$" placeholder="85000" />
-          <CheckboxField<ProjectInput> name="gstInclusive" label="This Budget Includes GST" tip="project.gst" />
-        </div>
-        <TextField<ProjectInput>
-          name="targetMargin"
-          label="Target Studio Margin (%)"
-          tip="project.margin"
-          inputMode="decimal"
-          after="%"
-          readOnly={!canEditMargin}
-          hint={canEditMargin ? "Clients never see this" : "Only a studio admin can change the margin. Clients never see this"}
-        />
-        <SelectField<ProjectInput>
-          name="sellPolicy"
-          label="Client Prices Are"
-          tip="project.sellPolicy"
-          placeholder="Choose"
-          disabled={!canEditMargin}
-          options={[
-            { value: "retail", label: "The Retail Price" },
-            { value: "markup", label: "Your Trade Cost Plus a Markup" },
-            { value: "discount", label: "Retail Less a Discount" },
-          ]}
-        />
-        {sellPolicy !== "retail" ? (
-          <TextField<ProjectInput> name="sellAdjust" label={sellPolicy === "markup" ? "Markup on Trade Cost (%)" : "Discount Off Retail (%)"} inputMode="decimal" after="%" readOnly={!canEditMargin} hint={sellPolicy === "markup" ? "30 means the client pays your cost plus 30%" : "10 means the client pays 10% under retail"} />
-        ) : null}
-      </FormSection>
+        <FormSection title="Budget and Pricing" description="What the client has to spend, and how their prices and your margin are worked out.">
+          <div className="grid content-start gap-2">
+            <TextField<ProjectInput> name="budget" label="Client Budget (AUD)" tip="project.budget" inputMode="decimal" before="$" placeholder="85000" />
+            <CheckboxField<ProjectInput> name="gstInclusive" label="This Budget Includes GST" tip="project.gst" />
+          </div>
+          <TextField<ProjectInput>
+            name="targetMargin"
+            label="Target Studio Margin (%)"
+            tip="project.margin"
+            inputMode="decimal"
+            after="%"
+            readOnly={!canEditMargin}
+            hint={canEditMargin ? "Clients never see this" : "Only a studio admin can change the margin. Clients never see this"}
+          />
+          <SelectField<ProjectInput>
+            name="sellPolicy"
+            label="Client Prices Are"
+            tip="project.sellPolicy"
+            placeholder="Choose"
+            disabled={!canEditMargin}
+            options={[
+              { value: "retail", label: "The Retail Price" },
+              { value: "markup", label: "Your Trade Cost Plus a Markup" },
+              { value: "discount", label: "Retail Less a Discount" },
+            ]}
+          />
+          {sellPolicy !== "retail" ? (
+            <TextField<ProjectInput> name="sellAdjust" label={sellPolicy === "markup" ? "Markup on Trade Cost (%)" : "Discount Off Retail (%)"} inputMode="decimal" after="%" readOnly={!canEditMargin} hint={sellPolicy === "markup" ? "30 means the client pays your cost plus 30%" : "10 means the client pays 10% under retail"} />
+          ) : null}
+        </FormSection>
 
-      <FormSection title="Brief" description="What the client wants, in their words or yours." columns={1}>
-        <TextAreaField<ProjectInput> name="brief" label="Design Brief" rows={5} className="min-h-32" count={10000} hint="A few sentences is enough to start" />
-      </FormSection>
+        <FormSection title="Brief" description="What the client wants, in their words or yours." columns={1}>
+          <TextAreaField<ProjectInput> name="brief" label="Design Brief" rows={5} className="min-h-32" count={10000} hint="A few sentences is enough to start" />
+        </FormSection>
 
-      <FormSection title="Scope and Constraints" description="What is included, and what the design has to work around." columns={1}>
-        <RowList<ProjectInput> name="scope" label="Scope of Work" itemName="scope item" placeholder="For example, Living room furniture and styling" hint="Press Enter to add the next one" />
-        <RowList<ProjectInput> name="constraints" label="Constraints and Must Haves" itemName="constraint" placeholder="For example, Keep the existing dining table" />
-      </FormSection>
+        <FormSection title="Scope and Constraints" description="What is included, and what the design has to work around." columns={1}>
+          <RowList<ProjectInput> name="scope" label="Scope of Work" itemName="scope item" placeholder="For example, Living room furniture and styling" hint="Press Enter to add the next one" />
+          <RowList<ProjectInput> name="constraints" label="Constraints and Must Haves" itemName="constraint" placeholder="For example, Keep the existing dining table" />
+        </FormSection>
 
-      <FormActions submitLabel={projectId ? "Save Project" : "Create Project"} error={formError} />
-    </FormPage>
+        <FormActions submitLabel={projectId ? "Save Project" : "Create Project"} error={formError} />
+      </FormPage>
+    </>
   );
 }

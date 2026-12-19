@@ -88,3 +88,21 @@ export async function allowOrderBeforePayment(page: Page, reason = "Payment is o
   await override.getByRole("button", { name: "Record Override" }).click();
   await expect(page.getByText("Ordering before payment was allowed").filter({ visible: true })).toBeVisible();
 }
+
+/**
+ * The margin check stops an action that commits prices to a client when the project's margin is under target, and
+ * asks for a reason. This gives the reason and continues when the warning appears, and does nothing when it does not.
+ * Call it straight after the click that publishes, invoices or reprices.
+ */
+export async function continuePastMargin(page: Page, reason = "Agreed with the client as a package price") {
+  const dialog = page.getByRole("dialog", { name: /^Margin Is Below/ });
+  try {
+    await dialog.waitFor({ state: "visible", timeout: 5000 });
+  } catch {
+    return false;
+  }
+  await dialog.getByLabel("Reason for Continuing").fill(reason);
+  await dialog.getByRole("button", { name: "Continue Anyway" }).click();
+  await dialog.waitFor({ state: "hidden" });
+  return true;
+}

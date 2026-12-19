@@ -7,6 +7,7 @@ import { requirePermission, type StudioContext } from "@/lib/auth/session";
 import { db } from "@/lib/db";
 import { audit } from "@/lib/db/audit";
 import { variationLines, variations } from "@/lib/db/schema";
+import { marginGate } from "@/lib/finance/margin-guard";
 import { getFinanceSettings } from "@/lib/finance/queries";
 import { getProject } from "@/lib/projects/queries";
 import { loadSchedule } from "@/lib/selection/queries";
@@ -38,7 +39,7 @@ async function variationScope(projectId: string, variationId: string) {
 
 // Saves a new draft, or changes one that is still a draft. Trade cost is never taken from the form: it is looked
 // up from the schedule here, and the hourly rate comes from the project's fee settings.
-export async function saveVariation(projectId: string, variationId: string | null, input: unknown) {
+export async function saveVariation(projectId: string, variationId: string | null, input: unknown, marginAck?: unknown) {
   const parsed = variationSchema.safeParse(input);
   if (!parsed.success) return invalid(parsed.error);
   const s = await projectScope(projectId);
@@ -62,6 +63,14 @@ export async function saveVariation(projectId: string, variationId: string | nul
       sortOrder: i,
     };
   });
+
+  // A variation that adds items commits new prices, so the margin is checked as the project would stand with it.
+  const added = rows.filter((row) => row.kind === "item_added");
+  if (added.length) {
+    const touched = rows.flatMap((row) => ((row.kind === "item_removed" || row.kind === "item_added") && row.slotId ? [row.slotId] : []));
+    const stop = await marginGate(ctx, s.project, "raise_variation", marginAck, { removeSlotIds: touched, addLines: added.map((row, i) => ({ id: `added-${i}`, label: row.description, quantity: row.quantity, sellCents: row.unitCents, costCents: row.unitCostCents })) });
+    if (stop) return stop;
+  }
 
   let gstRegistered = finance.gstRegistered;
   let id = variationId;

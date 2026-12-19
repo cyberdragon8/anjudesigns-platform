@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import { expect, test, type Page } from "@playwright/test";
 import Stripe from "stripe";
 import { stripeWebhookSecret } from "../playwright.config";
-import { accountingFromDisconnected, mailTo, people, settled, signIn } from "./fixtures";
+import { accountingFromDisconnected, continuePastMargin, mailTo, people, settled, signIn } from "./fixtures";
 
 // Runs with STRIPE_MOCK=1 and XERO_MOCK=1: the pretend checkout pays at once and goes through the same steps
 // a real Stripe webhook does.
@@ -115,6 +115,8 @@ test("card payments: settings, a client pays an invoice by card, it is marked pa
     await expect(percent).toHaveValue("50", { timeout: 1000 });
   }).toPass();
   await button(page, "Create Draft Invoice").click();
+  // The supplier has no trade discount, so the margin check asks for a reason first.
+  await continuePastMargin(page);
   await expect(text(page, "Draft invoice created")).toBeVisible();
   await button(page, /^Send Deposit to Xero$/).click();
   await expect(text(page, "Invoice sent to Xero")).toBeVisible();
