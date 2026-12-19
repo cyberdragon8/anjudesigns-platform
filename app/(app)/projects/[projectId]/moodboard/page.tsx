@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Swatches } from "@/components/inspiration/image";
 import { BoardEditor } from "@/components/moodboard/board-editor";
+import { secondAction } from "@/components/projects/workspace/ui";
 import { SectionHeader } from "@/components/shell/page-header";
 import type { BoardImages } from "@/components/moodboard/board-view";
 import { boardFor, loadBoardSources } from "@/lib/moodboards/queries";
@@ -36,21 +37,27 @@ export default async function MoodboardPage({ params, searchParams }: { params: 
   return (
     <>
       <SectionHeader
-        back={{ href: back, label: "Back to Inspiration" }}
         eyebrow="Moodboard"
         title={title}
         intro={room ? `The ${room.name} board. Arrange it here, then share it in a presentation.` : "The whole project on one board. Arrange it here, then share it in a presentation."}
         route="/projects/[projectId]/moodboard"
-      />
+      >
+        <Link href={back} className={secondAction}>
+          Open Inspiration
+        </Link>
+      </SectionHeader>
 
       {rooms.length ? (
-        <nav aria-label="Boards" className="mb-6 w-fit max-w-full overflow-x-auto rounded-full bg-card p-1.5 shadow-[var(--shadow-soft)] ring-1 ring-foreground/[0.06] [scrollbar-width:none]">
-          <ul className="flex w-max gap-1">
+        <nav aria-label="Boards" className="-mt-1 mb-4 max-w-full overflow-x-auto overscroll-x-contain [scrollbar-width:none]">
+          <ul className="flex w-max items-center gap-x-4 text-sm">
+            <li aria-hidden className="text-muted-foreground">
+              Board
+            </li>
             {[{ id: null as string | null, name: "Whole Project" }, ...rooms.map((r) => ({ id: r.id as string | null, name: r.name }))].map((r) => {
               const current = (room?.id ?? null) === r.id;
               return (
                 <li key={r.id ?? "project"}>
-                  <Link href={scopeLink(r.id)} aria-current={current ? "page" : undefined} className={cn("inline-flex h-11 items-center rounded-full px-4 text-sm font-medium whitespace-nowrap transition-colors pointer-fine:h-9", current ? "bg-foreground text-background" : "text-foreground/80 hover:bg-muted")}>
+                  <Link href={scopeLink(r.id)} aria-current={current ? "page" : undefined} className={cn("inline-flex h-11 items-center whitespace-nowrap transition-colors pointer-fine:h-8", current ? "font-medium text-foreground underline decoration-2 underline-offset-[6px]" : "text-muted-foreground hover:text-foreground")}>
                     {r.name}
                   </Link>
                 </li>
@@ -76,13 +83,16 @@ export default async function MoodboardPage({ params, searchParams }: { params: 
       </section>
 
       {sources.summary ? (
-        <section className="rise mt-14 grid gap-8 rounded-3xl bg-card p-6 shadow-[var(--shadow-soft)] ring-1 ring-foreground/[0.06] sm:p-10 lg:grid-cols-[1.5fr_1fr] lg:gap-14" aria-label="Style summary">
-          <p className="max-w-2xl font-heading text-[1.75rem] leading-snug sm:text-[2.1rem]">{sources.summary}</p>
-          <div className="grid content-start gap-6 border-t border-border/70 pt-6 lg:border-l lg:border-t-0 lg:pl-10 lg:pt-0">
-            <Swatches palette={sources.palette} size="size-10" />
+        <section className="rise mt-6 grid gap-5 rounded-[0.875rem] bg-card p-5 shadow-[var(--shadow-soft)] ring-1 ring-foreground/[0.06] lg:grid-cols-[1.5fr_1fr] lg:gap-8" aria-label="Style summary">
+          <div>
+            <p className="eyebrow mb-1.5">Design Direction</p>
+            <p className="max-w-2xl text-[15px] leading-relaxed">{sources.summary}</p>
+          </div>
+          <div className="grid content-start gap-3 border-t border-border/70 pt-4 lg:border-l lg:border-t-0 lg:pl-8 lg:pt-0">
+            <Swatches palette={sources.palette} />
             {sources.materials.length ? (
               <p className="text-sm leading-relaxed">
-                <span className="font-semibold">Materials:</span> {sources.materials.join(", ")}
+                <span className="font-medium">Materials:</span> {sources.materials.join(", ")}
               </p>
             ) : null}
           </div>
