@@ -121,7 +121,7 @@ test("schemes: the AI furnishes a room three ways from real products, and one is
   await expect(text(page, "Wool Rug").first()).toBeVisible();
   // Choosing a scheme moves the project on to Selection by itself, and both show in the activity.
   await page.goto(projectUrl);
-  await expect(page.getByRole("radiogroup", { name: "Project stage" }).filter(shown).getByRole("radio", { name: /Selection/ })).toHaveAttribute("aria-checked", "true");
+  await expect(page.locator("[data-guide='project.stage-bar'] [aria-current=step]").filter(shown)).toContainText("Design");
   await expect(text(page, "Parker chose the Warm Minimal scheme for the Study")).toBeVisible();
   await expect(text(page, "The project moved on to Selection because a room scheme was chosen")).toBeVisible();
   await page.goto(`${projectUrl}/schemes`);

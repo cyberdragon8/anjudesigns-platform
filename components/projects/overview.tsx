@@ -58,7 +58,7 @@ export function StageBar({ phase, dates, changeHref }: { phase: Phase; dates: st
 /** The one thing to do next, with a big button straight to it and a short lesson on how. */
 export function NextStepPanel({ step }: { step: OverviewStep | null }) {
   return (
-    <section aria-labelledby="next-step-heading" data-guide="project.next-step" className={cn(card, "rise relative overflow-hidden p-5 ring-foreground/10 sm:p-7")}>
+    <section aria-label="Next step" data-guide="project.next-step" className={cn(card, "rise relative overflow-hidden p-5 ring-foreground/10 sm:p-7")}>
       <span aria-hidden className="absolute inset-y-0 left-0 w-1 bg-brand" />
       <p className="eyebrow mb-1.5">Next Step</p>
       {step ? (

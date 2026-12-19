@@ -98,7 +98,7 @@ test("xero: connect, invoice a client, record and pay a supplier bill, and see p
 
   // The money screen starts empty: $6,600 to invoice, planned margin $6,600 less $3,960.
   await page.goto(projectUrl);
-  await projectTab(page, "Money").click();
+  await projectTab(page, "Invoices").click();
   await expect(page.getByRole("heading", { level: 1 }).filter(shown)).toHaveText("Invoices and Bills");
   await expect(figure(page, "Still to Invoice")).toHaveText("$6,600");
   await expect(figure(page, "Planned Margin")).toHaveText("$2,640");

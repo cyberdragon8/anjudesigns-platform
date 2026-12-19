@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { mailTo, openProjectMore, people, projectTab, settled, signIn } from "./fixtures";
+import { mailTo, people, projectTab, settled, signIn } from "./fixtures";
 
 const shown = { visible: true } as const;
 const form = (page: Page, name: string) => page.getByRole("form", { name, exact: true }).filter(shown);
@@ -37,7 +37,7 @@ test("deliveries: client share, deposits, receiving, a claim, the calendar and t
   const projectUrl = page.url();
 
   // Nothing is on order yet, so there is nothing to receive.
-  await projectTab(page, "Receiving").click();
+  await projectTab(page, "Deliveries").click();
   await expect(text(page, "Nothing Is on Order Yet")).toBeVisible();
 
   await page.goto(`${projectUrl}/rooms`);
@@ -123,7 +123,7 @@ test("deliveries: client share, deposits, receiving, a claim, the calendar and t
 
   // Receiving: set a supplier date in the past, and the item is flagged late.
   await page.goto(projectUrl);
-  await projectTab(page, "Receiving").click();
+  await projectTab(page, "Deliveries").click();
   await expect(page.getByRole("heading", { level: 1 }).filter(shown)).toHaveText("Receiving");
   await expect(text(page, "0 of 1 item received").first()).toBeVisible();
   await settled(page);
@@ -209,14 +209,14 @@ test("deliveries: client share, deposits, receiving, a claim, the calendar and t
   await expect(text(page, "1 of 1 item received").first()).toBeVisible();
   await expect(text(page, "Everything for this project has been received.")).toBeVisible();
   await expect(page.getByRole("link", { name: "Raise the Final Invoice" }).filter(shown)).toBeVisible();
-  await projectTab(page, "Ordering").click();
+  await projectTab(page, "Orders").click();
   await expect(text(page, "1 of 1 item received").first()).toBeVisible();
   await expect(text(page, "1 delivered, $3,960")).toBeVisible();
   await projectTab(page, "Overview").click();
   await expect(text(page, "1 of 1 item received").first()).toBeVisible();
 
   // The calendar: a trade booking, emailed with a calendar file.
-  await openProjectMore(page, "Calendar");
+  await page.goto(`${projectUrl}/calendar`);
   await expect(page.getByRole("heading", { level: 1 }).filter(shown)).toHaveText("Calendar");
   await settled(page);
   const add = form(page, "Add event");

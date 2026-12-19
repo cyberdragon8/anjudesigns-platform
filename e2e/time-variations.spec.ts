@@ -128,7 +128,7 @@ test("time: fee settings, logging, the timer, revision rounds and invoicing extr
   await expect(text(page, "Draft invoice created")).toBeVisible();
   await expect(entries).toContainText("Invoiced");
   await expect(region(page, "Extra hours")).toContainText("Nothing is waiting");
-  await projectTab(page, "Money").click();
+  await projectTab(page, "Invoices").click();
   await page.waitForURL(/\/money$/);
   const invoices = region(page, "Client invoices");
   await expect(invoices).toContainText("Extra Design Hours");
@@ -305,7 +305,7 @@ test("variations: raise a swap with extra hours, the client signs, the schedule 
   await button(page, "Add to Next Invoice").click();
   await expect(text(page, "Added to the next invoice")).toBeVisible();
   await expect(region(page, "Billing")).toContainText("On the Next Invoice");
-  await projectTab(page, "Money").click();
+  await projectTab(page, "Invoices").click();
   await page.waitForURL(/\/money$/);
   await settled(page);
   await button(page, "Create Draft Invoice").click();
