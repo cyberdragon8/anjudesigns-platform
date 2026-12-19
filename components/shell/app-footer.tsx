@@ -1,16 +1,14 @@
 import { ArrowUpRight, BadgeCheck, LifeBuoy, MapPin } from "lucide-react";
 import { cacheLife } from "next/cache";
 import Link from "next/link";
-import type { ReactNode } from "react";
-import { Logo } from "@/components/brand/logo";
 import { cn } from "@/lib/utils";
 
 type FooterLink = { href: string; label: string };
 
 /**
- * The footer under every signed in page, and under the public legal pages, at the width of the page content. The
- * studio, its line and Contact Support on the left; help and legal links in two short columns under small headings
- * with a clay rule, matching the studio website. A last line carries the copyright and the facts about the service. Visitors who are not signed in see a sign in link in place of the help links.
+ * The footer under every signed in page, and under the public legal pages: one slim bar at the width of the page
+ * content, so it never competes with the work above it. The studio and copyright on the left, the help and legal
+ * links inline in the middle, and the facts about the service with Contact Support on the right. Visitors who are not signed in see a sign in link in place of the help links.
  */
 // The year for the copyright line. Cached so pages built ahead of time can include it.
 async function currentYear() {
@@ -47,76 +45,52 @@ export async function AppFooter({ audience = "app", className }: { audience?: "a
   ];
   const release = (process.env.VERCEL_GIT_COMMIT_SHA ?? "").slice(0, 7);
 
-  const caption = "flex items-center gap-2.5 text-[11px] font-semibold uppercase tracking-[0.14em] text-muted-foreground";
-  const rule = <span aria-hidden className="h-px w-5 bg-brand" />;
-  const link =
-    "inline-flex min-h-7 items-center gap-1 text-[13px] text-foreground/75 underline-offset-4 transition-colors hover:text-foreground hover:underline pointer-coarse:min-h-11";
-
-  const group = (title: string, label: string, items: FooterLink[], extra?: ReactNode) => (
-    <nav aria-label={label} className="min-w-0">
-      <p aria-hidden className={caption}>
-        {rule}
-        {title}
-      </p>
-      <ul className="mt-2.5 grid gap-0.5">
-        {items.map((l) => (
-          <li key={l.href}>
-            <Link href={l.href} className={link}>
-              {l.label}
-            </Link>
-          </li>
-        ))}
-        {extra}
-      </ul>
-    </nav>
-  );
+  const link = "rounded-sm text-foreground/70 underline-offset-4 transition-colors hover:text-foreground hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring";
+  const all = [...help.links, ...legal];
 
   return (
-    <footer className={cn("border-t border-border/80 text-muted-foreground", className)}>
-      <div className="grid grid-cols-2 gap-x-10 gap-y-8 pt-8 pb-6 lg:grid-cols-12">
-        {/* The studio, its line, and the way to reach a person. */}
-        <div className="col-span-2 lg:col-span-5">
-          <Logo className="h-5" />
-          <p className="mt-2 max-w-xs text-[13px] leading-relaxed">From first brief to final delivery.</p>
-          {audience === "app" ? (
-            <Link
-              href="/help/support"
-              className="group mt-4 inline-flex h-9 items-center gap-2 rounded-md px-3.5 text-[13px] font-medium text-foreground ring-1 ring-inset ring-foreground/15 transition-colors hover:bg-card hover:ring-foreground/30 pointer-coarse:h-11 pointer-coarse:px-4"
-            >
-              <LifeBuoy aria-hidden className="size-4 text-muted-foreground transition-colors group-hover:text-brand" strokeWidth={1.7} />
-              Contact Support
-            </Link>
-          ) : null}
-        </div>
-
-        <div className="lg:col-span-3 lg:col-start-7">{group(help.title, `${help.title} links`, help.links)}</div>
-        <div className="lg:col-span-3">
-          {group(
-            "Legal",
-            "Legal links",
-            legal,
-            <li>
-              <a href="https://studioanju.com.au" target="_blank" rel="noreferrer" className={link}>
+    <footer className={cn("border-t border-border/80 py-4 text-xs leading-5 text-muted-foreground", className)}>
+      {/* One slim bar: the studio and copyright, the links inline, then the service facts and support. */}
+      <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2">
+        <nav aria-label={`${help.title} and legal links`} className="min-w-0">
+          <ul className="flex flex-wrap items-center gap-y-1">
+            <li className="mr-1 inline-flex items-center">&copy; {year} Studio Anju</li>
+            {all.map((l) => (
+              <li key={l.href} className="inline-flex items-center">
+                <span aria-hidden className="mx-2 size-0.5 rounded-full bg-muted-foreground/50" />
+                <Link href={l.href} className={link}>
+                  {l.label}
+                </Link>
+              </li>
+            ))}
+            <li className="inline-flex items-center">
+              <span aria-hidden className="mx-2 size-0.5 rounded-full bg-muted-foreground/50" />
+              <a href="https://studioanju.com.au" target="_blank" rel="noreferrer" className={cn(link, "inline-flex items-center gap-0.5")}>
                 studioanju.com.au
-                <ArrowUpRight aria-hidden className="size-3.5 opacity-70" />
+                <ArrowUpRight aria-hidden className="size-3 opacity-70" />
               </a>
-            </li>,
-          )}
-        </div>
-      </div>
+            </li>
+          </ul>
+        </nav>
 
-      <div className="flex flex-wrap items-center justify-between gap-x-8 gap-y-2 border-t border-border/60 py-3.5 text-xs leading-5">
-        <p>&copy; {year} Studio Anju. All rights reserved.</p>
-        <ul aria-label="About this service" className="flex flex-wrap items-center gap-x-5 gap-y-1">
+        <ul aria-label="About this service" className="flex flex-wrap items-center gap-x-4 gap-y-1 whitespace-nowrap">
           <li className="inline-flex items-center gap-1.5">
             <BadgeCheck aria-hidden className="size-3.5 text-brand/80" strokeWidth={1.7} />
             Australian Owned
           </li>
           <li className="inline-flex items-center gap-1.5">
             <MapPin aria-hidden className="size-3.5 text-brand/80" strokeWidth={1.7} />
-            Data Hosted in Sydney
+            Hosted in Sydney
           </li>
-          {release ? <li className="text-muted-foreground/80">Release {release}</li> : null}
+          {release ? <li className="text-muted-foreground/70">Release {release}</li> : null}
+          {audience === "app" ? (
+            <li>
+              <Link href="/help/support" className={cn(link, "inline-flex items-center gap-1.5 font-medium text-foreground/85")}>
+                <LifeBuoy aria-hidden className="size-3.5" strokeWidth={1.7} />
+                Contact Support
+              </Link>
+            </li>
+          ) : null}
         </ul>
       </div>
     </footer>
