@@ -30,22 +30,22 @@ export default async function InspirationItemPage({ params }: { params: Promise<
     <>
       {item.status === "pending" ? <PendingWatcher /> : null}
       <SectionHeader back={{ href: back, label: "Back to Inspiration" }} title={item.title ?? sourceLabels[item.source]} intro={`${sourceLabels[item.source]}, added ${formatTimestamp(item.createdAt)}`} route="/projects/[projectId]/inspiration/[itemId]" />
-      <div className="grid items-start gap-8 lg:grid-cols-[1.25fr_1fr] lg:gap-10">
+      <div className="grid items-start gap-5 lg:grid-cols-[1.25fr_1fr] lg:gap-6">
         <figure className="rise">
-          <div className="overflow-hidden rounded-3xl bg-card shadow-[var(--shadow-lift)] ring-1 ring-foreground/[0.06]">
+          <div className="overflow-hidden rounded-[0.875rem] bg-card shadow-[var(--shadow-soft)] ring-1 ring-foreground/[0.06]">
             <StoredImage itemId={item.id} alt={a?.description ?? item.title ?? "Inspiration image"} className="block max-h-[80vh] w-full object-contain" />
           </div>
           {item.sourceUrl && host ? (
-            <p className="mt-4 text-sm">
+            <p className="mt-3 text-sm">
               <a href={item.sourceUrl} target="_blank" rel="noreferrer" className="underline underline-offset-4">
                 Open the original on {host}
               </a>
             </p>
           ) : null}
-          {item.prompt ? <p className="mt-3 text-sm leading-relaxed text-muted-foreground">Made from the description: {item.prompt}</p> : null}
+          {item.prompt ? <p className="mt-2 text-sm leading-relaxed text-muted-foreground">Made from the description: {item.prompt}</p> : null}
         </figure>
-        <div className="grid content-start gap-6">
-          <Panel title={item.source === "photo" ? "What Is There Now" : "What AI Sees"}>
+        <div className="grid content-start gap-5">
+          <Panel title={item.source === "photo" ? "What Is There Now" : "What Is in the Picture"}>
             {item.status === "pending" ? (
               <p role="status" className="text-muted-foreground">
                 This image is being looked at. The page updates by itself.
@@ -53,25 +53,25 @@ export default async function InspirationItemPage({ params }: { params: Promise<
             ) : null}
             {item.status === "failed" ? <p className="text-muted-foreground">This image could not be analysed. You can still use it on the moodboard.</p> : null}
             {a ? (
-              <dl className="grid gap-5 sm:grid-cols-2">
-                <div className="border-b border-border/70 pb-5 sm:col-span-2">
+              <dl className="grid gap-x-5 gap-y-3 sm:grid-cols-2">
+                <div className="sm:col-span-2">
                   <dt className="sr-only">Description</dt>
-                  <dd className="font-heading text-[1.35rem] leading-snug">{a.description}</dd>
+                  <dd className="text-[15px] leading-relaxed">{a.description}</dd>
                 </div>
                 <div>
-                  <dt className="eyebrow mb-1.5">Style</dt>
+                  <dt className="eyebrow mb-0.5">Style</dt>
                   <dd>{a.styleTags.join(", ") || "Not identified"}</dd>
                 </div>
                 <div>
-                  <dt className="eyebrow mb-1.5">Mood</dt>
+                  <dt className="eyebrow mb-0.5">Mood</dt>
                   <dd>{a.mood || "Not identified"}</dd>
                 </div>
                 <div className="sm:col-span-2">
-                  <dt className="eyebrow mb-1.5">Materials</dt>
+                  <dt className="eyebrow mb-0.5">Materials</dt>
                   <dd>{a.materials.join(", ") || "Not identified"}</dd>
                 </div>
-                <div className="border-t border-border/70 pt-5 sm:col-span-2">
-                  <dt className="eyebrow mb-3">Colours</dt>
+                <div className="sm:col-span-2">
+                  <dt className="eyebrow mb-1.5">Colours</dt>
                   <dd>
                     <Swatches palette={a.palette} />
                   </dd>

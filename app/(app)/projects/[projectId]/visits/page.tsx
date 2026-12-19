@@ -3,10 +3,11 @@ import { Footprints } from "lucide-react";
 import Link from "next/link";
 import { SectionHeader } from "@/components/shell/page-header";
 import { StartVisitButton } from "@/components/site-visits/visit-review";
-import { EmptyState, Panel, PanelList, PanelRow, Pill } from "@/components/ui/panel";
+import { EmptyState, Panel, Pill, stackBody, stackCaption, stackCell, stackHead, stackRow, stackTable } from "@/components/ui/panel";
 import { formatTimestamp } from "@/lib/format";
 import { loadProject } from "@/lib/projects/load";
 import { listVisits } from "@/lib/site-visits/queries";
+import { cn } from "@/lib/utils";
 
 // Every screen here needs the signed-in session, so it renders on the server per request.
 export const instant = false;
@@ -23,28 +24,43 @@ export default async function SiteVisitsPage({ params }: { params: Promise<{ pro
 
   return (
     <>
-      <SectionHeader title="Site Visits" intro="At the client's home, capture photos, voice notes, notes and measurements on your phone or iPad. AI drafts the brief and rooms for you to check." route="/projects/[projectId]/visits">
+      <SectionHeader title="Site Visits" intro="Capture photos, voice notes, notes and measurements on site. They are drafted into the brief and rooms for you to check." route="/projects/[projectId]/visits">
         <StartVisitButton projectId={project.id} />
       </SectionHeader>
 
       {visits.length ? (
         <Panel title="Past Visits" flush>
-          <PanelList label="Site visits">
-            {visits.map(({ visit, itemCount }) => (
-              <PanelRow key={visit.id}>
-                <span className="min-w-0">
-                  <Link href={`${base}/visit/${visit.id}`} className="inline-flex min-h-11 items-center font-medium underline-offset-4 hover:underline pointer-fine:min-h-0">
-                    {visit.title}
-                  </Link>
-                  <span className="block text-sm text-muted-foreground">
-                    Started {formatTimestamp(visit.startedAt)}, {itemCount} {itemCount === 1 ? "item" : "items"} captured
-                  </span>
-                  {visit.summary ? <span className="mt-1 block max-w-2xl text-sm leading-relaxed">{visit.summary}</span> : null}
-                </span>
-                <Pill tone={tone[visit.status]}>{statusText[visit.status]}</Pill>
-              </PanelRow>
-            ))}
-          </PanelList>
+          <table aria-label="Site visits" className={stackTable}>
+            <thead className={stackHead}>
+              <tr>
+                <th scope="col">Visit</th>
+                <th scope="col">Started</th>
+                <th scope="col" className="text-right!">Captured</th>
+                <th scope="col">State</th>
+              </tr>
+            </thead>
+            <tbody className={stackBody}>
+              {visits.map(({ visit, itemCount }) => (
+                <tr key={visit.id} className={cn(stackRow, "max-sm:grid-cols-2")}>
+                  <td className={cn(stackCell, "max-sm:col-span-2")}>
+                    <Link href={`${base}/visit/${visit.id}`} className="inline-flex min-h-11 items-center font-medium underline-offset-4 hover:underline pointer-fine:min-h-0">
+                      {visit.title}
+                    </Link>
+                    {visit.summary ? <span className="block max-w-xl text-[13px] leading-relaxed text-muted-foreground">{visit.summary}</span> : null}
+                  </td>
+                  <td data-label="Started" className={cn(stackCaption, "whitespace-nowrap text-muted-foreground sm:align-top!")}>
+                    {formatTimestamp(visit.startedAt)}
+                  </td>
+                  <td data-label="Captured" className={cn(stackCaption, "whitespace-nowrap sm:text-right sm:align-top!")}>
+                    {itemCount} {itemCount === 1 ? "item" : "items"}
+                  </td>
+                  <td data-label="State" className={cn(stackCaption, "max-sm:col-span-2 sm:align-top!")}>
+                    <Pill tone={tone[visit.status]}>{statusText[visit.status]}</Pill>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
         </Panel>
       ) : (
         <EmptyState icon={Footprints} title="No site visits yet">

@@ -1,9 +1,21 @@
 "use client";
 
 import Link from "next/link";
+import { useEffect } from "react";
+
+const TITLE = "Something Went Wrong | Studio Anju";
 
 // Shown when a page fails while loading. The reference matches the entry in the server logs.
 export default function PageError({ error, reset }: { error: Error & { digest?: string }; reset: () => void }) {
+  // An error screen cannot set a title the usual way, so the tab is renamed while it shows. Trying again puts the
+  // page's own title back, unless the next page has already set a new one.
+  useEffect(() => {
+    const before = document.title;
+    document.title = TITLE;
+    return () => {
+      if (document.title === TITLE) document.title = before;
+    };
+  }, []);
   return (
     <main className="flex min-h-dvh flex-col items-start justify-center px-6 sm:px-12">
       <p className="text-sm uppercase tracking-[0.3em] text-muted-foreground">Studio Anju</p>

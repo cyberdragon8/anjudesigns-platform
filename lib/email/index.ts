@@ -2,8 +2,23 @@ import "server-only";
 import { randomUUID } from "node:crypto";
 import { appendFileSync } from "node:fs";
 import { Resend } from "resend";
+import { applyFooter, FOOTER_SLOT } from "./footer";
+import { identityFor, platformIdentity } from "./identity";
+import { reasonLine, requireKind, type MessageKindId } from "./kinds";
+import { finishLog, startLog, type Related } from "./log";
+import { decideFor } from "./preferences";
+import type { SkipReason } from "./rules";
+import { unsubscribeHeaders, unsubscribeToken, unsubscribeUrls } from "./unsubscribe-token";
 
-type Email = {
+export type { MessageKindId } from "./kinds";
+export { canSend } from "./preferences";
+export type { Related } from "./log";
+
+export type SendEmailInput = {
+  /** What kind of message this is, from lib/email/kinds.ts. It decides the footer, the unsubscribe link and whether it may go. */
+  kind: MessageKindId;
+  /** The studio the message is sent for. Null only for a platform message to someone who has no studio. */
+  studioId: string | null;
   to: string | string[];
   cc?: string[];
   bcc?: string[];
@@ -17,24 +32,107 @@ type Email = {
   headers?: Record<string, string>;
   attachments?: { filename: string; content: Buffer }[];
   /**
-   * The project this email is about. A read only copy is kept on the project's mail timeline, so everything sent
-   * about a project is in one place. Recording it never stops or undoes the email.
+   * The project this email is about. It is noted in the Email Log, and a read only copy is kept on the project's
+   * mail timeline, so everything sent about a project is in one place. Pass timeline: false when the sender keeps
+   * its own copy there. Recording it never stops or undoes the email.
    */
-  project?: { studioId: string; projectId: string };
+  project?: { studioId: string; projectId: string; timeline?: boolean };
+  /** The record the message is about, such as a thread, a signature request or an invoice. Shown in the Email Log. */
+  related?: Related;
+  /** Replaces the kind's usual "You are receiving this because ..." line when something more exact can be said. */
+  reason?: string;
+  /** The signed in person whose action sent this, when there was one. */
+  triggeredBy?: string | null;
 };
+
+export type SendEmailResult = {
+  /** True when the provider accepted the message. False when it was skipped. A provider failure throws. */
+  ok: boolean;
+  /** The Email Log entry, or null if the log could not be written. */
+  logId: string | null;
+  /** Why an optional message was not sent, such as "unsubscribed". */
+  skipped?: SkipReason;
+  /** The mail provider's id, used to match delivery updates. */
+  id: string | null;
+};
+
+type Email = Omit<SendEmailInput, "kind" | "studioId" | "project" | "related" | "reason" | "triggeredBy"> & { kind: string };
 
 const from = process.env.EMAIL_FROM ?? "Studio Anju <no-reply@studioanju.com.au>";
 
-/** Sends one email and returns the mail provider's id for it, used to match delivery updates. */
-export async function sendEmail(email: Email): Promise<{ id: string | null }> {
-  const id = await deliver(email);
-  if (email.project) {
+/** Where links in messages point: the app's public address. */
+export function appBaseUrl(): string {
+  if (process.env.NEXT_PUBLIC_APP_URL) return process.env.NEXT_PUBLIC_APP_URL.replace(/\/$/, "");
+  if (process.env.NODE_ENV !== "production" && process.env.BETTER_AUTH_URL) return process.env.BETTER_AUTH_URL.replace(/\/$/, "");
+  return `https://app.${process.env.NEXT_PUBLIC_ROOT_DOMAIN ?? "studioanju.com.au"}`;
+}
+
+const bare = (address: string) => (address.match(/<([^>]+)>/)?.[1] ?? address).trim().toLowerCase();
+
+/**
+ * Sends one email. Every email goes through here, so every one is identified, explained, checked and logged:
+ * - the footer names the sender (the studio, or the platform for its own messages) and says why the person is
+ *   receiving it;
+ * - an optional message carries an unsubscribe link and the one click unsubscribe headers, and is skipped when
+ *   the person has opted out or their address has bounced or been marked as spam;
+ * - the attempt is written to the Email Log, sent or not.
+ * Returns { ok, logId, skipped? }. Throws only when the provider refuses the message, after logging the failure.
+ */
+export async function sendEmail(input: SendEmailInput): Promise<SendEmailResult> {
+  const kind = requireKind(input.kind);
+  const to = (Array.isArray(input.to) ? input.to : [input.to]).filter(Boolean);
+  if (!to.length) throw new Error("An email needs someone to send to");
+  const optional = kind.class === "optional";
+  if (optional && (to.length !== 1 || input.cc?.length || input.bcc?.length)) throw new Error("An optional message goes to one person at a time, so each has their own unsubscribe link");
+  const studioId = input.studioId ?? input.project?.studioId ?? null;
+  const address = bare(to[0]);
+
+  const [{ identity, studioName }, decision] = await Promise.all([
+    identityFor(kind, studioId).catch(() => ({ identity: platformIdentity(), studioName: "your studio" })),
+    decideFor(studioId, "email", address, kind),
+  ]);
+
+  let unsubscribeUrl: string | null = null;
+  let headers = input.headers;
+  if (optional && studioId) {
+    const urls = unsubscribeUrls(appBaseUrl(), unsubscribeToken({ studioId, channel: "email", address, kind: kind.id }));
+    unsubscribeUrl = urls.page;
+    headers = { ...input.headers, ...unsubscribeHeaders(urls.oneClick) };
+  }
+  const message = applyFooter({ html: input.html, text: input.text }, { identity, reason: input.reason ?? reasonLine(kind, studioName), unsubscribeUrl });
+
+  const logId = await startLog({
+    studioId,
+    channel: "email",
+    kind,
+    to,
+    ccCount: (input.cc?.length ?? 0) + (input.bcc?.length ?? 0),
+    subject: input.subject,
+    text: message.text,
+    html: message.html,
+    projectId: input.project?.projectId ?? null,
+    related: input.related ?? null,
+    triggeredBy: input.triggeredBy ?? null,
+    skipped: decision.send ? null : decision.reason,
+  });
+  if (!decision.send) return { ok: false, logId, skipped: decision.reason, id: null };
+
+  let id: string | null;
+  try {
+    id = await deliver({ to, cc: input.cc, bcc: input.bcc, subject: input.subject, html: message.html, text: message.text, replyTo: input.replyTo, fromName: input.fromName, from: input.from, headers, attachments: input.attachments, kind: kind.id });
+  } catch (error) {
+    await finishLog(logId, "failed", { error: (error as Error).message });
+    throw error;
+  }
+  await finishLog(logId, "sent", { providerId: id });
+
+  if (input.project && input.project.timeline !== false) {
     // Loaded on demand: project mail itself sends through this file.
     await import("@/lib/mail/platform-log")
-      .then(({ logPlatformEmail }) => logPlatformEmail({ ...email.project!, to: Array.isArray(email.to) ? email.to : [email.to], subject: email.subject, text: email.text, providerId: id }))
+      .then(({ logPlatformEmail }) => logPlatformEmail({ studioId: input.project!.studioId, projectId: input.project!.projectId, to, subject: input.subject, text: input.text, providerId: id }))
       .catch((error: Error) => console.error("Recording a project email failed", error.message));
   }
-  return { id };
+  return { ok: true, logId, id };
 }
 
 async function deliver(email: Email): Promise<string | null> {
@@ -45,7 +143,7 @@ async function deliver(email: Email): Promise<string | null> {
     const id = `capture-${randomUUID()}`;
     appendFileSync(
       capture,
-      `${JSON.stringify({ id, to: to.join(", "), cc: email.cc ?? [], bcc: email.bcc ?? [], from: email.from ?? null, subject: email.subject, text: email.text, replyTo: email.replyTo ?? null, attachments: (email.attachments ?? []).map((a) => a.filename) })}\n`,
+      `${JSON.stringify({ id, to: to.join(", "), cc: email.cc ?? [], bcc: email.bcc ?? [], from: email.from ?? null, subject: email.subject, text: email.text, replyTo: email.replyTo ?? null, kind: email.kind, headers: email.headers ?? {}, attachments: (email.attachments ?? []).map((a) => a.filename) })}\n`,
     );
     return id;
   }
@@ -117,11 +215,13 @@ export function codeBlock(code: string, expires = "Expires in 10 minutes") {
 </td></tr></table>`;
 }
 
-export function layout(title: string, body: string, opts: { eyebrow?: string; preheader?: string; reason?: string } = {}) {
+/**
+ * The shared look of every platform email. The footer that names the sender, says why the person is receiving it
+ * and carries the unsubscribe link is put in by sendEmail, where the kind and the recipient are known.
+ */
+export function layout(title: string, body: string, opts: { eyebrow?: string; preheader?: string } = {}) {
   const preheader = opts.preheader ? `<div style="display:none;max-height:0;overflow:hidden;opacity:0">${escapeHtml(opts.preheader)}&#8199;&#65279;&#847;&#8199;&#65279;&#847;&#8199;&#65279;&#847;&#8199;&#65279;&#847;&#8199;&#65279;&#847;</div>` : "";
   const eyebrow = opts.eyebrow ? `<p style="margin:0 0 14px;font-family:${sans};font-size:11px;font-weight:600;letter-spacing:0.22em;text-transform:uppercase;color:${brand}">${escapeHtml(opts.eyebrow)}</p>` : "";
-  const year = new Date().getFullYear();
-  const reason = opts.reason ?? "You are receiving this because you have an account with Studio Anju or a studio that uses it.";
   return `<!doctype html><html lang="en-AU"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light"><meta name="supported-color-schemes" content="light"><title>${escapeHtml(title)}</title>
 <style>@media (max-width:600px){.pad{padding-left:24px!important;padding-right:24px!important}.title{font-size:26px!important}.foot td{display:block!important;width:100%!important;text-align:left!important}.foot .links{padding-top:14px!important}}</style></head>
 <body style="margin:0;padding:0;background:${paper};font-family:${sans};color:${ink};-webkit-font-smoothing:antialiased">${preheader}
@@ -148,6 +248,6 @@ ${body}
 </td>
 </tr></table>
 </td></tr>
-<tr><td style="padding:20px 28px 0;text-align:center;font-size:11px;line-height:1.7;color:#9a948a">${escapeHtml(reason)}<br>&copy; ${year} Studio Anju. Brisbane, Australia.</td></tr>
+<tr><td style="padding:20px 28px 0">${FOOTER_SLOT}</td></tr>
 </table></td></tr></table></body></html>`;
 }

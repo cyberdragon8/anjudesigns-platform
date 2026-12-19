@@ -74,7 +74,7 @@ test("renders: from a description, new versions, from the 3D plan, and privacy",
   await expect(text(page, "Indicative visualisation only.")).toBeVisible();
   await expect(text(page, /Armchair: Zebrawood Armchair from Render Check Supplier/)).toBeVisible();
   await expect(text(page, "Evening light.")).toBeVisible();
-  await page.getByText("Show the Full Instruction Given to AI").filter(shown).click();
+  await page.getByText("Show the Full Instruction Used").filter(shown).click();
   await expect(text(page, /No people, no text, no logos/)).toBeVisible();
 
   // The picture is private.

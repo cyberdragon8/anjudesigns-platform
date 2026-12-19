@@ -12,11 +12,12 @@ import { formatMoney } from "@/lib/pricing/money";
 import { matchScore, rankSuggestions } from "@/lib/search/suggest";
 import { accentSoft, accentText } from "@/lib/ui/accents";
 import { cn } from "@/lib/utils";
+import { formatAuPhone } from "@/lib/validation/common";
 
 // The pipeline: a column for each stage, or a list, with a search box that filters as you type and jumps to a
 // lead when one is chosen.
 
-const texts = (l: LeadCard) => [l.clientName, l.contact, l.email ?? "", l.phone ?? "", (l.phone ?? "").replace(/\s+/g, ""), l.siteAddress ?? ""];
+const texts = (l: LeadCard) => [l.clientName, l.contact, l.email ?? "", l.phone ?? "", formatAuPhone(l.phone), formatAuPhone(l.phone).replace(/\s+/g, ""), l.siteAddress ?? ""];
 
 function Meta({ lead }: { lead: LeadCard }) {
   const parts = [lead.typeLabel, lead.rooms ? `${lead.rooms} ${lead.rooms === 1 ? "room" : "rooms"}` : null, lead.budgetCents ? `${formatMoney(lead.budgetCents)} budget` : null].filter(Boolean);

@@ -2,6 +2,7 @@ import { formatMoney, formatPercent } from "@/lib/pricing/money";
 import { defaultTerms, orderClauses } from "./defaults";
 import { feeBreakdown, feeHeadline, listText, numberWords } from "./fees";
 import { proposalTypeLabels, type AgreementContent, type AgreementDocument, type Block, type Clause, type DocSection, type LibraryClause, type ProposalSettings, type ProposalType } from "./types";
+import { formatAbn, formatAuPhone } from "@/lib/validation/common";
 
 // Turns what the designer wrote into the agreement the client reads: placeholders filled, amounts worked out,
 // clauses chosen. Pure, so the live preview in the browser, the PDF, the signing page and the tests all
@@ -44,6 +45,7 @@ export function placeholderValues(content: AgreementContent, type: ProposalType)
     damageDays: numberWords(terms.damageReportDays),
     storageDays: numberWords(terms.storageDays),
     noticeDays: numberWords(terms.noticeDays),
+    orderDeposit: formatPercent(terms.orderDepositBps),
   };
 }
 
@@ -120,8 +122,8 @@ export function renderAgreement(content: AgreementContent, type: ProposalType): 
 
   const terms = selectedClauses(content.clauses).map((c, i) => ({ number: i + 1, heading: fill(c.heading.trim()), blocks: blocks(c.body) }));
 
-  const client = [values.clientName, content.client.attention.trim() ? `Attention: ${content.client.attention.trim()}` : "", content.client.address.trim() || content.siteAddress.trim(), content.client.phone.trim(), content.client.email.trim()].filter(Boolean);
-  const designer = [values.studioLegalName, studio.abn.trim() ? `ABN ${studio.abn.trim()}` : "", studio.address.trim(), ...studio.contactLines.map((l) => l.trim()), studio.phone.trim(), studio.email.trim()].filter(Boolean);
+  const client = [values.clientName, content.client.attention.trim() ? `Attention: ${content.client.attention.trim()}` : "", content.client.address.trim() || content.siteAddress.trim(), formatAuPhone(content.client.phone), content.client.email.trim()].filter(Boolean);
+  const designer = [values.studioLegalName, studio.abn.trim() ? `ABN ${formatAbn(studio.abn)}` : "", studio.address.trim(), ...studio.contactLines.map((l) => l.trim()), formatAuPhone(studio.phone), studio.email.trim()].filter(Boolean);
 
   return {
     kind: "agreement",
@@ -134,7 +136,7 @@ export function renderAgreement(content: AgreementContent, type: ProposalType): 
     sections,
     terms,
     signatures: { client: values.clientName, studio: values.studioLegalName, signatories: studio.signatories.map((s) => s.trim()).filter(Boolean) },
-    footer: [studio.website.trim(), studio.phone.trim(), studio.email.trim()].filter(Boolean),
+    footer: [studio.website.trim(), formatAuPhone(studio.phone), studio.email.trim()].filter(Boolean),
   };
 }
 
@@ -163,7 +165,7 @@ export function missingForSending(content: AgreementContent): string[] {
   if (!content.client.email.trim()) missing.push("the client's email");
   if (!content.siteAddress.trim()) missing.push("the site address");
   if (content.fee.exGstCents <= 0) missing.push("the design fee");
-  if (!content.studio.legalName.trim()) missing.push("your studio's legal name, in Proposal Settings");
+  if (!content.studio.legalName.trim()) missing.push("your business name, in Proposal Settings");
   if (!content.studio.address.trim()) missing.push("your studio's address, in Proposal Settings");
   return missing;
 }
@@ -179,6 +181,7 @@ export type StartFacts = {
 };
 
 // A fresh proposal for a lead or project, from the studio's settings and what is known about the client.
+// depositBps is the finance settings' share, used when Proposal Settings do not set their own.
 export function newAgreementContent(input: { settings: ProposalSettings; type: ProposalType; facts: StartFacts; gstRegistered: boolean; depositBps: number; feeCents: number }): AgreementContent {
   const { settings, type, facts } = input;
   const t = settings.types[type];
@@ -191,7 +194,7 @@ export function newAgreementContent(input: { settings: ProposalSettings; type: P
     rooms: [...facts.rooms],
     serviceName: t.serviceName,
     projectText: settings.projectText,
-    fee: { exGstCents: input.feeCents, gstRegistered: input.gstRegistered, depositBps: input.depositBps, balanceBusinessDays: 10 },
+    fee: { exGstCents: input.feeCents, gstRegistered: input.gstRegistered, depositBps: settings.depositBps ?? input.depositBps, balanceBusinessDays: settings.balanceBusinessDays },
     feeText: settings.feeText,
     scopeIntro: t.scopeIntro,
     scope: t.scope.map((s) => ({ ...s })),

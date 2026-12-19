@@ -45,7 +45,7 @@ export function StageSelect({ projectId, stage, dates }: { projectId: string; st
         </p>
         {dates ? <p className="text-sm text-muted-foreground">{dates}</p> : null}
       </div>
-      <div role="radiogroup" aria-label="Project stage" aria-busy={pending || undefined} className="mt-4 grid grid-cols-7 gap-1.5 max-sm:-mx-1 max-sm:flex max-sm:overflow-x-auto max-sm:px-1 max-sm:pb-1">
+      <div role="radiogroup" aria-label="Project stage" aria-busy={pending || undefined} className="mt-2.5 grid grid-cols-7 gap-1.5 max-sm:-mx-1 max-sm:flex max-sm:overflow-x-auto max-sm:px-1 max-sm:pb-1">
         {stages.map((s, i) => {
           const done = i < current;
           const on = i === current;
@@ -57,19 +57,17 @@ export function StageSelect({ projectId, stage, dates }: { projectId: string; st
               aria-checked={on}
               onClick={() => choose(s.value)}
               className={cn(
-                "group relative flex min-h-14 min-w-0 flex-col justify-between gap-2 overflow-hidden rounded-xl px-3 py-2.5 text-left text-[13px] transition-colors max-sm:min-w-28",
+                "group relative flex h-10 min-w-0 items-center gap-2 overflow-hidden rounded-lg px-3 text-left text-[13px] transition-colors max-sm:min-w-32 pointer-coarse:h-11",
                 on && cn(accentSolid[stageAccent[s.value]], "shadow-[var(--shadow-soft)]"),
                 done && cn(accentSoft[stageAccent[s.value]], "hover:brightness-95"),
                 !on && !done && "text-muted-foreground ring-1 ring-inset ring-border hover:text-foreground hover:ring-foreground/25",
               )}
             >
               {/* A coloured edge along the top shows each stage's colour, even before it is reached. */}
-              {!on && !done ? <span aria-hidden className={cn("absolute inset-x-3 top-0 h-[3px] rounded-b-full opacity-60", accentSolid[stageAccent[s.value]])} /> : null}
-              <span className="flex items-center justify-between gap-2">
-                <span className={cn("text-[11px] font-semibold tabular-nums", on ? "opacity-75" : done ? "opacity-80" : "text-muted-foreground")}>{String(i + 1).padStart(2, "0")}</span>
-                {done ? <Check aria-hidden className="size-3.5" strokeWidth={2.5} /> : null}
-              </span>
-              <span className={cn("truncate", on && "font-semibold")}>{s.label}</span>
+              {!on && !done ? <span aria-hidden className={cn("absolute inset-x-3 top-0 h-[2px] rounded-b-full opacity-60", accentSolid[stageAccent[s.value]])} /> : null}
+              <span className={cn("text-[11px] font-semibold tabular-nums", on ? "opacity-75" : done ? "opacity-80" : "text-muted-foreground")}>{i + 1}</span>
+              <span className={cn("min-w-0 flex-1 truncate", on && "font-semibold")}>{s.label}</span>
+              {done ? <Check aria-hidden className="size-3.5 shrink-0" strokeWidth={2.5} /> : null}
             </button>
           );
         })}

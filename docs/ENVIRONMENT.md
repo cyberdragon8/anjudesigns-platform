@@ -24,7 +24,7 @@ AI calls go through the Vercel AI Gateway. On Vercel the deployment is authentic
 | Variable | What It Does | Used In | Default |
 |---|---|---|---|
 | `DATABASE_URL_UNPOOLED` | Direct database connection for migrations | `drizzle.config.ts` | Falls back to `DATABASE_URL` |
-| `NEXT_PUBLIC_ROOT_DOMAIN` | The root domain. The `app.` and `www.` hosts are derived from it | `proxy.ts`, `lib/auth/index.ts`, `app/api/cron/presentation-reminders/route.ts`, `app/api/webhooks/resend-inbound/route.ts` | `studioanju.com.au` |
+| `NEXT_PUBLIC_ROOT_DOMAIN` | The root domain. The `app.` and `www.` hosts are derived from it | `proxy.ts`, `lib/auth/index.ts`, `lib/metadata/index.ts`, `app/api/cron/presentation-reminders/route.ts`, `app/api/webhooks/resend-inbound/route.ts` | `studioanju.com.au` |
 | `EMAIL_FROM` | The From line on outgoing email | `lib/email/index.ts` | A no-reply address on the root domain |
 | `NEXT_PUBLIC_APP_URL` | Address used by the Sign In link on the public holding page | `app/page.tsx` | Empty, so the link is relative. Leave unset unless the public site is served from a different address to the app |
 
@@ -46,6 +46,22 @@ AI calls go through the Vercel AI Gateway. On Vercel the deployment is authentic
 | `MESSAGEMEDIA_API_KEY` | Optional | SMS provider key | `lib/sms/index.ts` | Text messages are skipped. Email still goes |
 | `MESSAGEMEDIA_API_SECRET` | Optional | SMS provider secret | `lib/sms/index.ts` | Text messages are skipped. Email still goes |
 | `MESSAGEMEDIA_SENDER` | Optional | Sender name shown on texts | `lib/sms/index.ts` | The provider's default sender |
+| `PLATFORM_OPERATOR_NAME` | Set before launch | The business that runs the platform, named in the footer of platform emails to studio users (sign in codes, security notices, summaries) | `lib/email/identity.ts` | "Studio Anju" |
+| `PLATFORM_OPERATOR_ABN` | Set before launch | That business's ABN, shown in the same footer | `lib/email/identity.ts` | No ABN is shown |
+| `PLATFORM_OPERATOR_ADDRESS` | Set before launch | Its postal or street address | `lib/email/identity.ts` | No address is shown |
+| `PLATFORM_OPERATOR_EMAIL` | Set before launch | A contact email for it | `lib/email/identity.ts` | `SUPPORT_EMAIL`, else no email is shown |
+| `PLATFORM_OPERATOR_PHONE` | Optional | A contact phone for it | `lib/email/identity.ts` | No phone is shown |
+
+Unsubscribe links are signed with `BETTER_AUTH_SECRET` and point at `NEXT_PUBLIC_APP_URL` when it is set, otherwise at the `app.` host of `NEXT_PUBLIC_ROOT_DOMAIN`. Changing the secret breaks unsubscribe links in emails already sent, so keep the old links working for at least 30 days before rotating it. A studio's own footer details come from its studio details under Settings, Proposals, not from the environment.
+
+## Website Enquiries
+
+The studio's website posts its enquiry form to `/api/public/enquiry`, and each enquiry becomes a lead. See [reference/enquiry-intake.md](reference/enquiry-intake.md) for the request format.
+
+| Variable | What it is | Without it |
+|---|---|---|
+| `ENQUIRY_SECRET` | The secret shared with the website, used to sign each enquiry. At least 16 characters; use 32 random bytes, such as `openssl rand -hex 32`. Set the same value on the website | The address answers 404 and no enquiries are taken. This is the default |
+| `ENQUIRY_STUDIO_SLUG` | The slug of the studio that receives enquiries, such as `studio-anju` | The only studio is used when exactly one exists (test studios aside). With more than one, the address answers 404 |
 
 ## Card Payments
 

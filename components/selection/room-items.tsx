@@ -8,6 +8,7 @@ import { toast } from "sonner";
 import { addOption, addSuggestedSlots, chooseOption, deleteSlot, findOptions, removeOption, saveSlot, searchCatalogue, suggestRoomSlots } from "@/app/(app)/projects/selection-actions";
 import { applyServerErrors, FormError, genericFailure, TextField } from "@/components/form/field";
 import { HelpTip } from "@/components/help-tip";
+import { useMarginGuard } from "@/components/pricing/margin-guard";
 import { Button } from "@/components/ui/button";
 import { ConfirmInline } from "@/components/ui/confirm-inline";
 import { FitLine, type FitNote } from "@/components/sourcing/fit-pill";
@@ -62,9 +63,10 @@ function SlotForm({ projectId, roomId, slotId, initial, canSeeCosts, onDone }: {
   const router = useRouter();
   const [formError, setFormError] = useState<string | null>(null);
   const form = useForm<SlotInput>({ resolver: zodResolver(slotSchema), mode: "onTouched", defaultValues: initial });
+  const guard = useMarginGuard();
   const onSubmit = form.handleSubmit(async (values) => {
     setFormError(null);
-    const result = await saveSlot(projectId, roomId, slotId, values).catch(() => null);
+    const result = await guard.run((ack) => saveSlot(projectId, roomId, slotId, values, ack)).catch(() => null);
     if (!result) return setFormError(genericFailure);
     if (!result.ok) return "fieldErrors" in result ? applyServerErrors<SlotInput>(form.setError, result.fieldErrors) : setFormError(result.formError);
     toast.success(slotId ? "Item saved" : "Item added");
@@ -74,6 +76,7 @@ function SlotForm({ projectId, roomId, slotId, initial, canSeeCosts, onDone }: {
   return (
     <FormProvider {...form}>
       <form onSubmit={onSubmit} noValidate aria-label={slotId ? "Edit item" : "Add item"} className="grid gap-4 rounded-xl bg-background/70 p-5 ring-1 ring-foreground/[0.08] sm:p-6">
+        {guard.dialog}
         <div className="grid gap-4 sm:grid-cols-[1.2fr_6rem_1.4fr]">
           <TextField<SlotInput> name="name" label="What Is Needed" maxLength={80} placeholder="For example, Sofa" autoComplete="off" autoFocus />
           <TextField<SlotInput> name="quantity" label="Quantity" inputMode="numeric" autoComplete="off" />

@@ -106,7 +106,7 @@ export function PasskeyManager({ passkeys }: { passkeys: Row[] }) {
   const supported = usePasskeySupport();
   const [formError, setFormError] = useState<string | null>(null);
   // Checked when Add is pressed, not when the box loses focus: adding a passkey is optional, so an empty box is not a mistake.
-  const form = useForm<PasskeyNameInput>({ resolver: zodResolver(passkeyNameSchema), mode: "onSubmit", defaultValues: { name: "" } });
+  const form = useForm<PasskeyNameInput>({ resolver: zodResolver(passkeyNameSchema), mode: "onTouched", defaultValues: { name: "" } });
 
   const add = form.handleSubmit(async (values) => {
     setFormError(null);

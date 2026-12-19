@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { mailTo, people, signIn } from "./fixtures";
+import { continuePastMargin, mailTo, people, signIn } from "./fixtures";
 
 const shown = { visible: true } as const;
 const form = (page: Page, name: string) => page.getByRole("form", { name }).filter(shown);
@@ -30,7 +30,7 @@ test("team: add a designer, change role, safeguards, and removal signs them out"
 
   await button(page, "Add to Team").click();
   await expect(text(page, "Enter their name")).toBeVisible();
-  await expect(text(page, "Enter your email address")).toBeVisible();
+  await expect(text(page, "Enter an email address like name@example.com")).toBeVisible();
   const invite = form(page, "Add a team member");
   await invite.getByLabel("Name").fill("Devon Draft");
   await invite.getByLabel("Email Address").fill(people.pmDesigner.email);
@@ -153,6 +153,8 @@ test("client pricing: markup, discount and an exact price on one item", async ({
   await expect(text(page, "Enter the percentage to use")).toBeVisible();
   await page.getByLabel("Markup on Trade Cost (%)").filter(shown).fill("30");
   await button(page, "Save Project").click();
+  // Cost plus 30% earns 23% of the price, under the 25% target, so the margin check asks for a reason.
+  expect(await continuePastMargin(page)).toBe(true);
   await page.waitForURL(/\/projects\/[0-9a-f-]{36}$/);
   await page.goto(`${projectUrl}/schedule`);
   await expect(text(page, "Client prices on this project are trade cost plus 30%")).toBeVisible();
@@ -243,7 +245,7 @@ test("renders: one item can be changed in a finished render, and furniture can b
   await page.waitForURL((url) => /\/renders\/[0-9a-f-]{36}$/.test(url.pathname) && url.toString() !== firstUrl);
   await expect(page.getByRole("img", { name: "Before the Change" }).filter(shown)).toBeVisible({ timeout: 40_000 });
   await expect(page.getByRole("img", { name: "Render of Lounge" }).filter(shown)).toBeVisible();
-  await page.getByText("Show the Full Instruction Given to AI").filter(shown).click();
+  await page.getByText("Show the Full Instruction Used").filter(shown).click();
   await expect(text(page, /Change one thing only: the sofa\. Replace it with this product: Change Test Sofa/)).toBeVisible();
   await expect(text(page, /Keep everything else exactly as it is in image 1/)).toBeVisible();
   await page.goto(`${projectUrl}/renders`);

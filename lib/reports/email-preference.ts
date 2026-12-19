@@ -1,9 +1,10 @@
 import "server-only";
 import { createHmac, timingSafeEqual } from "node:crypto";
-import { and, desc, eq, inArray } from "drizzle-orm";
+import { and, eq, inArray } from "drizzle-orm";
 import { db } from "@/lib/db";
 import { audit } from "@/lib/db/audit";
-import { auditLog } from "@/lib/db/schema";
+import { auditLog, users } from "@/lib/db/schema";
+import { setPreference, subscribedTo } from "@/lib/email/preferences";
 
 // Whether each studio admin gets the monthly summary email. On unless they turn it off, on the Reports page or
 // with the link in the email. Each choice is kept in the audit log, so there is a record of who changed it and
@@ -13,21 +14,13 @@ export const EMAIL_ON = "reports.monthly_email_on";
 export const EMAIL_OFF = "reports.monthly_email_off";
 export const EMAIL_SENT = "reports.monthly_email_sent";
 
-// The latest choice for each person in the studio. People with no choice recorded are on.
+// The latest choice for each person in the studio. People with no choice recorded are on. The choice now lives
+// with every other optional message (lib/email/preferences); one made before that is read from the audit log.
 export async function monthlyEmailChoices(studioId: string, userIds: string[]): Promise<Map<string, boolean>> {
   const out = new Map(userIds.map((id) => [id, true]));
   if (!userIds.length) return out;
-  const rows = await db
-    .select({ userId: auditLog.targetId, action: auditLog.action })
-    .from(auditLog)
-    .where(and(eq(auditLog.studioId, studioId), eq(auditLog.targetType, "user"), inArray(auditLog.targetId, userIds), inArray(auditLog.action, [EMAIL_ON, EMAIL_OFF])))
-    .orderBy(desc(auditLog.createdAt));
-  const seen = new Set<string>();
-  for (const row of rows) {
-    if (!row.userId || seen.has(row.userId)) continue;
-    seen.add(row.userId);
-    out.set(row.userId, row.action === EMAIL_ON);
-  }
+  const people = await db.select({ id: users.id, email: users.email }).from(users).where(inArray(users.id, userIds));
+  for (const person of people) out.set(person.id, await subscribedTo(studioId, person.email, "monthly_summary"));
   return out;
 }
 
@@ -36,6 +29,9 @@ export async function monthlyEmailOn(studioId: string, userId: string) {
 }
 
 export async function setMonthlyEmail(studioId: string, userId: string, on: boolean, via: "reports" | "email") {
+  const [person] = await db.select({ email: users.email }).from(users).where(eq(users.id, userId)).limit(1);
+  if (person) await setPreference({ studioId, address: person.email, kind: "monthly_summary", subscribed: on, method: via === "reports" ? "preference_centre" : "unsubscribe_link", changedBy: via === "reports" ? userId : null });
+  // Still written here too: it is the record older links and reports read.
   await audit({ studioId, userId: via === "reports" ? userId : null, action: on ? EMAIL_ON : EMAIL_OFF, targetType: "user", targetId: userId, meta: { via } });
 }
 
@@ -50,6 +46,8 @@ export async function monthsSent(studioId: string, month: string): Promise<Set<s
 
 // ---------- The unsubscribe link ----------
 
+// Emails sent before every optional message shared one unsubscribe page carry this older link. It still works.
+// New emails use the link from lib/email/unsubscribe-token.
 // The link in each email turns the email off for that person only. It carries the studio and person, signed with
 // the app's secret, so it cannot be changed to turn off someone else's email.
 function secret() {

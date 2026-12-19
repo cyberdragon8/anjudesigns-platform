@@ -29,6 +29,10 @@ The package manager is pnpm. Node 24 is pinned in `.nvmrc`. `package.json` requi
 | `pnpm exec playwright test --project=phone` | The device audit on the phone profile |
 | `SEED_ADMIN_EMAILS="first@example.com,second@example.com" pnpm db:seed` | Seed two admins. The first becomes a platform `super_admin` if the seed creates the account |
 
+## The Share Picture and Icons
+
+`node scripts/build-share-image.mjs` draws the picture shown when a link is shared (`public/brand/studio-anju-share.png`) from the white wordmark in `public/brand/`, and makes the 192 pixel icon and `app/favicon.ico` from the main icon. The results are committed, so run it only when the brand changes. It uses `sips`, which ships with macOS, and fetches the body typeface from Google Fonts, falling back to a built-in typeface when offline. See [Page Titles and Metadata](metadata.md).
+
 ## Before Opening a Pull Request
 
 ```bash

@@ -136,6 +136,8 @@ export async function addToRoom(input: unknown) {
   let slotId = parsed.data.slotId;
   if (!slotId) {
     const created = await saveSlot(projectId, roomId, null, { name: newItemName, searchTerms: "", quantity: "1", notes: "", clientPrice: "" });
+    // A new item has no client price yet, so the margin check never stops it.
+    if (!created.ok && "marginWarning" in created) return fail("The item could not be added. Try again.");
     if (!created.ok) return "fieldErrors" in created ? { ok: false as const, fieldErrors: { newItemName: created.fieldErrors.name } } : created;
     if (!("id" in created) || !created.id) return fail("The item could not be added. Try again.");
     slotId = created.id;

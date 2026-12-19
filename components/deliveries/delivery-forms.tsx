@@ -6,11 +6,13 @@ import { useId, useState } from "react";
 import { FormProvider, useForm, useWatch } from "react-hook-form";
 import { toast } from "sonner";
 import { deleteEvent, removeFeedToken, resetFeedToken, saveEvent, saveLineDates, sendEventEmail } from "@/app/(app)/projects/delivery-actions";
-import { applyServerErrors, FormError, genericFailure, SelectField, TextAreaField, TextField } from "@/components/form/field";
+import { applyServerErrors, EmailField, FormError, genericFailure, PhoneField, SelectField, TextAreaField, TextField, DateField } from "@/components/form/field";
+import { FormPage } from "@/components/form/form-page";
 import { Button } from "@/components/ui/button";
 import { dangerOutline, dangerSolid, quietButton } from "@/components/ui/panel";
 import { destinationLabels, destinations, eventKindLabels, eventKinds, eventStatusLabels, eventStatuses } from "@/lib/deliveries/calendar";
 import { eventEmailSchema, eventSchema, lineDatesSchema, type EventEmailInput, type EventInput, type LineDatesInput } from "@/lib/validation/deliveries";
+import { formatAuPhone } from "@/lib/validation/common";
 
 type Failure = { ok: false; fieldErrors?: Record<string, string[] | undefined>; formError?: string } | null;
 const options = <T extends string>(values: readonly T[], labels: Record<T, string>) => values.map((value) => ({ value, label: labels[value] }));
@@ -25,7 +27,7 @@ export function EventForm({ projectId, projects, people, eventId, initial, doneH
   const projectFieldId = useId();
   const [project, setProject] = useState(projectId ?? "");
   const [formError, setFormError] = useState<string | null>(null);
-  const form = useForm<EventInput>({ resolver: zodResolver(eventSchema), mode: "onTouched", defaultValues: initial });
+  const form = useForm<EventInput>({ resolver: zodResolver(eventSchema), mode: "onTouched", defaultValues: { ...initial, tradePhone: formatAuPhone(initial.tradePhone) } });
   const kind = useWatch({ control: form.control, name: "kind" });
 
   const submit = form.handleSubmit(async (values) => {
@@ -44,10 +46,10 @@ export function EventForm({ projectId, projects, people, eventId, initial, doneH
   });
 
   return (
-    <FormProvider {...form}>
-      <form onSubmit={submit} noValidate aria-label={eventId ? "Edit event" : "Add event"} className="grid max-w-3xl gap-x-4 gap-y-2 sm:grid-cols-2">
+    // A compact form in place. FormPage keeps saving from the keyboard and the warning before leaving with changes.
+    <FormPage form={form} onSubmit={submit} label={eventId ? "Edit event" : "Add event"} embedded className="max-w-5xl" bodyClassName="grid gap-x-3 gap-y-0.5 sm:grid-cols-2 lg:grid-cols-4">
         {projects ? (
-          <div className="grid gap-1 sm:col-span-2">
+          <div className="grid gap-1 sm:col-span-2 lg:col-span-4 lg:max-w-md">
             <label htmlFor={projectFieldId} className="flex min-h-6 items-center text-sm font-medium">
               Project
             </label>
@@ -64,35 +66,35 @@ export function EventForm({ projectId, projects, people, eventId, initial, doneH
         ) : null}
         <SelectField<EventInput> name="kind" label="Kind of Event" placeholder="Choose a Kind" options={options(eventKinds, eventKindLabels)} />
         <SelectField<EventInput> name="status" label="Status" placeholder="Choose a Status" options={options(eventStatuses, eventStatusLabels)} />
-        <div className="sm:col-span-2">
-          <TextField<EventInput> name="title" label="Title" maxLength={120} autoComplete="off" hint="For example, Sofa and Armchairs Delivered" />
-        </div>
-        <TextField<EventInput> name="eventDate" label="Date" type="date" />
-        <div className="grid grid-cols-2 gap-4">
+        <DateField<EventInput> name="eventDate" label="Date" />
+        <div className="grid grid-cols-2 gap-3">
           <TextField<EventInput> name="startTime" label="From" type="time" />
           <TextField<EventInput> name="endTime" label="To" type="time" />
         </div>
         <div className="sm:col-span-2">
-          <TextField<EventInput> name="location" label="Address" maxLength={300} autoComplete="off" hint="Leave the times empty for an all day event" />
+          <TextField<EventInput> name="title" label="Title" maxLength={120} autoComplete="off" hint="For example, Sofa and Armchairs Delivered" />
+        </div>
+        <div className="sm:col-span-2">
+          <TextField<EventInput> name="location" label="Address" maxLength={300} autoComplete="off" placeholder="Street, suburb, state and postcode" hint="Leave the times empty for an all day event" />
         </div>
         <SelectField<EventInput> name="responsibleUserId" label="Who Is Responsible" placeholder="Nobody Yet" allowEmpty options={people.map((p) => ({ value: p.id, label: p.name }))} />
         {kind === "trade" ? (
-          <fieldset className="grid gap-x-4 gap-y-2 rounded-xl bg-background/60 p-4 ring-1 ring-foreground/[0.06] sm:col-span-2 sm:grid-cols-2">
-            <legend className="px-1 text-sm font-semibold">The Trade</legend>
+          <fieldset className="grid gap-x-3 gap-y-0.5 rounded-xl bg-background/60 px-4 pb-1 pt-3 ring-1 ring-foreground/[0.07] sm:col-span-2 sm:grid-cols-2 lg:col-span-4 lg:grid-cols-4">
+            <legend className="px-1 text-[13px] font-semibold">The Trade</legend>
             <TextField<EventInput> name="tradeName" label="Trade Name" maxLength={120} autoComplete="off" />
             <TextField<EventInput> name="tradeCompany" label="Company" maxLength={120} autoComplete="off" />
-            <TextField<EventInput> name="tradeEmail" label="Email" type="email" inputMode="email" autoComplete="off" />
-            <TextField<EventInput> name="tradePhone" label="Phone" type="tel" inputMode="tel" maxLength={40} autoComplete="off" />
+            <EmailField<EventInput> name="tradeEmail" label="Email" />
+            <PhoneField<EventInput> name="tradePhone" label="Phone" />
           </fieldset>
         ) : null}
-        <div className="sm:col-span-2">
-          <TextAreaField<EventInput> name="notes" label="Notes" rows={3} hint="For the studio only. Notes are never shown to the client or put in an email" />
+        <div className="sm:col-span-2 lg:col-span-4 lg:max-w-3xl">
+          <TextAreaField<EventInput> name="notes" label="Notes" rows={2} count={2000} hint="For the studio only. Notes are never shown to the client or put in an email" />
         </div>
-        <div className="sm:col-span-2">
+        <div className="sm:col-span-2 lg:col-span-4">
           <FormError message={formError} />
         </div>
-        <div className="flex flex-wrap items-center gap-4 sm:col-span-2">
-          <Button type="submit" size="lg" disabled={form.formState.isSubmitting}>
+        <div className="flex flex-wrap items-center gap-4 sm:col-span-2 lg:col-span-4">
+          <Button type="submit" disabled={form.formState.isSubmitting}>
             {form.formState.isSubmitting ? "Saving" : eventId ? "Save Event" : "Add Event"}
           </Button>
           {eventId ? (
@@ -101,8 +103,7 @@ export function EventForm({ projectId, projects, people, eventId, initial, doneH
             </button>
           ) : null}
         </div>
-      </form>
-    </FormProvider>
+    </FormPage>
   );
 }
 
@@ -161,13 +162,13 @@ export function EventEmailForm({ eventId, audience, defaultTo, sentText }: { eve
   });
   return (
     <FormProvider {...form}>
-      <form onSubmit={submit} noValidate aria-label={label} className="grid max-w-2xl gap-2">
-        <h3 className="font-sans text-[15px] font-semibold">{label}</h3>
-        <p className="text-sm text-muted-foreground">
+      <form onSubmit={submit} noValidate aria-label={label} className="grid max-w-2xl gap-1">
+        <h3 className="font-sans text-sm font-semibold tracking-normal">{label}</h3>
+        <p className="mb-1 text-[13px] text-muted-foreground">
           {audience === "trade" ? "Sends the date, time and address with a calendar file attached." : "Sends the date, time and address with a calendar file attached. It never mentions a price or a supplier."}
           {sentText ? ` Last sent ${sentText}.` : ""}
         </p>
-        <TextField<EventEmailInput> name="toEmail" label="Send To" type="email" inputMode="email" autoComplete="off" />
+        <EmailField<EventEmailInput> name="toEmail" label="Send To" />
         <TextAreaField<EventEmailInput> name="message" label="Anything to Add" rows={2} hint="Optional. For example, where to park or which door to use" />
         <FormError message={formError} />
         <div>
@@ -202,7 +203,7 @@ export function LineDatesForm({ lineId, label, initial, otherLines }: { lineId: 
   });
   return (
     <FormProvider {...form}>
-      <form onSubmit={submit} noValidate aria-label={`Dates for ${label}`} className="grid gap-x-4 gap-y-2 sm:grid-cols-2 lg:grid-cols-4">
+      <form onSubmit={submit} noValidate aria-label={`Dates for ${label}`} className="grid gap-x-3 gap-y-0.5 sm:grid-cols-2 lg:grid-cols-4">
         <TextField<LineDatesInput> name="expectedShipDate" label="Expected Ship Date" type="date" />
         <TextField<LineDatesInput> name="expectedDeliveryDate" label="Expected Delivery Date" type="date" hint="The date the supplier has given" />
         <SelectField<LineDatesInput> name="destination" label="Deliver To" placeholder="Choose Where" options={options(destinations, destinationLabels)} />

@@ -108,7 +108,7 @@ test("mail: templated supplier email, threaded reply, AI draft approved and sent
 
   await expect(async () => {
     await page.reload();
-    await expect(page.getByText("AI Draft Awaiting Approval").filter(shown)).toBeVisible({ timeout: 3_000 });
+    await expect(page.getByText("Drafted Reply Awaiting Approval").filter(shown)).toBeVisible({ timeout: 3_000 });
   }).toPass({ timeout: 45_000 });
   const messages = page.getByRole("list", { name: "Messages" }).filter(shown);
   await expect(messages).toContainText("The linen armchair is on back order, about 6 weeks.");
@@ -116,7 +116,7 @@ test("mail: templated supplier email, threaded reply, AI draft approved and sent
 
   // Nothing is sent until a person approves it. Edit it first.
   expect(mailTo(supplierEmail)).toHaveLength(1);
-  const draft = form(page, "Check and approve the AI draft");
+  const draft = form(page, "Check and approve the drafted reply");
   await expect(draft.getByLabel("Message")).toHaveValue(/^Hi Robin,/);
   await draft.getByLabel("Message").fill("Hi Robin,\n\nThank you. Please hold the armchair for us and let us know the new delivery date.\n\nKind regards,");
   await draft.getByRole("button", { name: "Approve and Send" }).click();
@@ -129,7 +129,7 @@ test("mail: templated supplier email, threaded reply, AI draft approved and sent
   expect(approved.text).toContain("Parker Manager\nStudio Director");
   expect(approved.replyTo).toBe(sent.replyTo);
   await page.reload();
-  await expect(text(page, "AI Draft, Approved")).toBeVisible();
+  await expect(text(page, "Drafted Reply, Approved")).toBeVisible();
 
   // Delivery updates from the provider show against the message.
   const id = capturedWithId(supplierEmail).at(-1)!.id;

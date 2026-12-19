@@ -3,6 +3,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { cn } from "@/lib/utils";
 import { accentSoft, accentSolid, stageAccent } from "@/lib/ui/accents";
+import { NextFourWeeksCash } from "@/components/finance/next-four-weeks";
 import { HelpTip } from "@/components/help-tip";
 import { InboxItemRow } from "@/components/inbox/inbox-item";
 import { ClientHome } from "@/components/portal/client-home";
@@ -10,12 +11,14 @@ import { BarList } from "@/components/reports/bar-list";
 import { FigureGrid, FigureTile } from "@/components/reports/figure-tile";
 import { Sparkline } from "@/components/reports/sparkline";
 import { HelpLink } from "@/components/shell/page-header";
+import { NeedsAttentionList } from "@/components/tasks/needs-attention";
 import { Pill } from "@/components/ui/panel";
 import { can, roleLabels } from "@/lib/auth/permissions";
 import { requireContext } from "@/lib/auth/session";
 import { studioActivity } from "@/lib/dashboard/activity";
 import { dashboardInsights } from "@/lib/dashboard/insights";
 import { firstEvents, upcoming, upcomingLabels } from "@/lib/dashboard/upcoming";
+import { nextFourWeeksCash } from "@/lib/finance/cashflow-queries";
 import { inboxFeed } from "@/lib/inbox/feed";
 import { foldRepeats, isUnread, whenLabel } from "@/lib/inbox/group";
 import { formatMoney } from "@/lib/pricing/money";
@@ -23,6 +26,8 @@ import { percentText } from "@/lib/reports/figures";
 import { wholeMoney } from "@/lib/reports/table";
 import { studioOverview } from "@/lib/studio/overview";
 import { setupSteps } from "@/lib/studio/setup";
+import { needsAttention } from "@/lib/tasks/attention";
+import { canUseTasks } from "@/lib/tasks/permissions";
 import { stageLabel } from "@/lib/validation/projects";
 
 // Every screen here needs the signed-in session, so it renders on the server per request.
@@ -51,13 +56,30 @@ export default async function DashboardPage() {
 
   const isStudio = can(actor, "projects.manage");
   const seesCosts = can(actor, "projects.view_costs");
-  const [overview, steps, feed, insights, activity] = await Promise.all([
+  const [overview, steps, feed, insights, activity, attention, cash] = await Promise.all([
     isStudio ? studioOverview(ctx.studio.id) : null,
     can(actor, "studio.manage_branding") ? setupSteps(ctx.studio.id) : [],
     isStudio ? inboxFeed(ctx, { limit: 12, now }) : null,
     isStudio ? dashboardInsights(ctx.studio.id, actor, now) : null,
     isStudio ? studioActivity(ctx.studio.id, { limit: 8, canSeeCosts: seesCosts }) : null,
+    // What is late or due today. A problem reading it never stops the dashboard: the tile is simply left out.
+    isStudio && canUseTasks(actor)
+      ? needsAttention(ctx, { now }).catch((error) => {
+          console.error("Needs Attention failed", error instanceof Error ? error.message : error);
+          return null;
+        })
+      : null,
+    // Cash expected in and out, only for people who see costs.
+    isStudio && seesCosts
+      ? nextFourWeeksCash(ctx.studio.id).catch((error) => {
+          console.error("Next Four Weeks failed", error instanceof Error ? error.message : error);
+          return null;
+        })
+      : null,
   ]);
+  // An overdue task is listed once: under Needs Attention when that list is showing it, and not again under Needs You.
+  const listedAsLate = new Set((attention ?? []).map((item) => item.id));
+  const needsYou = feed ? feed.items.filter((item) => !(item.id.startsWith("task-overdue:") && listedAsLate.has(`task:${item.id.slice("task-overdue:".length)}`))) : [];
   const remaining = steps.filter((s) => !s.done).length;
   // At most eight events, soonest first, so the panel stays close to the height of its neighbours.
   const { groups: visibleDays, hidden } = firstEvents(insights ? upcoming(insights.events, insights.today, 14) : [], 8);
@@ -113,8 +135,9 @@ export default async function DashboardPage() {
       ) : null}
 
       {feed ? (
-        <div className="rise mt-6 grid items-start gap-5 lg:grid-cols-3" style={{ animationDelay: "60ms" }}>
-          <section aria-label="Needs You" className={cn(card, "overflow-hidden lg:col-span-2")}>
+        <div className="rise mt-6 grid items-start gap-5 lg:grid-cols-2" style={{ animationDelay: "60ms" }}>
+          {/* What other people have sent, beside what is late or due today. */}
+          <section aria-label="Needs You" className={cn(card, "overflow-hidden", !attention && "lg:col-span-2")}>
             <header className={panelHead}>
               <h2 className="flex items-center gap-2.5 font-heading text-[1.4rem] leading-none">
                 Needs You
@@ -124,9 +147,9 @@ export default async function DashboardPage() {
                 Open Inbox <ArrowUpRight aria-hidden className="size-4" />
               </Link>
             </header>
-            {feed.items.length ? (
+            {needsYou.length ? (
               <ul aria-label="Needs you" className="divide-y divide-border/60">
-                {foldRepeats(feed.items).slice(0, 4).map(({ item, count }) => (
+                {foldRepeats(needsYou).slice(0, 4).map(({ item, count }) => (
                   <li key={item.id}>
                     <InboxItemRow item={item} count={count} when={whenLabel(item.at, now)} unread={isUnread(item, feed.seenAt)} compact />
                   </li>
@@ -143,24 +166,30 @@ export default async function DashboardPage() {
               </div>
             )}
           </section>
-          {overview ? (
-            <section aria-label="At a glance" className={cn(card, "p-5 sm:p-6")}>
-              <h2 className="font-heading text-[1.4rem] leading-none">At a Glance</h2>
-              <dl className="mt-4 grid grid-cols-2 gap-3">
-                {[
-                  { label: "Projects in Progress", value: overview.figures.inProgress, tone: "slate" as const },
-                  { label: "Rooms With a Scheme", value: overview.figures.chosenSchemes, tone: "sage" as const },
-                  { label: "Presentations Shared", value: overview.figures.published, tone: "plum" as const },
-                  { label: "Renders This Week", value: overview.figures.rendersThisWeek, tone: "ochre" as const },
-                ].map((f) => (
-                  <div key={f.label} className={cn("rounded-xl px-3.5 py-3", accentSoft[f.tone])}>
-                    <dt className="text-[11.5px] leading-tight opacity-90">{f.label}</dt>
-                    <dd className="mt-1 font-heading text-[1.75rem] leading-none text-foreground">{f.value}</dd>
-                  </div>
-                ))}
-              </dl>
-            </section>
-          ) : null}
+          {attention ? <NeedsAttentionList items={attention} max={4} /> : null}
+        </div>
+      ) : null}
+
+      {overview ? (
+        <div className={cn("rise mt-5 grid items-start gap-5", cash && "lg:grid-cols-3")} style={{ animationDelay: "80ms" }}>
+          {cash ? <NextFourWeeksCash summary={cash} className="lg:col-span-2" /> : null}
+          <section aria-label="At a glance" className={cn(card, "p-5 sm:p-6")}>
+            <h2 className="font-heading text-[1.4rem] leading-none">At a Glance</h2>
+            {/* Beside the cash summary the four figures sit two by two. On their own they run in one row. */}
+            <dl className={cn("mt-4 grid grid-cols-2 gap-3", !cash && "sm:grid-cols-4")}>
+              {[
+                { label: "Projects in Progress", value: overview.figures.inProgress, tone: "slate" as const },
+                { label: "Rooms With a Scheme", value: overview.figures.chosenSchemes, tone: "sage" as const },
+                { label: "Presentations Shared", value: overview.figures.published, tone: "plum" as const },
+                { label: "Renders This Week", value: overview.figures.rendersThisWeek, tone: "ochre" as const },
+              ].map((f) => (
+                <div key={f.label} className={cn("rounded-xl px-3.5 py-3", accentSoft[f.tone])}>
+                  <dt className="text-[11.5px] leading-tight opacity-90">{f.label}</dt>
+                  <dd className="mt-1 font-heading text-[1.75rem] leading-none text-foreground">{f.value}</dd>
+                </div>
+              ))}
+            </dl>
+          </section>
         </div>
       ) : null}
 

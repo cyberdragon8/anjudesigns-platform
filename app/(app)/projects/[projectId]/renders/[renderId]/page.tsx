@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Download } from "lucide-react";
 import { notFound } from "next/navigation";
 import { z } from "zod";
+import { Lightbox } from "@/components/renders/lightbox";
 import { ChangeOneItem, DeleteRender, NewVersion, RenderWatcher } from "@/components/renders/render-forms";
 import { SectionHeader } from "@/components/shell/page-header";
 import { DangerZone, Panel } from "@/components/ui/panel";
@@ -43,60 +44,64 @@ export default async function RenderPage({ params }: { params: Promise<{ project
       <SectionHeader back={{ href: list, label: "Back to Renders" }} title={`${room?.name ?? "Room"} Render`} intro={`Made ${formatTimestamp(render.createdAt)}`} route="/projects/[projectId]/renders/[renderId]" />
 
       {render.status === "generating" ? (
-        <div role="status" className="rise relative max-w-2xl overflow-hidden rounded-3xl bg-card p-8 shadow-[var(--shadow-soft)] ring-1 ring-foreground/[0.06] sm:p-10">
-          <h2 className="text-[2.25rem]">Making Your Render</h2>
-          <p className="mt-3 text-[15px] leading-relaxed text-muted-foreground">This takes about a minute. The page updates by itself, and you can leave and come back.</p>
-          <div className="mt-8 h-1.5 w-full overflow-hidden rounded-full bg-muted">
+        <div role="status" className="rise relative mb-5 max-w-2xl overflow-hidden rounded-[0.875rem] bg-card p-5 shadow-[var(--shadow-soft)] ring-1 ring-foreground/[0.06]">
+          <h2 className="text-xl">Making Your Render</h2>
+          <p className="mt-1.5 text-sm leading-relaxed text-muted-foreground">This takes about a minute. The page updates by itself, and you can leave and come back.</p>
+          <div className="mt-4 h-1.5 w-full overflow-hidden rounded-full bg-muted">
             <div className="h-full w-1/3 animate-pulse rounded-full bg-brand" />
           </div>
         </div>
       ) : null}
 
       {render.status === "failed" ? (
-        <div role="alert" className="rise mb-10 max-w-2xl rounded-3xl bg-card p-8 shadow-[var(--shadow-soft)] ring-1 ring-destructive/20 sm:p-10">
-          <h2 className="text-[2.25rem]">This Render Could Not Be Made</h2>
-          <p className="mt-3">{render.error ?? "Something went wrong."}</p>
-          <p className="mt-2 text-muted-foreground">Use Make Another Version below to try again.</p>
+        <div role="alert" className="rise mb-5 max-w-2xl rounded-[0.875rem] bg-card p-5 shadow-[var(--shadow-soft)] ring-1 ring-destructive/20">
+          <h2 className="text-xl">This Render Could Not Be Made</h2>
+          <p className="mt-1.5 text-sm">{render.error ?? "Something went wrong."}</p>
+          <p className="mt-1 text-sm text-muted-foreground">Use Make Another Version below to try again.</p>
         </div>
       ) : null}
 
       {render.status === "ready" && !render.references.length ? (
-        <div role="note" className="mb-8 max-w-3xl rounded-2xl bg-destructive/[0.06] p-5 ring-1 ring-destructive/20 sm:px-6">
+        <div role="note" className="mb-5 max-w-3xl rounded-xl bg-destructive/[0.06] px-4 py-3 text-sm ring-1 ring-destructive/20">
           <p className="font-medium text-destructive">Nothing in this render is from your suppliers.</p>
-          <p className="mt-1 text-foreground/80">It was made before renders were limited to selected products, so the AI invented every piece. Delete it, choose a product for each item, then make a new render.</p>
+          <p className="mt-1 text-foreground/80">It was made before renders were limited to selected products, so every piece in it was made up. Delete it, choose a product for each item, then make a new render.</p>
         </div>
       ) : null}
 
-      <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_340px] xl:grid-cols-[minmax(0,1fr)_380px]">
+      <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_320px] xl:grid-cols-[minmax(0,1fr)_340px]">
         <div className="min-w-0">
           {render.status === "ready" ? (
             <>
-              <div className={`rise grid gap-5 ${render.baseKind === "none" ? "" : "xl:grid-cols-2"}`}>
+              <div className={`rise grid gap-4 ${render.baseKind === "none" ? "" : "xl:grid-cols-2"}`}>
                 {render.baseKind !== "none" ? (
                   <figure>
-                    {/* eslint-disable-next-line @next/next/no-img-element -- private file served by our own route */}
-                    <img src={`/api/renders/${render.id}/image?which=base`} alt={isChange ? changeText : baseText[render.baseKind]} className="w-full rounded-3xl bg-muted shadow-[var(--shadow-soft)]" />
-                    <figcaption className="mt-3 text-sm font-medium">{isChange ? changeText : baseText[render.baseKind]}</figcaption>
+                    <Lightbox src={`/api/renders/${render.id}/image?which=base`} label={isChange ? changeText : baseText[render.baseKind]}>
+                      {/* eslint-disable-next-line @next/next/no-img-element -- private file served by our own route */}
+                      <img src={`/api/renders/${render.id}/image?which=base`} alt={isChange ? changeText : baseText[render.baseKind]} className="w-full rounded-xl bg-muted ring-1 ring-foreground/10" />
+                    </Lightbox>
+                    <figcaption className="mt-2 text-sm font-medium">{isChange ? changeText : baseText[render.baseKind]}</figcaption>
                   </figure>
                 ) : null}
                 <figure>
-                  {/* eslint-disable-next-line @next/next/no-img-element -- private file served by our own route */}
-                  <img src={`/api/renders/${render.id}/image`} alt={`Render of ${room?.name ?? "the room"}`} className="w-full rounded-3xl bg-muted shadow-[var(--shadow-lift)]" />
-                  <figcaption className="mt-3 text-sm leading-relaxed">
+                  <Lightbox src={`/api/renders/${render.id}/image`} label="Render">
+                    {/* eslint-disable-next-line @next/next/no-img-element -- private file served by our own route */}
+                    <img src={`/api/renders/${render.id}/image`} alt={`Render of ${room?.name ?? "the room"}`} className="w-full rounded-xl bg-muted ring-1 ring-foreground/10" />
+                  </Lightbox>
+                  <figcaption className="mt-2 text-[13px] leading-relaxed">
                     <span className="font-medium">Render.</span> <span className="text-muted-foreground">{RENDER_CAPTION}</span>
                   </figcaption>
                 </figure>
               </div>
 
-              <Panel title="What Went Into It" className="mt-8">
-                <dl className="grid gap-6 text-[15px] leading-relaxed">
+              <Panel title="What Went Into It" className="mt-5">
+                <dl className="grid gap-4 text-sm leading-relaxed">
                   {shown.length ? (
                     <div>
-                      <dt className="eyebrow">Products shown from their pictures</dt>
-                      <dd className="mt-2">
-                        <ul className="grid gap-2 sm:grid-cols-2">
+                      <dt className="eyebrow">Products Shown From Their Pictures</dt>
+                      <dd className="mt-1">
+                        <ul className="grid gap-x-6 sm:grid-cols-2">
                           {shown.map((r, i) => (
-                            <li key={i} className="rounded-xl bg-background/70 px-4 py-3 text-sm ring-1 ring-foreground/[0.06]">
+                            <li key={i} className="border-b border-border/60 py-1.5 text-sm">
                               {refText(r)}
                             </li>
                           ))}
@@ -106,11 +111,11 @@ export default async function RenderPage({ params }: { params: Promise<{ project
                   ) : null}
                   {described.length ? (
                     <div>
-                      <dt className="eyebrow">Products described in words only, because no picture could be used</dt>
-                      <dd className="mt-2">
-                        <ul className="grid gap-2 sm:grid-cols-2">
+                      <dt className="eyebrow">Products Described in Words Only, Because No Picture Could Be Used</dt>
+                      <dd className="mt-1">
+                        <ul className="grid gap-x-6 sm:grid-cols-2">
                           {described.map((r, i) => (
-                            <li key={i} className="rounded-xl bg-background/70 px-4 py-3 text-sm ring-1 ring-foreground/[0.06]">
+                            <li key={i} className="border-b border-border/60 py-1.5 text-sm">
                               {refText(r)}
                             </li>
                           ))}
@@ -126,15 +131,15 @@ export default async function RenderPage({ params }: { params: Promise<{ project
                   ) : null}
                   {render.notes ? (
                     <div>
-                      <dt className="eyebrow">Your notes</dt>
+                      <dt className="eyebrow">Your Notes</dt>
                       <dd className="mt-2 text-foreground/85">{render.notes}</dd>
                     </div>
                   ) : null}
                 </dl>
                 {render.prompt ? (
-                  <details className="mt-6 border-t border-border/70 pt-4">
-                    <summary className="cursor-pointer text-sm underline underline-offset-4">Show the Full Instruction Given to AI</summary>
-                    <p className="mt-3 whitespace-pre-line rounded-xl bg-background/70 p-4 text-sm leading-relaxed ring-1 ring-foreground/[0.06]">{render.prompt}</p>
+                  <details className="mt-4 border-t border-border/70 pt-3">
+                    <summary className="cursor-pointer text-sm underline underline-offset-4">Show the Full Instruction Used</summary>
+                    <p className="mt-2 whitespace-pre-line rounded-xl bg-background/70 p-3 text-[13px] leading-relaxed ring-1 ring-foreground/[0.06]">{render.prompt}</p>
                   </details>
                 ) : null}
               </Panel>
@@ -142,12 +147,12 @@ export default async function RenderPage({ params }: { params: Promise<{ project
           ) : null}
         </div>
 
-        <aside aria-label="Render actions" className="flex flex-col gap-6 self-start lg:sticky lg:top-6">
+        <aside aria-label="Render actions" className="flex flex-col gap-5 self-start lg:sticky lg:top-[calc(var(--tabs-h)+1.25rem)]">
           {render.status === "ready" ? (
             <a
               href={`/api/renders/${render.id}/image`}
               download={`${(room?.name ?? "room").replace(/\W+/g, "-")}-render.png`}
-              className="inline-flex h-12 items-center justify-center gap-2 rounded-full bg-primary px-6 font-medium text-primary-foreground"
+              className="inline-flex h-10 items-center justify-center gap-2 rounded-full bg-primary px-5 text-sm font-medium text-primary-foreground pointer-coarse:h-11"
             >
               <Download aria-hidden className="size-4" />
               Download the Render

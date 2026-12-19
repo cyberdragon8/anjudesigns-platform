@@ -1,19 +1,14 @@
 import { z } from "zod";
 import type { StyleProfileContent } from "@/lib/db/schema";
 import { parseBoardUrl } from "@/lib/inspiration/pinterest";
+import { isWebUrl, messages } from "./common";
 
 const webUrl = z
   .string()
   .trim()
   .min(1, "Paste a link")
   .max(2000, "That link is too long")
-  .refine((v) => {
-    try {
-      return ["http:", "https:"].includes(new URL(v).protocol);
-    } catch {
-      return false;
-    }
-  }, "Enter a full web link starting with https://");
+  .refine(isWebUrl, messages.url);
 
 // "" means the whole project, otherwise a room id.
 const roomId = z.string().refine((v) => v === "" || z.uuid().safeParse(v).success, "Choose a room from the list");

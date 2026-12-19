@@ -1,17 +1,11 @@
 import { z } from "zod";
-import { parseMoney } from "@/lib/pricing/money";
+import { optionalAuPhone, optionalEmail, optionalMoney, optionalPercent, percent, percentToBps } from "./common";
 
 const text = (max: number) => z.string().trim().max(max, `Keep this under ${max.toLocaleString("en-AU")} characters`);
 
-export const moneyText = z
-  .string()
-  .trim()
-  .refine((v) => v === "" || parseMoney(v) !== null, "Enter an amount like 45000 or 45,000.50");
+export const moneyText = optionalMoney("Enter an amount like 45000 or 45,000.50");
 
-export const percentText = z
-  .string()
-  .trim()
-  .refine((v) => /^\d{1,2}(\.\d{1,2})?$/.test(v) && Number(v) <= 90, "Enter a percentage between 0 and 90, like 25 or 27.5");
+export const percentText = percent({ max: 90, message: "Enter a percentage between 0 and 90, like 25 or 27.5" });
 
 const dateText = z
   .string()
@@ -23,24 +17,13 @@ export const metresText = z
   .trim()
   .refine((v) => v === "" || (/^\d{1,3}(\.\d{1,3})?$/.test(v) && Number(v) >= 0.1 && Number(v) <= 100), "Enter metres between 0.1 and 100, like 4.2");
 
-const optionalEmail = z
-  .string()
-  .trim()
-  .max(254)
-  .refine((v) => v === "" || z.email().safeParse(v).success, "Enter a valid email address, like name@example.com");
-
-const optionalPhone = z
-  .string()
-  .trim()
-  .refine((v) => v === "" || /^[+()\d\s-]{6,20}$/.test(v), "Enter a phone number using digits, spaces, + or brackets");
-
 const datesInOrder = (v: { startDate: string; targetDate: string }) => !v.startDate || !v.targetDate || v.targetDate >= v.startDate;
 const datesMessage = { path: ["targetDate"], message: "The target date cannot be before the start date" };
 
 export const clientSchema = z.object({
   name: z.string().trim().min(2, "Enter the client's name").max(120, "Keep the name under 120 characters"),
   email: optionalEmail,
-  phone: optionalPhone,
+  phone: optionalAuPhone,
   address: text(300),
   notes: text(4000),
 });
@@ -66,7 +49,9 @@ export const projectSchema = z
     newClientName: z.string().trim().max(120, "Keep the name under 120 characters"),
     targetMargin: percentText,
     sellPolicy: z.enum(["retail", "markup", "discount"], "Choose how client prices are set"),
-    sellAdjust: z.string().trim().refine((v) => v === "" || (/^\d{1,3}(\.\d{1,2})?$/.test(v) && Number(v) <= 300), "Enter a percentage, like 30 or 12.5"),
+    sellAdjust: optionalPercent({ max: 300, message: "Enter a percentage, like 30 or 12.5" }),
+    // Only on the new project form: a project template whose phases and tasks are added once the project exists.
+    templateId: z.union([z.literal(""), z.uuid()], "Choose a template from the list").optional(),
   })
   .refine((v) => v.sellPolicy === "retail" || (v.sellAdjust !== "" && Number(v.sellAdjust) > 0), { path: ["sellAdjust"], message: "Enter the percentage to use" })
   .refine((v) => v.sellPolicy !== "discount" || Number(v.sellAdjust || 0) <= 90, { path: ["sellAdjust"], message: "A discount off retail can be 90% at most" })
@@ -130,7 +115,7 @@ export const draftSchema = z
     ...projectFields,
     clientName: z.string().trim().max(120, "Keep the name under 120 characters"),
     clientEmail: optionalEmail,
-    clientPhone: optionalPhone,
+    clientPhone: optionalAuPhone,
     rooms: z.array(draftRoomSchema).max(60),
   })
   .refine(datesInOrder, datesMessage);
@@ -172,5 +157,5 @@ export const stageLabel = (value: string) => stages.find((s) => s.value === valu
 // Converters shared by server actions.
 export const metresToMm = (v: string) => (v === "" ? null : Math.round(Number(v) * 1000));
 export const mmToMetres = (mm: number | null | undefined) => (mm == null ? "" : String(mm / 1000));
-export const percentToBps = (v: string) => Math.round(Number(v) * 100);
+export { percentToBps };
 export const blank = (v: string) => (v === "" ? null : v);

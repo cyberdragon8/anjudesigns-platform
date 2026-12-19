@@ -1,4 +1,4 @@
-import { boolean, date, index, integer, jsonb, pgTable, text, timestamp, unique, uuid } from "drizzle-orm/pg-core";
+import { boolean, date, index, integer, jsonb, pgTable, text, timestamp, unique, uniqueIndex, uuid, type AnyPgColumn } from "drizzle-orm/pg-core";
 import { users } from "./auth";
 import { projects } from "./projects";
 import { studios } from "./studio";
@@ -73,7 +73,27 @@ export const meetingAudioParts = pgTable(
   (t) => [index("meeting_audio_parts_meeting_idx").on(t.meetingId, t.seq)],
 );
 
-// A simple to do list for a project. Tasks are added by hand or accepted from a meeting's draft.
+// The phases a project's work is planned in. Every project gets one phase for each stage (Brief to Complete),
+// made the first time its Tasks tab is opened, and can add its own, such as Defects or Styling Day.
+export const projectPhases = pgTable(
+  "project_phases",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    studioId: studioId(),
+    projectId: projectId(),
+    name: text("name").notNull(),
+    // The project stage this phase stands for (brief, concept and so on). Empty for a custom phase.
+    stage: text("stage"),
+    plannedStart: date("planned_start"),
+    plannedEnd: date("planned_end"),
+    sortOrder: integer("sort_order").notNull().default(0),
+    createdAt: stamp("created_at").notNull().defaultNow(),
+  },
+  (t) => [index("project_phases_project_idx").on(t.projectId, t.sortOrder), uniqueIndex("project_phases_stage_idx").on(t.projectId, t.stage)],
+);
+
+// A project's tasks. Tasks are added by hand, from a template, copied from another project, or accepted from a
+// meeting's draft. done and status are kept in step: a task is done exactly when done is true.
 export const projectTasks = pgTable(
   "project_tasks",
   {
@@ -81,20 +101,40 @@ export const projectTasks = pgTable(
     studioId: studioId(),
     projectId: projectId(),
     title: text("title").notNull(),
+    notes: text("notes"),
     // Who is doing it, as written: a team member's name, "Client", a trade. Kept as text so it reads well if a person leaves.
     owner: text("owner"),
     // The team member, when the owner is one.
     ownerUserId: text("owner_user_id").references(() => users.id, { onDelete: "set null" }),
+    // When the task was last given to the team member above, and by whom, for their inbox.
+    assignedAt: stamp("assigned_at"),
+    assignedBy: text("assigned_by").references(() => users.id, { onDelete: "set null" }),
+    startDate: date("start_date"),
     dueDate: date("due_date"),
+    // low, normal or high.
+    priority: text("priority").notNull().default("normal"),
+    // todo, in_progress, waiting or done. Rows from before this column read as done when done is true.
+    status: text("status").notNull().default("todo"),
+    phaseId: uuid("phase_id").references(() => projectPhases.id, { onDelete: "set null" }),
+    tags: jsonb("tags").$type<string[]>().notNull().default([]),
+    // The one task this follows. When that task's dates move, this one moves by the same number of days.
+    dependsOnId: uuid("depends_on_id").references((): AnyPgColumn => projectTasks.id, { onDelete: "set null" }),
+    // Position within its column on the board, lowest first.
+    sortOrder: integer("sort_order").notNull().default(0),
     done: boolean("done").notNull().default(false),
     doneAt: stamp("done_at"),
-    // manual or meeting.
+    // manual, meeting, template or copy.
     source: text("source").notNull().default("manual"),
     meetingId: uuid("meeting_id").references(() => projectMeetings.id, { onDelete: "set null" }),
     createdBy: text("created_by").references(() => users.id, { onDelete: "set null" }),
     createdAt: stamp("created_at").notNull().defaultNow(),
+    updatedAt: stamp("updated_at").notNull().defaultNow(),
   },
-  (t) => [index("project_tasks_project_idx").on(t.projectId, t.done, t.dueDate)],
+  (t) => [
+    index("project_tasks_project_idx").on(t.projectId, t.done, t.dueDate),
+    index("project_tasks_owner_idx").on(t.studioId, t.ownerUserId, t.done, t.dueDate),
+    index("project_tasks_due_idx").on(t.studioId, t.done, t.dueDate),
+  ],
 );
 
 // One summary per project per week. weekStart is the Monday of the week in Brisbane.

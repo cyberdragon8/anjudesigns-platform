@@ -80,7 +80,7 @@ export type AgreementContent = {
   depositInvoice: boolean;
 };
 
-export type FeeMethod = "per_room" | "percent_of_budget";
+export type FeeMethod = "per_room" | "percent_of_budget" | "fixed";
 
 export type FeeRules = {
   method: FeeMethod;
@@ -88,6 +88,8 @@ export type FeeRules = {
   perRoomCents: Record<ProposalType, number>;
   // A share of the client's budget, in basis points (1200 = 12%).
   percentBps: number;
+  // A set fee for every proposal, in cents before GST, when the method is fixed.
+  fixedCents: number;
   // Never suggest less than this, in cents before GST.
   minimumCents: number;
   // Suggestions are rounded to the nearest of this, in cents. 5000 rounds to the nearest $50.
@@ -142,7 +144,20 @@ export type TermValues = {
   storageDays: number;
   // Days of written notice for late payment, fixing a breach and ending the agreement.
   noticeDays: number;
+  // The deposit needed before Goods are ordered, in basis points (5000 = 50%).
+  orderDepositBps: number;
 };
+
+// How proposals are sent: a note added to the email, and a reminder before the link runs out.
+export type SendingSettings = {
+  // Added to the email under the greeting. Empty for none.
+  message: string;
+  // Days before the link expires to send one reminder. 0 for no reminder.
+  reminderDays: number;
+};
+
+// Which parts of Proposal Settings the studio has been through. The studio details are checked from the details.
+export type SetupFlags = { fees: boolean; payment: boolean; types: boolean; terms: boolean };
 
 export type ProposalSettings = {
   studio: StudioParty;
@@ -161,6 +176,12 @@ export type ProposalSettings = {
   // The studio's payment terms still say the design fee is non-refundable, without the consumer law carve out.
   feeTextNeedsReview: boolean;
   terms: TermValues;
+  // The deposit on signing, in basis points. Null to use the share in the finance settings.
+  depositBps: number | null;
+  // Business days before the project starts that the balance of the design fee is due.
+  balanceBusinessDays: number;
+  sending: SendingSettings;
+  setup: SetupFlags;
   types: Record<ProposalType, TypeDefaults>;
   saved: boolean;
 };

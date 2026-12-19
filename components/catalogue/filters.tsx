@@ -1,18 +1,18 @@
 "use client";
 
 import { ChevronDown, Search, SlidersHorizontal, X } from "lucide-react";
-import { useRouter, useSearchParams } from "next/navigation";
-import { useEffect, useId, useRef, useState } from "react";
+import { useRouter } from "next/navigation";
+import { useId, useState } from "react";
 import { catalogueSuggestions } from "@/app/(app)/catalogue/search-actions";
 import { Autocomplete } from "@/components/ui/autocomplete";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { cm, isShape, parseCmField, shapeLabel, SHAPES, SORTS } from "@/lib/catalogue/search-query";
+import { ADDED, addedLabel, cm, COST_SORTS, isAddedKey, isShape, isSortKey, parseCmField, shapeLabel, SHAPES, SORTS, type SortKey } from "@/lib/catalogue/search-query";
 import { readSuggestion } from "@/lib/catalogue/suggestions";
 import { formatMoney, parseMoney } from "@/lib/pricing/money";
 import type { Suggestion } from "@/lib/search/suggest";
 import { cn } from "@/lib/utils";
-import { useCatalogueBrowser } from "./browser";
+import { rememberView, useCatalogueBrowser } from "./browser";
 
 const control = "h-11 w-full rounded-xl border border-input bg-card px-3.5 text-sm";
 const small = "text-xs font-medium text-muted-foreground";
@@ -27,7 +27,7 @@ const SIZE_FIELDS = [
 const TYPED = ["q", "colour", "material", "min", "max", "wmin", "wmax", "dmin", "dmax", "hmin", "hmax"] as const;
 type TypedKey = (typeof TYPED)[number];
 type Typed = Record<TypedKey, string>;
-type Key = TypedKey | "supplier" | "type" | "status" | "shape";
+type Key = TypedKey | "supplier" | "type" | "status" | "shape" | "added" | "updated";
 const WORDS: TypedKey[] = ["q", "colour", "material"];
 
 const number = (value: string) => value.replace(/[^\d.]/g, "");
@@ -42,45 +42,49 @@ const loadMaterials = (query: string) => catalogueSuggestions(query, "material")
  * shape, then More Filters for colour, material, price and size. Results update as you type, a moment after you stop.
  * Enter or the Search button applies straight away. Active filters show below as chips that can each be removed.
  */
-export function CatalogueFilters({ suppliers, types }: { suppliers: { id: string; name: string }[]; types: { key: string; name: string }[] }) {
+export function CatalogueFilters({
+  suppliers,
+  types,
+  sort: sortInUse,
+  canSeeCosts,
+}: {
+  suppliers: { id: string; name: string }[];
+  types: { key: string; name: string }[];
+  /** The order the results are in now, which is the remembered one when the address does not name one. */
+  sort: SortKey;
+  canSeeCosts: boolean;
+}) {
   const router = useRouter();
-  const params = useSearchParams();
-  const { apply } = useCatalogueBrowser();
+  const { apply, applySoon, cancel, value } = useCatalogueBrowser();
   const baseId = useId();
   const id = (key: string) => `${baseId}-${key}`;
-  const fromUrl = (): Typed => Object.fromEntries(TYPED.map((k) => [k, params.get(k) ?? ""])) as Typed;
-  const [typed, setTyped] = useState<Typed>(fromUrl);
+  const [typed, setTyped] = useState<Typed>(() => Object.fromEntries(TYPED.map((k) => [k, value(k)])) as Typed);
   const [showMore, setShowMore] = useState<boolean | null>(null);
-  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  useEffect(() => () => void (timer.current && clearTimeout(timer.current)), []);
-
-  // Typing updates the address and the results a moment after the last key.
-  const type = (field: TypedKey, value: string) => {
-    const next = { ...typed, [field]: value };
+  // Typing updates the address and the results a moment after the last key. Unchanged values are not sent again.
+  const type = (field: TypedKey, text: string) => {
+    const next = { ...typed, [field]: text };
     setTyped(next);
-    if (timer.current) clearTimeout(timer.current);
-    timer.current = setTimeout(() => {
-      const wanted = clean(next);
-      const current = clean(fromUrl());
-      if (JSON.stringify(wanted) !== JSON.stringify(current)) apply(wanted, "replace");
-    }, TYPING_DELAY_MS);
+    applySoon(forSearch(clean(next)), TYPING_DELAY_MS);
   };
 
-  const now = (changes: Record<string, string>) => {
-    if (timer.current) clearTimeout(timer.current);
-    apply(changes);
-  };
+  // Starting a search from no words goes back to Best Match, since any other order hides the closest results.
+  const forSearch = <T extends Record<string, string>>(changes: T): Record<string, string> => (changes.q && !value("q") ? { ...changes, sort: "" } : changes);
+
+  // A choice from a list, a chip or the Search button applies straight away.
+  const now = (changes: Record<string, string>) => apply(changes);
 
   // Choosing a suggestion applies it as a filter, searches for a brand, or opens a product.
   const pick = (s: Suggestion) => {
     const chosen = readSuggestion(s.id);
     if (!chosen) return;
-    if (timer.current) clearTimeout(timer.current);
-    if (chosen.kind === "product") return router.push(`/catalogue/${chosen.value}`);
+    if (chosen.kind === "product") {
+      cancel();
+      return router.push(`/catalogue/${chosen.value}`);
+    }
     if (chosen.kind === "brand") {
       setTyped((t) => ({ ...t, q: chosen.value }));
-      return now({ q: chosen.value });
+      return now(forSearch({ q: chosen.value }));
     }
     const key = chosen.kind;
     setTyped((t) => ({ ...t, q: "", ...(key === "colour" || key === "material" ? { [key]: chosen.value } : {}) }));
@@ -94,19 +98,24 @@ export function CatalogueFilters({ suppliers, types }: { suppliers: { id: string
     now({ [field]: chosen.value });
   };
 
-  const supplier = params.get("supplier") ?? "";
-  const productType = params.get("type") ?? "";
-  const status = params.get("status") ?? "";
-  const shapeParam = params.get("shape");
+  // Read through the browser, so a control and its chip show a new choice before the results have loaded.
+  const supplier = value("supplier");
+  const productType = value("type");
+  const status = value("status");
+  const shapeParam = value("shape");
   const shape = isShape(shapeParam) ? shapeParam : null;
-  const sort = params.get("sort") ?? "best";
-  const minCents = parseMoney(params.get("min"));
-  const maxCents = parseMoney(params.get("max"));
+  const chosenSort = value("sort");
+  const sort = isSortKey(chosenSort) ? chosenSort : sortInUse;
+  const addedParam = value("added");
+  const added = isAddedKey(addedParam) ? addedParam : null;
+  const updated = value("updated") === "7d";
+  const minCents = parseMoney(value("min"));
+  const maxCents = parseMoney(value("max"));
 
   type Chip = { label: string; keys: Key[] };
   const sizeChip = (f: (typeof SIZE_FIELDS)[number]): Chip | null => {
-    const lo = parseCmField(params.get(f.min));
-    const hi = parseCmField(params.get(f.max));
+    const lo = parseCmField(value(f.min));
+    const hi = parseCmField(value(f.max));
     if (lo == null && hi == null) return null;
     const text = lo != null && hi != null ? `${cm(lo)} to ${cm(hi)} cm` : lo != null ? `from ${cm(lo)} cm` : `up to ${cm(hi!)} cm`;
     return { label: `${f.short}: ${text}`, keys: [f.min, f.max] };
@@ -116,12 +125,14 @@ export function CatalogueFilters({ suppliers, types }: { suppliers: { id: string
     supplier ? { label: `Supplier: ${suppliers.find((s) => s.id === supplier)?.name ?? "Unknown"}`, keys: ["supplier"] } : null,
     productType ? { label: `Type: ${types.find((t) => t.key === productType)?.name ?? productType}`, keys: ["type"] } : null,
     shape ? { label: `Shape: ${shapeLabel(shape)}`, keys: ["shape"] } : null,
-    params.get("colour") ? { label: `Colour: ${params.get("colour")}`, keys: ["colour"] } : null,
-    params.get("material") ? { label: `Material: ${params.get("material")}`, keys: ["material"] } : null,
+    value("colour") ? { label: `Colour: ${value("colour")}`, keys: ["colour"] } : null,
+    value("material") ? { label: `Material: ${value("material")}`, keys: ["material"] } : null,
     minCents != null || maxCents != null
       ? { label: `Price: ${minCents != null && maxCents != null ? `${formatMoney(minCents)} to ${formatMoney(maxCents)}` : minCents != null ? `from ${formatMoney(minCents)}` : `up to ${formatMoney(maxCents)}`}`, keys: ["min", "max"] }
       : null,
     ...SIZE_FIELDS.map(sizeChip),
+    added ? { label: `Added: ${addedLabel(added)}`, keys: ["added"] } : null,
+    updated ? { label: "Updated in the Last 7 Days", keys: ["updated"] } : null,
     status === "discontinued" ? { label: "Discontinued", keys: ["status"] } : null,
   ].filter((c): c is Chip => c !== null);
 
@@ -132,8 +143,8 @@ export function CatalogueFilters({ suppliers, types }: { suppliers: { id: string
   };
 
   // More Filters opens by itself when one of its filters is in use, and can still be opened or closed by hand.
-  const moreGroups = [["colour"], ["material"], ["min", "max"], ...SIZE_FIELDS.map((f) => [f.min, f.max])];
-  const moreInUse = moreGroups.filter((keys) => keys.some((k) => params.get(k))).length;
+  const moreGroups = [["added"], ["updated"], ["colour"], ["material"], ["min", "max"], ...SIZE_FIELDS.map((f) => [f.min, f.max])];
+  const moreInUse = moreGroups.filter((keys) => keys.some((k) => value(k))).length;
   const moreOpen = showMore ?? moreInUse > 0;
 
   return (
@@ -143,7 +154,7 @@ export function CatalogueFilters({ suppliers, types }: { suppliers: { id: string
       className="panel rounded-2xl bg-card p-4 shadow-[var(--shadow-soft)] ring-1 ring-foreground/[0.06] sm:p-5"
       onSubmit={(e) => {
         e.preventDefault();
-        now(clean(typed));
+        now(forSearch(clean(typed)));
       }}
     >
       <div className="flex flex-col gap-3 md:flex-row md:items-end">
@@ -184,8 +195,16 @@ export function CatalogueFilters({ suppliers, types }: { suppliers: { id: string
             <label htmlFor={id("sort")} className={small}>
               Sort By
             </label>
-            <select id={id("sort")} className={control} value={sort} onChange={(e) => now({ sort: e.target.value === "best" ? "" : e.target.value })}>
-              {SORTS.map((s) => (
+            <select
+              id={id("sort")}
+              className={control}
+              value={sort}
+              onChange={(e) => {
+                if (isSortKey(e.target.value)) rememberView({ sort: e.target.value });
+                now({ sort: e.target.value });
+              }}
+            >
+              {SORTS.filter((s) => canSeeCosts || !COST_SORTS.includes(s.value)).map((s) => (
                 <option key={s.value} value={s.value}>
                   {s.label}
                 </option>
@@ -266,6 +285,25 @@ export function CatalogueFilters({ suppliers, types }: { suppliers: { id: string
       </div>
 
       <div id={id("more")} hidden={!moreOpen} className="mt-3 rounded-xl bg-background/70 p-3 ring-1 ring-foreground/[0.06] sm:p-4">
+        <div className="mb-4 grid gap-4 border-b border-border/70 pb-4 sm:grid-cols-2 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(0,1.2fr)] lg:items-end">
+          <div className="grid gap-1.5">
+            <label htmlFor={id("added")} className={small}>
+              Added
+            </label>
+            <select id={id("added")} className={control} value={added ?? ""} onChange={(e) => now({ added: e.target.value })}>
+              <option value="">Any Time</option>
+              {ADDED.map((a) => (
+                <option key={a.value} value={a.value}>
+                  {a.label}
+                </option>
+              ))}
+            </select>
+          </div>
+          <label htmlFor={id("updated")} className="inline-flex min-h-11 items-center gap-2.5 text-sm sm:col-span-1 lg:col-span-2">
+            <input id={id("updated")} type="checkbox" className="size-4 accent-[var(--foreground)]" checked={updated} onChange={(e) => now({ updated: e.target.checked ? "7d" : "" })} />
+            Updated in the Last 7 Days
+          </label>
+        </div>
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(0,1.2fr)]">
           <div className="grid gap-1.5">
             <label htmlFor={id("colour")} className={small}>
@@ -336,7 +374,7 @@ export function CatalogueFilters({ suppliers, types }: { suppliers: { id: string
           ))}
           <button
             type="button"
-            onClick={() => clearKeys(["supplier", "type", "status", "shape", "colour", "material", "min", "max", ...SIZE_FIELDS.flatMap((f) => [f.min, f.max])])}
+            onClick={() => clearKeys(["supplier", "type", "status", "shape", "added", "updated", "colour", "material", "min", "max", ...SIZE_FIELDS.flatMap((f) => [f.min, f.max])])}
             className="inline-flex h-10 items-center px-2 text-sm font-medium underline underline-offset-4 pointer-coarse:h-11"
           >
             Clear All

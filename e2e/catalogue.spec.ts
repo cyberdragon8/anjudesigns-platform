@@ -36,7 +36,7 @@ test("suppliers: validation, discount rules, import settings and trade login", a
   await expect(text(page, "Enter the supplier's name")).toBeVisible();
   await expect(text(page, "Enter a percentage between 0 and 95")).toBeVisible();
   await expect(text(page, "Enter a full web link starting with https://")).toBeVisible();
-  await expect(text(page, "Enter a valid email address")).toBeVisible();
+  await expect(text(page, "Enter an email address like name@example.com")).toBeVisible();
   await expect(text(page, "Enter a number of days between 0 and 365")).toBeVisible();
 
   const url = await addSupplier(page, "Maker and Co", "10");

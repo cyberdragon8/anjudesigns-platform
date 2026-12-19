@@ -37,7 +37,7 @@ export default async function NewVariationPage({ params, searchParams }: { param
     <>
       <SectionHeader title="Raise a Variation" intro="Say what is changing and why. It is saved as a draft for you to check, then you send it to the client to approve." route="/projects/[projectId]/variations/new" back={{ href: `/projects/${project.id}/variations`, label: "Variations" }} />
       {change ? (
-        <p role="status" className="mb-6 flex max-w-3xl flex-wrap items-center gap-2 rounded-2xl bg-card px-6 py-4 shadow-[var(--shadow-soft)] ring-1 ring-foreground/[0.06]">
+        <p role="status" className="mb-4 flex max-w-3xl flex-wrap items-baseline gap-x-2 gap-y-1 rounded-xl bg-card px-4 py-3 text-sm shadow-[var(--shadow-soft)] ring-1 ring-foreground/[0.06]">
           <Pill tone="brand">From Selections</Pill>
           <span>
             {change.change === "swap" ? `Swapping ${change.from.product} for ${change.to.product}` : `Removing ${change.from.product}`} in {change.roomName}. The lines below are filled in from the schedule. Nothing changes there until the client approves.

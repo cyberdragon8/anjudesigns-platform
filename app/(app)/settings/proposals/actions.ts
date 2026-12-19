@@ -6,17 +6,19 @@ import { db } from "@/lib/db";
 import { audit } from "@/lib/db/audit";
 import { studioProposalSettings } from "@/lib/db/schema";
 import { parseMoney } from "@/lib/pricing/money";
+import { applyLibraryChoices } from "@/lib/proposals/choices";
 import { defaultClauses, defaultProposalSettings, libraryClause } from "@/lib/proposals/defaults";
-import { termsFromForm } from "@/lib/proposals/form";
+import { fromList } from "@/lib/proposals/lists";
 import { getProposalSettings } from "@/lib/proposals/queries";
 import { libraryToSave } from "@/lib/proposals/settings";
-import type { ProposalSettings } from "@/lib/proposals/types";
-import { clauseLibrarySchema, feeDefaultsSchema, studioDetailsSchema, wordingSchema } from "@/lib/validation/proposals";
+import { proposalTypes, type ProposalSettings, type SetupFlags } from "@/lib/proposals/types";
+import { formatAbn, percentToBps } from "@/lib/validation/common";
+import { choicesSchema, clauseLibrarySchema, feesSectionSchema, openingWordingSchema, paymentSectionSchema, sendingSectionSchema, studioSectionSchema, typesSectionSchema } from "@/lib/validation/proposals";
 
 const invalid = (error: z.ZodError) => ({ ok: false as const, fieldErrors: z.flattenError(error).fieldErrors as Record<string, string[] | undefined> });
 const lines = (text: string) =>
   text
-    .split(/\r?\n/)
+    .split(/\r?\n|,/)
     .map((l) => l.trim())
     .filter(Boolean)
     .slice(0, 8);
@@ -24,15 +26,24 @@ const lines = (text: string) =>
 // Fees, the hourly rate and the terms are the studio's commercial policy, so only studio admins change them.
 const admin = () => requirePermission("studio.manage_pricing_policy");
 
-// Saves one part of the settings, keeping the rest as they are.
-async function save(ctx: StudioContext, patch: Partial<Omit<ProposalSettings, "saved">>, what: string) {
+// Saves one part of the settings, keeping the rest as they are. The deposit, balance, sending and setup progress are
+// kept with the fee rules, so no new columns are needed.
+async function save(ctx: StudioContext, patch: Partial<Omit<ProposalSettings, "saved">>, what: string, done?: keyof SetupFlags) {
   const current = await getProposalSettings(ctx.studio.id);
+  const setup = { ...current.setup, ...(done ? { [done]: true } : {}) };
   const row = {
     studio: patch.studio ?? current.studio,
     hourlyRateCents: patch.hourlyRateCents ?? current.hourlyRateCents,
     revisionRounds: patch.revisionRounds ?? current.revisionRounds,
     expiryDays: patch.expiryDays ?? current.expiryDays,
-    feeRules: { ...(patch.feeRules ?? current.feeRules), terms: patch.terms ?? current.terms },
+    feeRules: {
+      ...(patch.feeRules ?? current.feeRules),
+      terms: patch.terms ?? current.terms,
+      depositBps: patch.depositBps !== undefined ? patch.depositBps : current.depositBps,
+      balanceBusinessDays: patch.balanceBusinessDays ?? current.balanceBusinessDays,
+      sending: patch.sending ?? current.sending,
+      setup,
+    },
     projectText: patch.projectText ?? current.projectText,
     feeText: patch.feeText ?? current.feeText,
     clauses: libraryToSave(patch.clauses ?? current.clauses, patch.removedClauseKeys ?? current.removedClauseKeys),
@@ -45,33 +56,18 @@ async function save(ctx: StudioContext, patch: Partial<Omit<ProposalSettings, "s
   return { ok: true as const };
 }
 
-export async function saveStudioDetails(input: unknown) {
+export async function saveStudioSection(input: unknown) {
   const ctx = await admin();
-  const parsed = studioDetailsSchema.safeParse(input);
+  const parsed = studioSectionSchema.safeParse(input);
   if (!parsed.success) return invalid(parsed.error);
   const d = parsed.data;
-  const abn = d.abn.replace(/\s+/g, "");
-  return save(
-    ctx,
-    {
-      studio: {
-        legalName: d.legalName,
-        abn: abn ? `${abn.slice(0, 2)} ${abn.slice(2, 5)} ${abn.slice(5, 8)} ${abn.slice(8)}` : "",
-        address: d.address,
-        phone: d.phone,
-        email: d.email.toLowerCase(),
-        website: d.website,
-        contactLines: lines(d.contactLines),
-        signatories: lines(d.signatories),
-      },
-    },
-    "studio",
-  );
+  const current = await getProposalSettings(ctx.studio.id);
+  return save(ctx, { studio: { ...current.studio, legalName: d.legalName, abn: d.abn ? formatAbn(d.abn) : "", address: d.address, phone: d.phone, email: d.email, website: d.website, signatories: lines(d.signatories) } }, "studio");
 }
 
-export async function saveFeeDefaults(input: unknown) {
+export async function saveFeesSection(input: unknown) {
   const ctx = await admin();
-  const parsed = feeDefaultsSchema.safeParse(input);
+  const parsed = feesSectionSchema.safeParse(input);
   if (!parsed.success) return invalid(parsed.error);
   const d = parsed.data;
   const current = await getProposalSettings(ctx.studio.id);
@@ -80,7 +76,8 @@ export async function saveFeeDefaults(input: unknown) {
     {
       hourlyRateCents: parseMoney(d.hourlyRate) ?? current.hourlyRateCents,
       revisionRounds: Number(d.revisionRounds),
-      expiryDays: Number(d.expiryDays),
+      depositBps: percentToBps(d.depositPercent),
+      balanceBusinessDays: Number(d.balanceDays),
       feeRules: {
         method: d.feeMethod,
         perRoomCents: {
@@ -88,21 +85,81 @@ export async function saveFeeDefaults(input: unknown) {
           interiors_finishes: parseMoney(d.perRoomInteriors) ?? 0,
           full_interior_design: parseMoney(d.perRoomFull) ?? 0,
         },
-        percentBps: Math.round(Number(d.percent) * 100),
+        percentBps: d.percent === "" ? current.feeRules.percentBps : percentToBps(d.percent),
+        fixedCents: parseMoney(d.fixed) ?? current.feeRules.fixedCents,
         minimumCents: parseMoney(d.minimum) ?? 0,
         roundToCents: current.feeRules.roundToCents,
       },
-      terms: termsFromForm(d, current.terms),
     },
+    "fees",
     "fees",
   );
 }
 
-export async function saveWording(input: unknown) {
+// Payment terms. Charging interest switches between the two standard late payment terms; their wording is kept.
+export async function savePaymentSection(input: unknown) {
   const ctx = await admin();
-  const parsed = wordingSchema.safeParse(input);
+  const parsed = paymentSectionSchema.safeParse(input);
   if (!parsed.success) return invalid(parsed.error);
-  return save(ctx, { projectText: parsed.data.projectText, feeText: parsed.data.feeText, types: parsed.data.types }, "wording");
+  const d = parsed.data;
+  const current = await getProposalSettings(ctx.studio.id);
+  return save(
+    ctx,
+    {
+      terms: {
+        ...current.terms,
+        paymentDays: Number(d.paymentDays),
+        interestRateBps: d.chargeInterest ? percentToBps(d.interestRate) : current.terms.interestRateBps,
+        orderDepositBps: percentToBps(d.orderDeposit),
+        damageReportDays: Number(d.damageReportDays),
+        storageDays: Number(d.storageDays),
+      },
+      clauses: applyLibraryChoices(current.clauses, { interest: d.chargeInterest }),
+    },
+    "payment",
+    "payment",
+  );
+}
+
+export async function saveTypesSection(input: unknown) {
+  const ctx = await admin();
+  const parsed = typesSectionSchema.safeParse(input);
+  if (!parsed.success) return invalid(parsed.error);
+  const current = await getProposalSettings(ctx.studio.id);
+  const types = Object.fromEntries(
+    proposalTypes.map((t) => {
+      const d = parsed.data[t];
+      const list = (l: typeof d.deliverables) => fromList({ lead: l.lead, items: l.items.map((i) => i.text), after: l.after });
+      return [t, { ...current.types[t], serviceName: d.serviceName, scope: d.scope.map((s) => ({ heading: s.heading, body: list(s.list) })), deliverables: list(d.deliverables) }];
+    }),
+  ) as ProposalSettings["types"];
+  return save(ctx, { types }, "types", "types");
+}
+
+export async function saveSendingSection(input: unknown) {
+  const ctx = await admin();
+  const parsed = sendingSectionSchema.safeParse(input);
+  if (!parsed.success) return invalid(parsed.error);
+  const d = parsed.data;
+  return save(ctx, { expiryDays: Number(d.expiryDays), sending: { message: d.message, reminderDays: d.reminders ? Number(d.reminderDays) : 0 } }, "sending");
+}
+
+// The yes or no questions about the terms. Saving them also marks the terms as looked at.
+export async function saveTermChoices(input: unknown) {
+  const ctx = await admin();
+  const parsed = choicesSchema.safeParse(input);
+  if (!parsed.success) return invalid(parsed.error);
+  const current = await getProposalSettings(ctx.studio.id);
+  return save(ctx, { clauses: applyLibraryChoices(current.clauses, parsed.data) }, "terms", "terms");
+}
+
+// ----- The detailed terms page -----
+
+export async function saveOpeningWording(input: unknown) {
+  const ctx = await admin();
+  const parsed = openingWordingSchema.safeParse(input);
+  if (!parsed.success) return invalid(parsed.error);
+  return save(ctx, { projectText: parsed.data.projectText, feeText: parsed.data.feeText }, "wording");
 }
 
 export async function saveClauseLibrary(input: unknown) {
@@ -116,12 +173,18 @@ export async function saveClauseLibrary(input: unknown) {
     seen.add(key);
     return { ...c, key, types: [...new Set(c.types)] };
   });
-  return save(ctx, { clauses }, "clauses");
+  return save(ctx, { clauses }, "clauses", "terms");
 }
 
-// Puts the standard wording and clauses back. The studio's details and fees are kept.
+// Puts the standard wording and terms back. The studio's details and fees are kept.
 export async function restoreStandardWording() {
   const ctx = await admin();
   const d = defaultProposalSettings;
   return save(ctx, { projectText: d.projectText, feeText: d.feeText, types: d.types, clauses: defaultClauses.map(libraryClause), removedClauseKeys: [] }, "restore");
+}
+
+// For a studio happy with the standard terms as they are.
+export async function markTermsReviewed() {
+  const ctx = await admin();
+  return save(ctx, {}, "terms_reviewed", "terms");
 }

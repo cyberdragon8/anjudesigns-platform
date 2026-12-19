@@ -2,6 +2,7 @@ import { formatTimestamp } from "@/lib/format";
 import { leadSourceLabel, leadStatusAccent, leadStatusLabels, proposalStateDetail, proposalStateLabels, proposalStateTones, type LeadStatus, type ProposalState, type RequestFacts } from "./pipeline";
 import { proposalTypeLabels, isProposalType } from "@/lib/proposals/types";
 import type { Accent } from "@/lib/ui/accents";
+import { formatAuPhone } from "@/lib/validation/common";
 
 // What the board, the list and the client page show for each lead. Plain values only, so it can be handed to
 // browser components.
@@ -53,7 +54,7 @@ export function toLeadCard({ lead, status, agreement, request, proposal }: Input
   return {
     id: lead.id,
     clientName: lead.clientName,
-    contact: [lead.contactName && lead.contactName !== lead.clientName ? lead.contactName : null, lead.email, lead.phone].filter(Boolean).join(", "),
+    contact: [lead.contactName && lead.contactName !== lead.clientName ? lead.contactName : null, lead.email, formatAuPhone(lead.phone)].filter(Boolean).join(", "),
     email: lead.email,
     phone: lead.phone,
     siteAddress: lead.siteAddress,

@@ -10,8 +10,8 @@ import { CheckboxField, FormError, genericFailure, TextAreaField, TextField } fr
 import { Button } from "@/components/ui/button";
 import { visitDraftFormSchema, type VisitDraftForm } from "@/lib/validation/site-visits";
 
-const section = "grid min-w-0 gap-5 rounded-2xl bg-card p-6 shadow-[var(--shadow-soft)] ring-1 ring-foreground/[0.06] sm:p-8";
-const legend = "float-left w-full font-heading text-[1.75rem] leading-tight";
+const section = "grid min-w-0 gap-2 rounded-[0.875rem] bg-card p-5 shadow-[var(--shadow-soft)] ring-1 ring-foreground/[0.06]";
+const legend = "float-left mb-1 w-full font-heading text-xl leading-tight";
 
 export function StartVisitButton({ projectId, label = "Start a Site Visit" }: { projectId: string; label?: string }) {
   const router = useRouter();
@@ -19,7 +19,6 @@ export function StartVisitButton({ projectId, label = "Start a Site Visit" }: { 
   return (
     <Button
       type="button"
-      size="lg"
       disabled={pending}
       onClick={async () => {
         setPending(true);
@@ -44,7 +43,6 @@ export function VisitStateButton({ visitId, action }: { visitId: string; action:
     <Button
       type="button"
       variant={action === "retry" ? "default" : "outline"}
-      size="lg"
       disabled={pending}
       onClick={async () => {
         setPending(true);
@@ -87,41 +85,41 @@ export function VisitReview({ projectId, visitId, initial }: { projectId: string
 
   return (
     <FormProvider {...form}>
-      <form onSubmit={onSubmit} noValidate className="grid max-w-4xl gap-6">
+      <form onSubmit={onSubmit} noValidate className="grid max-w-4xl gap-4">
         <fieldset className={section}>
           <legend className={legend}>Visit Summary</legend>
-          <TextAreaField<VisitDraftForm> name="summary" label="Summary" rows={4} className="min-h-28" hint="Kept with this visit, not added to the brief" />
+          <TextAreaField<VisitDraftForm> name="summary" label="Summary" rows={3} className="min-h-20" hint="Kept with this visit, not added to the brief" />
         </fieldset>
 
         <fieldset className={section}>
           <legend className={legend}>Brief</legend>
           <CheckboxField<VisitDraftForm> name="includeBrief" label="Add to the Design Brief" />
-          <TextAreaField<VisitDraftForm> name="brief" label="New Points for the Brief" rows={4} className="min-h-28" hint="Added after the existing brief" />
+          <TextAreaField<VisitDraftForm> name="brief" label="New Points for the Brief" rows={3} className="min-h-20" hint="Added after the existing brief" />
         </fieldset>
 
         <fieldset className={section}>
           <legend className={legend}>Scope of Work</legend>
           <CheckboxField<VisitDraftForm> name="includeScope" label="Add to the Scope of Work" />
-          <TextAreaField<VisitDraftForm> name="scope" label="Scope Items" rows={4} className="min-h-28" hint="One item per line. Lines already in the scope are skipped" />
+          <TextAreaField<VisitDraftForm> name="scope" label="Scope Items" rows={3} className="min-h-20" hint="One item per line. Lines already in the scope are skipped" />
         </fieldset>
 
         <fieldset className={section}>
           <legend className={legend}>Constraints and Must Haves</legend>
           <CheckboxField<VisitDraftForm> name="includeConstraints" label="Add to Constraints and Must Haves" />
-          <TextAreaField<VisitDraftForm> name="constraints" label="Constraints, and Things to Keep" rows={4} className="min-h-28" hint="One item per line" />
+          <TextAreaField<VisitDraftForm> name="constraints" label="Constraints, and Things to Keep" rows={3} className="min-h-20" hint="One item per line" />
         </fieldset>
 
         <fieldset className={section}>
           <legend className={legend}>Rooms</legend>
-          {rooms.fields.length === 0 ? <p className="text-muted-foreground">No rooms came from this visit. Tag items to a room next time to have them drafted.</p> : null}
+          {rooms.fields.length === 0 ? <p className="text-sm text-muted-foreground">No rooms came from this visit. Tag items to a room next time to have them drafted.</p> : null}
           {rooms.fields.map((room, i) => (
-            <div key={room.id} className="grid gap-5 rounded-2xl bg-background/60 p-5 ring-1 ring-foreground/[0.06] sm:p-6">
+            <div key={room.id} className="grid gap-2 rounded-xl bg-background/60 p-4 ring-1 ring-foreground/[0.06]">
               <CheckboxField<VisitDraftForm> name={`rooms.${i}.include`} label={room.roomId ? "Update This Room" : "Add This Room"} />
-              <div className="grid gap-5 sm:grid-cols-2">
+              <div className="grid gap-x-3 gap-y-2 sm:grid-cols-2">
                 <TextField<VisitDraftForm> name={`rooms.${i}.name`} label="Room Name" maxLength={80} autoComplete="off" />
                 <TextField<VisitDraftForm> name={`rooms.${i}.type`} label="Room Type" maxLength={60} autoComplete="off" />
               </div>
-              <div className="grid gap-5 sm:grid-cols-3">
+              <div className="grid max-w-xl gap-x-3 gap-y-2 sm:grid-cols-3">
                 <TextField<VisitDraftForm> name={`rooms.${i}.length`} label="Length (m)" inputMode="decimal" autoComplete="off" />
                 <TextField<VisitDraftForm> name={`rooms.${i}.width`} label="Width (m)" inputMode="decimal" autoComplete="off" />
                 <TextField<VisitDraftForm> name={`rooms.${i}.height`} label="Ceiling Height (m)" inputMode="decimal" autoComplete="off" />
@@ -133,7 +131,7 @@ export function VisitReview({ projectId, visitId, initial }: { projectId: string
 
         <FormError message={formError} />
         <div className="flex flex-wrap items-center gap-x-6 gap-y-3 pt-2">
-          <Button type="submit" size="lg" disabled={form.formState.isSubmitting}>
+          <Button type="submit" disabled={form.formState.isSubmitting}>
             {form.formState.isSubmitting ? "Applying" : "Apply to Project"}
           </Button>
           <p className="text-sm text-muted-foreground">Nothing is saved to the project until you apply. Existing text is added to, never replaced.</p>

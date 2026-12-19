@@ -158,7 +158,7 @@ export async function startProjectFromLead(leadId: string, input: unknown) {
   }
   if (!conversion) return gone;
   if (conversion.portal === "invited" && conversion.portalEmail && conversion.created) {
-    await emailPortalWelcome({ to: conversion.portalEmail, name: lead.contactName || lead.clientName, studioName: ctx.studio.name, projectNames: [conversion.projectName] });
+    await emailPortalWelcome({ studioId: ctx.studio.id, to: conversion.portalEmail, name: lead.contactName || lead.clientName, studioName: ctx.studio.name, projectNames: [conversion.projectName] });
   }
   return { ok: true as const, projectId: conversion.projectId, portal: conversion.portal };
 }

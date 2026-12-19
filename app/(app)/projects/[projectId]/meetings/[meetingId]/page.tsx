@@ -17,7 +17,7 @@ export const instant = false;
 
 export const metadata: Metadata = { title: "Meeting Notes" };
 
-const card = "rise max-w-2xl rounded-3xl bg-card p-8 shadow-[var(--shadow-soft)] ring-1 sm:p-10";
+const card = "rise max-w-2xl rounded-[0.875rem] bg-card p-5 shadow-[var(--shadow-soft)] ring-1";
 const minutes = (seconds: number) => (seconds < 60 ? `${seconds} seconds` : `${Math.round(seconds / 60)} ${Math.round(seconds / 60) === 1 ? "minute" : "minutes"}`);
 
 export default async function MeetingPage({ params }: { params: Promise<{ projectId: string; meetingId: string }> }) {
@@ -43,21 +43,21 @@ export default async function MeetingPage({ params }: { params: Promise<{ projec
       {meeting.status === "processing" ? (
         <div role="status" className={`${card} ring-foreground/[0.06]`}>
           <MeetingWatcher />
-          <h2 className="text-[2.25rem]">Writing Up Your Meeting</h2>
+          <h2 className="text-[1.25rem]">Writing Up Your Meeting</h2>
           {parts.length ? (
             <>
-              <p className="mt-3 text-[15px] leading-relaxed text-muted-foreground">
+              <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
                 The recording is being turned into text one part at a time, then summarised. A long meeting can take several minutes. The page updates by itself, and you can leave and come back.
               </p>
-              <p className="mt-6 font-medium">{done < parts.length ? `Transcribed ${done} of ${parts.length} ${parts.length === 1 ? "part" : "parts"}` : "Transcribed. Writing the summary"}</p>
+              <p className="mt-4 text-sm font-medium">{done < parts.length ? `Transcribed ${done} of ${parts.length} ${parts.length === 1 ? "part" : "parts"}` : "Transcribed. Writing the summary"}</p>
               <div className="mt-3 h-1.5 w-full overflow-hidden rounded-full bg-muted" role="progressbar" aria-label="Transcription progress" aria-valuemin={0} aria-valuemax={parts.length} aria-valuenow={done}>
                 <div className="h-full rounded-full bg-brand transition-[width]" style={{ width: `${Math.max(6, Math.round((done / parts.length) * 100))}%` }} />
               </div>
             </>
           ) : (
             <>
-              <p className="mt-3 text-[15px] leading-relaxed text-muted-foreground">Your notes are being read. This usually takes under a minute. The page updates by itself.</p>
-              <div className="mt-8 h-1.5 w-full overflow-hidden rounded-full bg-muted">
+              <p className="mt-2 text-sm leading-relaxed text-muted-foreground">Your notes are being read. This usually takes under a minute. The page updates by itself.</p>
+              <div className="mt-4 h-1.5 w-full overflow-hidden rounded-full bg-muted">
                 <div className="h-full w-1/3 animate-pulse rounded-full bg-brand" />
               </div>
             </>
@@ -67,8 +67,8 @@ export default async function MeetingPage({ params }: { params: Promise<{ projec
 
       {meeting.status === "capturing" ? (
         <div className={`${card} ring-foreground/[0.06]`}>
-          <h2 className="text-[2.25rem]">Not Summarised Yet</h2>
-          <p className="mb-6 mt-3 text-[15px] leading-relaxed text-muted-foreground">
+          <h2 className="text-[1.25rem]">Not Summarised Yet</h2>
+          <p className="mb-4 mt-2 text-sm leading-relaxed text-muted-foreground">
             {parts.length ? `${parts.length} ${parts.length === 1 ? "part" : "parts"} of audio ${parts.length === 1 ? "was" : "were"} saved before the recording stopped. Add any notes of your own, then summarise what there is.` : "No audio was saved for this meeting. Type or paste your notes, then summarise them."}
           </p>
           <PendingMeeting meetingId={meeting.id} notes={meeting.notes ?? ""} action="Summarise Now" />
@@ -77,16 +77,16 @@ export default async function MeetingPage({ params }: { params: Promise<{ projec
 
       {meeting.status === "failed" || (meeting.status === "ready" && !draft) ? (
         <div role="alert" className={`${card} ring-destructive/20`}>
-          <h2 className="text-[2.25rem]">This Meeting Could Not Be Summarised</h2>
-          <p className="mb-6 mt-3">{meeting.error ?? "The draft came back in a form we could not use."}</p>
+          <h2 className="text-[1.25rem]">This Meeting Could Not Be Summarised</h2>
+          <p className="mb-4 mt-2 text-sm">{meeting.error ?? "The draft came back in a form we could not use."}</p>
           <PendingMeeting meetingId={meeting.id} notes={meeting.notes ?? ""} action="Try Again" />
         </div>
       ) : null}
 
       {draft ? (
-        <div className="grid gap-6">
+        <div className="grid gap-4">
           <p className="max-w-3xl text-sm text-muted-foreground">
-            This is a draft written by AI from the {parts.length || meeting.transcript ? "recording" : "notes"}. Nothing below changes the project until you accept it.{" "}
+            This is a draft written for you from the {parts.length || meeting.transcript ? "recording" : "notes"}. Nothing below changes the project until you accept it.{" "}
             {waiting ? `${waiting} ${waiting === 1 ? "item is" : "items are"} waiting for you.` : "You have dealt with every item."}
           </p>
 
@@ -96,7 +96,7 @@ export default async function MeetingPage({ params }: { params: Promise<{ projec
 
           <Panel title="Decisions Made" description={draft.decisions.length ? undefined : "No firm decisions were picked up."}>
             {draft.decisions.length ? (
-              <ul aria-label="Decisions made" className="grid list-disc gap-2 pl-5 text-[15px] leading-relaxed">
+              <ul aria-label="Decisions made" className="grid list-disc gap-1 pl-5 leading-relaxed">
                 {draft.decisions.map((d) => (
                   <li key={d}>{d}</li>
                 ))}
@@ -135,7 +135,7 @@ export default async function MeetingPage({ params }: { params: Promise<{ projec
 
           <Panel title="Questions to Follow Up" description={draft.questions.length ? "Things left open that are worth asking the client." : "Nothing was left open."}>
             {draft.questions.length ? (
-              <ul aria-label="Questions to follow up" className="grid list-disc gap-2 pl-5 text-[15px] leading-relaxed">
+              <ul aria-label="Questions to follow up" className="grid list-disc gap-1 pl-5 leading-relaxed">
                 {draft.questions.map((q) => (
                   <li key={q}>{q}</li>
                 ))}
@@ -146,13 +146,13 @@ export default async function MeetingPage({ params }: { params: Promise<{ projec
       ) : null}
 
       {meeting.status !== "processing" ? (
-        <Panel className="mt-6" title="Recording, Transcript and Notes" description="Kept privately with this project. Only your studio can open them, and you can delete them at any time.">
-          <div className="grid gap-6">
+        <Panel className="mt-4" title="Recording, Transcript and Notes" description="Kept privately with this project. Only your studio can open them, and you can delete them at any time.">
+          <div className="grid gap-4">
             <section aria-label="Recording">
               <h3 className="eyebrow mb-2 font-sans">Recording</h3>
               {parts.length ? (
                 <>
-                  <p className="mb-3 text-sm text-muted-foreground">
+                  <p className="mb-2 text-[13px] text-muted-foreground">
                     {parts.length} {parts.length === 1 ? "part" : "parts"}
                     {audioSeconds ? `, about ${minutes(audioSeconds)}` : ""}, {formatFileSize(audioBytes)}
                   </p>
@@ -175,7 +175,7 @@ export default async function MeetingPage({ params }: { params: Promise<{ projec
               {meeting.transcript ? (
                 <details>
                   <summary className="inline-flex min-h-11 cursor-pointer items-center text-sm font-medium underline underline-offset-4 pointer-fine:min-h-0">Show the Transcript</summary>
-                  <p className="mt-3 max-h-96 overflow-y-auto rounded-xl bg-background/70 px-4 py-3 text-[15px] leading-relaxed whitespace-pre-line break-words ring-1 ring-foreground/[0.06]">{meeting.transcript}</p>
+                  <p className="mt-3 max-h-96 overflow-y-auto rounded-xl bg-background/70 px-4 py-3 text-sm leading-relaxed whitespace-pre-line break-words ring-1 ring-foreground/[0.06]">{meeting.transcript}</p>
                 </details>
               ) : (
                 <p className="text-muted-foreground">No transcript is stored for this meeting.</p>
@@ -184,7 +184,7 @@ export default async function MeetingPage({ params }: { params: Promise<{ projec
             {meeting.notes && meeting.status === "ready" ? (
               <section aria-label="Typed notes">
                 <h3 className="eyebrow mb-2 font-sans">Typed Notes</h3>
-                <p className="max-h-96 overflow-y-auto text-[15px] leading-relaxed whitespace-pre-line break-words">{meeting.notes}</p>
+                <p className="max-h-96 overflow-y-auto text-sm leading-relaxed whitespace-pre-line break-words">{meeting.notes}</p>
               </section>
             ) : null}
             <MeetingRecordControls meetingId={meeting.id} projectId={project.id} hasAudio={parts.length > 0} hasTranscript={Boolean(meeting.transcript)} canResummarise={meeting.status === "ready"} />

@@ -43,24 +43,24 @@ export default async function FitCheckPage({ params }: { params: Promise<{ proje
         <AccessEditor projectId={project.id} uploadPrefix={projectPrefix(ctx.studio.id, project.id)} rooms={schedule.rooms.map((r) => ({ id: r.id, name: r.name }))} points={views} />
       </Panel>
 
-      <h2 className="mt-12 text-[1.75rem]">Fit Check by Room</h2>
-      <p className="mt-1.5 max-w-2xl text-[15px] leading-relaxed text-muted-foreground">
+      <h2 className="mt-8 text-xl">Fit Check by Room</h2>
+      <p className="mt-1 max-w-2xl text-sm leading-relaxed text-muted-foreground">
         A piece is carried long end first and tilted where that helps. Tight means within 30 mm at the tightest opening. This is a guide: measure again on site for anything tight.
       </p>
 
       {!checker.recorded ? (
-        <p className="mt-5 rounded-2xl bg-brand/[0.06] px-5 py-4 ring-1 ring-brand/20">Add at least one access size above and each selected product will be checked.</p>
+        <p className="mt-3 text-sm text-muted-foreground">Add at least one access size above and each selected product will be checked.</p>
       ) : !selected ? (
-        <p className="mt-5 text-muted-foreground">
+        <p className="mt-3 text-sm text-muted-foreground">
           Nothing is selected yet.{" "}
-          <Link href={`/projects/${project.id}/schedule`} className="underline underline-offset-4">
+          <Link href={`/projects/${project.id}/schedule`} className="font-medium text-foreground underline underline-offset-4">
             Choose products on the Selections tab
           </Link>{" "}
           and they are checked here.
         </p>
       ) : null}
 
-      <div className="mt-6 grid gap-6">
+      <div className="mt-4 grid gap-4">
         {rooms
           .filter((r) => r.rows.length)
           .map(({ room, rows, summary }) => (
@@ -71,7 +71,7 @@ export default async function FitCheckPage({ params }: { params: Promise<{ proje
               flush
               action={
                 checker.recorded ? (
-                  <ul aria-label={`${room.name} fit summary`} className="flex flex-wrap items-center gap-2">
+                  <ul aria-label={`${room.name} fit summary`} className="flex flex-wrap items-center gap-x-4 gap-y-1">
                     {summary.willNotFit ? (
                       <li>
                         <Pill tone="warn">{summary.willNotFit} Will Not Fit</Pill>
@@ -104,19 +104,19 @@ export default async function FitCheckPage({ params }: { params: Promise<{ proje
                 <PanelList>
                   {rows.map(({ slot, chosen, note }) => (
                     <PanelRow key={slot.id} className="items-start">
-                      <div className="flex min-w-0 items-center gap-4">
+                      <div className="flex min-w-0 items-center gap-3">
                         {chosen.imageUrl ? (
                           // eslint-disable-next-line @next/next/no-img-element -- supplier's own product image
-                          <img src={chosen.imageUrl} alt="" referrerPolicy="no-referrer" loading="lazy" className="size-12 shrink-0 rounded-lg bg-muted object-cover" />
+                          <img src={chosen.imageUrl} alt="" referrerPolicy="no-referrer" loading="lazy" className="size-12 shrink-0 rounded-lg bg-muted object-cover ring-1 ring-foreground/10" />
                         ) : (
                           <span aria-hidden className="size-12 shrink-0 rounded-lg border border-dashed border-foreground/15 bg-background" />
                         )}
                         <div className="min-w-0">
-                          <p className="font-medium">
+                          <p className="text-sm font-medium">
                             {slot.name}
                             {slot.quantity > 1 ? <span className="font-normal text-muted-foreground"> × {slot.quantity}</span> : null}
                           </p>
-                          <p className="mt-0.5 text-sm text-muted-foreground">
+                          <p className="text-[13px] text-muted-foreground">
                             <Link href={`/catalogue/${chosen.productId}`} className="underline-offset-4 hover:underline">
                               {chosen.productName}
                             </Link>

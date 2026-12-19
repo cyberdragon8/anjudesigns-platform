@@ -1,21 +1,11 @@
 import { z } from "zod";
+import { isWebUrl, optionalAuPhone, optionalEmail, optionalUrl as optionalLink, percent } from "./common";
 import { moneyText } from "./projects";
 
 const text = (max: number) => z.string().trim().max(max, `Keep this under ${max.toLocaleString("en-AU")} characters`);
-const isWebUrl = (v: string) => {
-  try {
-    return ["http:", "https:"].includes(new URL(v).protocol);
-  } catch {
-    return false;
-  }
-};
-const optionalUrl = z.string().trim().max(1000, "That link is too long").refine((v) => v === "" || isWebUrl(v), "Enter a full web link starting with https://");
-const optionalEmail = z.string().trim().max(254).refine((v) => v === "" || z.email().safeParse(v).success, "Enter a valid email address, like orders@example.com");
+const optionalUrl = optionalLink();
 
-export const discountText = z
-  .string()
-  .trim()
-  .refine((v) => /^\d{1,2}(\.\d{1,2})?$/.test(v) && Number(v) <= 95, "Enter a percentage between 0 and 95, like 40 or 12.5");
+export const discountText = percent({ max: 95, message: "Enter a percentage between 0 and 95, like 40 or 12.5" });
 
 const wholeNumber = (min: number, max: number, message: string) => z.string().trim().refine((v) => v === "" || (/^\d+$/.test(v) && Number(v) >= min && Number(v) <= max), message);
 
@@ -24,7 +14,7 @@ export const supplierSchema = z.object({
   website: optionalUrl,
   contactName: text(120),
   orderEmail: optionalEmail,
-  phone: z.string().trim().refine((v) => v === "" || /^[+()\d\s-]{6,20}$/.test(v), "Enter a phone number using digits, spaces, + or brackets"),
+  phone: optionalAuPhone,
   accountNumber: text(80),
   defaultDiscount: discountText,
   leadTimeDays: wholeNumber(0, 365, "Enter a number of days between 0 and 365"),

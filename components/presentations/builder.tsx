@@ -1,18 +1,22 @@
 "use client";
 
 import { zodResolver } from "@hookform/resolvers/zod";
+import { ArrowDown, ArrowUp } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { FormProvider, useForm, useWatch } from "react-hook-form";
 import { toast } from "sonner";
 import { addSection, createPresentation, createShareLink, deletePresentation, inviteClient, moveSection, removeClient, removeSection, replyAsStudio, revokeShareLink, setPublished, updatePresentation } from "@/app/(app)/projects/presentation-actions";
-import { applyServerErrors, FormError, genericFailure, SelectField, TextAreaField, TextField } from "@/components/form/field";
+import { applyServerErrors, EmailField, FormError, genericFailure, PhoneField, SelectField, TextAreaField, TextField } from "@/components/form/field";
 import { startLiveSession } from "@/app/present/live/actions";
+import { useMarginGuard } from "@/components/pricing/margin-guard";
 import { Button } from "@/components/ui/button";
 import { ConfirmInline } from "@/components/ui/confirm-inline";
+import { formActions, iconAction, secondAction } from "@/components/projects/workspace/ui";
 import { inviteSchema, presentationSchema, sectionKinds, sectionSchema, shareLinkSchema, type InviteInput, type PresentationInput, type SectionInput, type ShareLinkInput } from "@/lib/validation/presentations";
+import { formatAuMobile } from "@/lib/validation/common";
 
-const link = "text-sm underline underline-offset-4 disabled:text-muted-foreground disabled:no-underline";
+const link = "text-sm font-medium underline decoration-foreground/25 underline-offset-4 transition-colors hover:decoration-foreground disabled:text-muted-foreground disabled:no-underline";
 type Result = { ok: true } | { ok: false; fieldErrors: Record<string, string[] | undefined> } | { ok: false; formError: string } | null;
 
 export function PresentationForm({ projectId, presentationId, initial }: { projectId: string; presentationId: string | null; initial: PresentationInput }) {
@@ -35,12 +39,12 @@ export function PresentationForm({ projectId, presentationId, initial }: { proje
   });
   return (
     <FormProvider {...form}>
-      <form onSubmit={onSubmit} noValidate aria-label={presentationId ? "Presentation details" : "New presentation"} className="grid max-w-2xl gap-4">
+      <form onSubmit={onSubmit} noValidate aria-label={presentationId ? "Presentation details" : "New presentation"} className="grid max-w-2xl gap-1">
         <TextField<PresentationInput> name="title" label="Title" maxLength={120} placeholder="For example, Concept Presentation" autoComplete="off" />
         <TextAreaField<PresentationInput> name="intro" label="Opening Message" tip="presentation.intro" rows={3} hint="Shown on the first screen" />
         <FormError message={formError} />
         <div>
-          <Button type="submit" size={presentationId ? "default" : "lg"} disabled={form.formState.isSubmitting || (presentationId !== null && !form.formState.isDirty)}>
+          <Button type="submit" disabled={form.formState.isSubmitting || (presentationId !== null && !form.formState.isDirty)}>
             {form.formState.isSubmitting ? "Saving" : presentationId ? "Save" : "Create Presentation"}
           </Button>
         </div>
@@ -65,8 +69,8 @@ export function AddSection({ presentationId, rooms, renders }: { presentationId:
   });
   return (
     <FormProvider {...form}>
-      <form onSubmit={onSubmit} noValidate aria-label="Add a section" className="grid max-w-2xl gap-4">
-        <div className="grid gap-4 sm:grid-cols-2">
+      <form onSubmit={onSubmit} noValidate aria-label="Add a section" className="grid max-w-2xl gap-1">
+        <div className="grid gap-x-3 gap-y-1 sm:grid-cols-2">
           <SelectField<SectionInput> name="kind" label="What to Add" tip="presentation.section" placeholder="Choose" options={sectionKinds} />
           {kind === "render" ? (
             <SelectField<SectionInput> name="renderId" label="Render" placeholder={renders.length ? "Choose a render" : "No finished renders yet"} options={renders.map((r) => ({ value: r.id, label: r.label }))} />
@@ -77,7 +81,7 @@ export function AddSection({ presentationId, rooms, renders }: { presentationId:
           ) : null}
         </div>
         <TextField<SectionInput> name="title" label="Heading" maxLength={120} hint={kind === "note" ? undefined : "Leave empty to use a standard heading"} autoComplete="off" />
-        <TextAreaField<SectionInput> name="body" label={kind === "note" ? "Note" : "Words to Go With It"} rows={3} hint={kind === "note" ? undefined : "Optional"} />
+        <TextAreaField<SectionInput> name="body" label={kind === "note" ? "Note" : "Words to Go With It"} rows={2} hint={kind === "note" ? undefined : "Optional"} />
         <FormError message={formError} />
         <div>
           <Button type="submit" disabled={form.formState.isSubmitting}>
@@ -114,30 +118,30 @@ export function SectionsList({ presentationId, sections }: { presentationId: str
   return (
     <ol aria-label="Sections in order" className="divide-y divide-border/70">
       {sections.map((section, i) => (
-        <li key={section.id} className="px-6 py-5 transition-colors hover:bg-background/40 sm:px-8">
-          <div className="flex flex-wrap items-start justify-between gap-x-6 gap-y-2">
+        <li key={section.id} className="px-5 py-3 transition-colors hover:bg-muted/40">
+          <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-1">
             <div className="min-w-0">
-              <p className="font-heading text-[1.4rem] leading-tight">
+              <p className="text-[15px] font-medium leading-snug">
                 {i + 1}. {section.title}
               </p>
-              <p className="mt-1 text-sm text-muted-foreground">
+              <p className="mt-0.5 text-[13px] text-muted-foreground">
                 {section.kind}
                 {section.detail ? `, ${section.detail}` : ""}
               </p>
             </div>
-            <div className="flex flex-wrap items-center gap-x-5 gap-y-1">
-              <button type="button" className={link} disabled={i === 0} aria-label={`Move ${section.title} up`} onClick={() => act(() => moveSection(presentationId, section.id, "up"))}>
-                Move Up
+            <div className="flex flex-wrap items-center gap-x-1 gap-y-1">
+              <button type="button" title="Move Up" className={`${iconAction} disabled:pointer-events-none disabled:opacity-30`} disabled={i === 0} aria-label={`Move ${section.title} up`} onClick={() => act(() => moveSection(presentationId, section.id, "up"))}>
+                <ArrowUp aria-hidden className="size-4" strokeWidth={1.7} />
               </button>
-              <button type="button" className={link} disabled={i === sections.length - 1} aria-label={`Move ${section.title} down`} onClick={() => act(() => moveSection(presentationId, section.id, "down"))}>
-                Move Down
+              <button type="button" title="Move Down" className={`${iconAction} mr-2 disabled:pointer-events-none disabled:opacity-30`} disabled={i === sections.length - 1} aria-label={`Move ${section.title} down`} onClick={() => act(() => moveSection(presentationId, section.id, "down"))}>
+                <ArrowDown aria-hidden className="size-4" strokeWidth={1.7} />
               </button>
               <ConfirmInline label="Remove" ariaLabel={`Remove ${section.title}`} confirmLabel="Confirm Remove" message={lossText(section.commentCount, section.decisionCount)} onConfirm={() => act(() => removeSection(presentationId, section.id), "Section removed")} />
             </div>
           </div>
           {section.comments.length ? (
-            <div className="mt-4 rounded-xl bg-background/70 p-4 ring-1 ring-foreground/[0.04] sm:p-5">
-              <ul className="grid gap-3">
+            <div className="mt-2.5 rounded-xl bg-background/70 p-3.5 ring-1 ring-foreground/[0.05]">
+              <ul className="grid gap-2">
                 {section.comments.map((c) => (
                   <li key={c.id} className="text-sm leading-relaxed">
                     <span className="font-semibold">{c.author}</span>
@@ -150,7 +154,7 @@ export function SectionsList({ presentationId, sections }: { presentationId: str
                 <form
                   noValidate
                   aria-label={`Reply on ${section.title}`}
-                  className="mt-4 grid max-w-xl gap-2"
+                  className="mt-3 grid max-w-xl gap-1.5"
                   onSubmit={async (e) => {
                     e.preventDefault();
                     if (!reply.trim()) return setError("Write a reply first");
@@ -163,16 +167,16 @@ export function SectionsList({ presentationId, sections }: { presentationId: str
                     router.refresh();
                   }}
                 >
-                  <label className="text-sm font-medium" htmlFor={`reply-${section.id}`}>
+                  <label className="text-[13px] font-medium" htmlFor={`reply-${section.id}`}>
                     Your Reply
                   </label>
                   <textarea id={`reply-${section.id}`} rows={2} maxLength={2000} value={reply} onChange={(e) => setReply(e.target.value)} className="w-full rounded-xl border border-input bg-card p-3 text-sm" />
                   <FormError message={error} />
-                  <div className="flex items-center gap-4">
+                  <div className={formActions}>
                     <Button type="submit" variant="outline">
                       Send Reply
                     </Button>
-                    <button type="button" className={link} onClick={() => setReplyTo(null)}>
+                    <button type="button" className={secondAction} onClick={() => setReplyTo(null)}>
                       Cancel
                     </button>
                   </div>
@@ -198,7 +202,6 @@ export function PresentLive({ presentationId }: { presentationId: string }) {
   return (
     <Button
       type="button"
-      size="lg"
       disabled={busy}
       onClick={async () => {
         setBusy(true);
@@ -223,19 +226,20 @@ export function PublishControls({ projectId, presentationId, published, hasSecti
   const [busy, setBusy] = useState(false);
   const [confirming, setConfirming] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const guard = useMarginGuard();
   return (
-    <div className="grid gap-3">
-      <div className="flex flex-wrap items-center gap-x-6 gap-y-3">
+    <div className="grid gap-2">
+      {guard.dialog}
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
         <Button
           type="button"
-          size="lg"
           variant={published ? "outline" : "default"}
           disabled={busy}
           onClick={async () => {
             setError(null);
             if (!published && !hasSections) return setError("Add at least one section before publishing.");
             setBusy(true);
-            const result = await setPublished(presentationId, !published).catch(() => null);
+            const result = await guard.run((ack) => setPublished(presentationId, !published, ack)).catch(() => null);
             setBusy(false);
             if (!result?.ok) return setError(result && "formError" in result ? result.formError : genericFailure);
             toast.success(published ? "Withdrawn. Clients can no longer open it." : result.notified ? `Published. ${result.notified === 1 ? "1 client was" : `${result.notified} clients were`} told.` : "Published");
@@ -294,14 +298,14 @@ export function Clients({ projectId, members }: { projectId: string; members: Me
     router.refresh();
   });
   return (
-    <div className="grid gap-6">
+    <div className="grid gap-3">
       {members.length ? (
-        <ul className="divide-y divide-border/70 overflow-hidden rounded-xl bg-background/50 ring-1 ring-foreground/[0.06]">
+        <ul aria-label="Invited clients" className="divide-y divide-border/70 border-y border-border/70">
           {members.map((m) => (
-            <li key={m.id} className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 px-4 py-3 sm:px-5">
+            <li key={m.id} className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 py-2">
               <span className="min-w-0 break-words">
-                <span className="font-medium">{m.name}</span>
-                <span className="text-sm text-muted-foreground">, {[m.email, m.phone].filter(Boolean).join(", ")}</span>
+                <span className="block font-medium">{m.name}</span>
+                <span className="block text-[13px] text-muted-foreground">{[m.email, formatAuMobile(m.phone)].filter(Boolean).join(", ")}</span>
               </span>
               <ConfirmInline
                 label="Remove Access"
@@ -319,14 +323,14 @@ export function Clients({ projectId, members }: { projectId: string; members: Me
           ))}
         </ul>
       ) : (
-        <p className="rounded-xl border border-dashed border-foreground/15 bg-background/60 px-5 py-4 text-muted-foreground">No clients invited to this project yet.</p>
+        <p className="text-muted-foreground">No clients invited to this project yet.</p>
       )}
       <FormProvider {...form}>
-        <form onSubmit={onSubmit} noValidate aria-label="Invite a client" className="grid gap-4">
-          <div className="grid gap-4 sm:grid-cols-3 xl:grid-cols-2 2xl:grid-cols-3">
+        <form onSubmit={onSubmit} noValidate aria-label="Invite a client" className="grid gap-1">
+          <div className="grid gap-x-3 gap-y-1 sm:grid-cols-3 xl:grid-cols-1">
             <TextField<InviteInput> name="name" label="Client Name" maxLength={120} autoComplete="off" />
-            <TextField<InviteInput> name="email" label="Email Address" tip="presentation.invite" type="email" inputMode="email" autoComplete="off" />
-            <TextField<InviteInput> name="phone" label="Mobile for Texts" tip="presentation.sms" type="tel" inputMode="tel" autoComplete="off" />
+            <EmailField<InviteInput> name="email" label="Email Address" tip="presentation.invite" />
+            <PhoneField<InviteInput> name="phone" label="Mobile for Texts" tip="presentation.sms" kind="mobile" />
           </div>
           <FormError message={formError} />
           <div>
@@ -347,10 +351,11 @@ export function ShareLinks({ presentationId, links, published }: { presentationI
   const [formError, setFormError] = useState<string | null>(null);
   const [made, setMade] = useState<{ url: string; recipient: string } | null>(null);
   const form = useForm<ShareLinkInput>({ resolver: zodResolver(shareLinkSchema), mode: "onTouched", defaultValues: { recipient: "", days: "7" } });
+  const guard = useMarginGuard();
   const onSubmit = form.handleSubmit(async (values) => {
     setFormError(null);
     setMade(null);
-    const result = await createShareLink(presentationId, values).catch(() => null);
+    const result = await guard.run((ack) => createShareLink(presentationId, values, ack)).catch(() => null);
     if (!result) return setFormError(genericFailure);
     if (!result.ok) return "fieldErrors" in result ? applyServerErrors<ShareLinkInput>(form.setError, result.fieldErrors) : setFormError(result.formError);
     setMade(result);
@@ -358,9 +363,10 @@ export function ShareLinks({ presentationId, links, published }: { presentationI
     router.refresh();
   });
   return (
-    <div className="grid gap-6">
+    <div className="grid gap-3">
+      {guard.dialog}
       {made ? (
-        <div role="status" className="rounded-xl bg-brand/[0.06] p-5 ring-1 ring-brand/20">
+        <div role="status" className="rounded-xl bg-brand/[0.06] p-4 ring-1 ring-brand/20">
           <p className="font-semibold">Link for {made.recipient}. Copy it now. It will not be shown again.</p>
           <p className="mt-2 break-all rounded-lg bg-card px-3 py-2 text-sm ring-1 ring-foreground/[0.06]" data-testid="share-url">
             {made.url}
@@ -378,12 +384,12 @@ export function ShareLinks({ presentationId, links, published }: { presentationI
         </div>
       ) : null}
       {links.length ? (
-        <ul className="divide-y divide-border/70 overflow-hidden rounded-xl bg-background/50 ring-1 ring-foreground/[0.06]">
+        <ul aria-label="One time links" className="divide-y divide-border/70 border-y border-border/70">
           {links.map((l) => (
-            <li key={l.id} className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 px-4 py-3 sm:px-5">
+            <li key={l.id} className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 py-2">
               <span className="min-w-0 break-words">
                 <span className="font-medium">{l.recipient}</span>
-                <span className="text-sm text-muted-foreground">, {l.status}</span>
+                <span className="text-[13px] text-muted-foreground">, {l.status}</span>
               </span>
               {l.canCancel ? (
                 <ConfirmInline
@@ -405,10 +411,10 @@ export function ShareLinks({ presentationId, links, published }: { presentationI
         </ul>
       ) : null}
       <FormProvider {...form}>
-        <form onSubmit={onSubmit} noValidate aria-label="Make a one time link" className="grid gap-4 sm:grid-cols-[1fr_11rem_auto] sm:items-start">
+        <form onSubmit={onSubmit} noValidate aria-label="Make a one time link" className="grid gap-x-3 gap-y-1 sm:grid-cols-[minmax(0,1fr)_9rem_auto] sm:items-start">
           <TextField<ShareLinkInput> name="recipient" label="Who Is It For" tip="presentation.link" maxLength={80} autoComplete="off" />
           <SelectField<ShareLinkInput> name="days" label="Lasts For" placeholder="Choose" options={[{ value: "1", label: "1 Day" }, { value: "3", label: "3 Days" }, { value: "7", label: "7 Days" }, { value: "14", label: "14 Days" }, { value: "30", label: "30 Days" }]} />
-          <Button type="submit" variant="outline" disabled={form.formState.isSubmitting || !published} className="sm:mt-[1.875rem]">
+          <Button type="submit" variant="outline" disabled={form.formState.isSubmitting || !published} className="sm:mt-7">
             {form.formState.isSubmitting ? "Making" : "Make Link"}
           </Button>
         </form>

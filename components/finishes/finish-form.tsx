@@ -2,10 +2,11 @@
 
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useId, useState } from "react";
-import { FormProvider, useForm, useWatch } from "react-hook-form";
+import { useForm, useWatch } from "react-hook-form";
 import { toast } from "sonner";
 import { saveFinish } from "@/app/(app)/finishes/actions";
 import { applyServerErrors, FormError, genericFailure, SelectField, TextAreaField, TextField } from "@/components/form/field";
+import { FormPage } from "@/components/form/form-page";
 import { Button } from "@/components/ui/button";
 import { finishKindOptions, finishSchema, MAX_FINISH_IMAGE_BYTES, type FinishInput } from "@/lib/finishes/validation";
 import { Swatch } from "./swatch";
@@ -77,8 +78,7 @@ export function FinishForm({
   const shownImage = preview ?? (imageUrl && /^https?:\/\//.test(imageUrl) ? imageUrl : null);
 
   return (
-    <FormProvider {...form}>
-      <form onSubmit={onSubmit} noValidate aria-label="Finish details" className="@container grid gap-3">
+    <FormPage form={form} onSubmit={onSubmit} label="Finish details" embedded bodyClassName="@container grid gap-3">
         <div className="grid gap-x-6 gap-y-3 @md:grid-cols-2">
           <SelectField<FinishInput> name="kind" label="Kind" placeholder="Choose a kind" options={finishKindOptions} />
           <TextField<FinishInput> name="name" label="Finish Name" maxLength={120} autoComplete="off" />
@@ -154,7 +154,7 @@ export function FinishForm({
               </div>
             </div>
           </div>
-          <TextField<FinishInput> name="imageUrl" label="Or a Picture Link" hint="A picture on the supplier's site, used when no photo is uploaded" inputMode="url" maxLength={1000} autoComplete="off" />
+          <TextField<FinishInput> name="imageUrl" label="Or a Picture Link" hint="A picture on the supplier's site, used when no photo is uploaded" type="url" inputMode="url" placeholder="https://" maxLength={1000} autoComplete="off" />
         </fieldset>
 
         <SelectField<FinishInput> name="supplierId" label="Supplier" placeholder="No supplier" allowEmpty options={suppliers.map((s) => ({ value: s.id, label: s.name }))} />
@@ -169,7 +169,6 @@ export function FinishForm({
             Cancel
           </Button>
         </div>
-      </form>
-    </FormProvider>
+    </FormPage>
   );
 }

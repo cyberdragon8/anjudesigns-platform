@@ -7,7 +7,7 @@ import { useState } from "react";
 import { FormProvider, useForm } from "react-hook-form";
 import { toast } from "sonner";
 import { cancelAgreementRequest, newAgreementVersion, resendAgreement, sendAgreement } from "@/app/(app)/proposals/actions";
-import { applyServerErrors, FormError, genericFailure, SelectField, TextField } from "@/components/form/field";
+import { applyServerErrors, EmailField, FormError, genericFailure, SelectField, TextField } from "@/components/form/field";
 import { Button } from "@/components/ui/button";
 import { Pill, quietButton } from "@/components/ui/panel";
 import type { ProposalState } from "@/lib/leads/pipeline";
@@ -33,7 +33,7 @@ export function SendAgreementForm({ agreementId, defaults, days, disabledReason 
     <FormProvider {...form}>
       <form onSubmit={submit} noValidate aria-label="Send for signature" className="grid gap-x-5 gap-y-1 sm:grid-cols-2">
         <TextField<SendAgreementInput> name="name" label="Who Signs" maxLength={120} autoComplete="off" />
-        <TextField<SendAgreementInput> name="email" label="Their Email" type="email" inputMode="email" autoComplete="off" />
+        <EmailField<SendAgreementInput> name="email" label="Their Email" />
         <SelectField<SendAgreementInput> name="days" label="Link Expires After" placeholder="Choose" options={days} />
         <div className="grid gap-3 sm:col-span-2">
           <FormError message={formError} />

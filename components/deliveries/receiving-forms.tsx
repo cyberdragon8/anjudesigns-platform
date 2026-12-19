@@ -8,7 +8,8 @@ import { useId, useRef, useState } from "react";
 import { FormProvider, useForm, useWatch } from "react-hook-form";
 import { toast } from "sonner";
 import { recordReceipt, removeReceipt, saveClaimEmail, sendClaimEmail, updateClaim } from "@/app/(app)/projects/delivery-actions";
-import { applyServerErrors, FormError, genericFailure, SelectField, TextAreaField, TextField } from "@/components/form/field";
+import { applyServerErrors, EmailField, FormError, genericFailure, SelectField, TextAreaField, TextField } from "@/components/form/field";
+import { secondAction } from "@/components/projects/workspace/ui";
 import { Button } from "@/components/ui/button";
 import { destinationLabels, destinations, type Destination } from "@/lib/deliveries/calendar";
 import { claimStatusLabels, claimStatuses, conditionLabels, conditions } from "@/lib/deliveries/receiving";
@@ -93,15 +94,15 @@ export function ReceiveLine({ projectId, lineId, uploadPrefix, label, outstandin
   };
 
   return (
-    <div className="grid gap-4">
-      <div className="flex flex-wrap items-center gap-3">
+    <div className="grid gap-3">
+      <div className="flex flex-wrap items-center gap-2">
         {outstanding > 0 ? (
-          <Button type="button" size="lg" disabled={busy} onClick={receiveAll} aria-label={outstanding === 1 ? `Receive ${label}` : `Receive All ${outstanding} of ${label}`}>
+          <Button type="button" disabled={busy} onClick={receiveAll} aria-label={outstanding === 1 ? `Receive ${label}` : `Receive All ${outstanding} of ${label}`}>
             <Check aria-hidden strokeWidth={2} />
             {busy && !open ? "Saving" : outstanding === 1 ? "Receive" : `Receive All ${outstanding}`}
           </Button>
         ) : null}
-        <Button type="button" variant="outline" size="lg" aria-expanded={open} onClick={() => setOpen((o) => !o)} aria-label={`Part delivery or a problem with ${label}`}>
+        <Button type="button" variant="outline" aria-expanded={open} onClick={() => setOpen((o) => !o)} aria-label={`Part delivery or a problem with ${label}`}>
           {open ? "Close" : "Part Delivery or a Problem"}
         </Button>
       </div>
@@ -109,21 +110,21 @@ export function ReceiveLine({ projectId, lineId, uploadPrefix, label, outstandin
 
       {open ? (
         <FormProvider {...form}>
-          <form onSubmit={submit} noValidate aria-label={`Receive ${label}`} className="grid gap-x-4 gap-y-2 rounded-xl bg-background/60 p-4 ring-1 ring-foreground/[0.06] sm:grid-cols-2 sm:p-5">
+          <form onSubmit={submit} noValidate aria-label={`Receive ${label}`} className="grid max-w-4xl gap-x-3 gap-y-0.5 rounded-xl bg-background/60 p-4 ring-1 ring-foreground/[0.07] sm:grid-cols-2 lg:grid-cols-[9rem_10.5rem_minmax(0,1fr)_minmax(0,1fr)]">
             <TextField<ReceiptInput> name="quantity" label="How Many Arrived" inputMode="numeric" autoComplete="off" hint={outstanding > 0 ? `${outstanding} still to arrive` : undefined} />
             <TextField<ReceiptInput> name="receivedOn" label="Date Received" type="date" />
             <SelectField<ReceiptInput> name="location" label="Where It Was Received" placeholder="Choose Where" options={options(destinations, destinationLabels)} />
             <SelectField<ReceiptInput> name="condition" label="Condition" placeholder="Choose the Condition" options={options(conditions, conditionLabels)} />
-            <div className="sm:col-span-2">
-              <TextAreaField<ReceiptInput> name="notes" label={condition === "good" ? "Notes" : "What Is Wrong"} rows={3} hint={condition === "good" ? "Optional" : "This goes into the email drafted for the supplier"} />
+            <div className="sm:col-span-2 lg:col-span-4">
+              <TextAreaField<ReceiptInput> name="notes" label={condition === "good" ? "Notes" : "What Is Wrong"} rows={2} hint={condition === "good" ? "Optional" : "This goes into the email drafted for the supplier"} />
             </div>
-            <div className="grid gap-2 sm:col-span-2">
-              <label htmlFor={photoId} className="text-sm font-medium">
+            <div className="grid gap-1.5 sm:col-span-2 lg:col-span-4">
+              <label htmlFor={photoId} className="text-[13px] font-medium">
                 Photos
               </label>
               <input ref={fileInput} id={photoId} type="file" accept="image/jpeg,image/png,image/webp,image/gif" multiple className="sr-only" onChange={(e) => addFiles(e.target.files)} />
               <div className="flex flex-wrap items-center gap-3">
-                <Button type="button" variant="outline" size="lg" onClick={() => fileInput.current?.click()}>
+                <Button type="button" variant="outline" onClick={() => fileInput.current?.click()}>
                   <Camera aria-hidden strokeWidth={1.8} />
                   Add Photos
                 </Button>
@@ -143,13 +144,16 @@ export function ReceiveLine({ projectId, lineId, uploadPrefix, label, outstandin
                 </ul>
               ) : null}
             </div>
-            <div className="sm:col-span-2">
+            <div className="sm:col-span-2 lg:col-span-4">
               <FormError message={formError} />
             </div>
-            <div className="sm:col-span-2">
-              <Button type="submit" size="lg" disabled={busy}>
+            <div className="mt-2 flex flex-wrap items-center gap-2 sm:col-span-2 lg:col-span-4">
+              <Button type="submit" disabled={busy}>
                 {busy ? "Saving" : condition === "good" ? "Record Receipt" : "Record and Open a Claim"}
               </Button>
+              <button type="button" className={secondAction} onClick={() => setOpen(false)}>
+                Cancel
+              </button>
             </div>
           </form>
         </FormProvider>
@@ -219,13 +223,13 @@ export function ClaimEmailForm({ claimId, initial, sentText, finished, photoCoun
   });
   return (
     <FormProvider {...form}>
-      <form onSubmit={save} noValidate aria-label="Claim email to supplier" className="grid max-w-3xl gap-4">
-        <TextField<ClaimEmailInput> name="toEmail" label="Send To" type="email" inputMode="email" autoComplete="off" />
+      <form onSubmit={save} noValidate aria-label="Claim email to supplier" className="grid max-w-3xl gap-1">
+        <EmailField<ClaimEmailInput> name="toEmail" label="Send To" />
         <TextField<ClaimEmailInput> name="subject" label="Subject" maxLength={200} autoComplete="off" />
-        <TextAreaField<ClaimEmailInput> name="body" label="Message" rows={14} className="min-h-72" hint={photoCount ? `Up to 5 of the photos are attached when you send${sentText ? `. Last sent ${sentText}` : ""}` : sentText ? `Last sent ${sentText}` : undefined} />
+        <TextAreaField<ClaimEmailInput> name="body" label="Message" rows={12} className="min-h-60" hint={photoCount ? `Up to 5 of the photos are attached when you send${sentText ? `. Last sent ${sentText}` : ""}` : sentText ? `Last sent ${sentText}` : undefined} />
         <FormError message={formError} />
-        <div className="flex flex-wrap items-center gap-4">
-          <Button type="button" size="lg" disabled={finished || sending || form.formState.isSubmitting} onClick={() => void send()}>
+        <div className="flex flex-wrap items-center gap-3">
+          <Button type="button" disabled={finished || sending || form.formState.isSubmitting} onClick={() => void send()}>
             {sending ? "Sending" : sentText ? "Send Again to Supplier" : "Send Claim to Supplier"}
           </Button>
           <Button type="submit" variant="outline" disabled={sending || form.formState.isSubmitting || !form.formState.isDirty}>
@@ -255,7 +259,7 @@ export function ClaimStatusForm({ claimId, initial }: { claimId: string; initial
   });
   return (
     <FormProvider {...form}>
-      <form onSubmit={submit} noValidate aria-label="Claim status" className="grid max-w-2xl gap-2">
+      <form onSubmit={submit} noValidate aria-label="Claim status" className="grid max-w-2xl gap-1">
         <SelectField<ClaimUpdateInput> name="status" label="Status" placeholder="Choose a Status" options={options(claimStatuses, claimStatusLabels)} hint="Open, Supplier Contacted and Replacement Coming hold the item as not delivered" />
         <TextAreaField<ClaimUpdateInput> name="description" label="What Is Wrong" rows={3} />
         <FormError message={formError} />

@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { openProjectMore, people, projectTab, signIn } from "./fixtures";
+import { openProjectMore, people, projectTab, settled, signIn } from "./fixtures";
 
 // Runs with AI_MOCK=1. Meeting drafts are built from the typed notes themselves (lines starting with Decision,
 // Task, Scope or a room's name are read as that), weekly summaries use the standard wording, and swap reasons
@@ -96,21 +96,27 @@ test("meeting notes: type notes, accept a brief change and a task, then summaris
   await expect(text(page, "This meeting was written up from typed notes.")).toBeVisible();
   await expect(button(page, "Delete Audio")).toHaveCount(0);
 
-  // The accepted task is on the Tasks page. The rejected scope change left the scope alone.
-  await openProjectMore(page, "Tasks");
+  // The accepted task is on the Tasks tab. The rejected scope change left the scope alone.
+  await projectTab(page, "Tasks").click();
   await page.waitForURL(/\/tasks$/);
-  const openTasks = page.getByRole("list", { name: "Open tasks" }).filter(shown);
-  await expect(openTasks).toContainText("Order fabric samples");
-  await expect(openTasks).toContainText("Client");
-  await expect(openTasks).toContainText("from a meeting");
-  await form(page, "Add task").getByRole("button", { name: "Add Task" }).click();
-  await expect(text(page, "Say what needs doing")).toBeVisible();
-  await form(page, "Add task").getByLabel("Task").fill("Book the painter");
-  await form(page, "Add task").getByRole("button", { name: "Add Task" }).click();
-  await expect(openTasks).toContainText("Book the painter");
-  // The tick is saved on the server first, so this is a click rather than a check.
-  await page.getByLabel("Mark done: Order fabric samples").filter(shown).click();
-  await expect(page.getByRole("list", { name: "Finished tasks" }).filter(shown)).toContainText("Order fabric samples");
+  await settled(page);
+  // A task from a meeting has no phase until someone gives it one.
+  const loose = page.getByRole("region", { name: "No Phase", exact: true }).filter(shown);
+  await expect(loose).toContainText("Order fabric samples");
+  await expect(loose).toContainText("From a Meeting");
+  // The owner was written as text, so it shows as itself rather than as a team member.
+  await expect(page.getByLabel("Assignee for Order fabric samples").filter(shown)).toHaveValue("other");
+  await expect(page.getByLabel("Assignee for Order fabric samples").filter(shown)).toContainText("Client");
+  const quick = form(page, "Add a task to Brief");
+  await quick.getByRole("button", { name: "Add Task" }).click();
+  await expect(quick.getByText("Say what needs doing")).toBeVisible();
+  await quick.getByLabel("Add a task to Brief").fill("Book the painter");
+  await quick.getByRole("button", { name: "Add Task" }).click();
+  await expect(page.getByRole("region", { name: "Brief", exact: true }).filter(shown)).toContainText("Book the painter");
+  await page.getByLabel("Status for Order fabric samples").filter(shown).selectOption({ label: "Done" });
+  await settled(page);
+  await button(page, "By Status").click();
+  await expect(page.getByRole("region", { name: "Done", exact: true }).filter(shown)).toContainText("Order fabric samples");
 
   // The brief change is in the project's activity, and the open task is on the Overview.
   await projectTab(page, "Activity").click();
@@ -146,7 +152,9 @@ test("meeting notes: type notes, accept a brief change and a task, then summaris
   await page.waitForURL(/\/meetings$/);
   await expect(text(page, "No meetings yet")).toBeVisible();
   await page.goto(`${projectUrl}/tasks`);
-  await expect(page.getByRole("list", { name: "Finished tasks" }).filter(shown)).toContainText("Order fabric samples");
+  await settled(page);
+  await button(page, "By Status").click();
+  await expect(page.getByRole("region", { name: "Done", exact: true }).filter(shown)).toContainText("Order fabric samples");
 });
 
 test("weekly summary email can be turned off and on under Notifications", async ({ page }) => {
@@ -271,9 +279,10 @@ test("budget rebalancer: over budget, see a swap side by side, show another, acc
   await expect(panel.getByText(/No cheaper product that keeps the look was found with these settings/)).toBeVisible({ timeout: 30_000 });
 });
 
-test("clients cannot open meeting notes, tasks or notifications", async ({ page }) => {
+// Notifications is open to clients: it is where they choose which optional emails they get.
+test("clients cannot open meeting notes or tasks", async ({ page }) => {
   await signIn(page, people.client.email);
-  for (const path of ["/projects/00000000-0000-4000-8000-000000000000/meetings", "/projects/00000000-0000-4000-8000-000000000000/tasks", "/settings/notifications"]) {
+  for (const path of ["/projects/00000000-0000-4000-8000-000000000000/meetings", "/projects/00000000-0000-4000-8000-000000000000/tasks"]) {
     await page.goto(path);
     await expect(page).toHaveURL(/\/dashboard$/);
   }

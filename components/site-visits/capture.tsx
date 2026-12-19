@@ -303,7 +303,7 @@ export function VisitCapture({ projectId, visitId, uploadPrefix, rooms, items }:
       ) : null}
 
       <section aria-label="Captured so far" className="grid gap-3">
-        <h2 className="text-[1.75rem] leading-tight">Captured So Far</h2>
+        <h2 className="text-xl leading-tight">Captured So Far</h2>
         {items.length === 0 && jobs.length === 0 ? <p className="text-muted-foreground">Nothing yet. Take a photo, record a voice note, or add a note or measurement.</p> : null}
         <ol className="grid gap-3">
           {[...jobs.filter((j) => !j.serverId)].reverse().map((j) => (
@@ -343,7 +343,7 @@ export function VisitCapture({ projectId, visitId, uploadPrefix, rooms, items }:
       </section>
 
       <div className="sticky bottom-3 z-10 grid gap-2 rounded-2xl bg-background/90 p-3 ring-1 ring-foreground/[0.06] backdrop-blur sm:flex sm:items-center sm:justify-between">
-        <p className="px-1 text-sm text-muted-foreground">{waiting ? "Uploads must finish before you finish the visit." : "When you have everything, AI drafts the brief and rooms for you to check."}</p>
+        <p className="px-1 text-sm text-muted-foreground">{waiting ? "Uploads must finish before you finish the visit." : "When you have everything, finish the visit and the brief and rooms are drafted for you to check."}</p>
         <Button
           type="button"
           size="lg"
@@ -549,7 +549,7 @@ function VoiceRecorder({ onDone }: { onDone: (blob: Blob, seconds: number) => vo
           Start Recording
         </Button>
       )}
-      <p role="timer" aria-live="off" className="font-heading text-3xl">
+      <p role="timer" aria-live="off" className="text-2xl font-medium tabular-nums">
         {clock(seconds)}
       </p>
       <Hint>{recording ? "Recording. Speak normally; up to 10 minutes." : "Talk through what you see and what the client says."}</Hint>

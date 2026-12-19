@@ -104,8 +104,12 @@ test("presentations: build, invite, publish, client comments and approves, one t
   await invite.getByLabel("Mobile for Texts").fill("12345");
   await button(page, "Invite Client").click();
   await expect(text(page, "Enter the client's name")).toBeVisible();
-  await expect(text(page, "Enter a valid email address")).toBeVisible();
-  await expect(text(page, "Enter an Australian mobile")).toBeVisible();
+  await expect(text(page, "Enter an email address like name@example.com")).toBeVisible();
+  await expect(text(page, "Enter an Australian mobile like 0412 345 678")).toBeVisible();
+  // A landline cannot be sent a text, so it is refused here too.
+  await invite.getByLabel("Mobile for Texts").fill("07 5550 1234");
+  await invite.getByLabel("Email Address").click();
+  await expect(text(page, "Enter an Australian mobile like 0412 345 678")).toBeVisible();
   await invite.getByLabel("Client Name").fill(client.name);
   await invite.getByLabel("Email Address").fill(people.pmDesigner.email);
   await invite.getByLabel("Mobile for Texts").fill("0412 345 678");

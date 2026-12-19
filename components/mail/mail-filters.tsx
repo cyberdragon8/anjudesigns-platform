@@ -1,36 +1,27 @@
 "use client";
 
 import { Search } from "lucide-react";
-import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useId, useState } from "react";
 import { searchMailSuggestions } from "@/app/(app)/mail/actions";
 import { Autocomplete } from "@/components/ui/autocomplete";
+import { PendingLine, PendingNote, useFilterNavigation } from "@/components/ui/filter-navigation";
 import { kindLabels, mailKinds } from "@/lib/mail/labels";
 
+const RESET = ["thread", "compose"] as const;
 const selectClass = "h-11 rounded-xl border border-input bg-card px-3.5 text-sm";
 
 /** Search and filters for the mail list. Each change is kept in the address, so a view can be shared or reloaded. */
 export function MailFilters({ projects, fixedProject }: { projects: { id: string; name: string; code: string | null }[]; fixedProject: boolean }) {
-  const router = useRouter();
-  const pathname = usePathname();
-  const params = useSearchParams();
-  const [query, setQuery] = useState(params.get("q") ?? "");
+  // Any change closes the open email and the composer, unless the change is to open an email.
+  const { apply, value, pending } = useFilterNavigation({ reset: RESET });
+  const [query, setQuery] = useState(() => value("q"));
   const ids = { search: useId(), project: useId(), kind: useId(), mine: useId() };
 
-  const go = (changes: Record<string, string | null>) => {
-    const next = new URLSearchParams(params.toString());
-    for (const [key, value] of Object.entries(changes)) {
-      if (value) next.set(key, value);
-      else next.delete(key);
-    }
-    if (!("thread" in changes)) next.delete("thread");
-    next.delete("compose");
-    const s = next.toString();
-    router.push(s ? `${pathname}?${s}` : pathname);
-  };
+  // Filters replace the current view. Opening an email from the suggestions is a step the Back button can undo.
+  const go = (changes: Record<string, string | null>) => apply(changes, { history: "thread" in changes ? "push" : "replace" });
 
   return (
-    <div className="grid gap-3 lg:grid-cols-[minmax(0,1fr)_auto] lg:items-center">
+    <div className="relative grid gap-3 lg:grid-cols-[minmax(0,1fr)_auto] lg:items-center">
       <form
         role="search"
         aria-label="Search mail"
@@ -69,7 +60,7 @@ export function MailFilters({ projects, fixedProject }: { projects: { id: string
             <label htmlFor={ids.project} className="sr-only">
               Project
             </label>
-            <select id={ids.project} className={selectClass} value={params.get("project") ?? ""} onChange={(e) => go({ project: e.target.value || null })}>
+            <select id={ids.project} className={selectClass} value={value("project")} onChange={(e) => go({ project: e.target.value || null })}>
               <option value="">Every Project</option>
               {projects.map((p) => (
                 <option key={p.id} value={p.id}>
@@ -82,7 +73,7 @@ export function MailFilters({ projects, fixedProject }: { projects: { id: string
         <label htmlFor={ids.kind} className="sr-only">
           Kind
         </label>
-        <select id={ids.kind} className={selectClass} value={params.get("kind") ?? ""} onChange={(e) => go({ kind: e.target.value || null })}>
+        <select id={ids.kind} className={selectClass} value={value("kind")} onChange={(e) => go({ kind: e.target.value || null })}>
           <option value="">Everyone</option>
           {mailKinds.map((k) => (
             <option key={k} value={k}>
@@ -91,10 +82,12 @@ export function MailFilters({ projects, fixedProject }: { projects: { id: string
           ))}
         </select>
         <label htmlFor={ids.mine} className="inline-flex h-11 items-center gap-2 rounded-xl px-2 text-sm">
-          <input id={ids.mine} type="checkbox" className="size-4 accent-[var(--foreground)]" checked={params.get("mine") === "1"} onChange={(e) => go({ mine: e.target.checked ? "1" : null })} />
+          <input id={ids.mine} type="checkbox" className="size-4 accent-[var(--foreground)]" checked={value("mine") === "1"} onChange={(e) => go({ mine: e.target.checked ? "1" : null })} />
           Assigned to Me
         </label>
       </div>
+      <PendingLine pending={pending} className="absolute inset-x-0 -bottom-2" />
+      <PendingNote pending={pending} className="sr-only" />
     </div>
   );
 }

@@ -15,6 +15,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { formatMailbox, parseMailbox, splitAddresses } from "@/lib/mail/address";
 import type { ComposeInitial, ComposeKit, DirectoryEntry } from "@/lib/mail/compose-types";
 import { unfilledFields } from "@/lib/mail/merge";
+import { composeSchema } from "@/lib/validation/mail";
 import { categoryLabels, type TemplateCategory } from "@/lib/mail/templates";
 import { rankSuggestions } from "@/lib/search/suggest";
 import { cn } from "@/lib/utils";
@@ -25,12 +26,20 @@ const selectClass = "h-11 w-full rounded-xl border border-input bg-card px-3.5 t
 const allowedTypes = ["application/pdf", "image/jpeg", "image/png", "image/gif", "image/webp", "image/heic", "application/vnd.openxmlformats-officedocument.wordprocessingml.document", "application/msword", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", "application/vnd.ms-excel", "text/csv", "text/plain"];
 const MAX_UPLOAD = 10 * 1024 * 1024;
 
+// The fields checked in the browser as they are left and again on Send, with the same rules the server uses.
+const checkedFields = ["to", "cc", "bcc", "subject", "body"] as const;
+type Checked = (typeof checkedFields)[number];
+const fieldProblem = (name: Checked, value: string) => {
+  const result = composeSchema.shape[name].safeParse(value);
+  return result.success ? null : (result.error.issues[0]?.message ?? "Check this field");
+};
+const fieldMessage = "text-[13px] font-medium text-destructive";
+
 type Uploaded = { pathname: string; filename: string; contentType: string; sizeBytes: number };
 type Extras = { documents: { id: string; filename: string; sizeBytes: number | null }[]; presentation: { title: string; link: string } | null; invoice: { number: string; amount: string; link: string } | null; code: string | null };
 
 /** One of To, Cc and Bcc: a list of addresses with suggestions from the studio's contacts for the one being typed. */
-function RecipientField({ label, value, onChange, directory, projectId, autoFocus }: { label: string; value: string; onChange: (v: string) => void; directory: DirectoryEntry[]; projectId: string | null; autoFocus?: boolean }) {
-  const id = useId();
+function RecipientField({ id, label, value, onChange, onBlur, error, directory, projectId, autoFocus }: { id: string; label: string; value: string; onChange: (v: string) => void; onBlur: () => void; error: string | null; directory: DirectoryEntry[]; projectId: string | null; autoFocus?: boolean }) {
   const parts = splitAddresses(value);
   const typed = /[,;]\s*$/.test(value) ? "" : (parts.at(-1) ?? "");
   const chosen = new Set(parts.map((p) => parseMailbox(p)?.email).filter(Boolean));
@@ -56,6 +65,13 @@ function RecipientField({ label, value, onChange, directory, projectId, autoFocu
         listLabel={`${label} suggestions`}
         autoFocus={autoFocus}
         inputMode="email"
+        autoComplete="off"
+        autoCapitalize="none"
+        spellCheck={false}
+        maxLength={4000}
+        aria-invalid={error ? true : undefined}
+        aria-describedby={error ? `${id}-error` : undefined}
+        onBlur={onBlur}
         placeholder={label === "To" ? "Name or email address" : undefined}
         onPick={(s) => {
           const before = parts.slice(0, typed ? -1 : undefined);
@@ -64,6 +80,11 @@ function RecipientField({ label, value, onChange, directory, projectId, autoFocu
           onChange(`${[...before, formatMailbox({ name: entry?.name.split(",")[0].trim() ?? null, email })].join(", ")}, `);
         }}
       />
+      {error ? (
+        <p id={`${id}-error`} role="alert" className={fieldMessage}>
+          {error}
+        </p>
+      ) : null}
       {flagged.length ? <p className="text-[13px] font-medium text-destructive">{flagged.join(" ")} Check the address before sending.</p> : null}
     </div>
   );
@@ -92,7 +113,23 @@ export function Composer({ kit, initial, onClose, compact }: { kit: ComposeKit; 
   const [extras, setExtras] = useState<Extras | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const ids = { subject: useId(), body: useId(), template: useId(), signature: useId(), project: useId(), when: useId(), docs: useId(), upload: useId() };
+  const [touched, setTouched] = useState<Partial<Record<Checked, boolean>>>({});
+  const [serverErrors, setServerErrors] = useState<Partial<Record<Checked, string>>>({});
+  const ids = { to: useId(), cc: useId(), bcc: useId(), subject: useId(), body: useId(), template: useId(), signature: useId(), project: useId(), when: useId(), docs: useId(), upload: useId() };
+  const values: Record<Checked, string> = { to, cc, bcc, subject, body };
+  // A field shows its message once it has been left or Send has been pressed. A message from the server stays until the field changes.
+  const problem = (name: Checked) => (touched[name] ? (serverErrors[name] ?? fieldProblem(name, values[name])) : null);
+  const leave = (name: Checked) => () => setTouched((t) => (t[name] ? t : { ...t, [name]: true }));
+  const edit = (name: Checked, set: (value: string) => void) => (value: string) => {
+    set(value);
+    setServerErrors((e) => (e[name] ? { ...e, [name]: undefined } : e));
+  };
+  const focusFirst = (names: Checked[]) => {
+    const first = checkedFields.find((name) => names.includes(name));
+    if (!first) return;
+    if (first === "cc" || first === "bcc") setShowCopies(true);
+    requestAnimationFrame(() => document.getElementById(ids[first])?.focus());
+  };
   const isNew = !initial.threadId;
 
   useEffect(() => {
@@ -166,6 +203,9 @@ export function Composer({ kit, initial, onClose, compact }: { kit: ComposeKit; 
 
   const submit = async (mode: "send" | "draft" | "schedule") => {
     setError(null);
+    setTouched({ to: true, cc: true, bcc: true, subject: true, body: true });
+    const wrong = checkedFields.filter((name) => fieldProblem(name, values[name]));
+    if (wrong.length) return focusFirst(wrong);
     if (mode !== "draft" && left.length) return setError(`Fill in or remove ${left.map((f) => `{${f}}`).join(", ")} before sending.`);
     if (mode === "schedule" && !when) return setError("Choose when to send it.");
     setBusy(mode);
@@ -188,7 +228,13 @@ export function Composer({ kit, initial, onClose, compact }: { kit: ComposeKit; 
     }).catch(() => null);
     setBusy(null);
     if (!result) return setError(genericFailure);
-    if (!result.ok) return setError(result.formError);
+    if (!result.ok) {
+      const fields = "fieldErrors" in result ? (result.fieldErrors as Record<string, string[] | undefined>) : undefined;
+      const named = checkedFields.filter((name) => fields?.[name]?.[0]);
+      if (!named.length) return setError(result.formError);
+      setServerErrors(Object.fromEntries(named.map((name) => [name, fields![name]![0]])));
+      return focusFirst(named);
+    }
     toast.success(mode === "send" ? (initial.aiDrafted ? "Approved and sent" : "Sent") : mode === "schedule" ? "Scheduled" : "Draft saved");
     onClose?.();
     if (isNew) {
@@ -203,7 +249,7 @@ export function Composer({ kit, initial, onClose, compact }: { kit: ComposeKit; 
 
   return (
     <form
-      aria-label={initial.aiDrafted ? "Check and approve the AI draft" : isNew ? "New email" : "Reply"}
+      aria-label={initial.aiDrafted ? "Check and approve the drafted reply" : isNew ? "New email" : "Reply"}
       noValidate
       // Enter in a field never sends. Only the Send button does.
       onSubmit={(e) => e.preventDefault()}
@@ -212,7 +258,7 @@ export function Composer({ kit, initial, onClose, compact }: { kit: ComposeKit; 
       {initial.aiDrafted ? (
         <p className="flex items-center gap-2 text-sm text-muted-foreground">
           <Sparkles aria-hidden className="size-4 text-plum" strokeWidth={1.7} />
-          Written by AI from the conversation and the project. Read it, change anything, then approve it. Nothing goes until you do.
+          Written for you from the conversation and the project. Read it, change anything, then approve it. Nothing goes until you do.
         </p>
       ) : null}
 
@@ -232,11 +278,11 @@ export function Composer({ kit, initial, onClose, compact }: { kit: ComposeKit; 
         </div>
       ) : null}
 
-      <RecipientField label="To" value={to} onChange={setTo} directory={kit.directory} projectId={projectId} autoFocus={isNew && !to} />
+      <RecipientField id={ids.to} label="To" value={to} onChange={edit("to", setTo)} onBlur={leave("to")} error={problem("to")} directory={kit.directory} projectId={projectId} autoFocus={isNew && !to} />
       {showCopies ? (
         <div className="grid gap-4 sm:grid-cols-2">
-          <RecipientField label="Cc" value={cc} onChange={setCc} directory={kit.directory} projectId={projectId} />
-          <RecipientField label="Bcc" value={bcc} onChange={setBcc} directory={kit.directory} projectId={projectId} />
+          <RecipientField id={ids.cc} label="Cc" value={cc} onChange={edit("cc", setCc)} onBlur={leave("cc")} error={problem("cc")} directory={kit.directory} projectId={projectId} />
+          <RecipientField id={ids.bcc} label="Bcc" value={bcc} onChange={edit("bcc", setBcc)} onBlur={leave("bcc")} error={problem("bcc")} directory={kit.directory} projectId={projectId} />
         </div>
       ) : (
         <div>
@@ -251,7 +297,12 @@ export function Composer({ kit, initial, onClose, compact }: { kit: ComposeKit; 
           <label htmlFor={ids.subject} className={fieldLabel}>
             Subject
           </label>
-          <Input id={ids.subject} value={subject} maxLength={250} onChange={(e) => setSubject(e.target.value)} autoComplete="off" />
+          <Input id={ids.subject} value={subject} maxLength={250} onChange={(e) => edit("subject", setSubject)(e.target.value)} onBlur={leave("subject")} aria-invalid={problem("subject") ? true : undefined} aria-describedby={problem("subject") ? `${ids.subject}-error` : undefined} autoComplete="off" />
+          {problem("subject") ? (
+            <p id={`${ids.subject}-error`} role="alert" className={fieldMessage}>
+              {problem("subject")}
+            </p>
+          ) : null}
           {current?.code ? <p className="text-[13px] text-muted-foreground">Sent with [{current.code}] at the end, so replies find this project.</p> : null}
         </div>
         <div className="grid content-start gap-1">
@@ -277,7 +328,12 @@ export function Composer({ kit, initial, onClose, compact }: { kit: ComposeKit; 
         <label htmlFor={ids.body} className={fieldLabel}>
           Message
         </label>
-        <Textarea id={ids.body} value={body} rows={compact ? 8 : 12} onChange={(e) => setBody(e.target.value)} className="min-h-48 bg-card text-[15px] leading-relaxed" />
+        <Textarea id={ids.body} value={body} rows={compact ? 8 : 12} maxLength={30000} onChange={(e) => edit("body", setBody)(e.target.value)} onBlur={leave("body")} aria-invalid={problem("body") ? true : undefined} aria-describedby={problem("body") ? `${ids.body}-error` : undefined} className="min-h-48 bg-card text-[15px] leading-relaxed" />
+        {problem("body") ? (
+          <p id={`${ids.body}-error`} role="alert" className={fieldMessage}>
+            {problem("body")}
+          </p>
+        ) : null}
         {left.length ? (
           <div role="status" className="mt-1 flex flex-wrap items-center gap-2 rounded-xl bg-destructive/[0.06] px-3 py-2 text-sm">
             <span className="font-medium text-destructive">Still to fill in:</span>

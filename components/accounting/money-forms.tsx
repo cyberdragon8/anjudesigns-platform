@@ -7,6 +7,7 @@ import { FormProvider, useForm, useWatch } from "react-hook-form";
 import { toast } from "sonner";
 import { approveBill, createBill, createInvoice, deleteBill, deleteInvoice, payApprovedBills, refreshFromXero, sendBillToXero, sendInvoiceToXero } from "@/app/(app)/projects/money-actions";
 import { applyServerErrors, FormError, genericFailure, SelectField, TextField } from "@/components/form/field";
+import { useMarginGuard } from "@/components/pricing/margin-guard";
 import { Button } from "@/components/ui/button";
 import { invoiceKinds, newBillSchema, newInvoiceSchema, type NewBillInput, type NewInvoiceInput } from "@/lib/validation/accounting";
 
@@ -45,7 +46,7 @@ function RowBody({ row, children, extra }: { row: Row; children: React.ReactNode
             {extra}
           </span>
         </p>
-        <p className="font-heading text-[1.75rem] leading-none">{row.total}</p>
+        <p className="text-lg font-semibold tabular-nums lining-nums">{row.total}</p>
       </div>
       <details className="text-sm">
         <summary className="cursor-pointer text-muted-foreground underline-offset-4 hover:underline">{row.lines.length === 1 ? "1 line" : `${row.lines.length} lines`}</summary>
@@ -176,9 +177,10 @@ export function NewInvoice({ projectId, defaultDue, defaultPercent = "50" }: { p
   const form = useForm<NewInvoiceInput>({ resolver: zodResolver(newInvoiceSchema), mode: "onTouched", defaultValues: { kind: "deposit", basis: "percent", percent: defaultPercent, amount: "", dueDate: defaultDue } });
   const kind = useWatch({ control: form.control, name: "kind" });
   const basis = useWatch({ control: form.control, name: "basis" });
+  const guard = useMarginGuard();
   const submit = form.handleSubmit(async (values) => {
     setFormError(null);
-    const result = await createInvoice(projectId, values).catch(() => null);
+    const result = await guard.run((ack) => createInvoice(projectId, values, ack)).catch(() => null);
     if (!result) return setFormError(genericFailure);
     if (!result.ok) {
       if ("fieldErrors" in result) applyServerErrors<NewInvoiceInput>(form.setError, result.fieldErrors);
@@ -192,6 +194,7 @@ export function NewInvoice({ projectId, defaultDue, defaultPercent = "50" }: { p
   return (
     <FormProvider {...form}>
       <form onSubmit={submit} noValidate aria-label="New invoice" className="grid max-w-3xl gap-x-6 gap-y-4 sm:grid-cols-2">
+        {guard.dialog}
         <SelectField<NewInvoiceInput> name="kind" label="Kind of Invoice" tip="money.invoice_kind" placeholder="Choose a kind" options={invoiceKinds} />
         <TextField<NewInvoiceInput> name="dueDate" label="Payment Due" type="date" />
         {kind === "final" ? (

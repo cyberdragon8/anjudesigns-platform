@@ -27,24 +27,24 @@ export default async function MeetingsPage({ params }: { params: Promise<{ proje
 
   return (
     <>
-      <SectionHeader title="Meeting Notes" intro="Record or write up site visit conversations and client calls. AI drafts the summary, decisions, changes to the brief and tasks, and you accept what is right." route="/projects/[projectId]/meetings" />
+      <SectionHeader title="Meeting Notes" intro="Record or write up client calls and site conversations. A summary, decisions, brief changes and tasks are drafted for you to accept." route="/projects/[projectId]/meetings" />
 
       <NewMeeting projectId={project.id} uploadPrefix={projectPrefix(ctx.studio.id, project.id)} defaultTitle={`Client Meeting ${today}`} />
 
-      <div className="mt-8">
+      <div className="mt-4">
         {meetings.length ? (
           <Panel title="Past Meetings" flush>
             <PanelList label="Meetings">
               {meetings.map((m) => (
                 <PanelRow key={m.id}>
                   <span className="min-w-0">
-                    <Link href={`${base}/meetings/${m.id}`} className="inline-flex min-h-11 items-center font-medium break-words underline-offset-4 hover:underline pointer-fine:min-h-0">
+                    <Link href={`${base}/meetings/${m.id}`} className="inline-flex min-h-11 items-center text-[15px] font-medium break-words underline-offset-4 hover:underline pointer-fine:min-h-0">
                       {m.title}
                     </Link>
-                    <span className="block text-sm text-muted-foreground">
+                    <span className="block text-[13px] text-muted-foreground">
                       {meetingKindLabel(m.kind)}, {formatTimestamp(m.heldAt)}, {sourceText[m.source] ?? "Notes"}
                     </span>
-                    {m.summary ? <span className="mt-1 line-clamp-2 block max-w-2xl text-sm leading-relaxed">{m.summary}</span> : null}
+                    {m.summary ? <span className="mt-1 line-clamp-2 block max-w-2xl text-[13px] leading-relaxed">{m.summary}</span> : null}
                   </span>
                   <Pill tone={tone[m.status] ?? "neutral"}>{statusText[m.status] ?? "Saved"}</Pill>
                 </PanelRow>
@@ -53,7 +53,7 @@ export default async function MeetingsPage({ params }: { params: Promise<{ proje
           </Panel>
         ) : (
           <EmptyState icon={AudioLines} title="No meetings yet">
-            Record your next client call or site visit conversation, or paste the notes you took. Recordings and transcripts are stored privately with this project.
+Record your next client call, or paste the notes you took. Recordings and transcripts are stored privately with this project.
           </EmptyState>
         )}
       </div>

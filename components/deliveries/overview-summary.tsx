@@ -5,7 +5,7 @@ import { calendarData, rollUpLines } from "@/lib/deliveries/queries";
 import { rollUpText } from "@/lib/deliveries/receiving";
 import { todayInBrisbane } from "@/lib/xero/drafts";
 
-const linkClass = "inline-flex min-h-11 items-center font-medium underline underline-offset-4 pointer-fine:min-h-0";
+const linkClass = "inline-flex min-h-11 items-center text-sm font-medium underline decoration-foreground/25 underline-offset-4 transition-colors hover:decoration-foreground pointer-fine:min-h-0";
 
 /** A short line on the project overview: how much has arrived, what is next on the calendar and what is late. Nothing shows until something is on order or booked. */
 export async function DeliverySummary({ studioId, projectId }: { studioId: string; projectId: string }) {
@@ -22,7 +22,7 @@ export async function DeliverySummary({ studioId, projectId }: { studioId: strin
   if (!roll.total && !next) return null;
   return (
     <Panel
-      className="rise mt-6"
+      className="rise mt-5"
       title="Deliveries"
       action={
         <>
@@ -35,8 +35,8 @@ export async function DeliverySummary({ studioId, projectId }: { studioId: strin
         </>
       }
     >
-      <p className="font-heading text-[1.6rem] leading-tight">{rollUpText(roll)}</p>
-      <p className="mt-1.5 text-[15px] text-muted-foreground">
+      <p className="text-[15px] font-medium">{rollUpText(roll)}</p>
+      <p className="mt-0.5 text-muted-foreground">
         {[
           next ? `Next: ${entryTypeLabels[next.type]}, ${next.title}, ${dayLabel(next.date)}${next.startTime ? `, ${windowText(next.startTime, next.endTime).toLowerCase()}` : ""}` : "Nothing booked on the calendar yet",
           late ? (late === 1 ? "1 item is running late" : `${late} items are running late`) : null,

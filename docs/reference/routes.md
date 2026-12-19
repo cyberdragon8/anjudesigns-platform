@@ -1,6 +1,6 @@
 # Routes
 
-Every page route and API route, what it is for and who can reach it. Derived from the `app/` folder. When a route is added, add it here.
+Every page route and API route, what it is for and who can reach it. For what each page says in the browser tab, to search engines and in a shared link, see [Page Titles and Metadata](metadata.md). Derived from the `app/` folder. When a route is added, add it here.
 
 Roles are Studio admin, Designer and Client. "Studio admin, designer" means the route needs a permission both studio roles hold. A platform `super_admin` passes every permission check. See [Authorisation](../architecture/authorisation.md) for the role by permission matrix and [Request Flow](../architecture/request-flow.md) for how a request is checked.
 
@@ -14,7 +14,7 @@ No session needed. On the production hosts, `proxy.ts` sends app paths requested
 
 | Route | Screen Title | Purpose | Who Can Access | File |
 |---|---|---|---|---|
-| `/` | None set | Holding page for the public site, with a Sign In link | Anyone | `app/page.tsx` |
+| `/` | Studio Anju: The Interior Design Studio Platform | Holding page for the public site, with a Sign In link | Anyone | `app/page.tsx` |
 | `/sign-in` | Sign In | Sign in with an email code or a passkey | Anyone | `app/(auth)/sign-in/page.tsx` |
 | `/privacy` | Privacy Policy | Privacy policy | Anyone | `app/privacy/page.tsx` |
 | `/terms` | Terms of Use | Terms of use | Anyone | `app/terms/page.tsx` |
@@ -29,7 +29,7 @@ These pages sit outside the `(app)` route group, so they have no side menu. Acce
 | `/present/view/[presentationId]` | Presentation | The presentation itself, full screen | Studio team of the owning studio (preview), an invited client of the project, or a guest with a presentation session cookie | `app/present/view/[presentationId]/page.tsx` |
 | `/present/live` | Follow a Live Presentation | Enter a join code to follow a live presentation | Anyone. Joining still needs access to the presentation | `app/present/live/page.tsx` |
 | `/present/live/[sessionId]` | Live Presentation | Follow a live presentation, kept in step with the presenter | A viewer allowed to see that presentation | `app/present/live/[sessionId]/page.tsx` |
-| `/sign/[token]` | Sign a Document | Read and sign, or decline, a document from an emailed link | Anyone holding a valid signing link | `app/sign/[token]/page.tsx` |
+| `/sign/[token]` | A Document to Sign | Read and sign, or decline, a document from an emailed link | Anyone holding a valid signing link | `app/sign/[token]/page.tsx` |
 
 ### Workspace
 
@@ -60,7 +60,7 @@ Inside the `(app)` route group. Every page needs a session. `proxy.ts` redirects
 | `/settings/accounting` | Accounting | Xero connection, account mapping, card payments, finance settings | Studio admin | `app/(app)/settings/accounting/page.tsx` |
 | `/settings/security` | Security | Your own passkeys, devices and sign in history | Any signed in person | `app/(app)/settings/security/page.tsx` |
 | `/help` | Help Centre | Help centre home and search | Any signed in person. Clients see client articles only | `app/(app)/help/page.tsx` |
-| `/help/[slug]` | None set | A help article | Any signed in person. Studio articles are Not Found for clients | `app/(app)/help/[slug]/page.tsx` |
+| `/help/[slug]` | The article's title | A help article | Any signed in person. Studio articles are Not Found for clients | `app/(app)/help/[slug]/page.tsx` |
 | `/help/support` | Contact Support | Contact support form | Any signed in person | `app/(app)/help/support/page.tsx` |
 
 ### Project Workspace
@@ -186,6 +186,8 @@ Route handlers under `app/api/`. `proxy.ts` does not run on `/api` paths, so eac
 | `/api/cron/pinterest-sync` | GET | Brings new pins in from linked boards | Vercel Cron (`CRON_SECRET` bearer token) | `app/api/cron/pinterest-sync/route.ts` |
 | `/api/cron/scrape-due` | GET | Starts supplier imports that are due | Vercel Cron (`CRON_SECRET` bearer token) | `app/api/cron/scrape-due/route.ts` |
 | `/api/cron/presentation-reminders` | GET | Presentation reminders and daily housekeeping | Vercel Cron (`CRON_SECRET` bearer token) | `app/api/cron/presentation-reminders/route.ts` |
+| `/api/cron/signing-reminders` | GET | One reminder for each proposal still waiting to be signed | Vercel Cron (`CRON_SECRET` bearer token) | `app/api/cron/signing-reminders/route.ts` |
+| `/api/cron/payment-reminders` | GET | Payment reminders due today, for studios that have them switched on | Vercel Cron (`CRON_SECRET` bearer token) | `app/api/cron/payment-reminders/route.ts` |
 | `/api/cron/xero-sync` | GET | Checks open invoices and bills against Xero | Vercel Cron (`CRON_SECRET` bearer token) | `app/api/cron/xero-sync/route.ts` |
 
 ## Other Routes

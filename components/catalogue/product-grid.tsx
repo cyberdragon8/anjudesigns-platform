@@ -4,7 +4,6 @@ import { Eye } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
 import { FavouriteButton } from "@/components/sourcing/favourite-button";
-import { Pill } from "@/components/ui/panel";
 import { QuickViewPanel } from "./quick-view";
 
 export type CatalogueCard = {
@@ -17,9 +16,18 @@ export type CatalogueCard = {
   size: string | null;
   /** "$520" or "From $520", or null with no price yet. */
   price: string | null;
-  /** Studio only. */
+  /** Studio only: "Costs you $416" and "20% margin". */
   cost: string | null;
   margin: string | null;
+  /** The margin is under the target, so it is the one thing on the cost line that stands out. */
+  marginLow: boolean;
+  /** "Added 3 Days Ago", and "Updated 17 Dec" when it changed more than a day after it was added. */
+  added: string;
+  updated: string | null;
+  /** Both dates in full, shown on hover. */
+  datesTitle: string;
+  /** Added in the last seven days. */
+  isNew: boolean;
   /** Starred by the studio. */
   favourite: boolean;
 };
@@ -41,10 +49,10 @@ export function ProductGrid({ cards, canAddToRoom }: { cards: CatalogueCard[]; c
                   <span className="flex aspect-square w-full items-center justify-center bg-muted text-sm text-muted-foreground">No image</span>
                 )}
               </span>
-              <span className="mt-3 line-clamp-2 min-h-[2.6em] text-[15px] font-medium leading-[1.3] group-hover:underline group-hover:underline-offset-4">{p.name}</span>
-              <span className="mt-1 block truncate text-[13px] text-muted-foreground">{p.detail}</span>
-              {p.size ? <span className="mt-0.5 block truncate text-[13px] text-muted-foreground">{p.size}</span> : null}
-              <span className="mt-auto block pt-3">
+              <span className="mt-2.5 line-clamp-2 text-[15px] font-medium leading-[1.3] group-hover:underline group-hover:underline-offset-4">{p.name}</span>
+              <span className="mt-0.5 block truncate text-[13px] leading-5 text-muted-foreground">{p.detail}</span>
+              {p.size ? <span className="block truncate text-[13px] leading-5 text-muted-foreground">{p.size}</span> : null}
+              <span className="mt-auto block pt-2">
                 {p.price ? (
                   <span className="block">
                     <span className="font-heading text-[1.4rem] leading-none">{p.price}</span>{" "}
@@ -54,11 +62,18 @@ export function ProductGrid({ cards, canAddToRoom }: { cards: CatalogueCard[]; c
                   <span className="block text-sm text-muted-foreground">No price yet</span>
                 )}
                 {p.cost || p.margin ? (
-                  <span className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1 text-[13px] text-muted-foreground">
-                    {p.cost ? <span>{p.cost}</span> : null}
-                    {p.margin ? <Pill tone="brand">{p.margin}</Pill> : null}
+                  <span className="mt-1 block text-[13px] leading-5 text-muted-foreground">
+                    {p.cost}
+                    {p.cost && p.margin ? ", " : null}
+                    {p.margin ? <span className={p.marginLow ? "font-medium text-destructive" : undefined}>{p.margin}</span> : null}
+                    {p.margin && p.marginLow ? <span className="sr-only">, below target</span> : null}
                   </span>
                 ) : null}
+                <span title={p.datesTitle} className="block text-[13px] leading-5 text-muted-foreground">
+                  {p.isNew ? <span className="mr-1.5 text-[11px] font-semibold uppercase tracking-[0.12em] text-foreground">New</span> : null}
+                  {p.added}
+                  {p.updated ? `, ${p.updated}` : null}
+                </span>
               </span>
             </Link>
             <button
@@ -75,7 +90,7 @@ export function ProductGrid({ cards, canAddToRoom }: { cards: CatalogueCard[]; c
             <span className="absolute left-2.5 top-2.5">
               <FavouriteButton productId={p.id} name={p.name} on={p.favourite} />
             </span>
-            <Link href={`/catalogue/similar?product=${p.id}`} aria-label={`Find similar to ${p.name}`} className="mt-2 inline-flex min-h-11 items-center self-start text-[13px] underline underline-offset-4 pointer-fine:min-h-0">
+            <Link href={`/catalogue/similar?product=${p.id}`} aria-label={`Find similar to ${p.name}`} className="mt-1.5 inline-flex min-h-11 items-center self-start text-[13px] underline underline-offset-4 pointer-fine:min-h-0">
               Find Similar
             </Link>
           </li>

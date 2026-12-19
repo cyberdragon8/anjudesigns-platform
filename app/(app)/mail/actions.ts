@@ -25,7 +25,8 @@ import { composeSchema, noteSchema } from "@/lib/validation/mail";
 
 const uuid = z.uuid();
 const fail = (formError: string) => ({ ok: false as const, formError });
-const invalid = (error: z.ZodError) => ({ ok: false as const, formError: error.issues[0]?.message ?? "Check the form and try again." });
+// The first message for the form as a whole, and each field's own messages for forms that show them beside the field.
+const invalid = (error: z.ZodError) => ({ ok: false as const, formError: error.issues[0]?.message ?? "Check the form and try again.", fieldErrors: z.flattenError(error).fieldErrors as Record<string, string[] | undefined> });
 const missing = fail("That email or conversation no longer exists.");
 
 async function context() {

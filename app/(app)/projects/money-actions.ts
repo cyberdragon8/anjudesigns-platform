@@ -7,6 +7,7 @@ import { requirePermission, type StudioContext } from "@/lib/auth/session";
 import { db } from "@/lib/db";
 import { audit } from "@/lib/db/audit";
 import { billLines, bills, invoiceLines, invoices, supplierRequestLines } from "@/lib/db/schema";
+import { marginGate } from "@/lib/finance/margin-guard";
 import { getRequest } from "@/lib/orders/queries";
 import { parseMoney } from "@/lib/pricing/money";
 import { getProject } from "@/lib/projects/queries";
@@ -35,7 +36,7 @@ async function scope(projectId: string) {
 const withinLimit = (ctx: StudioContext) => allowRequest(`xero:${ctx.user.id}`, 40, 60);
 const busy = fail("That is a lot of requests to Xero in a short time. Wait a minute and try again.");
 
-export async function createInvoice(projectId: string, input: unknown) {
+export async function createInvoice(projectId: string, input: unknown, marginAck?: unknown) {
   const parsed = newInvoiceSchema.safeParse(input);
   if (!parsed.success) return invalid(parsed.error);
   const s = await scope(projectId);
@@ -45,6 +46,9 @@ export async function createInvoice(projectId: string, input: unknown) {
   if (!clientId) return fail("This project has no client. Add one on the project's edit screen before invoicing.");
   const today = todayInBrisbane();
   if (v.dueDate < today) return { ok: false as const, fieldErrors: { dueDate: ["The due date cannot be in the past"] } };
+  // An invoice from the selections bills their prices, so the project's margin is checked first.
+  const stop = await marginGate(s.ctx, s.project, "create_invoice", marginAck);
+  if (stop) return stop;
 
   const [{ items }, earlier] = await Promise.all([
     invoiceableItems(s.ctx.studio.id, projectId),

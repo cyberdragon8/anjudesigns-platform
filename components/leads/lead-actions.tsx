@@ -21,7 +21,7 @@ const typeOptions = proposalTypes.map((t) => ({ value: t, label: proposalTypeLab
 export function StartProposal({ target, defaultType, label = "Write the Proposal" }: { target: { leadId: string } | { projectId: string }; defaultType: ProposalType | null; label?: string }) {
   const router = useRouter();
   const [formError, setFormError] = useState<string | null>(null);
-  const form = useForm<StartAgreementInput>({ resolver: zodResolver(startAgreementSchema), defaultValues: { type: defaultType ?? "furniture_styling", notes: "" } });
+  const form = useForm<StartAgreementInput>({ resolver: zodResolver(startAgreementSchema), mode: "onTouched", defaultValues: { type: defaultType ?? "furniture_styling", notes: "" } });
   const submit = form.handleSubmit(async (values) => {
     setFormError(null);
     const result = await startAgreement(target, values).catch(() => null);
@@ -44,7 +44,7 @@ export function StartProposal({ target, defaultType, label = "Write the Proposal
           </Button>
           {form.formState.isSubmitting ? (
             <p role="status" className="text-sm text-muted-foreground">
-              AI is drafting the scope. This can take up to a minute.
+              The scope is being drafted. This can take up to a minute.
             </p>
           ) : null}
         </div>
@@ -59,7 +59,7 @@ export function LeadStageControls({ leadId, status, lostReason }: { leadId: stri
   const [mode, setMode] = useState<"idle" | "lost" | "signed">("idle");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const form = useForm<LostInput>({ resolver: zodResolver(lostSchema), defaultValues: { reason: "", detail: "" } as unknown as LostInput });
+  const form = useForm<LostInput>({ resolver: zodResolver(lostSchema), mode: "onTouched", defaultValues: { reason: "", detail: "" } as unknown as LostInput });
 
   const run = async (action: () => Promise<{ ok: boolean; formError?: string } | { ok: false; fieldErrors: Record<string, string[] | undefined> }>, done: string) => {
     setBusy(true);

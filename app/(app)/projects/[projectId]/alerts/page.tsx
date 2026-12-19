@@ -1,6 +1,7 @@
 import { Tag } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
+import { secondAction } from "@/components/projects/workspace/ui";
 import { SectionHeader } from "@/components/shell/page-header";
 import { AlertList } from "@/components/sourcing/alert-list";
 import { EmptyState } from "@/components/ui/panel";
@@ -21,8 +22,8 @@ export default async function ProjectAlertsPage({ params }: { params: Promise<{ 
 
   return (
     <>
-      <SectionHeader title="Price and Stock Alerts" intro="Selected products whose price changed, or that went out of stock or were discontinued, since they were chosen. Items already ordered are left alone." route="/projects/[projectId]/alerts">
-        <Link href="/catalogue/alerts" className="underline underline-offset-4">
+      <SectionHeader title="Price and Stock Alerts" intro="Selected products whose price or stock changed since they were chosen. Items already ordered are left alone." route="/projects/[projectId]/alerts">
+        <Link href="/catalogue/alerts" className={secondAction}>
           All Projects
         </Link>
       </SectionHeader>
@@ -36,8 +37,8 @@ export default async function ProjectAlertsPage({ params }: { params: Promise<{ 
       )}
 
       {settled.length ? (
-        <section className="mt-12">
-          <h2 className="mb-5 text-[1.75rem]">Dealt With</h2>
+        <section className="mt-6">
+          <h2 className="mb-3 text-xl">Dealt With</h2>
           <AlertList alerts={settled.map((a) => toAlertCard(a, showCosts))} showProject={false} label="Alerts dealt with" />
         </section>
       ) : null}

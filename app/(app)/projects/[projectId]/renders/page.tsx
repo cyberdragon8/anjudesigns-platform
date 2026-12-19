@@ -35,9 +35,9 @@ export default async function RendersPage({ params, searchParams }: { params: Pr
       <SectionHeader title="Renders" intro="Photoreal pictures of each room with the selected products and style." route="/projects/[projectId]/renders" />
 
       {rooms.length === 0 ? (
-        <p className="rise rounded-2xl border border-dashed border-foreground/15 bg-card/60 px-6 py-8 text-[17px] leading-relaxed sm:px-8">
+        <p className="rise text-sm text-muted-foreground">
           This project has no rooms yet.{" "}
-          <Link href={`/projects/${project.id}/rooms`} className="underline underline-offset-4">
+          <Link href={`/projects/${project.id}/rooms`} className="font-medium text-foreground underline underline-offset-4">
             Add rooms on the Rooms tab
           </Link>{" "}
           first.
@@ -52,22 +52,24 @@ export default async function RendersPage({ params, searchParams }: { params: Pr
             const mine = renders.filter((r) => r.roomId === room.id);
             if (!mine.length) return null;
             return (
-              <section key={room.id} aria-label={`${room.name} renders`} className="rise mt-16">
-                <h2 className="mb-6 text-[2.25rem] sm:text-[2.75rem]">{room.name}</h2>
-                <ul className="grid gap-x-6 gap-y-10 sm:grid-cols-2 xl:grid-cols-3">
+              <section key={room.id} aria-label={`${room.name} renders`} className="rise mt-8">
+                <h2 className="mb-3 text-xl leading-tight">
+                  {room.name} <span className="font-sans text-sm text-muted-foreground">({mine.length})</span>
+                </h2>
+                <ul className="grid grid-cols-2 gap-x-3 gap-y-5 lg:grid-cols-3 xl:grid-cols-4">
                   {mine.map((render, i) => (
                     <li key={render.id}>
                       <Link href={`/projects/${project.id}/renders/${render.id}`} className="group block">
-                        <span className="card-link block overflow-hidden rounded-2xl bg-card shadow-[var(--shadow-soft)] ring-1 ring-foreground/[0.06]">
+                        <span className="block overflow-hidden rounded-xl bg-muted ring-1 ring-foreground/10 transition-shadow duration-300 group-hover:shadow-[var(--shadow-lift)]">
                           {render.status === "ready" ? (
                             // eslint-disable-next-line @next/next/no-img-element -- private file served by our own route
                             <img src={`/api/renders/${render.id}/image`} alt={`Render of ${room.name}, version ${mine.length - i}`} loading="lazy" className="aspect-[4/3] w-full bg-muted object-cover transition-transform duration-700 group-hover:scale-[1.03]" />
                           ) : (
-                            <span className={`flex aspect-[4/3] w-full items-center justify-center px-6 text-center text-sm ${render.status === "generating" ? "bg-[linear-gradient(135deg,#ebe7df,#d9d2c5)] text-foreground/80" : "bg-muted text-muted-foreground"}`}>{render.status === "generating" ? "Being made. This page updates by itself." : "Could not be made"}</span>
+                            <span className={`flex aspect-[4/3] w-full items-center justify-center px-4 text-center text-[13px] ${render.status === "generating" ? "bg-[linear-gradient(135deg,#ebe7df,#d9d2c5)] text-foreground/80" : "bg-muted text-muted-foreground"}`}>{render.status === "generating" ? "Being made. This page updates by itself." : "Could not be made"}</span>
                           )}
                         </span>
-                        <span className="mt-4 block font-heading text-[1.5rem] leading-tight">Version {mine.length - i}</span>
-                        <span className="mt-0.5 block text-sm text-muted-foreground">
+                        <span className="mt-2 block text-sm font-medium group-hover:underline group-hover:underline-offset-4">Version {mine.length - i}</span>
+                        <span className="block text-[13px] text-muted-foreground">
                           {render.editOfPathname ? "One item changed" : baseText[render.baseKind]}, {formatTimestamp(render.createdAt)}
                         </span>
                       </Link>
@@ -77,7 +79,7 @@ export default async function RendersPage({ params, searchParams }: { params: Pr
               </section>
             );
           })}
-          {renders.some((r) => r.status === "ready") ? <p className="mt-14 max-w-3xl border-t border-foreground/10 pt-6 text-sm leading-relaxed text-muted-foreground">{RENDER_CAPTION}</p> : null}
+          {renders.some((r) => r.status === "ready") ? <p className="mt-8 max-w-3xl border-t border-foreground/10 pt-4 text-[13px] leading-relaxed text-muted-foreground">{RENDER_CAPTION}</p> : null}
         </>
       )}
     </>

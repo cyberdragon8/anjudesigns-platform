@@ -11,17 +11,19 @@ import { requirePermission } from "@/lib/auth/session";
 import { db } from "@/lib/db";
 import { projects } from "@/lib/db/schema";
 import { formatMoney } from "@/lib/pricing/money";
-import { getTemplate } from "@/lib/sourcing/queries";
+import { findTemplate, recordTitle } from "@/lib/metadata/records";
 
 // Every screen here needs the signed-in session, so it renders on the server per request.
 export const instant = false;
 
-export const metadata: Metadata = { title: "Room Template" };
+export async function generateMetadata({ params }: { params: Promise<{ templateId: string }> }): Promise<Metadata> {
+  return recordTitle("projects.manage", (await params).templateId, findTemplate, (template) => template.name, "Room Template");
+}
 
 export default async function TemplatePage({ params }: { params: Promise<{ templateId: string }> }) {
   const ctx = await requirePermission("projects.manage");
   const { templateId } = await params;
-  const template = z.uuid().safeParse(templateId).success ? await getTemplate(ctx.studio.id, templateId) : null;
+  const template = z.uuid().safeParse(templateId).success ? await findTemplate(ctx.studio.id, templateId) : null;
   if (!template) notFound();
   const open = await db.select({ id: projects.id, name: projects.name }).from(projects).where(and(eq(projects.studioId, ctx.studio.id), ne(projects.stage, "complete"))).orderBy(desc(projects.updatedAt)).limit(100);
 

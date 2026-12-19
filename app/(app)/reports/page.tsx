@@ -64,6 +64,11 @@ export default async function ReportsPage({ searchParams }: { searchParams: Prom
   return (
     <>
       <PageHeader title="Reports" intro="How the studio is doing, report by report. Each card shows its headline for the period and how it moved, and opens the full report." route="/reports">
+        {can(actor, "projects.view_costs") ? (
+          <Link href="/finance/cash-flow" className={cn(quietButton, "print:hidden")}>
+            Cash Flow Forecast
+          </Link>
+        ) : null}
         <PrintButton className={cn(quietButton, "gap-2 print:hidden")} />
       </PageHeader>
 

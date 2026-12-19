@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
 import { LegalPage } from "@/components/legal/legal-page";
+import { publicPage } from "@/lib/metadata";
 
-export const metadata: Metadata = { title: "Terms of Use" };
+export const metadata: Metadata = publicPage({ title: "Terms of Use", description: "The terms for using the Studio Anju platform as a member of our team or as one of our clients.", path: "/terms" });
 
 export default function TermsPage() {
   return (

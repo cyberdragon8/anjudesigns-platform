@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { optionalUrl } from "@/lib/validation/common";
 import { sampleStatuses } from "./samples";
 
 export const finishKinds = ["paint", "tile", "flooring", "fabric", "stone", "timber", "wallpaper", "other"] as const;
@@ -7,13 +8,6 @@ export const finishKindLabels: Record<FinishKind, string> = { paint: "Paint", ti
 export const finishKindOptions = finishKinds.map((value) => ({ value, label: finishKindLabels[value] }));
 
 const text = (max: number) => z.string().trim().max(max, `Keep this under ${max.toLocaleString("en-AU")} characters`);
-const isWebUrl = (v: string) => {
-  try {
-    return ["http:", "https:"].includes(new URL(v).protocol);
-  } catch {
-    return false;
-  }
-};
 
 // Studio upload paths for finish pictures. The server also checks the path belongs to the signed in studio.
 export const finishImagePrefix = (studioId: string) => `studios/${studioId}/finishes/`;
@@ -29,11 +23,7 @@ export const finishSchema = z.object({
     .trim()
     .refine((v) => v === "" || /^#[0-9a-fA-F]{6}$/.test(v), "Enter a colour like #E8E2D6, or leave it empty"),
   imagePathname: z.string().max(600),
-  imageUrl: z
-    .string()
-    .trim()
-    .max(1000, "That link is too long")
-    .refine((v) => v === "" || isWebUrl(v), "Enter a full web link starting with https://"),
+  imageUrl: optionalUrl(),
   supplierId: z.string().refine((v) => v === "" || z.uuid().safeParse(v).success, "Choose a supplier from the list"),
   finish: text(60),
   priceNote: text(120),

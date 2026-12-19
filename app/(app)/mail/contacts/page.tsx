@@ -9,6 +9,7 @@ import { EmptyState, Panel, PanelList, PanelRow, Pill } from "@/components/ui/pa
 import { requirePermission } from "@/lib/auth/session";
 import { tradeTypes } from "@/lib/mail/labels";
 import { listTrades, tradeProjects } from "@/lib/mail/queries";
+import { formatAuPhone } from "@/lib/validation/common";
 
 // Every screen here needs the signed-in session, so it renders on the server per request.
 export const instant = false;
@@ -44,7 +45,7 @@ export default async function TradeContactsPage() {
                         <Pill tone="olive">{t.tradeType}</Pill>
                         {t.bouncedAt ? <Pill tone="warn">Email Bounced</Pill> : null}
                       </p>
-                      <p className="text-sm text-muted-foreground">{[t.email, t.phone].filter(Boolean).join(", ") || "No email or phone yet"}</p>
+                      <p className="text-sm text-muted-foreground">{[t.email, formatAuPhone(t.phone)].filter(Boolean).join(", ") || "No email or phone yet"}</p>
                       {t.bounceReason ? <p className="text-sm text-destructive">{t.bounceReason}</p> : null}
                       {on.length ? (
                         <p className="flex flex-wrap items-center gap-1.5 text-sm">

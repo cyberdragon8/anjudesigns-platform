@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { ProjectFinishes } from "@/components/finishes/project-finishes";
+import { secondAction } from "@/components/projects/workspace/ui";
 import { SectionHeader } from "@/components/shell/page-header";
 import { Panel } from "@/components/ui/panel";
 import { listFinishes, listProjectFinishes } from "@/lib/finishes/queries";
@@ -20,7 +21,7 @@ export default async function ProjectFinishesPage({ params }: { params: Promise<
   return (
     <>
       <SectionHeader title="Finishes" intro="Paints, tiles, floors and fabrics for each room, chosen from your finish library." route="/projects/[projectId]/finishes">
-        <Link href="/finishes" className="inline-flex h-10 items-center rounded-full px-4 font-medium ring-1 ring-inset ring-foreground/15 transition-colors hover:ring-foreground/35 pointer-coarse:h-11">
+        <Link href="/finishes" className={secondAction}>
           Open Library
         </Link>
       </SectionHeader>

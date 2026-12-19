@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import { cookies } from "next/headers";
 import Link from "next/link";
 import { Logo } from "@/components/brand/logo";
@@ -13,7 +14,11 @@ import { can, roleLabels } from "@/lib/auth/permissions";
 import { requireContext, type StudioContext } from "@/lib/auth/session";
 import { hasInbox, inboxFeed } from "@/lib/inbox/feed";
 import { unreadMailCount } from "@/lib/mail/queries";
+import { NO_INDEX } from "@/lib/metadata";
 import { canSeeReports } from "@/lib/reports/catalogue";
+
+// Everything behind sign in is kept out of search engines. Shared links show only the platform, never a record.
+export const metadata: Metadata = { robots: NO_INDEX };
 
 // The session is read at request time, so the signed-in shell streams in behind a Suspense boundary.
 export default function AppLayout({ children }: { children: ReactNode }) {
@@ -57,6 +62,7 @@ async function Shell({ children }: { children: ReactNode }) {
           { href: "/mail", label: "Mail", icon: "mail", group: "Work", count: mail } as const,
           { href: "/leads", label: "Leads", icon: "leads", group: "Work" } as const,
           { href: "/projects", label: "Projects", icon: "projects", group: "Work" } as const,
+          { href: "/tasks", label: "Tasks", icon: "tasks", group: "Work" } as const,
           { href: "/clients", label: "Clients", icon: "clients", group: "Work" } as const,
           { href: "/calendar", label: "Calendar", icon: "calendar", group: "Work" } as const,
           { href: "/arriving", label: "Arriving", icon: "arriving", group: "Work" } as const,
@@ -74,6 +80,7 @@ async function Shell({ children }: { children: ReactNode }) {
     ...(canSeeReports(actor) ? [{ href: "/reports", label: "Reports", icon: "reports", group: "Studio" } as const] : []),
     ...(can(actor, "projects.view_costs") ? [{ href: "/supplier-payments", label: "Supplier Payments", icon: "supplierPayments", group: "Studio" } as const] : []),
     ...(can(actor, "studio.manage_team") ? [{ href: "/settings/team", label: "Team", icon: "team", group: "Studio" } as const] : []),
+    ...(can(actor, "studio.manage_team") ? [{ href: "/settings/project-templates", label: "Project Templates", icon: "templates", group: "Studio" } as const] : []),
     ...(can(actor, "studio.manage_branding") ? [{ href: "/settings/branding", label: "Branding", icon: "branding", group: "Studio" } as const] : []),
     ...(can(actor, "studio.manage_accounting") ? [{ href: "/settings/accounting", label: "Accounting", icon: "accounting", group: "Studio" } as const] : []),
     ...(can(actor, "studio.manage_pricing_policy") ? [{ href: "/settings/proposals", label: "Proposal Settings", icon: "proposals", group: "Studio" } as const] : []),

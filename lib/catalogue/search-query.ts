@@ -477,18 +477,55 @@ export function rankResults<T extends RankInput>(items: T[], words: string[], ph
 
 export const SORTS = [
   { value: "best", label: "Best Match" },
+  { value: "newest", label: "Newest Added" },
+  { value: "updated", label: "Recently Updated" },
   { value: "price_asc", label: "Price Low to High" },
   { value: "price_desc", label: "Price High to Low" },
-  { value: "newest", label: "Newest" },
+  { value: "name", label: "Name A to Z" },
+  { value: "margin", label: "Margin High to Low" },
+  { value: "supplier", label: "Supplier" },
 ] as const;
 export type SortKey = (typeof SORTS)[number]["value"];
 export const isSortKey = (value: unknown): value is SortKey => SORTS.some((s) => s.value === value);
+/** Sorts that show what the studio keeps, for people allowed to see costs. */
+export const COST_SORTS: readonly SortKey[] = ["margin"];
 
-/** Re-orders ranked results by price or age. Best Match keeps the ranking. Products with no price go last. */
-export function sortResults<T extends { price: number | null; createdAt: Date | string }>(items: T[], sort: SortKey): T[] {
+/** How many cards a catalogue page can hold. */
+export const PAGE_SIZES = [24, 48, 96] as const;
+export const DEFAULT_PAGE_SIZE = 48;
+export const isPageSize = (value: number): value is (typeof PAGE_SIZES)[number] => (PAGE_SIZES as readonly number[]).includes(value);
+
+/** When a product was added, for the Added filter. "import" means in its supplier's latest import. */
+export const ADDED = [
+  { value: "today", label: "Today" },
+  { value: "7d", label: "Last 7 Days" },
+  { value: "30d", label: "Last 30 Days" },
+  { value: "import", label: "Since Last Import" },
+] as const;
+export type AddedKey = (typeof ADDED)[number]["value"];
+export const isAddedKey = (value: unknown): value is AddedKey => ADDED.some((a) => a.value === value);
+export const addedLabel = (value: AddedKey) => ADDED.find((a) => a.value === value)!.label;
+
+// How a person last had the catalogue set out, kept in a cookie so it reopens the same way: "sort.perPage".
+export const VIEW_COOKIE = "sa-catalogue-view";
+export function parseView(value: string | null | undefined): { sort: SortKey | null; per: number | null } {
+  const [sort, per] = decodeURIComponent(value ?? "").split(".");
+  return { sort: isSortKey(sort) && sort !== "best" ? sort : null, per: isPageSize(Number(per)) ? Number(per) : null };
+}
+export const formatView = (view: { sort: SortKey | null; per: number | null }) => `${view.sort ?? ""}.${view.per ?? ""}`;
+
+type Sortable = { price: number | null; createdAt: Date | string; updatedAt?: Date | string | null; name?: string; supplierName?: string; marginBps?: number | null };
+const time = (value: Date | string | null | undefined) => (value ? new Date(value).getTime() : 0);
+
+/** Re-orders ranked results. Best Match keeps the ranking. Products with no price or no margin go last. */
+export function sortResults<T extends Sortable>(items: T[], sort: SortKey): T[] {
   if (sort === "best") return items;
   const copy = [...items];
-  if (sort === "newest") return copy.sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
+  if (sort === "newest") return copy.sort((a, b) => time(b.createdAt) - time(a.createdAt));
+  if (sort === "updated") return copy.sort((a, b) => time(b.updatedAt ?? b.createdAt) - time(a.updatedAt ?? a.createdAt));
+  if (sort === "name") return copy.sort((a, b) => (a.name ?? "").localeCompare(b.name ?? "", "en-AU", { sensitivity: "base" }));
+  if (sort === "supplier") return copy.sort((a, b) => (a.supplierName ?? "").localeCompare(b.supplierName ?? "", "en-AU", { sensitivity: "base" }) || (a.name ?? "").localeCompare(b.name ?? "", "en-AU", { sensitivity: "base" }));
+  if (sort === "margin") return copy.sort((a, b) => (a.marginBps == null ? 1 : b.marginBps == null ? -1 : b.marginBps - a.marginBps));
   const dir = sort === "price_asc" ? 1 : -1;
   return copy.sort((a, b) => (a.price == null ? 1 : b.price == null ? -1 : dir * (a.price - b.price)));
 }

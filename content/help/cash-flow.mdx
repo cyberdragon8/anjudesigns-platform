@@ -1,0 +1,90 @@
+The **Cash Flow Forecast** shows what you expect to be paid and what you expect to pay, week by week for the next 13 weeks, with a running balance and the lowest point on the way. Open **Finance**, then **Cash Flow Forecast**. Studio admins and designers can open it. Clients never see it.
+
+<Flow label="Where the forecast comes from" steps={[
+  { title: "Money In", text: "Unpaid invoices, and what is still to invoice.", icon: "receipt" },
+  { title: "Money Out", text: "Supplier deposits, balances and bills.", icon: "hand-coins" },
+  { title: "Opening Balance", text: "Your bank balance, if you enter it.", icon: "wallet" },
+  { title: "Forecast", text: "A balance for every week.", icon: "calculator" },
+]} />
+
+## What Is Counted
+
+| Money In | When It Is Expected |
+| --- | --- |
+| Client invoices not yet paid | The due date, or the date you expect instead |
+| Draft invoices | Their due date |
+| Selections still to invoice | The date you set for the project |
+| Approved variations not yet invoiced | The same project date |
+| Design fee on a signed agreement | The deposit on signing, the balance before the project starts or on the date you set |
+
+| Money Out | When It Is Expected |
+| --- | --- |
+| Supplier deposits | The day the order was sent |
+| Supplier balances | Before dispatch or on delivery, from the order |
+| Supplier bills not yet paid | The due date on the bill |
+
+An order that has a supplier bill is forecast from the bill, so it is never counted twice. Selections count as money in once a project reaches the Approved or Ordering stage, or has been invoiced.
+
+## Weeks, Months and the Balance
+
+Choose **13 Weeks** or **6 Months** at the top. Weeks run Monday to Sunday, in Brisbane time.
+
+<KeyFacts items={[
+  { label: "Balance Today", value: "Where It Starts" },
+  { label: "Money In", value: "Expected" },
+  { label: "Money Out", value: "Expected" },
+  { label: "Lowest Point", value: "The Tightest Week" },
+]} />
+
+The chart has two parts that share the same weeks. The line is the balance at the end of each week, with the lowest point marked. The bars are money in, above the line, and money out, below it. Hover over or tab to a week for its figures, or choose **Show as a Table**.
+
+<Callout type="note" title="Late Items">
+Anything dated before today has not happened yet, so it is carried into the current week and marked **Late**. The forecast assumes it moves now.
+</Callout>
+
+## The Opening Balance
+
+Under **Opening Balance**, a studio admin enters the **Bank Balance** and **Balance as At**, the day it was read. The forecast moves that balance on by every payment recorded since, then runs it forward. Use a minus sign if the account is overdrawn.
+
+Leave both empty and the forecast shows a running net from zero instead. That still shows which weeks are tight, just not your bank balance. When you filter to one project the opening balance is left out, since it belongs to the whole studio.
+
+## Overdue Invoices
+
+An overdue invoice sits in the current week as Late until you say otherwise. Choose **Set Expected Payment** beside it.
+
+<Steps>
+<Step title="Give It a Date">
+Enter **Expected Payment Date** if the client has told you when they will pay. The invoice moves to that week.
+</Step>
+<Step title="Or Say How Likely It Is">
+Choose **Likely**, **Unsure** or **Unlikely**.
+</Step>
+<Step title="Save">
+Choose **Save Expected Payment**.
+</Step>
+</Steps>
+
+<Compare
+  left={{ title: "Counted", points: ["Likely", "Unsure, when Count Unsure Invoices is on"] }}
+  right={{ title: "Not Counted", points: ["Unlikely, always", "Unsure, unless you turn it on"] }}
+/>
+
+Invoices left out are listed under **Not Counted**, so nothing is hidden.
+
+## Undated Amounts
+
+Some amounts have no date yet: selections still to invoice on a project with no expected date, or a supplier balance on an order with no ship or delivery date. They are listed under **Undated** and are not in the balance.
+
+Under **Not Yet Invoiced**, set **Expect Payment For the Rest** for a project and choose **Save Dates**. If the design fee was invoiced another way, tick **Design Fee Is Invoiced Elsewhere**.
+
+## One Project, and Downloading
+
+Choose a project under **Project** and **Show Project** to see only its money. **Download CSV** saves the forecast as it is showing: a row for each week, then every item.
+
+## Next Four Weeks
+
+The dashboard can show a small **Next Four Weeks** summary: money in, money out, the balance in four weeks and the lowest point.
+
+<Callout type="warning" title="A Forecast, Not a Bank Statement">
+The forecast is built from what is recorded in Studio Anju. Wages, rent, tax and anything else not recorded here are not in it. Amounts include GST.
+</Callout>

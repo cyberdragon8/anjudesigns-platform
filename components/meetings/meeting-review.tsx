@@ -21,6 +21,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Pill } from "@/components/ui/panel";
 import { Textarea } from "@/components/ui/textarea";
+import { taskSchema } from "@/lib/validation/assistants";
 import { briefTargetLabels, previewBriefChange, type MeetingBriefChange, type MeetingTask } from "@/lib/meetings/draft";
 
 type ActionResult = { ok: true } | { ok: false; formError?: string; fieldErrors?: Record<string, string[] | undefined> };
@@ -82,7 +83,7 @@ export function SummaryEditor({ meetingId, summary }: { meetingId: string; summa
       <Label htmlFor={id} className="sr-only">
         Summary
       </Label>
-      <Textarea id={id} value={value} rows={4} maxLength={4000} className="bg-card text-[15px] leading-relaxed" onChange={(e) => setValue(e.target.value)} />
+      <Textarea id={id} value={value} rows={4} maxLength={4000} className="bg-card text-sm leading-relaxed" onChange={(e) => setValue(e.target.value)} />
       <FormError message={error} />
       {changed ? (
         <Button
@@ -114,7 +115,7 @@ function TextBox({ label, text, empty }: { label: string; text: string; empty: s
   return (
     <div className="min-w-0">
       <p className="eyebrow mb-1.5 font-sans">{label}</p>
-      <div className="max-h-56 overflow-y-auto rounded-xl bg-background/70 px-4 py-3 text-[15px] leading-relaxed whitespace-pre-line break-words ring-1 ring-foreground/[0.06]">{text || <span className="text-muted-foreground">{empty}</span>}</div>
+      <div className="max-h-56 overflow-y-auto rounded-xl bg-background/70 px-3.5 py-2.5 text-sm leading-relaxed whitespace-pre-line break-words ring-1 ring-foreground/[0.06]">{text || <span className="text-muted-foreground">{empty}</span>}</div>
     </div>
   );
 }
@@ -145,7 +146,7 @@ export function BriefChangeCard({ meetingId, change, current }: { meetingId: str
   };
 
   return (
-    <li role="group" aria-label={`Change to ${where}`} className="grid gap-4 px-6 py-5 sm:px-8">
+    <li role="group" aria-label={`Change to ${where}`} className="grid gap-3 px-5 py-3.5">
       <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
         <p className="font-medium">
           {where}
@@ -156,7 +157,7 @@ export function BriefChangeCard({ meetingId, change, current }: { meetingId: str
       {change.reason ? <p className="-mt-2 text-sm text-muted-foreground">{change.reason}</p> : null}
       {pending ? (
         <>
-          <div className="grid gap-4 md:grid-cols-2">
+          <div className="grid gap-3 md:grid-cols-2">
             <TextBox label="Before" text={preview.before} empty="Nothing written yet" />
             <TextBox label="After" text={preview.after} empty="Nothing left" />
           </div>
@@ -176,7 +177,7 @@ export function BriefChangeCard({ meetingId, change, current }: { meetingId: str
           </div>
         </>
       ) : (
-        <p className="text-[15px] leading-relaxed whitespace-pre-line break-words">{change.text || "Removed the old words."}</p>
+        <p className="text-sm leading-relaxed whitespace-pre-line break-words">{change.text || "Removed the old words."}</p>
       )}
     </li>
   );
@@ -193,9 +194,28 @@ export function TaskCard({ meetingId, task }: { meetingId: string; task: Meeting
   const [error, setError] = useState<string | null>(null);
   const pending = task.status === "pending";
 
+  const titleProblem = (value: string) => {
+    const result = taskSchema.shape.title.safeParse(value);
+    return result.success ? null : (result.error.issues[0]?.message ?? "Say what needs doing");
+  };
+  const [titleError, setTitleError] = useState<string | null>(null);
+
   const run = async (accept: boolean) => {
-    setBusy(true);
     setError(null);
+    if (accept) {
+      // The same checks the server makes, before anything is sent.
+      const checked = taskSchema.safeParse({ title, owner, dueDate });
+      if (!checked.success) {
+        const wrong = checked.error.issues[0];
+        if (wrong.path[0] === "title") {
+          setTitleError(wrong.message);
+          document.getElementById(`${id}-title`)?.focus();
+        } else setError(wrong.message);
+        return;
+      }
+    }
+    setTitleError(null);
+    setBusy(true);
     const result = await (accept ? acceptMeetingTask(meetingId, { taskId: task.id, title, owner, dueDate }) : rejectMeetingTask(meetingId, task.id)).catch(() => null);
     setBusy(false);
     const message = messageOf(result);
@@ -206,21 +226,38 @@ export function TaskCard({ meetingId, task }: { meetingId: string; task: Meeting
 
   if (!pending) {
     return (
-      <li className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 px-6 py-4 sm:px-8">
+      <li className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 px-5 py-3">
         <span className="min-w-0">
           <span className="block font-medium break-words">{task.title}</span>
-          <span className="block text-sm text-muted-foreground">{[task.owner || "No owner", task.dueDate ? `due ${task.dueDate.split("-").reverse().join("/")}` : "no due date"].join(", ")}</span>
+          <span className="block text-[13px] text-muted-foreground">{[task.owner || "No owner", task.dueDate ? `due ${task.dueDate.split("-").reverse().join("/")}` : "no due date"].join(", ")}</span>
         </span>
         {statusPill[task.status as "accepted" | "rejected"]}
       </li>
     );
   }
   return (
-    <li role="group" aria-label={`Task: ${task.title}`} className="grid gap-4 px-6 py-5 sm:px-8">
-      <div className="grid gap-4 md:grid-cols-[minmax(0,2fr)_minmax(0,1fr)_minmax(0,1fr)]">
+    <li role="group" aria-label={`Task: ${task.title}`} className="grid gap-3 px-5 py-3.5">
+      <div className="grid gap-3 md:grid-cols-[minmax(0,2fr)_minmax(0,1fr)_minmax(0,1fr)]">
         <div className="grid gap-1.5">
           <Label htmlFor={`${id}-title`}>Task</Label>
-          <Input id={`${id}-title`} value={title} maxLength={200} onChange={(e) => setTitle(e.target.value)} />
+          <Input
+            id={`${id}-title`}
+            value={title}
+            maxLength={200}
+            autoComplete="off"
+            aria-invalid={titleError ? true : undefined}
+            aria-describedby={titleError ? `${id}-title-error` : undefined}
+            onChange={(e) => {
+              setTitle(e.target.value);
+              if (titleError) setTitleError(titleProblem(e.target.value));
+            }}
+            onBlur={() => setTitleError(titleProblem(title))}
+          />
+          {titleError ? (
+            <p id={`${id}-title-error`} role="alert" className="text-[13px] font-medium text-destructive">
+              {titleError}
+            </p>
+          ) : null}
         </div>
         <div className="grid gap-1.5">
           <Label htmlFor={`${id}-owner`}>Owner</Label>

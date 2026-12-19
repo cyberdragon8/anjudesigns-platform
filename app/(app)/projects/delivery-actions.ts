@@ -162,7 +162,7 @@ export async function sendEventEmail(eventId: string, input: unknown) {
   const base = { studioName: ctx.studio.name, senderName: ctx.user.name, event, message };
   const email = audience === "trade" ? tradeBookingEmail({ ...base, senderEmail: ctx.user.email, tradeName: event.tradeName }) : clientDeliveryEmail({ ...base, clientName: project.client?.name ?? null });
   try {
-    await sendEmail({ to: toEmail, subject: email.subject, text: email.text, html: email.html, replyTo: ctx.user.email, fromName: ctx.studio.name, project: { studioId: ctx.studio.id, projectId: event.projectId }, attachments: [eventAttachment(event, ctx.studio.name, audience === "trade" ? `Booked by ${ctx.studio.name}.` : `Arranged by ${ctx.studio.name}.`)] });
+    await sendEmail({ kind: audience === "trade" ? "trade_booking" : "delivery_notice", studioId: ctx.studio.id, triggeredBy: ctx.user.id, related: { type: "calendar_event", id: eventId }, to: toEmail, subject: email.subject, text: email.text, html: email.html, replyTo: ctx.user.email, fromName: ctx.studio.name, project: { studioId: ctx.studio.id, projectId: event.projectId }, attachments: [eventAttachment(event, ctx.studio.name, audience === "trade" ? `Booked by ${ctx.studio.name}.` : `Arranged by ${ctx.studio.name}.`)] });
   } catch (error) {
     console.error("Calendar email failed", error);
     return fail("The email could not be sent. Nothing has changed. Try again, or contact support if it keeps happening.");

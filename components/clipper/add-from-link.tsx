@@ -22,7 +22,7 @@ const quiet = "text-sm underline underline-offset-4";
 export function AddFromLink({ suppliers, slot, initialUrl }: { suppliers: { id: string; name: string }[]; slot: SlotTarget | null; initialUrl: string }) {
   const [found, setFound] = useState<Found | null>(null);
   const [error, setError] = useState<{ message: string; blocked: boolean } | null>(null);
-  const form = useForm<LinkInput>({ resolver: zodResolver(linkSchema), mode: "onSubmit", defaultValues: { url: initialUrl } });
+  const form = useForm<LinkInput>({ resolver: zodResolver(linkSchema), mode: "onTouched", defaultValues: { url: initialUrl } });
   const manualHref = "/catalogue/new";
 
   const onSubmit = form.handleSubmit(async (values) => {

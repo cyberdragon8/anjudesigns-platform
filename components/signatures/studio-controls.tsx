@@ -8,6 +8,7 @@ import { FormProvider, useForm } from "react-hook-form";
 import { toast } from "sonner";
 import { cancelSignature, resendSignature, sendForSignature } from "@/app/(app)/projects/signature-actions";
 import { applyServerErrors, FormError, genericFailure, SelectField } from "@/components/form/field";
+import { useMarginGuard } from "@/components/pricing/margin-guard";
 import { Button } from "@/components/ui/button";
 import { Pill, quietButton } from "@/components/ui/panel";
 import { sendForSignatureSchema, signingDays, type SendForSignatureInput } from "@/lib/validation/signatures";
@@ -25,10 +26,11 @@ export type RequestRow = {
 export function SendForSignature({ projectId, kind, targetId, recipients }: { projectId: string; kind: "proposal" | "presentation" | "variation"; targetId: string; recipients: { email: string; name: string }[] }) {
   const router = useRouter();
   const [formError, setFormError] = useState<string | null>(null);
-  const form = useForm<SendForSignatureInput>({ resolver: zodResolver(sendForSignatureSchema), defaultValues: { recipient: recipients.length === 1 ? recipients[0].email : "", days: "14" } });
+  const form = useForm<SendForSignatureInput>({ resolver: zodResolver(sendForSignatureSchema), mode: "onTouched", defaultValues: { recipient: recipients.length === 1 ? recipients[0].email : "", days: "14" } });
+  const guard = useMarginGuard();
   const submit = form.handleSubmit(async (values) => {
     setFormError(null);
-    const result = await sendForSignature(projectId, kind, targetId, values).catch(() => null);
+    const result = await guard.run((ack) => sendForSignature(projectId, kind, targetId, values, ack)).catch(() => null);
     if (!result) return setFormError(genericFailure);
     if (!result.ok) {
       if ("fieldErrors" in result) applyServerErrors<SendForSignatureInput>(form.setError, result.fieldErrors);
@@ -56,6 +58,7 @@ export function SendForSignature({ projectId, kind, targetId, recipients }: { pr
         <SelectField<SendForSignatureInput> name="recipient" label="Who Signs" placeholder="Choose a person" options={recipients.map((r) => ({ value: r.email, label: `${r.name}, ${r.email}` }))} />
         <SelectField<SendForSignatureInput> name="days" label="Time to Sign" placeholder="Choose" options={signingDays} />
         <div className="grid gap-3 sm:col-span-2">
+          {guard.dialog}
           <FormError message={formError} />
           <div>
             <Button type="submit" size="lg" disabled={form.formState.isSubmitting}>

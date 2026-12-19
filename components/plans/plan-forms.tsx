@@ -78,19 +78,21 @@ export function NewPlan({ projectId }: { projectId: string }) {
   }
 
   return (
-    <form onSubmit={submitUpload} noValidate aria-label="Add a floor plan" className="grid max-w-2xl gap-4">
-      <div className="grid gap-1.5">
-        <Label htmlFor={nameId}>Plan Name</Label>
+    <form onSubmit={submitUpload} noValidate aria-label="Add a floor plan" className="grid max-w-3xl gap-x-4 gap-y-1 sm:grid-cols-[minmax(0,16rem)_minmax(0,1fr)]">
+      <div className="grid content-start gap-1">
+        <div className="flex min-h-6 items-center">
+          <Label htmlFor={nameId}>Plan Name</Label>
+        </div>
         <Input id={nameId} value={name} maxLength={80} placeholder="For example, Ground Floor" className="bg-card" aria-invalid={nameError ? true : undefined} aria-describedby={`${nameId}-msg`} onChange={(e) => setName(e.target.value)} onBlur={() => name && checkName()} />
         <div className="min-h-5">
           {nameError ? (
-            <p id={`${nameId}-msg`} role="alert" className="text-sm font-medium text-destructive">
+            <p id={`${nameId}-msg`} role="alert" className="text-[13px] font-medium text-destructive">
               {nameError}
             </p>
           ) : null}
         </div>
       </div>
-      <div className="grid gap-1.5">
+      <div className="grid content-start gap-1">
         <div className="flex min-h-6 items-center gap-1.5">
           <Label htmlFor={fileId}>Plan File</Label>
           <HelpTip tip="plan.upload" />
@@ -101,23 +103,25 @@ export function NewPlan({ projectId }: { projectId: string }) {
           accept=".pdf,.jpg,.jpeg,.png,.webp,application/pdf,image/jpeg,image/png,image/webp"
           aria-invalid={fileError ? true : undefined}
           aria-describedby={`${fileId}-msg`}
-          className="block w-full rounded-2xl border border-dashed border-foreground/20 bg-background/60 p-4 text-sm text-muted-foreground transition-colors file:mr-4 file:h-10 file:rounded-full file:border-0 file:bg-primary file:px-5 file:text-sm file:font-medium file:text-primary-foreground hover:border-foreground/40 aria-invalid:border-destructive"
+          className="block w-full rounded-xl border border-dashed border-foreground/20 bg-background/60 p-1.5 text-sm text-muted-foreground transition-colors file:mr-3 file:h-9 file:rounded-full file:border-0 file:bg-primary file:px-5 file:text-sm file:font-medium file:text-primary-foreground hover:border-foreground/40 aria-invalid:border-destructive"
           onChange={(e) => {
             const chosen = e.target.files?.[0] ?? null;
             setFile(chosen);
             setFileError(chosen ? checkPlanFile(chosen) : null);
           }}
         />
-        <p id={`${fileId}-msg`} role={fileError ? "alert" : undefined} className={fileError ? "text-sm font-medium text-destructive" : "text-sm text-muted-foreground"}>
+        <p id={`${fileId}-msg`} role={fileError ? "alert" : undefined} className={fileError ? "text-[13px] font-medium text-destructive" : "text-[13px] text-muted-foreground"}>
           {fileError ?? "PDF, JPG, PNG or WebP, up to 25 MB. One level per plan works best"}
         </p>
       </div>
-      <FormError message={formError} />
-      <div className="flex flex-wrap items-center gap-3 border-t border-border/70 pt-5">
-        <Button type="submit" size="lg" disabled={progress !== null}>
+      <div className="sm:col-span-2">
+        <FormError message={formError} />
+      </div>
+      <div className="mt-2 flex flex-wrap items-center gap-2 sm:col-span-2">
+        <Button type="submit" disabled={progress !== null}>
           {progress ?? "Upload and Read Plan"}
         </Button>
-        <button type="button" className="inline-flex h-12 items-center rounded-full border border-input px-6 text-[15px] font-medium transition-colors hover:border-foreground hover:bg-foreground hover:text-background disabled:pointer-events-none disabled:opacity-50" disabled={progress !== null} onClick={drawBlank}>
+        <button type="button" className="inline-flex h-9 cursor-pointer items-center rounded-full px-4 text-sm font-medium ring-1 ring-inset ring-foreground/15 transition-colors hover:ring-foreground/35 disabled:pointer-events-none disabled:opacity-50 pointer-coarse:h-11" disabled={progress !== null} onClick={drawBlank}>
           Or Draw the Plan Yourself
         </button>
       </div>
@@ -193,7 +197,7 @@ export function PlanVersions({ projectId, planId, versions }: { projectId: strin
   return (
     <ul aria-label="Earlier versions" className="divide-y divide-border/70">
       {versions.map((v) => (
-        <li key={v.id} className="flex flex-wrap items-center justify-between gap-x-6 gap-y-1 px-6 py-3 sm:px-8">
+        <li key={v.id} className="flex flex-wrap items-center justify-between gap-x-6 gap-y-1 px-5 py-2.5 text-sm">
           <span>Saved {v.label}</span>
           <button
             type="button"

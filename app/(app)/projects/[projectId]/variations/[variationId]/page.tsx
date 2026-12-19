@@ -4,7 +4,8 @@ import { notFound } from "next/navigation";
 import { z } from "zod";
 import { SectionHeader } from "@/components/shell/page-header";
 import { SignaturePanel } from "@/components/signatures/signature-panel";
-import { Panel, Pill, quietButton } from "@/components/ui/panel";
+import { secondAction } from "@/components/projects/workspace/ui";
+import { Panel, Pill } from "@/components/ui/panel";
 import { ApplyNow, EffectLines, VariationActions, VariationBilling, VariationForm } from "@/components/variations/variation-forms";
 import { can } from "@/lib/auth/permissions";
 import { formatTimestamp } from "@/lib/format";
@@ -50,7 +51,7 @@ export default async function VariationPage({ params }: { params: Promise<{ proj
     <>
       <SectionHeader title={`Variation ${variation.number}: ${variation.title}`} intro={`${when}.${variation.decisionNote ? ` ${variation.decisionNote}` : ""}`} route="/projects/[projectId]/variations/[variationId]" back={{ href: base, label: "Variations" }}>
         <Pill tone={statusTones[status]}>{statusLabels[status]}</Pill>
-        <a href={`/api/projects/${project.id}/variations/${variation.id}/pdf`} className={quietButton}>
+        <a href={`/api/projects/${project.id}/variations/${variation.id}/pdf`} className={secondAction}>
           Download PDF
         </a>
       </SectionHeader>
@@ -66,26 +67,26 @@ export default async function VariationPage({ params }: { params: Promise<{ proj
               {lines.map((line, i) => {
                 const detail = lineDetail(saved[i], variation.gstRegistered);
                 return (
-                  <li key={line.id} className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1 px-6 py-4 sm:px-8">
+                  <li key={line.id} className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1 px-5 py-3">
                     <span className="min-w-0">
-                      <span className="block text-sm text-muted-foreground">{lineKindLabel(line.kind)}</span>
+                      <span className="block text-[13px] text-muted-foreground">{lineKindLabel(line.kind)}</span>
                       <span className="font-medium">{line.description}</span>
-                      {detail ? <span className="block text-sm text-muted-foreground">{detail}</span> : null}
+                      {detail ? <span className="block text-[13px] text-muted-foreground">{detail}</span> : null}
                     </span>
-                    <span className="font-medium">{signedMoney(totals.lines[i].incGst)}</span>
+                    <span className="font-medium tabular-nums">{signedMoney(totals.lines[i].incGst)}</span>
                   </li>
                 );
               })}
             </ul>
             <dl className="grid gap-px border-t border-border/70 bg-border/70 sm:grid-cols-3">
               {(variation.gstRegistered ? [["Before GST", variation.subtotalExGstCents], ["GST", variation.gstCents], ["Including GST", variation.totalCents]] : [["Total", variation.totalCents]]).map(([label, cents]) => (
-                <div key={label} className="bg-card px-6 py-4 sm:px-8">
-                  <dt className="text-sm text-muted-foreground">{label}</dt>
-                  <dd className="mt-1 font-heading text-[1.6rem] leading-none">{signedMoney(Number(cents))}</dd>
+                <div key={label} className="bg-card px-5 py-3">
+                  <dt className="text-[13px] text-muted-foreground">{label}</dt>
+                  <dd className="mt-0.5 font-heading text-[1.35rem] leading-none">{signedMoney(Number(cents))}</dd>
                 </div>
               ))}
             </dl>
-            <div className="rounded-b-2xl border-t border-border/70 px-6 py-5 sm:px-8">
+            <div className="rounded-b-[0.875rem] border-t border-border/70 px-5 py-3 text-sm">
               {status === "approved" && variation.appliedAt ? (
                 <p>
                   <span className="font-medium">Effect on the Budget:</span> The schedule was changed on {formatTimestamp(variation.appliedAt)}, so the project&apos;s Selected and Margin figures above already include this variation.
@@ -101,12 +102,12 @@ export default async function VariationPage({ params }: { params: Promise<{ proj
 
       {status === "approved" ? (
         <>
-          <section className="rise mt-6" aria-label="Schedule">
+          <section className="rise mt-4" aria-label="Schedule">
             <Panel as="div" title="Schedule" description="An approved variation changes the selections to match: a product put on becomes the selected choice, and an item taken off is left with nothing selected.">
               {variation.appliedAt ? (
                 <p className="flex flex-wrap items-center gap-2">
                   <Pill tone="good">Schedule Updated</Pill>
-                  <Link href={`/projects/${project.id}/schedule`} className="underline underline-offset-4">
+                  <Link href={`/projects/${project.id}/schedule`} className="font-medium underline decoration-foreground/25 underline-offset-4 hover:decoration-foreground">
                     Open Selections
                   </Link>
                 </p>
@@ -121,7 +122,7 @@ export default async function VariationPage({ params }: { params: Promise<{ proj
               {variation.applyNote ? <p className="mt-3 max-w-3xl text-sm font-medium text-destructive">{variation.applyNote}</p> : null}
             </Panel>
           </section>
-          <section className="rise mt-6" aria-label="Billing">
+          <section className="rise mt-4" aria-label="Billing">
             <Panel as="div" title="Billing" description="Charge or credit the difference this variation makes.">
               <VariationBilling projectId={project.id} variationId={variation.id} totalCents={variation.totalCents} state={billing} canInvoice={canSeeCosts} hasItems={totals.itemsCents !== 0} hasExtras={totals.offScheduleCents !== 0} />
             </Panel>
@@ -129,13 +130,13 @@ export default async function VariationPage({ params }: { params: Promise<{ proj
         </>
       ) : null}
 
-      <div className="mt-6">
+      <div className="mt-4">
         <SignaturePanel studioId={ctx.studio.id} projectId={project.id} kind="variation" targetId={variation.id} blocked={blocked ?? (lines.length ? null : "Add at least one line before sending this to the client.")} />
         {status === "draft" ? <p className="mt-3 text-sm text-muted-foreground">The client is sent the variation as it was last saved. Save any changes above before sending.</p> : null}
       </div>
 
       {status !== "approved" ? (
-        <section className="rise mt-6" aria-label="Other actions">
+        <section className="rise mt-4" aria-label="Other actions">
           <Panel as="div" title="Other Actions" description={status === "draft" || status === "sent" ? "If the client approved another way, such as by phone, record it here and the schedule is changed straight away." : undefined}>
             <VariationActions projectId={project.id} variationId={variation.id} status={status} hasLines={lines.length > 0} />
           </Panel>

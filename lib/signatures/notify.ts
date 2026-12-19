@@ -10,11 +10,14 @@ import type { SignatureRequest } from "./queries";
 // Emails for e-signatures. A failed email never undoes the action that sent it.
 
 // project: keeps a copy on the project's mail timeline, with the private signing link taken out.
-export async function emailSigningRequest(input: { to: string; name: string; studioName: string; title: string; link: string; expiresAt: Date; again?: boolean; project?: { studioId: string; projectId: string } }): Promise<boolean> {
+export async function emailSigningRequest(input: { studioId: string; requestId?: string; to: string; name: string; studioName: string; title: string; link: string; expiresAt: Date; again?: boolean; project?: { studioId: string; projectId: string } }): Promise<boolean> {
   const first = input.name.split(" ")[0] || input.name;
   const lead = `${input.studioName} has ${input.again ? "sent again" : "sent you"} "${input.title}" to read and sign.`;
   try {
     await sendEmail({
+      kind: "signing_request",
+      studioId: input.studioId,
+      related: input.requestId ? { type: "signature_request", id: input.requestId } : undefined,
       to: input.to,
       subject: `Please Sign: ${input.title}`,
       fromName: input.studioName,
@@ -42,6 +45,9 @@ export async function notifyStudioOfResponse(input: { request: SignatureRequest;
     const link = `${input.origin}${signableHref(input.request.kind, input.request.projectId, input.request.targetId)}`;
     const what = input.outcome === "signed" ? "Signed" : "Declined";
     await sendEmail({
+      kind: "signing_outcome_notice",
+      studioId: input.request.studioId,
+      related: { type: "signature_request", id: input.request.id },
       to: sender.email,
       subject: `${what} by ${input.signerName}: ${input.request.title}`,
       text: `${input.signerName} ${input.outcome} "${input.request.title}".${input.reason ? `\n\n"${input.reason}"` : ""}\n\nOpen it here:\n${link}`,

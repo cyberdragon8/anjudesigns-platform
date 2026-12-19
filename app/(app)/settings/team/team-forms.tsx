@@ -7,7 +7,7 @@ import { useRouter } from "next/navigation";
 import { useId, useState, type ReactNode } from "react";
 import { FormProvider, useForm } from "react-hook-form";
 import { toast } from "sonner";
-import { applyServerErrors, FormError, genericFailure, SelectField, TextField } from "@/components/form/field";
+import { applyServerErrors, EmailField, FormError, genericFailure, SelectField, TextField } from "@/components/form/field";
 import { DeviceIcon } from "@/components/team/device-icon";
 import { Button } from "@/components/ui/button";
 import { Pill } from "@/components/ui/panel";
@@ -228,7 +228,7 @@ export function InviteTeamMember() {
       <form onSubmit={onSubmit} noValidate aria-label="Add a team member" className="@container grid gap-4">
         <div className="grid gap-x-6 gap-y-4 @2xl:grid-cols-[1fr_1.2fr_11rem]">
           <TextField<TeamInviteInput> name="name" label="Name" maxLength={120} autoComplete="off" />
-          <TextField<TeamInviteInput> name="email" label="Email Address" type="email" inputMode="email" autoComplete="off" />
+          <EmailField<TeamInviteInput> name="email" label="Email Address" />
           <SelectField<TeamInviteInput> name="role" label="Role" tip="team.role" placeholder="Choose" options={teamRoles} />
         </div>
         <FormError message={formError} />

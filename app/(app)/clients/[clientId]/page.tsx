@@ -5,6 +5,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { z } from "zod";
 import { ClientForm } from "@/components/clients/client-form";
+import { MessagingPanel } from "@/components/clients/messaging-panel";
 import { PortalAccess, type PortalPerson } from "@/components/clients/portal-access";
 import { ProjectCard } from "@/components/projects/project-card";
 import { Breadcrumbs } from "@/components/shell/breadcrumbs";
@@ -19,20 +20,24 @@ import { leadStatusAccent, leadStatusLabels, proposalState, proposalStateDetail,
 import { leadsForClient } from "@/lib/leads/queries";
 import { formatMoney } from "@/lib/pricing/money";
 import { projectCovers } from "@/lib/projects/covers";
-import { getClient, listProjects } from "@/lib/projects/queries";
+import { findClient, recordTitle } from "@/lib/metadata/records";
+import { listProjects } from "@/lib/projects/queries";
 import { latestRequestByAgreement, listAgreements, requestsForAgreements } from "@/lib/proposals/queries";
 import { proposalTypeLabels } from "@/lib/proposals/types";
 import { cn } from "@/lib/utils";
+import { formatAuPhone, telHref } from "@/lib/validation/common";
 
 // Every screen here needs the signed-in session, so it renders on the server per request.
 export const instant = false;
 
-export const metadata: Metadata = { title: "Client" };
+export async function generateMetadata({ params }: { params: Promise<{ clientId: string }> }): Promise<Metadata> {
+  return recordTitle("projects.manage", (await params).clientId, findClient, (client) => client.name, "Client");
+}
 
 export default async function ClientPage({ params }: { params: Promise<{ clientId: string }> }) {
   const ctx = await requirePermission("projects.manage");
   const { clientId } = await params;
-  const client = z.uuid().safeParse(clientId).success ? await getClient(ctx.studio.id, clientId) : null;
+  const client = z.uuid().safeParse(clientId).success ? await findClient(ctx.studio.id, clientId) : null;
   if (!client) notFound();
   const showMoney = can({ platformRole: ctx.user.platformRole, role: ctx.role }, "projects.view_costs");
   const projects = (await listProjects(ctx.studio.id)).filter((p) => p.project.clientId === client.id);
@@ -158,9 +163,9 @@ export default async function ClientPage({ params }: { params: Promise<{ clientI
                   <Pill tone="warn">No Email</Pill>
                 )}
                 {client.phone ? (
-                  <a href={`tel:${client.phone.replace(/\s+/g, "")}`} className="inline-flex items-center gap-1.5 hover:text-foreground">
+                  <a href={telHref(client.phone)} className="inline-flex items-center gap-1.5 hover:text-foreground">
                     <Phone aria-hidden className="size-3.5" />
-                    {client.phone}
+                    {formatAuPhone(client.phone)}
                   </a>
                 ) : null}
                 {client.address ? (
@@ -286,6 +291,7 @@ export default async function ClientPage({ params }: { params: Promise<{ clientI
               defaults={{ name: people.length ? "" : client.name, email: people.length ? "" : (client.email ?? ""), phone: "" }}
             />
           </Panel>
+          <MessagingPanel studioId={ctx.studio.id} clientId={client.id} />
           <Panel className="rise" title="Details" bodyClassName="pt-4">
             <ClientForm clientId={client.id} initial={{ name: client.name, email: client.email ?? "", phone: client.phone ?? "", address: client.address ?? "", notes: client.notes ?? "" }} />
           </Panel>

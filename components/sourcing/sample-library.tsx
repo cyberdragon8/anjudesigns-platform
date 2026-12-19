@@ -179,7 +179,7 @@ export function SampleLibrary({
   return (
     <>
       <div className="rise flex flex-wrap items-end gap-3">
-        <div className="grid min-w-56 flex-1 gap-1.5 sm:max-w-sm">
+        <div className="grid min-w-56 flex-1 gap-1 sm:max-w-sm">
           <label htmlFor={searchId} className="text-sm font-medium">
             Find a Sample
           </label>
@@ -206,11 +206,11 @@ export function SampleLibrary({
       )}
 
       {shown.length ? (
-        <ul aria-label="Samples" className="mt-6 grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+        <ul aria-label="Samples" className="mt-5 grid gap-3 md:grid-cols-2 xl:grid-cols-3">
           {shown.map((s) => {
             const actions = actionsFrom(s.location);
             return (
-              <li key={s.id} aria-label={s.label ? `${s.label}, ${s.name}` : s.name} className="flex flex-col gap-3 rounded-2xl bg-card p-5 shadow-[var(--shadow-soft)] ring-1 ring-foreground/[0.06]">
+              <li key={s.id} aria-label={s.label ? `${s.label}, ${s.name}` : s.name} className="flex flex-col gap-2.5 rounded-[0.875rem] bg-card p-4 shadow-[var(--shadow-soft)] ring-1 ring-foreground/[0.06]">
                 <div className="flex items-start gap-3">
                   {s.swatch ? (
                     <span className="w-12 shrink-0 overflow-hidden rounded-lg">
@@ -248,22 +248,22 @@ export function SampleLibrary({
 
                 <div className="mt-auto flex flex-wrap gap-2 pt-1">
                   {actions.includes("check_in") ? (
-                    <Button type="button" className="h-11" disabled={busy === s.id} aria-label={`Check in ${s.name}`} onClick={() => move(s, "check_in")}>
+                    <Button type="button" className="pointer-coarse:h-11" disabled={busy === s.id} aria-label={`Check in ${s.name}`} onClick={() => move(s, "check_in")}>
                       Check In
                     </Button>
                   ) : null}
                   {actions.includes("check_out") ? (
-                    <Button type="button" className="h-11" aria-label={`Check out ${s.name}`} onClick={() => setSheet({ kind: "check_out", sample: s })}>
+                    <Button type="button" className="pointer-coarse:h-11" aria-label={`Check out ${s.name}`} onClick={() => setSheet({ kind: "check_out", sample: s })}>
                       Check Out
                     </Button>
                   ) : null}
                   {actions.includes("found") ? (
-                    <Button type="button" className="h-11" disabled={busy === s.id} aria-label={`Mark ${s.name} found`} onClick={() => move(s, "found")}>
+                    <Button type="button" className="pointer-coarse:h-11" disabled={busy === s.id} aria-label={`Mark ${s.name} found`} onClick={() => move(s, "found")}>
                       Mark Found
                     </Button>
                   ) : null}
                   {actions.includes("to_supplier") ? (
-                    <Button type="button" variant="outline" className="h-11" disabled={busy === s.id} aria-label={`Send ${s.name} to the supplier`} onClick={() => move(s, "to_supplier")}>
+                    <Button type="button" variant="outline" className="pointer-coarse:h-11" disabled={busy === s.id} aria-label={`Send ${s.name} to the supplier`} onClick={() => move(s, "to_supplier")}>
                       {sampleActionLabels.to_supplier}
                     </Button>
                   ) : null}
@@ -315,7 +315,7 @@ export function SampleLibrary({
           })}
         </ul>
       ) : (
-        <p className="mt-8 max-w-xl text-muted-foreground">
+        <p className="mt-5 max-w-xl text-sm text-muted-foreground">
           {samples.length ? "No samples match." : projectId ? "No samples are with this client. Check one out to this project from the Sample Library." : "No samples yet. Add each physical sample the studio holds, write its label on it, and check it out when it leaves."}
         </p>
       )}

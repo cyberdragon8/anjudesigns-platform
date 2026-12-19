@@ -3,6 +3,7 @@ import { and, asc, desc, eq, gte, inArray, lte, ne } from "drizzle-orm";
 import { db } from "@/lib/db";
 import { calendarEvents, calendarFeedTokens, claims, invoices, lineDeliveries, lineEtaChanges, lineReceipts, memberships, projects, receiptPhotos, supplierRequestLines, supplierRequests, suppliers, users } from "@/lib/db/schema";
 import { projectSchedule } from "@/lib/projects/workspace";
+import { datedOpenTasks } from "@/lib/tasks/queries";
 import { buildEntries, isLate, type CalendarEntry, type EventRow, type LineRow } from "./calendar";
 import { clientBalance, isReceivable, lineProgress, rollUp, type LineProgress, type RollUp } from "./receiving";
 
@@ -140,15 +141,21 @@ export async function getEvent(studioId: string, eventId: string): Promise<Event
 const toEventRow = (e: EventRecord): EventRow => ({ id: e.id, projectId: e.projectId, kind: e.kind, title: e.title, eventDate: e.eventDate, startTime: e.startTime, endTime: e.endTime, location: e.location, status: e.status, responsibleName: e.responsibleName, tradeName: e.tradeName, tradeCompany: e.tradeCompany });
 const toLineRow = (l: ReceivingLine): LineRow => ({ lineId: l.lineId, requestId: l.requestId, projectId: l.projectId, productName: l.productName, supplierName: l.supplierName, poNumber: l.poNumber, delivered: l.progress.state === "received" || l.progress.state === "credited", expectedDeliveryDate: l.expectedDeliveryDate, destination: l.destination, destinationAddress: l.destinationAddress, bookedDate: l.bookedDate, bookedFrom: l.bookedFrom, bookedTo: l.bookedTo });
 
-/** Everything dated for the studio or one project: events, booked deliveries and supplier dates, as calendar entries. */
-export async function calendarData(studioId: string, today: string, projectId?: string): Promise<{ entries: CalendarEntry[]; events: EventRecord[]; lines: ReceivingLine[]; projects: { id: string; name: string }[] }> {
-  const [events, lines, projectRows] = await Promise.all([
+/**
+ * Everything dated for the studio or one project: events, booked deliveries and supplier dates, as calendar
+ * entries. The calendars and the feed also ask for tasks with a due date. The delivery summaries do not.
+ */
+export async function calendarData(studioId: string, today: string, projectId?: string, options: { tasks?: boolean } = {}): Promise<{ entries: CalendarEntry[]; events: EventRecord[]; lines: ReceivingLine[]; projects: { id: string; name: string }[] }> {
+  const [events, lines, projectRows, taskRows] = await Promise.all([
     listEvents(studioId, { projectId }),
     loadReceiving(studioId, today, projectId),
     db.select({ id: projects.id, name: projects.name }).from(projects).where(eq(projects.studioId, studioId)).orderBy(asc(projects.name)),
+    // Tasks are an extra on the calendar: a problem reading them never stops the deliveries showing.
+    options.tasks ? datedOpenTasks(studioId, projectId).catch(() => []) : [],
   ]);
   const projectNames = new Map(projectRows.map((p) => [p.id, p.name]));
-  return { entries: buildEntries({ events: events.map(toEventRow), lines: lines.map(toLineRow), projectNames, today }), events, lines, projects: projectRows };
+  const tasks = taskRows.map((t) => ({ id: t.id, projectId: t.projectId, title: t.title, dueDate: t.dueDate!, owner: t.assigneeName ?? t.owner }));
+  return { entries: buildEntries({ events: events.map(toEventRow), lines: lines.map(toLineRow), tasks, projectNames, today }), events, lines, projects: projectRows };
 }
 
 /** The studio's own people, for choosing who is responsible for an event. Clients are never listed. */

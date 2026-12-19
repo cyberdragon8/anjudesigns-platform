@@ -8,6 +8,7 @@ import { db } from "@/lib/db";
 import { audit } from "@/lib/db/audit";
 import { mailPreferences, mailSignatures, mailTemplates, studioMailSettings } from "@/lib/db/schema";
 import { sendEmail } from "@/lib/email";
+import { setPreference } from "@/lib/email/preferences";
 import { cleanDomain } from "@/lib/mail/address";
 import { cleanPrefix } from "@/lib/mail/codes";
 import { listTemplates } from "@/lib/mail/queries";
@@ -79,6 +80,8 @@ export async function savePreferences(input: { dailyDigest: boolean }) {
     .insert(mailPreferences)
     .values({ studioId: ctx.studio.id, userId: ctx.user.id, dailyDigest })
     .onConflictDoUpdate({ target: [mailPreferences.studioId, mailPreferences.userId], set: { dailyDigest, updatedAt: new Date() } });
+  // The choice is kept with every other optional message, which is what is checked when the digest is sent.
+  await setPreference({ studioId: ctx.studio.id, address: ctx.user.email, kind: "mail_digest", subscribed: dailyDigest, method: "preference_centre", changedBy: ctx.user.id });
   return { ok: true as const };
 }
 
@@ -129,6 +132,9 @@ export async function sendTestEmail() {
   const body = `Hi ${ctx.user.name.split(" ")[0]},\n\nThis is a test from Studio Anju. If it arrived, project mail can be sent from ${identity.from ?? "the Studio Anju address"}.${book ? `\n\nReplying to it goes to ${book.shared ? "the shared reply address" : book.domain}, which tests replies too. Your reply will show in Mail under Needs Sorting.` : ""}`;
   try {
     await sendEmail({
+      kind: "test_email",
+      studioId: ctx.studio.id,
+      triggeredBy: ctx.user.id,
       to: ctx.user.email,
       subject: "Test Email From Studio Anju",
       text: [body, signature?.text].filter(Boolean).join("\n\n"),

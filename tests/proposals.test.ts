@@ -208,7 +208,7 @@ describe("clauses", () => {
   });
 
   it("switches off only the optional clauses, and leaves the goods clauses off for Interiors and Finishes", () => {
-    expect(defaultClauses.filter((c) => !c.enabledByDefault).map((c) => c.key).sort()).toEqual(["arbitration", "cooling_off", "non_solicitation"]);
+    expect(defaultClauses.filter((c) => !c.enabledByDefault).map((c) => c.key).sort()).toEqual(["arbitration", "cooling_off", "late_payment_basic", "non_solicitation"]);
     const finishes = clausesFromLibrary(defaultClauses, "interiors_finishes");
     expect(finishes.find((c) => c.key === "returns")?.enabled).toBe(false);
     expect(finishes.find((c) => c.key === "consumer_law")?.enabled).toBe(true);
@@ -329,7 +329,7 @@ describe("the rendered agreement", () => {
     expect(missingForSending(content({ siteAddress: "", fee: { ...content().fee, exGstCents: 0 }, studio: { ...settings.studio, legalName: "" } }))).toEqual([
       "the site address",
       "the design fee",
-      "your studio's legal name, in Proposal Settings",
+      "your business name, in Proposal Settings",
     ]);
   });
 });

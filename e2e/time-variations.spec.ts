@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { mailTo, people, projectTab, settled, signIn } from "./fixtures";
+import { continuePastMargin, mailTo, people, projectTab, settled, signIn } from "./fixtures";
 
 const shown = { visible: true } as const;
 const form = (page: Page, name: string) => page.getByRole("form", { name }).filter(shown);
@@ -240,6 +240,8 @@ test("variations: raise a swap with extra hours, the client signs, the schedule 
   await expect(text(page, "Effect on Margin:")).toBeVisible();
 
   await button(page, "Save as Draft").click();
+  // The supplier has no trade discount, so the margin check asks for a reason before the new price is committed.
+  await continuePastMargin(page);
   await page.waitForURL(/\/variations\/[0-9a-f-]{36}$/);
   const variationUrl = page.url();
   await expect(page.getByRole("heading", { level: 1 }).filter(shown)).toHaveText("Variation 1: Swap the Bar Stool");
@@ -307,6 +309,7 @@ test("variations: raise a swap with extra hours, the client signs, the schedule 
   await page.waitForURL(/\/money$/);
   await settled(page);
   await button(page, "Create Draft Invoice").click();
+  await continuePastMargin(page);
   await expect(text(page, "Draft invoice created")).toBeVisible();
   const invoices = region(page, "Client invoices");
   await expect(invoices).toContainText("$1,155");

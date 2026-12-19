@@ -5,7 +5,7 @@ import { supportRequestSchema } from "@/lib/validation/support";
 
 describe("sign in validation", () => {
   it("rejects empty and malformed emails with a clear message", () => {
-    expect(signInEmailSchema.safeParse({ email: "" }).error?.issues[0].message).toBe("Enter your email address");
+    expect(signInEmailSchema.safeParse({ email: "" }).error?.issues[0].message).toBe("Enter an email address like name@example.com");
     expect(signInEmailSchema.safeParse({ email: "nope" }).success).toBe(false);
   });
   it("trims a valid email", () => {

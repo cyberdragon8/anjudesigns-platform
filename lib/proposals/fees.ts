@@ -37,6 +37,9 @@ export function suggestFee(input: { rules: FeeRules; type: ProposalType; roomCou
   const rate = Math.max(0, rules.perRoomCents[type] ?? 0);
   let cents = 0;
   let basis = "";
+  if (rules.method === "fixed" && rules.fixedCents > 0) {
+    return { cents: Math.min(rules.fixedCents, MAX_CENTS), basis: "Based on your set fee, before GST." };
+  }
   if (rules.method === "percent_of_budget" && input.budgetCents && input.budgetCents > 0) {
     cents = Math.round((input.budgetCents * rules.percentBps) / 10_000);
     basis = `${formatPercent(rules.percentBps)} of the ${formatMoney(input.budgetCents)} budget`;

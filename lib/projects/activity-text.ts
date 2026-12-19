@@ -313,6 +313,38 @@ export function describeActivity(entry: ActivityEntry, ctx: ActivityContext): Ac
     case "invoice.deleted":
       text = `${who} deleted an invoice`;
       break;
+    case "invoice.reminder_sent": {
+      const n = num(meta.sequence);
+      text = meta.manual ? `${who} sent payment reminder${n ? ` ${n}` : ""} for an invoice` : `Payment reminder${n ? ` ${n}` : ""} was sent for an invoice${meta.step === "final" ? ", the final notice" : ""}`;
+      link = costLink(`${base}/money#reminders`, "View Reminders");
+      break;
+    }
+    case "invoice.reminder_skipped":
+      text = `${who} skipped a payment reminder`;
+      link = costLink(`${base}/money#reminders`, "View Reminders");
+      break;
+    case "invoice.reminders_paused":
+      text = `${who} paused payment reminders${meta.scope === "client" ? " for the client" : " for an invoice"}`;
+      link = costLink(`${base}/money#reminders`, "View Reminders");
+      break;
+    case "invoice.marked_disputed":
+      text = `${who} marked an invoice as disputed, which stops its reminders`;
+      link = costLink(`${base}/money#reminders`, "View Reminders");
+      break;
+    case "invoice.reminders_resumed":
+      text = `${who} resumed payment reminders`;
+      link = costLink(`${base}/money#reminders`, "View Reminders");
+      break;
+    case "invoice.expectation_saved":
+      text = `${who} updated when an overdue invoice is expected to be paid`;
+      break;
+    case "project.cash_flow_dates_saved":
+      text = `${who} updated the dates this project expects to be paid`;
+      break;
+    // The figures stay in the audit log. The timeline says only that it happened.
+    case "project.margin_override":
+      text = `${who} continued past a margin warning`;
+      break;
     case "bill.created":
       text = `${who} recorded a supplier bill`;
       link = costLink(`${base}/money`, "View Bills");

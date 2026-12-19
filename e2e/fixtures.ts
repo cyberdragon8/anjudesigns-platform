@@ -16,12 +16,27 @@ export const people = {
 export const testStudios = { main: "e2e-studio", other: "e2e-other-studio", selections: "e2e-selections-studio" } as const;
 export const otherStudioProjectName = "Other Studio Secret Project";
 
-/** A tab in the bar under a project's header. A tab's name can carry a count after it, such as "Rooms, 2 rooms". */
+/**
+ * A page link in the navigation under a project's header, such as Rooms. Its name can carry a count after it, such
+ * as "Rooms, 1 room". The pages of the current area are always showing. Any other page is inside its area's panel
+ * (or, on a phone or tablet, the sheet behind the current page button), so clicking opens those until the link shows.
+ */
 export function projectTab(page: Page, name: string) {
-  return page
-    .getByRole("navigation", { name: "Project sections" })
-    .filter({ visible: true })
-    .getByRole("link", { name: new RegExp(`^${name}\\b`) });
+  const nav = page.getByRole("navigation", { name: "Project sections" }).filter({ visible: true });
+  const link = nav.getByRole("link", { name: new RegExp(`^${name}\\b`) }).filter({ visible: true }).first();
+  const click = link.click.bind(link);
+  link.click = async (options) => {
+    await nav.first().waitFor();
+    if (!(await link.isVisible())) {
+      for (const opener of await nav.locator("[data-nav-opener]").filter({ visible: true }).all()) {
+        await opener.click();
+        // The panel or sheet shows a moment after the click.
+        if (await link.waitFor({ timeout: 750 }).then(() => true, () => false)) break;
+      }
+    }
+    await click(options);
+  };
+  return link;
 }
 
 /**
@@ -33,10 +48,9 @@ export function productCard(page: Page, name: string) {
   return page.getByRole("link", { name: new RegExp(`^(?!Find similar to ).*${escaped}`) }).filter({ visible: true });
 }
 
-/** Opens one of the project sections kept in the More menu at the end of the tab bar, such as Site Visits. */
+/** Opens a project page that is not in the current area, such as Site Visits. Kept for the specs that used the old More menu. */
 export async function openProjectMore(page: Page, name: string) {
-  await page.getByRole("navigation", { name: "Project sections" }).filter({ visible: true }).getByRole("button", { name: "More", exact: true }).click();
-  await page.getByRole("list", { name: "More project sections" }).getByRole("link", { name: new RegExp(`^${name}\\b`) }).click();
+  await projectTab(page, name).click();
 }
 
 // Next.js keeps the previous page mounted but hidden, so every locator in these tests filters to visible elements.
@@ -96,4 +110,22 @@ export async function allowOrderBeforePayment(page: Page, reason = "Payment is o
   await override.getByLabel("Reason for Ordering Before Payment").fill(reason);
   await override.getByRole("button", { name: "Record Override" }).click();
   await expect(page.getByText("Ordering before payment was allowed").filter({ visible: true })).toBeVisible();
+}
+
+/**
+ * The margin check stops an action that commits prices to a client when the project's margin is under target, and
+ * asks for a reason. This gives the reason and continues when the warning appears, and does nothing when it does not.
+ * Call it straight after the click that publishes, invoices or reprices.
+ */
+export async function continuePastMargin(page: Page, reason = "Agreed with the client as a package price") {
+  const dialog = page.getByRole("dialog", { name: /^Margin Is Below/ });
+  try {
+    await dialog.waitFor({ state: "visible", timeout: 5000 });
+  } catch {
+    return false;
+  }
+  await dialog.getByLabel("Reason for Continuing").fill(reason);
+  await dialog.getByRole("button", { name: "Continue Anyway" }).click();
+  await dialog.waitFor({ state: "hidden" });
+  return true;
 }

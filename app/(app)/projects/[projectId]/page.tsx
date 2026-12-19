@@ -19,6 +19,8 @@ import { summariseBudget } from "@/lib/pricing/budget";
 import { formatMoney, formatPercent } from "@/lib/pricing/money";
 import { loadProjectActivity } from "@/lib/projects/activity";
 import { documentStatusText, documentStatusTone } from "@/lib/projects/document-status";
+import { nameForTitle, SITE_NAME } from "@/lib/metadata";
+import { projectNameForTitle } from "@/lib/metadata/records";
 import { loadProjectFlow } from "@/lib/projects/flow";
 import { loadProject } from "@/lib/projects/load";
 import { nextStep } from "@/lib/projects/next-step";
@@ -29,30 +31,34 @@ import { documentKinds } from "@/lib/validation/projects";
 // Every screen here needs the signed-in session, so it renders on the server per request.
 export const instant = false;
 
-export const metadata: Metadata = { title: "Project" };
+// The overview is titled with the project's name alone, to match its heading.
+export async function generateMetadata({ params }: { params: Promise<{ projectId: string }> }): Promise<Metadata> {
+  const name = await projectNameForTitle(params);
+  return { title: name ? { absolute: `${nameForTitle(name, "Project")} | ${SITE_NAME}` } : "Project" };
+}
 
 // How many recent messages, activity entries and documents the overview shows before pointing to their tab.
 const RECENT = 5;
 const RECENT_DOCUMENTS = 3;
 
-const linkClass = "inline-flex min-h-11 items-center font-medium underline underline-offset-4 pointer-fine:min-h-0";
+const linkClass = "inline-flex min-h-11 items-center text-sm font-medium underline decoration-foreground/25 underline-offset-4 transition-colors hover:decoration-foreground pointer-fine:min-h-0";
 
 function BriefPart({ title, text }: { title: string; text: string | null }) {
   return (
     <div>
-      <h3 className="eyebrow mb-1.5 font-sans">{title}</h3>
+      <h3 className="eyebrow mb-1 font-sans">{title}</h3>
       {text ? <ClampedText text={text} lines={4} className="max-w-3xl" /> : <p className="text-muted-foreground">Not added yet</p>}
     </div>
   );
 }
 
-/** A small figure for the rooms summary. Plain text rather than a figure tile, so it stays compact. */
+/** A small figure for the rooms summary: a plain label over its number, with no tile around it. */
 function Figure({ value, label }: { value: string; label: string }) {
   return (
-    <p className="min-w-0 rounded-xl bg-background/70 px-4 py-3 ring-1 ring-foreground/[0.06]">
-      <span className="block font-heading text-[1.6rem] leading-none">{value}</span>
-      <span className="mt-1.5 block text-sm text-muted-foreground">{label}</span>
-    </p>
+    <div className="min-w-0 border-l border-border/70 pl-4 first:border-l-0 first:pl-0">
+      <dt className="text-[13px] text-muted-foreground">{label}</dt>
+      <dd className="mt-0.5 text-lg font-medium">{value}</dd>
+    </div>
   );
 }
 
@@ -80,15 +86,15 @@ export default async function ProjectOverviewPage({ params }: { params: Promise<
   return (
     <>
       <HashRedirect routes={{ "#messages": `${base}/messages`, "#rooms": `${base}/rooms`, "#finishes": `${base}/finishes` }} />
-      <Panel className="rise" bodyClassName="pt-6">
+      <Panel className="rise">
         <StageSelect key={project.stage} projectId={project.id} stage={project.stage} dates={dates} />
       </Panel>
 
       {step ? <NextStepCard step={step} /> : null}
       <DeliverySummary studioId={ctx.studio.id} projectId={project.id} />
 
-      <section aria-labelledby="budget-heading" className="rise mt-10" style={{ animationDelay: "60ms" }}>
-        <h2 id="budget-heading" className="mb-4 text-[1.75rem] leading-tight">
+      <section aria-labelledby="budget-heading" className="rise mt-6" style={{ animationDelay: "60ms" }}>
+        <h2 id="budget-heading" className="mb-2.5 text-[1.25rem] leading-tight">
           Budget
         </h2>
         {budget.hasBudget ? (
@@ -118,8 +124,8 @@ export default async function ProjectOverviewPage({ params }: { params: Promise<
         )}
       </section>
 
-      <div className="mt-10 grid items-start gap-6 xl:grid-cols-[minmax(0,1.45fr)_minmax(0,1fr)]">
-        <div className="grid min-w-0 gap-6">
+      <div className="mt-6 grid items-start gap-5 xl:grid-cols-[minmax(0,1.45fr)_minmax(0,1fr)]">
+        <div className="grid min-w-0 gap-5">
           <Panel
             title="Rooms"
             description={rooms.length ? "Each room's schemes, budget and selections are on the Rooms tab." : undefined}
@@ -132,14 +138,12 @@ export default async function ProjectOverviewPage({ params }: { params: Promise<
             }
           >
             {rooms.length ? (
-              <div className="grid gap-5">
-                <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+              <div className="grid gap-4">
+                <dl className="grid grid-cols-3 gap-4">
                   <Figure value={String(rooms.length)} label={rooms.length === 1 ? "Room" : "Rooms"} />
                   <Figure value={`${schemesChosen} of ${rooms.length}`} label="Schemes Chosen" />
-                  <div className="col-span-2 sm:col-span-1">
-                    <Figure value={items ? `${itemsChosen} of ${items}` : "0"} label="Items Selected" />
-                  </div>
-                </div>
+                  <Figure value={items ? `${itemsChosen} of ${items}` : "0"} label="Items Selected" />
+                </dl>
                 <BudgetBar use={budgetUse(summary.selectedCents, project.budgetCents, "project")} />
               </div>
             ) : (
@@ -158,7 +162,7 @@ export default async function ProjectOverviewPage({ params }: { params: Promise<
           </Panel>
 
           <Panel title="Brief">
-            <div className="grid gap-5">
+            <div className="grid gap-4">
               <BriefPart title="Design Brief" text={project.brief} />
               <BriefPart title="Scope of Work" text={project.scope} />
               <BriefPart title="Constraints and Must Haves" text={project.constraints} />
@@ -181,7 +185,7 @@ export default async function ProjectOverviewPage({ params }: { params: Promise<
           </Panel>
         </div>
 
-        <div className="grid min-w-0 gap-6">
+        <div className="grid min-w-0 gap-5">
           <WeeklySummaryCard studioId={ctx.studio.id} projectId={project.id} />
           <OpenTasksPanel studioId={ctx.studio.id} projectId={project.id} />
 
@@ -199,15 +203,15 @@ export default async function ProjectOverviewPage({ params }: { params: Promise<
             }
           >
             {recentMessages.length ? (
-              <ol aria-label="Latest messages" className="grid gap-2.5">
+              <ol aria-label="Latest messages" className="-my-1 divide-y divide-border/70">
                 {recentMessages.map((m) => (
-                  <li key={m.id} className="rounded-xl bg-background/70 px-4 py-3 ring-1 ring-foreground/[0.06]">
-                    <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-muted-foreground">
-                      <span className="font-semibold text-foreground">{m.authorName}</span>
+                  <li key={m.id} className="py-2.5">
+                    <p className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5 text-[13px] text-muted-foreground">
+                      <span className="text-sm font-medium text-foreground">{m.authorName}</span>
                       <span>{formatTimestamp(new Date(m.at))}</span>
                       {m.unread ? <Pill tone="brand">New</Pill> : null}
                     </p>
-                    <p className="mt-1 line-clamp-2 break-words leading-relaxed">{m.body}</p>
+                    <p className="mt-0.5 line-clamp-2 break-words">{m.body}</p>
                   </li>
                 ))}
               </ol>
@@ -231,12 +235,12 @@ export default async function ProjectOverviewPage({ params }: { params: Promise<
             {documents.length ? (
               <PanelList label="Latest documents">
                 {documents.slice(0, RECENT_DOCUMENTS).map((doc) => (
-                  <PanelRow key={doc.id} className="py-3.5">
+                  <PanelRow key={doc.id}>
                     <span className="min-w-0">
                       <Link href={`${base}/documents/${doc.id}`} className="font-medium break-all underline-offset-4 hover:underline">
                         {doc.filename}
                       </Link>
-                      <span className="block text-sm text-muted-foreground">
+                      <span className="block text-[13px] text-muted-foreground">
                         {documentKinds.find((k) => k.value === doc.kind)?.label ?? doc.kind}, {formatTimestamp(doc.createdAt)}
                       </span>
                     </span>

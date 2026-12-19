@@ -32,7 +32,7 @@ export function tradeBookingEmail(input: { studioName: string; senderName: strin
   const html = layout(
     "A Booking for You",
     `${para(escapeHtml(hello))}${para(`${escapeHtml(input.studioName)} would like to book you in. The details are below, and a calendar file is attached so you can add it to your calendar.`)}${facts([["What", event.title], ["When", when(event)], ["Where", event.location]])}${input.message ? quote(input.message) : ""}${note(`Please reply to this email to confirm, or to let us know if the time does not suit. Replies go to ${escapeHtml(input.senderName)} at ${escapeHtml(input.studioName)}.`)}`,
-    { eyebrow: "Trade Booking", preheader: `${event.title}, ${when(event)}`, reason: `You are receiving this because ${input.studioName} has booked you for a job.` },
+    { eyebrow: "Trade Booking", preheader: `${event.title}, ${when(event)}` },
   );
   return { subject, text, html };
 }
@@ -49,7 +49,7 @@ export function clientDeliveryEmail(input: { studioName: string; senderName: str
   const html = layout(
     title,
     `${para(escapeHtml(hello))}${para(`${lead} A calendar file is attached so you can add it to your calendar.`)}${facts([["What", event.title], ["When", when(event)], ["Where", event.location]])}${input.message ? quote(input.message) : ""}${note("Please make sure someone is home and there is clear access. If the day does not suit, reply to this email and we will find another. You can see everything that is arriving, and when, on your project home page.")}`,
-    { eyebrow: label, preheader: `${event.title}, ${when(event)}`, reason: `You are receiving this because ${input.studioName} is working on your project.` },
+    { eyebrow: label, preheader: `${event.title}, ${when(event)}` },
   );
   return { subject, text, html };
 }

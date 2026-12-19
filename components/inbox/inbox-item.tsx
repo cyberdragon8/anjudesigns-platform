@@ -1,4 +1,4 @@
-import { AtSign, Camera, FileText, HandCoins, Mail, MessageSquare, PenLine, Receipt, Ruler, Sparkles, SwatchBook, Tag, ThumbsUp, Truck, type LucideIcon } from "lucide-react";
+import { AtSign, Camera, FileText, HandCoins, ListChecks, Mail, MailPlus, MessageSquare, PenLine, Receipt, Ruler, Sparkles, SwatchBook, Tag, ThumbsUp, Truck, type LucideIcon } from "lucide-react";
 import Link from "next/link";
 import { Pill } from "@/components/ui/panel";
 import type { InboxItem, InboxKind } from "@/lib/inbox/group";
@@ -6,6 +6,7 @@ import { accentSoft, type Accent } from "@/lib/ui/accents";
 import { cn } from "@/lib/utils";
 
 export const inboxIcons: Record<InboxKind, LucideIcon> = {
+  enquiry: MailPlus,
   message: Mail,
   mail: AtSign,
   comment: MessageSquare,
@@ -20,10 +21,12 @@ export const inboxIcons: Record<InboxKind, LucideIcon> = {
   bill: HandCoins,
   price_alert: Tag,
   sample: SwatchBook,
+  task: ListChecks,
 };
 
 /** Each kind keeps one colour, so the feed can be scanned by colour as well as by icon. */
 export const inboxAccents: Record<InboxKind, Accent> = {
+  enquiry: "sage",
   message: "slate",
   mail: "sage",
   comment: "plum",
@@ -38,10 +41,12 @@ export const inboxAccents: Record<InboxKind, Accent> = {
   bill: "clay",
   price_alert: "ochre",
   sample: "sage",
+  task: "plum",
 };
 
 /** What kind of thing an item is, read out before its title. */
 export const inboxKindLabels: Record<InboxKind, string> = {
+  enquiry: "Enquiry",
   message: "Message",
   mail: "Email",
   comment: "Comment",
@@ -56,6 +61,7 @@ export const inboxKindLabels: Record<InboxKind, string> = {
   bill: "Bill",
   price_alert: "Price or Stock Alert",
   sample: "Sample",
+  task: "Task",
 };
 
 /**

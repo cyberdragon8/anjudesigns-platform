@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { parseMoney } from "@/lib/pricing/money";
+import { optionalMoney } from "./common";
 import { parseDuration, timeCategories, type TimeCategory } from "@/lib/time/burn";
 
 // Checked in the browser as the form is filled in, and again on the server with the same rules.
@@ -47,10 +48,7 @@ export function parseHoursAllowed(value: string): number | null {
 }
 
 export const feeSettingsSchema = z.object({
-  designFee: z
-    .string()
-    .trim()
-    .refine((v) => v === "" || parseMoney(v) !== null, "Enter the fee in dollars, such as 12000"),
+  designFee: optionalMoney("Enter the fee in dollars, such as 12000"),
   hoursAllowed: z
     .string()
     .trim()

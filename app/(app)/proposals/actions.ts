@@ -287,7 +287,8 @@ export async function sendAgreement(agreementId: string, input: unknown) {
   if (move) statements.push(move);
   await db.batch(statements as [BatchItem<"pg">, ...BatchItem<"pg">[]]);
   await log(ctx, "agreement.sent", agreement.id, { to: email, days: Number(parsed.data.days) });
-  const emailed = await emailAgreementRequest({ to: email, name: parsed.data.name, studioName: ctx.studio.name, title: document.title, siteAddress: content.siteAddress, link: `${await appOrigin()}/sign/${token.token}`, expiresAt });
+  const { sending } = await getProposalSettings(ctx.studio.id);
+  const emailed = await emailAgreementRequest({ studioId: ctx.studio.id, agreementId: agreement.id, to: email, name: parsed.data.name, studioName: ctx.studio.name, title: document.title, siteAddress: content.siteAddress, link: `${await appOrigin()}/sign/${token.token}`, expiresAt, message: sending.message });
   return { ok: true as const, emailed };
 }
 
@@ -322,6 +323,8 @@ export async function resendAgreement(requestId: string, input: unknown) {
   if (!done.length) return fail("It was signed or declined a moment ago. Refresh to see.");
   await log(ctx, "agreement.resent", agreement.id, { requestId: request.id, days: Number(parsed.data.days), wasExpired: requestState(request) === "expired" });
   const emailed = await emailAgreementRequest({
+    studioId: ctx.studio.id,
+    agreementId: agreement.id,
     to: request.recipientEmail,
     name: request.recipientName,
     studioName: ctx.studio.name,
