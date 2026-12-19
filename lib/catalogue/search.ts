@@ -21,8 +21,8 @@ const like = (term: string) => `%${term.replace(/[%_\\]/g, "\\$&")}%`;
 // How many products each half of the search reads before ranking.
 const TEXT_CANDIDATES = 500;
 const LOOK_CANDIDATES = 120;
-// How many look vectors the index compares before settling, above the look candidates so none are missed.
-const LOOK_EF_SEARCH = 200;
+// How many of the nearest looks the vector index hands over before the filters are applied.
+const LOOK_POOL = 400;
 
 export type SmartSearchResult = { rows: ProductCard[]; total: number; page: number; pages: number; parsed: ParsedQuery; minCents: number | null; maxCents: number | null; shape: Shape | null; size: SizeLimits };
 
@@ -89,26 +89,38 @@ export async function runSearch(plan: SearchPlan, vector: number[] | null, timin
       .innerJoin(suppliers, eq(products.supplierId, suppliers.id))
       .where(where)
       // Products of the named type are read first, so a broad search like "bed" never cuts off the beds.
-      .orderBy(...(types.length ? [sql`${fields.typeMatch} desc`] : []), ...(byLook ? [sql`${distance} asc nulls last`] : []), asc(products.name))
+      .orderBy(...(types.length ? [sql`${fields.typeMatch} desc`] : []), ...(byLook ? [sql`${distance} asc nulls last`] : []), asc(products.name), asc(products.id))
       .limit(limit);
 
-  // The closest looks. Ordered by distance alone so the vector index can answer it; with a type named, the products
-  // of that type are read first and the rest fill up to the same number, which is the order the ranking expects.
+  // The closest looks, by distance alone. The vector index finds the LOOK_POOL nearest products in a few
+  // milliseconds, and the filters are applied to those. The planner would rather read every product than use the
+  // index once filters are added, so the index is asked on its own, with plain table reads switched off for that
+  // one statement. When the filters leave fewer than LOOK_CANDIDATES of the pool, every matching product is
+  // compared instead, so a narrow filter still gets its full list. With a type named, the products of that type
+  // come first and the rest fill up to the same number, as the ranking expects.
   const nearest = async () => {
     if (!vector) return [];
     const look = and(base, isNotNull(products.lookEmbedding));
-    const near = (where: SQL | undefined, limit: number) =>
-      db.select(fields).from(products).innerJoin(suppliers, eq(products.supplierId, suppliers.id)).where(where).orderBy(sql`${distance}`).limit(limit);
+    const towards = sql`${products.lookEmbedding} <=> ${JSON.stringify(vector)}::vector`;
+    const near = (where: SQL | undefined) => db.select(fields).from(products).innerJoin(suppliers, eq(products.supplierId, suppliers.id)).where(where).orderBy(towards).limit(LOOK_CANDIDATES);
+    const pool = db.select({ id: products.id }).from(products).orderBy(towards).limit(LOOK_POOL);
+    const viaIndex = async (where: SQL | undefined) => {
+      const [, , , rows] = await db.batch([
+        db.execute(sql`set local hnsw.ef_search = ${sql.raw(String(LOOK_POOL))}`),
+        db.execute(sql`set local hnsw.iterative_scan = relaxed_order`),
+        db.execute(sql`set local enable_seqscan = off`),
+        near(and(where, inArray(products.id, pool))),
+      ]);
+      return rows.length >= LOOK_CANDIDATES ? rows : near(where);
+    };
     // The index may hand back near neighbours slightly out of order, so they are put in order here.
-    const inOrder = <T extends { distance: number | null; name: string }>(rows: T[]) => rows.sort((a, b) => Number(a.distance) - Number(b.distance) || a.name.localeCompare(b.name));
-    const typed = types.length ? sql`coalesce(${inArray(products.productType, types)}, false)` : null;
-    // Lets the index keep looking past products the filters leave out, so a narrow filter still fills the list.
-    const settings = [db.execute(sql`set local hnsw.ef_search = ${sql.raw(String(LOOK_EF_SEARCH))}`), db.execute(sql`set local hnsw.iterative_scan = relaxed_order`)] as const;
-    if (!typed) {
-      const [, , rows] = await db.batch([...settings, near(look, LOOK_CANDIDATES)]);
-      return inOrder(rows);
-    }
-    const [, , first, rest] = await db.batch([...settings, near(and(look, typed), LOOK_CANDIDATES), near(and(look, sql`not ${typed}`), LOOK_CANDIDATES)]);
+    const inOrder = <T extends { distance: number | null; name: string; id: string }>(rows: T[]) =>
+      rows.sort((a, b) => Number(a.distance) - Number(b.distance) || a.name.localeCompare(b.name) || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
+    if (!types.length) return inOrder(await viaIndex(look));
+    const typed = sql`coalesce(${inArray(products.productType, types)}, false)`;
+    // A named type already narrows the search to that type and to products whose name or category says it, a short
+    // list either way, so both halves compare every product directly.
+    const [first, rest] = await Promise.all([near(and(look, typed)), near(and(look, sql`not ${typed}`))]);
     return [...inOrder(first), ...inOrder(rest)].slice(0, LOOK_CANDIDATES);
   };
 

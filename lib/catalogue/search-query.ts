@@ -493,7 +493,8 @@ export function rankResults<T extends RankInput>(items: T[], words: string[], ph
     const keep = text > 0 || close || (!words.length && !phrase);
     return keep ? [{ ...item, score }] : [];
   });
-  return scored.flat().sort((a, b) => b.score - a.score || a.name.localeCompare(b.name));
+  // Products with the same score and name keep one order, so paging never repeats or skips one.
+  return scored.flat().sort((a, b) => b.score - a.score || a.name.localeCompare(b.name) || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
 }
 
 export const SORTS = [

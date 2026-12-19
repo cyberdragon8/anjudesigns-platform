@@ -1,13 +1,4 @@
--- Fast catalogue search. Waiting for its migration number (0030 to 0032 are taken by other branches).
---
--- To apply: run `pnpm db:generate --name fast_search` once the number is agreed, then replace the body of the SQL
--- file it writes with this file (drizzle-kit does not write the CREATE EXTENSION line, and the order matters: the
--- extension must exist before the trigram indexes). Then `pnpm db:migrate`, then the backfill:
---   pnpm tsx scripts/backfill-catalogue-search.ts
--- The backfill must finish before this branch's code serves searches, or products read as having no price.
--- Every statement is safe on the live table: new columns have no default to write, and the indexes are built
--- once on about 13,600 products (the vector index takes the longest, well under a minute).
-
+-- pg_trgm must exist before the trigram indexes. Run scripts/backfill-catalogue-search.ts after this migration.
 CREATE EXTENSION IF NOT EXISTS pg_trgm;--> statement-breakpoint
 CREATE TABLE "search_embeddings" (
 	"model" text NOT NULL,
