@@ -77,29 +77,41 @@ async function StudioTasks({ studioId, query, projects, today, now }: { studioId
     <section aria-label="Studio tasks" className="grid gap-6">
       <section aria-label="Workload" className="rise">
         <h2 className="mb-3 text-[1.5rem] leading-tight">Workload</h2>
-        <ul className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
-          {strip.map((w) => (
-            <li key={w.userId} className="rounded-2xl bg-card p-4 shadow-[var(--shadow-soft)] ring-1 ring-foreground/[0.06]">
-              <Link href={`/tasks?view=studio&person=${w.userId}`} className="inline-flex min-h-11 items-center font-semibold underline-offset-4 hover:underline pointer-fine:min-h-0">
-                {w.name}
-              </Link>
-              <dl className="mt-2 grid grid-cols-3 gap-2 text-sm">
-                <div>
-                  <dt className="text-muted-foreground">Open</dt>
-                  <dd className="font-heading text-2xl leading-tight">{w.open}</dd>
-                </div>
-                <div>
-                  <dt className="text-muted-foreground">Overdue</dt>
-                  <dd className={cn("font-heading text-2xl leading-tight", w.overdue > 0 && "text-destructive")}>{w.overdue}</dd>
-                </div>
-                <div>
-                  <dt className="text-muted-foreground">Due This Week</dt>
-                  <dd className="font-heading text-2xl leading-tight">{w.dueThisWeek}</dd>
-                </div>
-              </dl>
-            </li>
-          ))}
-        </ul>
+        <div className="overflow-x-auto rounded-2xl bg-card shadow-[var(--shadow-soft)] ring-1 ring-foreground/[0.06]">
+          <table className="w-full border-collapse text-sm">
+            <caption className="sr-only">Open tasks for each person</caption>
+            <thead className="border-b border-border/70 text-left text-[0.68rem] font-semibold uppercase tracking-[0.14em] text-muted-foreground">
+              <tr>
+                <th scope="col" className="px-6 py-2.5 sm:px-8">
+                  Person
+                </th>
+                <th scope="col" className="px-3 py-2.5 text-right">
+                  Open
+                </th>
+                <th scope="col" className="px-3 py-2.5 text-right">
+                  Overdue
+                </th>
+                <th scope="col" className="px-6 py-2.5 text-right sm:px-8">
+                  Due This Week
+                </th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-border/60">
+              {strip.map((w) => (
+                <tr key={w.userId}>
+                  <th scope="row" className="px-6 py-1.5 text-left font-medium sm:px-8">
+                    <Link href={`/tasks?view=studio&person=${w.userId}`} className="inline-flex min-h-11 items-center underline-offset-4 hover:underline pointer-fine:min-h-9">
+                      {w.name}
+                    </Link>
+                  </th>
+                  <td className="px-3 py-1.5 text-right">{w.open}</td>
+                  <td className={cn("px-3 py-1.5 text-right", w.overdue > 0 && "font-semibold text-destructive")}>{w.overdue}</td>
+                  <td className="px-6 py-1.5 text-right sm:px-8">{w.dueThisWeek}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
       </section>
 
       <form method="get" action="/tasks" role="search" aria-label="Filter studio tasks" className="flex flex-wrap items-end gap-3">

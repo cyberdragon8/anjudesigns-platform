@@ -6,7 +6,7 @@ import { useRouter } from "next/navigation";
 import { useId, useMemo, useState } from "react";
 import { toast } from "sonner";
 import { bulkUpdateTasks, patchTask } from "@/app/(app)/projects/task-actions";
-import { Pill, stackBody, stackCaption, stackCell, stackHead, stackRow, stackTable } from "@/components/ui/panel";
+import { stackBody, stackCaption, stackCell, stackHead, stackRow, stackTable } from "@/components/ui/panel";
 import { groupTasks, sortKeys, sortLabels, sortTasks, type SortKey } from "@/lib/tasks/group";
 import { isOverdue, priorityLabels, statusLabels, taskPriorities, taskStatuses, type PhaseView, type TaskPriority, type TaskStatus, type TaskView } from "@/lib/tasks/model";
 import { cn } from "@/lib/utils";
@@ -164,9 +164,9 @@ export function TaskListView({ projectId, tasks, phases, team, today }: { projec
           const allPicked = ids.length > 0 && ids.every((id) => chosen.includes(id));
           return (
             <section key={group.key} aria-label={group.label} className={cn("overflow-hidden rounded-2xl bg-card shadow-[var(--shadow-soft)] ring-1", group.current ? "ring-2 ring-brand/50" : "ring-foreground/[0.06]")}>
-              <header className="flex flex-wrap items-center gap-x-3 gap-y-1 px-6 pt-5 pb-3 sm:px-8">
+              <header className="flex flex-wrap items-baseline gap-x-3 gap-y-1 px-6 pt-5 pb-3 sm:px-8">
                 <h2 className="text-[1.5rem] leading-tight">{group.label}</h2>
-                {group.current ? <Pill tone="brand">Current Stage</Pill> : null}
+                {group.current ? <span className="text-sm font-medium text-brand">Current Stage</span> : null}
                 <span className="text-sm text-muted-foreground">
                   {group.tasks.length} {group.tasks.length === 1 ? "task" : "tasks"}
                 </span>

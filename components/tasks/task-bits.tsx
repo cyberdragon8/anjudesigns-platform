@@ -1,7 +1,8 @@
+import { Link2 } from "lucide-react";
 import Link from "next/link";
 import { Pill } from "@/components/ui/panel";
 import { formatDate } from "@/lib/format";
-import { initialsOf, isOverdue, linkAccent, linkTypeLabels, priorityLabels, shortDay, statusLabels, subtaskText, type LinkChip, type TaskPriority, type TaskStatus, type TaskView } from "@/lib/tasks/model";
+import { initialsOf, isOverdue, linkTypeLabels, priorityLabels, shortDay, statusLabels, subtaskText, type LinkChip, type TaskPriority, type TaskStatus, type TaskView } from "@/lib/tasks/model";
 import { cn } from "@/lib/utils";
 
 // Small pieces every task screen shares. No state here, so they work on the server and in the browser.
@@ -30,15 +31,21 @@ export function Initials({ name, className }: { name: string | null; className?:
   );
 }
 
-export const priorityTone: Record<TaskPriority, "warn" | "neutral" | "slate"> = { high: "warn", normal: "neutral", low: "slate" };
-export const statusTone: Record<TaskStatus, "neutral" | "ochre" | "plum" | "good"> = { todo: "neutral", in_progress: "ochre", waiting: "plum", done: "good" };
-
-export function PriorityPill({ priority }: { priority: TaskPriority }) {
-  return <Pill tone={priorityTone[priority]}>{priorityLabels[priority]} Priority</Pill>;
-}
-
-export function StatusPill({ status }: { status: TaskStatus }) {
-  return <Pill tone={statusTone[status]}>{statusLabels[status]}</Pill>;
+/**
+ * Status and priority as quiet words, for rows and cards. The everyday values (To Do, Normal) are left out unless
+ * asked for, so a list is not a wall of labels. Only High priority is given any weight.
+ */
+export function TaskFacts({ status, priority, always }: { status: TaskStatus; priority: TaskPriority; always?: boolean }) {
+  const showStatus = always || status !== "todo";
+  const showPriority = always || priority !== "normal";
+  if (!showStatus && !showPriority) return null;
+  return (
+    <span className="text-sm text-muted-foreground">
+      {showStatus ? statusLabels[status] : null}
+      {showStatus && showPriority ? ", " : null}
+      {showPriority ? <span className={priority === "high" ? "font-medium text-foreground" : undefined}>{priorityLabels[priority]} Priority</span> : null}
+    </span>
+  );
 }
 
 /** The due date in a few words, with Overdue written out when it is. */
@@ -70,22 +77,21 @@ export function SubtaskProgress({ done, total }: { done: number; total: number }
   );
 }
 
-/** The records a task is about, each a chip that opens the record. */
+/** The records a task is about, each a quiet link that opens the record. */
 export function LinkChips({ links, max }: { links: LinkChip[]; max?: number }) {
   if (!links.length) return null;
   const shown = max ? links.slice(0, max) : links;
   return (
-    <span className="flex flex-wrap items-center gap-1.5">
+    <span className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground">
       {shown.map((link) => (
-        <Link key={link.id} href={link.href} title={`${linkTypeLabels[link.type]}: ${link.label}`} className="inline-flex max-w-full items-center rounded-full underline-offset-2 hover:underline pointer-coarse:min-h-11">
-          <Pill tone={linkAccent[link.type]}>
-            <span className="max-w-[14rem] truncate">
-              {linkTypeLabels[link.type]}: {link.label}
-            </span>
-          </Pill>
+        <Link key={link.id} href={link.href} title={`${linkTypeLabels[link.type]}: ${link.label}`} className="inline-flex max-w-full items-center gap-1.5 underline-offset-2 hover:text-foreground hover:underline pointer-coarse:min-h-11">
+          <Link2 aria-hidden className="size-3.5 shrink-0" strokeWidth={1.7} />
+          <span className="max-w-[16rem] truncate">
+            {linkTypeLabels[link.type]}: {link.label}
+          </span>
         </Link>
       ))}
-      {max && links.length > max ? <span className="text-xs text-muted-foreground">and {links.length - max} more</span> : null}
+      {max && links.length > max ? <span>and {links.length - max} more</span> : null}
     </span>
   );
 }

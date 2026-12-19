@@ -3,7 +3,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { PageHeader } from "@/components/shell/page-header";
 import { RemoveTemplate } from "@/components/tasks/template-editor";
-import { EmptyState, Panel, PanelList, PanelRow, Pill } from "@/components/ui/panel";
+import { EmptyState, Panel, PanelList, PanelRow } from "@/components/ui/panel";
 import { requirePermission } from "@/lib/auth/session";
 import { formatTimestamp } from "@/lib/format";
 import { templateSummary } from "@/lib/tasks/templates";
@@ -32,11 +32,11 @@ export default async function ProjectTemplatesPage() {
             {templates.map((t) => (
               <PanelRow key={t.id} className="items-start">
                 <span className="min-w-0 flex-1 basis-64">
-                  <span className="flex flex-wrap items-center gap-2">
+                  <span className="flex flex-wrap items-baseline gap-x-3">
                     <Link href={`/settings/project-templates/${t.id}`} className="inline-flex min-h-11 items-center font-medium underline-offset-4 hover:underline pointer-fine:min-h-0">
                       {t.name}
                     </Link>
-                    {t.standard ? <Pill tone="sage">Included With Studio Anju</Pill> : null}
+                    {t.standard ? <span className="text-sm text-muted-foreground">Included With Studio Anju</span> : null}
                   </span>
                   {t.description ? <span className="block text-sm text-muted-foreground">{t.description}</span> : null}
                   <span className="block text-sm text-muted-foreground">

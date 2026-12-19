@@ -2,15 +2,13 @@
 
 import Link from "next/link";
 import { setTaskDone } from "@/app/(app)/projects/task-actions";
-import { EmptyState, Pill } from "@/components/ui/panel";
-import { groupMyTasks, type MyBucket } from "@/lib/tasks/group";
+import { EmptyState } from "@/components/ui/panel";
+import { groupMyTasks } from "@/lib/tasks/group";
 import type { TaskView } from "@/lib/tasks/model";
 import { ListChecks } from "lucide-react";
 import { QuickAdd } from "./quick-add";
-import { DueText, LinkChips, PriorityPill, StatusPill, SubtaskProgress } from "./task-bits";
+import { DueText, LinkChips, SubtaskProgress, TaskFacts } from "./task-bits";
 import { useTaskEdits } from "./use-task-edits";
-
-const bucketTone: Record<MyBucket, "warn" | "brand" | "neutral"> = { overdue: "warn", today: "brand", week: "neutral", later: "neutral", none: "neutral" };
 
 /** One task as a row with a tick box: used on My Tasks and Studio Tasks. */
 export function TaskRowItem({ task, today, showOwner, onDone }: { task: TaskView; today: string; showOwner?: boolean; onDone: (task: TaskView) => void }) {
@@ -37,8 +35,7 @@ export function TaskRowItem({ task, today, showOwner, onDone }: { task: TaskView
       </div>
       <div className="flex flex-wrap items-center gap-2 sm:justify-end">
         <DueText task={task} today={today} long />
-        {task.status !== "todo" ? <StatusPill status={task.status} /> : null}
-        {task.priority !== "normal" ? <PriorityPill priority={task.priority} /> : null}
+        <TaskFacts status={task.status} priority={task.priority} />
       </div>
     </li>
   );
@@ -66,11 +63,11 @@ export function MyTasks({ tasks, projects, userId, today, now }: { tasks: TaskVi
       {groups.length ? (
         groups.map((group) => (
           <section key={group.bucket} aria-label={group.label} className="overflow-hidden rounded-2xl bg-card shadow-[var(--shadow-soft)] ring-1 ring-foreground/[0.06]">
-            <h2 className="flex flex-wrap items-center gap-3 px-6 pt-5 pb-3 text-[1.5rem] leading-tight sm:px-8">
+            <h2 className="flex flex-wrap items-baseline gap-3 px-6 pt-5 pb-3 text-[1.5rem] leading-tight sm:px-8">
               {group.label}
-              <Pill tone={bucketTone[group.bucket]}>
-                {group.tasks.length} {group.tasks.length === 1 ? "Task" : "Tasks"}
-              </Pill>
+              <span className="font-sans text-sm font-normal text-muted-foreground">
+                {group.tasks.length} {group.tasks.length === 1 ? "task" : "tasks"}
+              </span>
             </h2>
             <ul aria-label={`${group.label} tasks`} className="divide-y divide-border/70 border-t border-border/70">
               {group.tasks.map((task) => (

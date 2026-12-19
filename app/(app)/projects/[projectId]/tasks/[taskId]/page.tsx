@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { z } from "zod";
 import { SectionHeader } from "@/components/shell/page-header";
-import { DueText, LinkChips, PriorityPill, StatusPill } from "@/components/tasks/task-bits";
+import { DueText, LinkChips, TaskFacts } from "@/components/tasks/task-bits";
 import { Checklist, TaskComments, TaskFiles, TaskForm, TaskLinks, TaskSideActions } from "@/components/tasks/task-detail";
 import { Panel } from "@/components/ui/panel";
 import { can } from "@/lib/auth/permissions";
@@ -48,8 +48,7 @@ export default async function TaskPage({ params }: PageProps<"/projects/[project
       <SectionHeader title={task.title} eyebrow="Task" route="/projects/[projectId]/tasks/[taskId]" back={{ href: `/projects/${project.id}/tasks`, label: "All Tasks" }} />
 
       <div className="rise -mt-3 mb-8 flex flex-wrap items-center gap-x-3 gap-y-2">
-        <StatusPill status={task.status} />
-        <PriorityPill priority={task.priority} />
+        <TaskFacts status={task.status} priority={task.priority} always />
         <DueText task={task} today={today} long />
         <span className="text-sm text-muted-foreground">{task.owner ? `With ${task.owner}` : "Nobody assigned"}</span>
         {task.phaseName ? <span className="text-sm text-muted-foreground">{task.phaseName} phase</span> : null}

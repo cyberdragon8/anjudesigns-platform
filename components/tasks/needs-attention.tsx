@@ -1,16 +1,15 @@
 import { BellRing } from "lucide-react";
 import Link from "next/link";
-import { Panel, Pill } from "@/components/ui/panel";
+import { Panel } from "@/components/ui/panel";
 import { getContext, type StudioContext } from "@/lib/auth/session";
 import { needsAttention, type AttentionOptions } from "@/lib/tasks/attention";
-import { attentionCounts, attentionKinds, attentionLabels, type AttentionItem, type AttentionKind } from "@/lib/tasks/attention-items";
+import { attentionCounts, attentionKinds, attentionLabels, type AttentionItem } from "@/lib/tasks/attention-items";
 import { canUseTasks } from "@/lib/tasks/permissions";
-
-const tones: Record<AttentionKind, "warn" | "ochre" | "plum" | "clay"> = { overdue: "warn", today: "ochre", approval: "plum", supplier: "clay" };
 
 /** The list itself, for a page that has already read the items. */
 export function NeedsAttentionList({ items, max = 12, className }: { items: AttentionItem[]; max?: number; className?: string }) {
   const counts = attentionCounts(items);
+  const shownItems = items.slice(0, max);
   const summary = attentionKinds.filter((k) => counts[k]).map((k) => `${counts[k]} ${attentionLabels[k].toLowerCase()}`);
   return (
     <Panel
@@ -26,21 +25,25 @@ export function NeedsAttentionList({ items, max = 12, className }: { items: Atte
     >
       {items.length ? (
         <>
-          <ul aria-label="Needs attention" className="divide-y divide-border/70">
-            {items.slice(0, max).map((item) => (
-              <li key={item.id} className="flex flex-wrap items-center gap-x-4 gap-y-1.5 px-6 py-3 sm:px-8">
-                <Pill tone={tones[item.kind]}>{attentionLabels[item.kind]}</Pill>
-                <span className="min-w-0 flex-1 basis-56">
-                  <Link href={item.href} className="inline-flex min-h-11 items-center font-medium break-words underline-offset-4 hover:underline pointer-fine:min-h-0">
-                    {item.title}
-                  </Link>
-                  <span className="block text-sm text-muted-foreground">
-                    {item.projectName}. {item.detail}
-                  </span>
-                </span>
-              </li>
-            ))}
-          </ul>
+          {attentionKinds.filter((kind) => shownItems.some((i) => i.kind === kind)).map((kind) => (
+            <section key={kind} aria-label={attentionLabels[kind]} className="border-b border-border/70 last:border-b-0">
+              <h3 className="px-6 pt-4 pb-1 font-sans text-[0.68rem] font-semibold uppercase tracking-[0.14em] text-muted-foreground sm:px-8">
+                {attentionLabels[kind]}, {counts[kind]}
+              </h3>
+              <ul aria-label={`Needs attention: ${attentionLabels[kind]}`} className="divide-y divide-border/50">
+                {shownItems.filter((i) => i.kind === kind).map((item) => (
+                  <li key={item.id} className="px-6 py-2.5 sm:px-8">
+                    <Link href={item.href} className="inline-flex min-h-11 items-center font-medium break-words underline-offset-4 hover:underline pointer-fine:min-h-0">
+                      {item.title}
+                    </Link>
+                    <span className="block text-sm text-muted-foreground">
+                      {item.projectName}. {item.detail}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          ))}
           {items.length > max ? <p className="border-t border-border/70 px-6 py-3 text-sm text-muted-foreground sm:px-8">And {items.length - max} more. Deal with these first.</p> : null}
         </>
       ) : (

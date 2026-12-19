@@ -1,5 +1,3 @@
-import type { Accent } from "@/lib/ui/accents";
-
 // The words and small rules for tasks, shared by the server, the browser and the tests. Nothing here touches
 // the database.
 
@@ -17,7 +15,6 @@ export const isPriority = (value: unknown): value is TaskPriority => typeof valu
 export const linkTypes = ["order_line", "selection_item", "room", "invoice", "meeting", "mail_thread"] as const;
 export type LinkType = (typeof linkTypes)[number];
 export const linkTypeLabels: Record<LinkType, string> = { order_line: "Order Line", selection_item: "Selection Item", room: "Room", invoice: "Invoice", meeting: "Meeting", mail_thread: "Email" };
-export const linkAccent: Record<LinkType, Accent> = { order_line: "clay", selection_item: "sage", room: "slate", invoice: "olive", meeting: "plum", mail_thread: "ochre" };
 export const isLinkType = (value: unknown): value is LinkType => typeof value === "string" && (linkTypes as readonly string[]).includes(value);
 
 /** Where a linked record opens. An order line opens its order, so it needs the order's id. */

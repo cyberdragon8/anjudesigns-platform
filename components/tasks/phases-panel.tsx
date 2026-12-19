@@ -5,7 +5,6 @@ import { useId, useState } from "react";
 import { toast } from "sonner";
 import { deletePhase, savePhase } from "@/app/(app)/projects/task-actions";
 import { ConfirmInline } from "@/components/ui/confirm-inline";
-import { Pill } from "@/components/ui/panel";
 import type { PhaseView } from "@/lib/tasks/model";
 import { phaseSchema } from "@/lib/validation/tasks";
 import { PhaseMoveOffer, type PhaseOffer } from "./phase-offer";
@@ -72,7 +71,7 @@ function PhaseRow({ projectId, phase, taskCount, onOffer }: { projectId: string;
           ) : (
             <p className="flex min-h-11 flex-wrap items-center gap-2 text-[15px] font-semibold pointer-fine:min-h-10">
               {phase.name}
-              {phase.current ? <Pill tone="brand">Current Stage</Pill> : null}
+              {phase.current ? <span className="text-sm font-medium text-brand">Current Stage</span> : null}
             </p>
           )}
         </div>

@@ -4,7 +4,6 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type PointerEvent as ReactPointerEvent } from "react";
 import { patchTask, savePhase } from "@/app/(app)/projects/task-actions";
-import { Pill } from "@/components/ui/panel";
 import { formatDate } from "@/lib/format";
 import { isOverdue, statusLabels, type PhaseView, type TaskView } from "@/lib/tasks/model";
 import type { Milestone } from "@/lib/tasks/queries";
@@ -355,17 +354,20 @@ export function TaskTimeline({ projectId, tasks, phases, milestones, today }: { 
               </div>
             </div>
           </div>
-          <ul aria-label="What the bars mean" className="mt-4 flex flex-wrap gap-2">
+          <ul aria-label="What the bars mean" className="mt-4 flex flex-wrap gap-x-5 gap-y-1.5 text-sm text-muted-foreground">
             {(["todo", "in_progress", "waiting", "done"] as const).map((s) => (
-              <li key={s}>
-                <Pill tone={s === "todo" ? "slate" : s === "in_progress" ? "ochre" : s === "waiting" ? "plum" : "sage"}>{statusLabels[s]}</Pill>
+              <li key={s} className="inline-flex items-center gap-2">
+                <span aria-hidden className={cn("h-2 w-6 rounded-full", barTone[s])} />
+                {statusLabels[s]}
               </li>
             ))}
-            <li>
-              <Pill tone="brand">Current Stage and Today</Pill>
+            <li className="inline-flex items-center gap-2">
+              <span aria-hidden className="h-2 w-6 rounded-full bg-brand" />
+              Current Stage and Today
             </li>
-            <li>
-              <Pill tone="warn">Red Outline: Overdue</Pill>
+            <li className="inline-flex items-center gap-2">
+              <span aria-hidden className="h-2 w-6 rounded-full ring-2 ring-destructive" />
+              Overdue
             </li>
           </ul>
           {undated ? (

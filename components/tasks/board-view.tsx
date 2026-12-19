@@ -4,7 +4,6 @@ import { GripVertical } from "lucide-react";
 import Link from "next/link";
 import { useCallback, useEffect, useId, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type PointerEvent as ReactPointerEvent } from "react";
 import { moveTaskOnBoard } from "@/app/(app)/projects/task-actions";
-import { Pill } from "@/components/ui/panel";
 import { boardColumns, moveOnBoard } from "@/lib/tasks/group";
 import { statusLabels, taskStatuses, type TaskStatus, type TaskView } from "@/lib/tasks/model";
 import { cn } from "@/lib/utils";
@@ -175,7 +174,7 @@ export function TaskBoard({ projectId, tasks, today }: { projectId: string; task
                             <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1.5">
                               <Initials name={task.owner} />
                               <DueText task={task} today={today} />
-                              {task.priority === "high" ? <Pill tone="warn">High Priority</Pill> : null}
+                              {task.priority === "high" ? <span className="text-sm font-medium">High Priority</span> : null}
                             </div>
                             {task.subtasksTotal || task.links.length ? (
                               <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1.5">

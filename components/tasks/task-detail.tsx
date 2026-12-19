@@ -24,9 +24,8 @@ import {
 import { applyServerErrors, FormError, genericFailure, SelectField, TextAreaField, TextField } from "@/components/form/field";
 import { Button } from "@/components/ui/button";
 import { ConfirmInline } from "@/components/ui/confirm-inline";
-import { Pill } from "@/components/ui/panel";
 import { formatFileSize } from "@/lib/format";
-import { linkAccent, linkTypeLabels, linkTypes, priorityLabels, statusLabels, taskPriorities, taskStatuses, type LinkChip, type LinkType, type PhaseView } from "@/lib/tasks/model";
+import { linkTypeLabels, linkTypes, priorityLabels, statusLabels, taskPriorities, taskStatuses, type LinkChip, type LinkType, type PhaseView } from "@/lib/tasks/model";
 import { checkTaskFile, commentSchema, linkSchema, subtaskSchema, taskFileTypes, taskFormSchema, type TaskFormInput } from "@/lib/validation/tasks";
 import Link from "next/link";
 import { control, failureText, fieldError, smallButton } from "./task-bits";
@@ -177,10 +176,10 @@ export function TaskLinks({ taskId, links, options }: { taskId: string; links: L
       {links.length ? (
         <ul aria-label="Linked records" className="flex flex-wrap gap-2">
           {links.map((link) => (
-            <li key={link.id} className="inline-flex items-center gap-1 rounded-full bg-background/70 py-0.5 pr-1 pl-1 ring-1 ring-foreground/10">
+            <li key={link.id} className="inline-flex items-center gap-1 rounded-xl bg-background/70 py-0.5 pr-1 pl-2 ring-1 ring-foreground/10">
               <Link href={link.href} className="inline-flex min-h-11 items-center gap-2 rounded-full px-1.5 underline-offset-4 hover:underline pointer-fine:min-h-8">
-                <Pill tone={linkAccent[link.type]}>{linkTypeLabels[link.type]}</Pill>
-                <span className="text-sm break-words">{link.label}</span>
+                <span className="text-sm text-muted-foreground">{linkTypeLabels[link.type]}</span>
+                <span className="text-sm font-medium break-words">{link.label}</span>
               </Link>
               <button
                 type="button"
