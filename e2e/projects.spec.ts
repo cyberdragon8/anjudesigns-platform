@@ -164,6 +164,40 @@ test.describe("projects", () => {
     await expect(page.getByText("Parker created the project").filter({ visible: true })).toBeVisible();
   });
 
+  test("the New Project page is a step by step wizard that checks each step, with the full form a link away", async ({ page }) => {
+    const shown = { visible: true } as const;
+    const step = (name: string) => page.getByRole("heading", { level: 2, name: new RegExp(`^${name}`) }).filter(shown);
+    const next = () => page.getByRole("button", { name: /^Continue/ }).filter(shown).click();
+    const name = `Wizard Check ${Date.now().toString(36)}`;
+
+    await page.goto("/projects/new");
+    await expect(page.getByRole("heading", { level: 1 }).filter(shown)).toHaveText("New Project");
+    await expect(step("Start From")).toBeVisible();
+    await expect(page.getByRole("link", { name: "Use the full project form" }).filter(shown)).toHaveAttribute("href", "/projects/new?start=scratch");
+
+    // Nothing moves on until each step has what it needs.
+    await next();
+    await expect(page.getByText("Choose how to start").filter(shown)).toBeVisible();
+    await page.getByRole("button", { name: /^Fresh/ }).filter(shown).click();
+    await next();
+    await expect(step("Client")).toBeVisible();
+    await next();
+    await expect(page.getByText("Enter the client's name").filter(shown)).toBeVisible();
+    await page.getByLabel("Client Name").filter(shown).fill("Wizard Client");
+    await next();
+    await expect(step("Project")).toBeVisible();
+    await next();
+    await expect(page.getByText("Enter a project name").filter(shown)).toBeVisible();
+    await page.getByLabel("Project Name").filter(shown).fill(name);
+    for (const s of ["Rooms", "Brief and Inspiration", "Team and Client", "Next Step", "Review"]) {
+      await next();
+      await expect(step(s)).toBeVisible();
+    }
+    await page.getByRole("button", { name: /^Create$/ }).filter(shown).click();
+    await page.waitForURL(/\/projects\/[0-9a-f-]{36}$/);
+    await expect(page.getByRole("heading", { level: 1 }).filter(shown)).toHaveText(name);
+  });
+
   test("pasted document becomes a reviewed draft before anything is saved", async ({ page }) => {
     await page.goto("/projects/new?start=document");
     const panel = page.getByRole("form", { name: "Import a document" }).filter({ visible: true });
