@@ -7,14 +7,16 @@ import type { PlanGeometry } from "./geometry";
 import { colourFor, isFlat, pieceSize, wantsWalkway, type Piece, type TrayItem } from "./layout";
 
 export type { Piece, TrayItem };
+type Schedule = Awaited<ReturnType<typeof loadSchedule>>;
 
 // Only pictures served by our own site are used on 3D blocks, since a picture from another site would stop
 // the view being captured for a render.
 const ownImage = (p: { id: string; imageBlobPathname: string | null }) => (p.imageBlobPathname ? `/api/products/${p.id}/image` : null);
 
-export async function layoutForPlan(studioId: string, projectId: string, planId: string, geometry: PlanGeometry): Promise<{ tray: TrayItem[]; pieces: Piece[] }> {
+// A schedule already loaded for the project can be passed in, so a page showing several plans loads it once.
+export async function layoutForPlan(studioId: string, projectId: string, planId: string, geometry: PlanGeometry, loaded?: Schedule): Promise<{ tray: TrayItem[]; pieces: Piece[] }> {
   const [schedule, rows] = await Promise.all([
-    loadSchedule(studioId, projectId),
+    loaded ?? loadSchedule(studioId, projectId),
     db
       .select({ placement: planPlacements, product: { id: products.id, name: products.name, widthMm: products.widthMm, depthMm: products.depthMm, heightMm: products.heightMm, colour: products.colour, materials: products.materials, productType: products.productType, imageBlobPathname: products.imageBlobPathname } })
       .from(planPlacements)

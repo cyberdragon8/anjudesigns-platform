@@ -428,11 +428,11 @@ export const helpArticles: HelpArticle[] = [
   },
   {
     slug: "viewing-in-3d",
-    title: "Viewing a Plan in 3D",
-    summary: "See the plan as a 3D model with selected furniture at true size.",
+    title: "Walking Through a Plan in 3D",
+    summary: "Walk through the home in 3D with its finishes, furniture and daylight, on a computer or an iPad.",
     category: "Plans and 3D",
     audience: "studio",
-    keywords: ["3d", "model", "view", "walk", "furniture", "blocks", "ipad"],
+    keywords: ["3d", "model", "view", "walk", "walkthrough", "furniture", "finishes", "light", "evening", "level", "upper floor", "full screen", "ipad", "joystick"],
   },
   {
     slug: "renders",
