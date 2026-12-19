@@ -36,9 +36,9 @@ export function SampleRequestForm({ source, description, projects, onDone, onCan
 
   return (
     <FormProvider {...form}>
-      <form onSubmit={onSubmit} noValidate aria-label="Request a sample" className="@container grid gap-3">
+      <form onSubmit={onSubmit} noValidate aria-label="Request a sample" className="@container grid gap-1">
         <TextField<SampleRequestInput> name="description" label="What to Ask For" hint="For example A4 drawdown, 300 by 300 tile or fabric cutting" maxLength={200} autoComplete="off" />
-        <div className="grid gap-x-6 gap-y-3 @md:grid-cols-2">
+        <div className="grid gap-x-4 gap-y-1 @md:grid-cols-2">
           <TextField<SampleRequestInput> name="quantity" label="Quantity" inputMode="numeric" maxLength={2} autoComplete="off" />
           <TextField<SampleRequestInput> name="dueBackOn" label="Due Back By" type="date" hint="Leave empty if the studio keeps it" />
         </div>

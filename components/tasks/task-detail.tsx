@@ -21,7 +21,7 @@ import {
   setSubtaskDone,
   startTaskTimer,
 } from "@/app/(app)/projects/task-actions";
-import { applyServerErrors, FormError, genericFailure, SelectField, TextAreaField, TextField } from "@/components/form/field";
+import { applyServerErrors, fieldGrid, FieldLayoutProvider, FormError, genericFailure, SelectField, TextAreaField, TextField } from "@/components/form/field";
 import { Button } from "@/components/ui/button";
 import { ConfirmInline } from "@/components/ui/confirm-inline";
 import { formatFileSize } from "@/lib/format";
@@ -58,26 +58,23 @@ export function TaskForm({ taskId, initial, team, phases, otherTasks }: { taskId
 
   return (
     <FormProvider {...form}>
-      <form onSubmit={onSubmit} noValidate aria-label="Task details" className="grid gap-5">
-        <TextField<TaskFormInput> name="title" label="Task" maxLength={200} autoComplete="off" />
-        <TextAreaField<TaskFormInput> name="notes" label="Notes" rows={4} className="min-h-24" hint="Anything that helps whoever picks this up" />
-        <div className="grid gap-5 sm:grid-cols-2">
-          <SelectField<TaskFormInput> name="assigneeId" label="Assignee" placeholder="Unassigned" allowEmpty options={[...team.map((p) => ({ value: p.id, label: p.name })), { value: "other", label: "Someone Outside the Team" }]} />
-          {assigneeId === "other" ? <TextField<TaskFormInput> name="owner" label="Who Is Doing It" maxLength={80} autoComplete="off" hint="For example, Client or the electrician" /> : null}
-          <SelectField<TaskFormInput> name="priority" label="Priority" placeholder="Choose" options={taskPriorities.map((p) => ({ value: p, label: priorityLabels[p] }))} />
-        </div>
-        <div className="grid gap-5 sm:grid-cols-2">
-          <TextField<TaskFormInput> name="startDate" label="Start Date" type="date" hint="Optional" />
-          <TextField<TaskFormInput> name="dueDate" label="Due Date" type="date" />
-        </div>
-        <div className="grid gap-5 sm:grid-cols-2">
-          <SelectField<TaskFormInput> name="status" label="Status" placeholder="Choose" options={taskStatuses.map((s) => ({ value: s, label: statusLabels[s] }))} />
-          <SelectField<TaskFormInput> name="phaseId" label="Phase" placeholder="No Phase" allowEmpty options={phases.map((p) => ({ value: p.id, label: p.current ? `${p.name} (Current Stage)` : p.name }))} />
-        </div>
-        <div className="grid gap-5 sm:grid-cols-2">
-          <SelectField<TaskFormInput> name="dependsOnId" label="Comes After" placeholder="Nothing" allowEmpty options={otherTasks.map((t) => ({ value: t.id, label: t.title }))} hint="When that task's due date moves, this one moves with it" />
-          <TextField<TaskFormInput> name="tags" label="Tags" autoComplete="off" hint="Words separated by commas" />
-        </div>
+      <form onSubmit={onSubmit} noValidate aria-label="Task details" className="grid gap-4">
+        {/* One tight grid: short fields two across, the task name and notes across both columns. */}
+        <FieldLayoutProvider flow hints="tip">
+          <div className={fieldGrid}>
+            <TextField<TaskFormInput> name="title" label="Task" size="lg" maxLength={200} autoComplete="off" />
+            <TextAreaField<TaskFormInput> name="notes" label="Notes" rows={4} className="min-h-24" hint="Anything that helps whoever picks this up" />
+            <SelectField<TaskFormInput> name="assigneeId" label="Assignee" placeholder="Unassigned" allowEmpty options={[...team.map((p) => ({ value: p.id, label: p.name })), { value: "other", label: "Someone Outside the Team" }]} />
+            {assigneeId === "other" ? <TextField<TaskFormInput> name="owner" label="Who Is Doing It" maxLength={80} autoComplete="off" hint="For example, Client or the electrician" /> : null}
+            <SelectField<TaskFormInput> name="priority" label="Priority" placeholder="Choose" options={taskPriorities.map((p) => ({ value: p, label: priorityLabels[p] }))} />
+            <TextField<TaskFormInput> name="startDate" label="Start Date" type="date" hint="Optional" />
+            <TextField<TaskFormInput> name="dueDate" label="Due Date" type="date" />
+            <SelectField<TaskFormInput> name="status" label="Status" placeholder="Choose" options={taskStatuses.map((s) => ({ value: s, label: statusLabels[s] }))} />
+            <SelectField<TaskFormInput> name="phaseId" label="Phase" placeholder="No Phase" allowEmpty options={phases.map((p) => ({ value: p.id, label: p.current ? `${p.name} (Current Stage)` : p.name }))} />
+            <SelectField<TaskFormInput> name="dependsOnId" label="Comes After" placeholder="Nothing" allowEmpty options={otherTasks.map((t) => ({ value: t.id, label: t.title }))} hint="When that task's due date moves, this one moves with it" />
+            <TextField<TaskFormInput> name="tags" label="Tags" size="md" autoComplete="off" hint="Words separated by commas" />
+          </div>
+        </FieldLayoutProvider>
         <FormError message={formError} />
         <Button type="submit" className="justify-self-start pointer-coarse:h-11" disabled={form.formState.isSubmitting}>
           {form.formState.isSubmitting ? "Saving" : "Save Task"}
