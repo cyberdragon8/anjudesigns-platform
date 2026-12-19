@@ -9,7 +9,7 @@ const figure = (page: Page, label: string) => page.locator("dl > div", { hasText
 const briefText = `Hi team, we would love your help refreshing our family home in Hawthorne. We want a warm, relaxed coastal feel in the living room, dining room and main bedroom. Our budget is $88,000 including GST and we need it finished before the end of March.`;
 
 async function createProject(page: Page, name: string, budget = "110000") {
-  await page.goto("/projects/new");
+  await page.goto("/projects/new?start=scratch");
   const form = page.locator("form", { has: page.getByRole("button", { name: "Create Project" }).filter({ visible: true }) });
   await form.getByLabel("Project Name").filter({ visible: true }).fill(name);
   await form.getByLabel("Client Budget (AUD)").filter({ visible: true }).fill(budget);
@@ -24,7 +24,7 @@ test.describe("projects", () => {
   });
 
   test("project form validates, then budget, GST and margin add up", async ({ page }) => {
-    await page.goto("/projects/new");
+    await page.goto("/projects/new?start=scratch");
     const form = page.locator("form", { has: page.getByRole("button", { name: "Create Project" }).filter({ visible: true }) });
     await form.getByRole("button", { name: "Create Project" }).filter({ visible: true }).click();
     await expect(errors(page)).toHaveText(["Enter a project name"]);
@@ -165,7 +165,7 @@ test.describe("projects", () => {
   });
 
   test("pasted document becomes a reviewed draft before anything is saved", async ({ page }) => {
-    await page.goto("/projects/new");
+    await page.goto("/projects/new?start=document");
     const panel = page.getByRole("form", { name: "Import a document" }).filter({ visible: true });
     await panel.getByRole("tab", { name: "Paste Text" }).filter({ visible: true }).click();
     await panel.getByLabel("Document Text").filter({ visible: true }).fill("Too short");
@@ -317,7 +317,7 @@ test.describe("projects", () => {
 
 test("a designer can run projects but cannot change the margin", async ({ page }) => {
   await signIn(page, people.pmDesigner.email);
-  await page.goto("/projects/new");
+  await page.goto("/projects/new?start=scratch");
   const form = page.locator("form", { has: page.getByRole("button", { name: "Create Project" }).filter({ visible: true }) });
   await expect(form.getByLabel("Target Studio Margin (%)").filter({ visible: true })).toHaveAttribute("readonly", "");
   await form.getByLabel("Project Name").filter({ visible: true }).fill("Designer Project");

@@ -7,7 +7,7 @@ const form = (page: Page, name: string) => page.getByRole("form", { name }).filt
 const tab = (page: Page, name: string) => page.getByRole("tab", { name }).filter(shown).click();
 
 async function newProject(page: Page, name: string) {
-  await page.goto("/projects/new");
+  await page.goto("/projects/new?start=scratch");
   const create = page.locator("form", { has: page.getByRole("button", { name: "Create Project" }) }).filter(shown);
   await create.getByLabel("Project Name").fill(name);
   await create.getByLabel("Design Brief").fill("A relaxed coastal family home with natural timber and linen.");
@@ -108,9 +108,13 @@ test("inspiration: upload, AI concepts, style profile, moodboard and privacy", a
   const imageUrl = `/api/inspiration/${page.url().split("/").pop()}/image`;
   await expect(page.getByText("A light filled living room with a linen sofa").filter(shown)).toBeVisible();
   const details = form(page, "Image details");
+  // With nothing changed, Save rests and says so. After saving, the result shows in place, not only as a toast.
+  await expect(details.getByRole("button", { name: "Save", exact: true })).toBeDisabled();
+  await expect(details.getByText("No changes")).toBeVisible();
   await details.getByLabel("Your Note").fill("Love the relaxed slipcover.");
   await details.getByRole("button", { name: "Save", exact: true }).click();
-  await expect(page.getByText("Saved", { exact: true }).filter(shown)).toBeVisible();
+  await expect(details.getByRole("status").getByText("Saved", { exact: true })).toBeVisible();
+  await expect(details.getByText(/^For:/)).toBeVisible();
 
   await page.goto(`${projectUrl}/moodboard`);
   await expect(page.getByRole("heading", { level: 1 }).filter(shown)).toHaveText("Inspiration Flow");
