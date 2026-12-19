@@ -300,6 +300,7 @@
 .workspace [data-slot="panel"] { border-radius: 0.875rem; }
 .workspace [data-slot="panel-head"] { padding: 1rem 1.25rem 0; gap: 0.5rem 1.25rem; }
 .workspace [data-slot="panel-head"][data-flush] { padding-bottom: 0.875rem; }
+.workspace [data-slot="panel-head"]:last-child { padding-bottom: 1rem; }
 .workspace [data-slot="panel-title"] { font-size: 1.25rem; line-height: 1.2; }
 .workspace [data-slot="panel-description"] { margin-top: 0.25rem; font-size: 0.875rem; line-height: 1.5; }
 .workspace [data-slot="panel-body"]:not([data-flush]) { padding: 0.875rem 1.25rem 1.25rem; }
