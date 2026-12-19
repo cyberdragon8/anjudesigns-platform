@@ -37,14 +37,29 @@ Every supplier on one page, with what needs doing at a glance.
   { name: "Figures", text: "Suppliers in use, products in the catalogue, new products and price changes in the last 7 days, and how many suppliers need attention.", icon: "layout-grid" },
   { name: "Find and Show", text: "Find a supplier by name or website, then show All, In Use, Paused or Needs Attention.", icon: "search" },
   { name: "Trade Discount and Lead Time", text: "Click either value to change it where it is. Enter saves and Esc cancels.", icon: "badge-percent" },
-  { name: "Last Import", text: "When the last import ran and how it went: Imported, Partial, Failed or Running. Manual Only means products come from price lists or are added by hand.", icon: "refresh-cw" },
-  { name: "Health", text: "No Order Email, Import Failed, Login Needed or No Discount. Hover over one to see why it matters.", icon: "list-checks" },
+  { name: "Last Import", text: "A tick and the date mean the last import worked. Partial, Failed, Running or Waiting show in words. Manual Only means products come from price lists or are added by hand.", icon: "refresh-cw" },
+  { name: "Health", text: "Ready with a tick when all is well. Otherwise it names the problem: Needs Order Email, Import Failed, Needs Login or No Discount. Hover over one to see why it matters.", icon: "list-checks" },
   { name: "Actions Menu", text: "Import Now, Pause or Resume, Open Supplier and View Products.", icon: "layout-grid" },
 ]} />
 
 The figures for the last 7 days cover the same seven days. New products are counted from the catalogue itself, so they include price lists and products added by hand as well as imports.
 
-On a phone, each supplier shows as a card with the same details.
+### Opening a Supplier in the List
+
+Click anywhere on a supplier's row to open its details just below it. Click the row again to close it. Only one supplier is open at a time. With the keyboard, move to a row and press Enter or Space.
+
+<ScreenMap label="Parts of an open supplier" items={[
+  { name: "Contact", text: "The order email, which you can change right there, plus the phone, contact person and website if you saved them. A warning shows when there is no order email.", icon: "mail" },
+  { name: "Pricing", text: "The default discount, any brand or category rules, freight terms and the lead time, which you can change right there.", icon: "badge-percent" },
+  { name: "Catalogue", text: "How many products they have, the last import and how often it runs. Choose **Import Now** to check for changes, or open their products in the catalogue.", icon: "package" },
+  { name: "Access", text: "Studio admins also see whether a trade login is saved and how the import reads the supplier's website.", icon: "key-round" },
+]} />
+
+At the bottom, choose **Open Full Page** for everything else, or **Pause Supplier** to stop using them for now.
+
+The web address changes when a supplier is open. Refresh the page or share the link, and the same supplier opens again.
+
+On a phone, each supplier shows as a card. Tap a card to open the same details below it.
 
 ### Adding Order Emails Together
 

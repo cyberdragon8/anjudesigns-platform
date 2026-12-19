@@ -1,10 +1,10 @@
 "use client";
 
 import { Menu } from "@base-ui/react/menu";
-import { ArrowUpRight, Ellipsis, Package, Pause, Pencil, Play, RefreshCw, Search, X } from "lucide-react";
+import { ArrowUpRight, Check, ChevronRight, Clock, Ellipsis, Package, Pause, Pencil, Play, RefreshCw, Search, TriangleAlert, X } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useId, useMemo, useRef, useState, useTransition, type FormEvent } from "react";
+import { useEffect, useId, useMemo, useRef, useState, useTransition, type FormEvent, type ReactNode } from "react";
 import { toast } from "sonner";
 import { saveOrderEmails, startImport, updateSupplierQuick } from "@/app/(app)/suppliers/actions";
 import { FormError, genericFailure } from "@/components/form/field";
@@ -13,7 +13,7 @@ import { Autocomplete } from "@/components/ui/autocomplete";
 import { Button } from "@/components/ui/button";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { Input } from "@/components/ui/input";
-import { EmptyState, Pill } from "@/components/ui/panel";
+import { EmptyState } from "@/components/ui/panel";
 import { rankSuggestions } from "@/lib/search/suggest";
 import { supplierSchema } from "@/lib/validation/catalogue";
 import { cn } from "@/lib/utils";
@@ -23,6 +23,10 @@ export type SupplierRowData = {
   name: string;
   website: string | null;
   orderEmail: string | null;
+  contactName: string | null;
+  phone: string | null;
+  freightNote: string | null;
+  rules: { id: string; matchType: "category" | "brand"; matchValue: string; discount: string }[];
   discount: string; // percentage as text, for example "20" or "12.5"
   leadTimeDays: number | null;
   active: boolean;
@@ -31,6 +35,8 @@ export type SupplierRowData = {
   canImport: boolean;
   loginNeeded: boolean;
   lastRun: { status: RunStatus; when: string; at: string; byHand: boolean; detail: string } | null;
+  // How the import signs in and fetches. Only sent to studio admins; null for everyone else.
+  access: { loginSaved: boolean; reads: string | null; proxy: string } | null;
 };
 
 type Filter = "all" | "active" | "paused" | "attention";
@@ -39,9 +45,9 @@ const scheduleText = { off: "Only when asked", daily: "Every day", weekly: "Ever
 
 // What needs doing for a supplier, as short labels. A supplier with any of these shows under Needs Attention.
 const problems: { label: string; why: string; test: (s: SupplierRowData) => boolean }[] = [
-  { label: "No Order Email", why: "Stock checks and orders have nowhere to go.", test: (s) => !s.orderEmail },
+  { label: "Needs Order Email", why: "Stock checks and orders have nowhere to go.", test: (s) => !s.orderEmail },
   { label: "Import Failed", why: "The last import could not read anything. Open the supplier to see why.", test: (s) => s.lastRun?.status === "failed" },
-  { label: "Login Needed", why: "Set to read a signed in trade portal, but no login is saved.", test: (s) => s.loginNeeded },
+  { label: "Needs Login", why: "Set to read a signed in trade portal, but no login is saved.", test: (s) => s.loginNeeded },
   { label: "No Discount", why: "No trade discount is set, so products cost the full retail price.", test: (s) => s.discount === "0" },
 ];
 const problemsOf = (s: SupplierRowData) => problems.filter((p) => p.test(s));
@@ -61,7 +67,25 @@ function domain(url: string) {
 }
 
 /** A value that turns into a small field when clicked. Enter or leaving the field saves, Escape cancels. */
-function InlineEdit({ label, display, value, suffix, check, onSave, muted }: { label: string; display: string; value: string; suffix: string; check: (v: string) => string | null; onSave: (v: string) => Promise<boolean>; muted?: boolean }) {
+function InlineEdit({
+  label,
+  display,
+  value,
+  suffix,
+  check,
+  onSave,
+  muted,
+  kind = "number",
+}: {
+  label: string;
+  display: string;
+  value: string;
+  suffix?: string;
+  check: (v: string) => string | null;
+  onSave: (v: string) => Promise<boolean>;
+  muted?: boolean;
+  kind?: "number" | "email";
+}) {
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState(value);
   const [error, setError] = useState<string | null>(null);
@@ -96,24 +120,27 @@ function InlineEdit({ label, display, value, suffix, check, onSave, muted }: { l
           requestAnimationFrame(() => input.current?.select());
         }}
         className={cn(
-          "group/edit -mx-1.5 inline-flex h-8 items-center gap-1.5 whitespace-nowrap rounded-md px-1.5 text-left transition-colors hover:bg-muted pointer-coarse:h-11",
+          "group/edit -mx-1.5 inline-flex h-8 max-w-full items-center gap-1.5 whitespace-nowrap rounded-md px-1.5 text-left transition-colors hover:bg-muted pointer-coarse:h-11",
           muted && "text-muted-foreground",
         )}
       >
-        {display}
-        <Pencil aria-hidden className="size-3 text-muted-foreground opacity-0 transition-opacity group-hover/edit:opacity-100 group-focus-visible/edit:opacity-100 pointer-coarse:opacity-60" />
+        <span className={cn(kind === "email" && "truncate")}>{display}</span>
+        <Pencil aria-hidden className="size-3 shrink-0 text-muted-foreground opacity-0 transition-opacity group-hover/edit:opacity-100 group-focus-visible/edit:opacity-100 pointer-coarse:opacity-60" />
       </button>
     );
   }
   return (
     <span className="grid gap-1">
-      <span className="inline-flex items-center gap-1.5 whitespace-nowrap">
+      <span className={cn("inline-flex items-center gap-1.5 whitespace-nowrap", kind === "email" && "w-full")}>
         <input
           ref={input}
           aria-label={label}
-          inputMode="decimal"
+          type={kind === "email" ? "email" : "text"}
+          inputMode={kind === "email" ? "email" : "decimal"}
           autoComplete="off"
-          maxLength={6}
+          autoCapitalize="none"
+          spellCheck={false}
+          maxLength={kind === "email" ? 254 : 6}
           value={draft}
           disabled={pending}
           aria-invalid={error ? true : undefined}
@@ -133,9 +160,9 @@ function InlineEdit({ label, display, value, suffix, check, onSave, muted }: { l
               setEditing(false);
             }
           }}
-          className="h-8 w-16 rounded-md border border-input bg-card px-2 text-sm tabular-nums aria-invalid:border-destructive"
+          className={cn("h-8 rounded-md border border-input bg-card px-2 text-sm aria-invalid:border-destructive pointer-coarse:h-11", kind === "email" ? "w-full min-w-0 max-w-72" : "w-16 tabular-nums")}
         />
-        <span className="text-[13px] text-muted-foreground">{suffix}</span>
+        {suffix ? <span className="text-[13px] text-muted-foreground">{suffix}</span> : null}
       </span>
       {error ? (
         <span id={errorId} role="alert" className="block max-w-56 whitespace-normal text-[13px] font-medium text-destructive">
@@ -283,151 +310,436 @@ const caption =
 const fact = cn(cell, caption, "basis-1/2 pr-3 @xl:basis-1/4");
 const head = "px-3 py-2.5 text-left text-[0.68rem] font-semibold uppercase tracking-[0.12em] whitespace-nowrap text-muted-foreground";
 const menuItem = "min-h-9 gap-2.5 rounded-md px-2.5 text-[13.5px] pointer-coarse:min-h-11";
+const quietIcon = "size-3.5 shrink-0";
 
-function Row({
+type SaveFn = (s: SupplierRowData, patch: { defaultDiscount?: string; leadTimeDays?: string; active?: boolean }, optimistic: Partial<SupplierRowData>, ok: string) => Promise<boolean>;
+
+const leadTimeText = (days: number | null) => (days == null ? "Not set" : `${days} ${days === 1 ? "day" : "days"}`);
+
+/** How the last import went, as quiet text with a small icon in the same colour. */
+function ImportResult({ status, when }: { status: RunStatus; when: string }) {
+  const label = runResult[status].label;
+  const look: Record<RunStatus, { icon: typeof Check; tone: string; spin?: boolean; showLabel: boolean }> = {
+    succeeded: { icon: Check, tone: "text-muted-foreground", showLabel: false },
+    partial: { icon: TriangleAlert, tone: "text-ochre", showLabel: true },
+    failed: { icon: TriangleAlert, tone: "text-clay", showLabel: true },
+    running: { icon: RefreshCw, tone: "text-muted-foreground", spin: true, showLabel: true },
+    queued: { icon: Clock, tone: "text-muted-foreground", showLabel: true },
+  };
+  const { icon: Icon, tone, spin, showLabel } = look[status];
+  return (
+    <span className="inline-flex min-w-0 items-center gap-1.5 whitespace-nowrap text-[13.5px] leading-5">
+      <Icon aria-hidden className={cn(quietIcon, tone, spin && "animate-spin motion-reduce:animate-none")} />
+      {showLabel ? <span className={cn("font-medium", tone)}>{label}</span> : <span className="sr-only">{label},</span>}
+      <span className={cn(showLabel && "text-muted-foreground")}>{when}</span>
+    </span>
+  );
+}
+
+/** A small headed group inside an open supplier. */
+function Group({ title, children, className }: { title: string; children: ReactNode; className?: string }) {
+  const id = useId();
+  return (
+    <section aria-labelledby={id} className={cn("min-w-0", className)}>
+      <h3 id={id} className="mb-2 font-sans text-[0.68rem] font-semibold uppercase tracking-[0.12em] text-muted-foreground">
+        {title}
+      </h3>
+      <dl className="grid gap-2.5 text-sm">{children}</dl>
+    </section>
+  );
+}
+
+function Item({ label, children }: { label: string; children: ReactNode }) {
+  return (
+    <div className="grid min-w-0 gap-0.5">
+      <dt className="text-[12.5px] text-muted-foreground">{label}</dt>
+      <dd className="min-w-0 break-words">{children}</dd>
+    </div>
+  );
+}
+
+/** Everything about one supplier, opened under its row. Uses the same saves as the row itself. */
+function SupplierDetail({
   s,
   importing,
   onSave,
+  onSaveEmail,
   onImport,
 }: {
   s: SupplierRowData;
   importing: boolean;
-  onSave: (s: SupplierRowData, patch: { defaultDiscount?: string; leadTimeDays?: string; active?: boolean }, optimistic: Partial<SupplierRowData>, ok: string) => Promise<boolean>;
+  onSave: SaveFn;
+  onSaveEmail: (s: SupplierRowData, email: string) => Promise<boolean>;
+  onImport: (s: SupplierRowData) => void;
+}) {
+  const running = s.lastRun ? isActiveRun(s.lastRun.status) : false;
+  const link = "underline decoration-foreground/30 underline-offset-4 hover:decoration-foreground";
+  const toggle = () => void onSave(s, { active: !s.active }, { active: !s.active }, s.active ? `${s.name} is paused` : `${s.name} is back in use`);
+
+  return (
+    <div className="px-4 pb-4 pt-1 sm:px-5 @4xl:px-5 @4xl:pb-5 @4xl:pt-4">
+      <div className="grid gap-x-8 gap-y-6 @3xl:grid-cols-3">
+        {/* On a phone the groups stack in reading order; from the 48rem container up, Access sits under Contact. */}
+        <div className="contents @3xl:grid @3xl:content-start @3xl:gap-6">
+          <Group title="Contact">
+            <Item label="Order Email">
+              <InlineEdit
+                kind="email"
+                label={`Order email for ${s.name}`}
+                display={s.orderEmail ?? "Add an email"}
+                value={s.orderEmail ?? ""}
+                muted={!s.orderEmail}
+                check={(v) => (v ? problemWith("orderEmail", v) : "Enter an email address like name@example.com")}
+                onSave={(v) => onSaveEmail(s, v)}
+              />
+              {!s.orderEmail ? (
+                <p className="mt-1 flex items-start gap-1.5 text-[13px] leading-snug text-clay">
+                  <TriangleAlert aria-hidden className={cn(quietIcon, "mt-0.5")} />
+                  Stock checks and orders have nowhere to go until this is added.
+                </p>
+              ) : null}
+            </Item>
+            {s.contactName ? <Item label="Contact Person">{s.contactName}</Item> : null}
+            {s.phone ? (
+              <Item label="Phone">
+                <a href={`tel:${s.phone.replace(/[^\d+]/g, "")}`} className={link}>
+                  {s.phone}
+                </a>
+              </Item>
+            ) : null}
+            <Item label="Website">
+              {s.website ? (
+                <a href={s.website} target="_blank" rel="noreferrer" className={cn(link, "inline-flex items-center gap-1")}>
+                  {domain(s.website)}
+                  <ArrowUpRight aria-hidden className={cn(quietIcon, "text-muted-foreground")} />
+                </a>
+              ) : (
+                <span className="text-muted-foreground">None saved</span>
+              )}
+            </Item>
+          </Group>
+          {s.access ? (
+            <Group title="Access" className="order-last @3xl:order-none">
+              <Item label="Trade Login">
+                {s.access.loginSaved ? (
+                  "Saved"
+                ) : s.loginNeeded ? (
+                  <span className="inline-flex items-center gap-1.5 text-clay">
+                    <TriangleAlert aria-hidden className={quietIcon} />
+                    Needed, none saved
+                  </span>
+                ) : (
+                  <span className="text-muted-foreground">None saved</span>
+                )}
+              </Item>
+              <Item label="How the Site Is Read">{s.access.reads ?? <span className="text-muted-foreground">Not set up</span>}</Item>
+              <Item label="Proxy">{s.access.proxy}</Item>
+            </Group>
+          ) : null}
+        </div>
+
+        <Group title="Pricing">
+          <Item label="Default Discount">{s.discount === "0" ? <span className="text-muted-foreground">None, full retail price</span> : `${s.discount}% off retail`}</Item>
+          <Item label="Brand and Category Rules">
+            {s.rules.length ? (
+              <ul className="grid max-w-72 gap-1">
+                {s.rules.map((r) => (
+                  <li key={r.id} className="flex items-baseline justify-between gap-3">
+                    <span className="min-w-0 truncate">
+                      {r.matchValue}
+                      <span className="text-muted-foreground"> {r.matchType === "brand" ? "brand" : "category"}</span>
+                    </span>
+                    <span className="shrink-0 whitespace-nowrap">{r.discount}% off</span>
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <span className="text-muted-foreground">None. Everything gets the default discount.</span>
+            )}
+          </Item>
+          <Item label="Freight">{s.freightNote ? <span className="whitespace-pre-line">{s.freightNote}</span> : <span className="text-muted-foreground">Not recorded</span>}</Item>
+          <Item label="Lead Time">
+            <InlineEdit
+              label={`Lead time for ${s.name}`}
+              display={leadTimeText(s.leadTimeDays)}
+              value={s.leadTimeDays == null ? "" : String(s.leadTimeDays)}
+              suffix="days"
+              muted={s.leadTimeDays == null}
+              check={(v) => problemWith("leadTimeDays", v)}
+              onSave={(v) => onSave(s, { leadTimeDays: v }, { leadTimeDays: v === "" ? null : Number(v) }, "Lead time saved")}
+            />
+          </Item>
+        </Group>
+
+        <Group title="Catalogue">
+          <Item label="Products">
+            <Link href={`/catalogue?supplier=${s.id}`} className={cn(link, "inline-flex items-center gap-1")}>
+              {s.products === 1 ? "1 product" : `${s.products.toLocaleString("en-AU")} products`} in the catalogue
+              <ArrowUpRight aria-hidden className={cn(quietIcon, "text-muted-foreground")} />
+            </Link>
+          </Item>
+          <Item label="Last Import">
+            {s.lastRun ? (
+              <>
+                <ImportResult status={s.lastRun.status} when={s.lastRun.at} />
+                <span className="block text-[13px] text-muted-foreground">
+                  {s.lastRun.detail}. {s.lastRun.byHand ? "Started by hand." : "Started on schedule."}
+                </span>
+              </>
+            ) : (
+              <span className="text-muted-foreground">{s.canImport ? "Not run yet" : "No website import. Products come from price lists or are added by hand."}</span>
+            )}
+          </Item>
+          <Item label="Import Schedule">{s.canImport ? scheduleText[s.schedule] : <span className="text-muted-foreground">Not set up</span>}</Item>
+          <div className="pt-1">
+            <Button type="button" size="sm" variant="outline" disabled={!s.canImport || running || importing} onClick={() => onImport(s)} className="pointer-coarse:h-11">
+              <RefreshCw aria-hidden className={cn("size-3.5", (running || importing) && "animate-spin motion-reduce:animate-none")} />
+              {running || importing ? "Import Running" : "Import Now"}
+            </Button>
+            {!s.canImport ? <p className="mt-1.5 text-[13px] text-muted-foreground">Set up importing on the full page first.</p> : null}
+          </div>
+        </Group>
+      </div>
+
+      <div className="mt-5 flex flex-wrap items-center gap-2.5 border-t border-border/70 pt-4">
+        <Link href={`/suppliers/${s.id}`} className="inline-flex h-9 items-center gap-1.5 rounded-md bg-primary px-4 text-sm font-medium text-primary-foreground pointer-coarse:h-11">
+          Open Full Page
+          <ArrowUpRight aria-hidden className="size-4" />
+        </Link>
+        <Button type="button" variant="outline" size="sm" onClick={toggle} className="h-9 pointer-coarse:h-11">
+          {s.active ? <Pause aria-hidden className="size-3.5" /> : <Play aria-hidden className="size-3.5" />}
+          {s.active ? "Pause Supplier" : "Resume Supplier"}
+        </Button>
+      </div>
+    </div>
+  );
+}
+
+// Clicks on these, inside a row, do their own thing rather than open the row.
+const ownControls = "a, button, input, textarea, select, label, [role='menuitem'], [role='menu']";
+
+function Row({
+  s,
+  open,
+  importing,
+  onToggle,
+  onSave,
+  onSaveEmail,
+  onImport,
+}: {
+  s: SupplierRowData;
+  open: boolean;
+  importing: boolean;
+  onToggle: (id: string) => void;
+  onSave: SaveFn;
+  onSaveEmail: (s: SupplierRowData, email: string) => Promise<boolean>;
   onImport: (s: SupplierRowData) => void;
 }) {
   const issues = problemsOf(s);
   const running = s.lastRun ? isActiveRun(s.lastRun.status) : false;
   const result = s.lastRun ? runResult[s.lastRun.status] : null;
   const toggle = () => void onSave(s, { active: !s.active }, { active: !s.active }, s.active ? `${s.name} is paused` : `${s.name} is back in use`);
+  const detailId = `supplier-detail-${s.id}`;
+  // The panel's contents are built the first time it opens, then kept so closing can animate.
+  const [built, setBuilt] = useState(open);
+  if (open && !built) setBuilt(true);
 
   return (
-    <tr className="flex flex-wrap items-start gap-y-3 px-4 py-3.5 transition-colors sm:px-5 @4xl:table-row @4xl:p-0 @4xl:hover:bg-muted/30">
-      <td className={cn(cell, "order-1 min-w-0 flex-1 pr-3 @4xl:pl-5")}>
-        <Link href={`/suppliers/${s.id}`} title={s.name} className={cn("block truncate text-[14.5px] font-medium leading-5 underline-offset-4 hover:underline", !s.active && "text-foreground/60")}>
-          {s.name}
-        </Link>
-        <span className="block truncate text-[12.5px] leading-5 text-muted-foreground">
-          {s.website ? (
-            <a href={s.website} target="_blank" rel="noreferrer" className="hover:text-foreground hover:underline hover:underline-offset-2">
-              {domain(s.website)}
-            </a>
-          ) : (
-            "No website"
-          )}
-        </span>
-      </td>
-
-      <td data-label="Trade Discount" className={cn(fact, "order-5 whitespace-nowrap")}>
-        <InlineEdit
-          label={`Trade discount for ${s.name}`}
-          display={`${s.discount}% off`}
-          value={s.discount}
-          suffix="% off"
-          muted={s.discount === "0"}
-          check={(v) => problemWith("defaultDiscount", v)}
-          onSave={(v) => onSave(s, { defaultDiscount: v }, { discount: v.replace(/\.0+$/, "") }, "Trade discount saved")}
-        />
-      </td>
-
-      <td data-label="Lead Time" className={cn(fact, "order-6 whitespace-nowrap")}>
-        <InlineEdit
-          label={`Lead time for ${s.name}`}
-          display={s.leadTimeDays == null ? "Not set" : `${s.leadTimeDays} ${s.leadTimeDays === 1 ? "day" : "days"}`}
-          value={s.leadTimeDays == null ? "" : String(s.leadTimeDays)}
-          suffix="days"
-          muted={s.leadTimeDays == null}
-          check={(v) => problemWith("leadTimeDays", v)}
-          onSave={(v) => onSave(s, { leadTimeDays: v }, { leadTimeDays: v === "" ? null : Number(v) }, "Lead time saved")}
-        />
-      </td>
-
-      <td data-label="Products" className={cn(fact, "order-7 @4xl:text-right")}>
-        <Link href={`/catalogue?supplier=${s.id}`} className="inline-flex h-8 items-center tabular-nums underline-offset-4 hover:underline pointer-coarse:h-11">
-          {s.products.toLocaleString("en-AU")}
-        </Link>
-      </td>
-
-      <td data-label="Last Import" className={cn(fact, "order-8")}>
-        {s.lastRun && result ? (
-          <span className="block min-w-0" title={`${s.lastRun.byHand ? "Started by hand" : "Started on schedule"}, ${s.lastRun.at}. ${result.label}: ${s.lastRun.detail}. Checks for changes: ${scheduleText[s.schedule].toLowerCase()}.`}>
-            <span className="flex flex-wrap items-center gap-x-2 gap-y-1 whitespace-nowrap leading-5 @4xl:flex-nowrap">
-              <span className="text-[13.5px] tabular-nums">{s.lastRun.when}</span>
-              <Pill tone={result.tone}>{result.label}</Pill>
+    <>
+      <tr
+        id={`supplier-${s.id}`}
+        data-guide="suppliers.row"
+        data-open={open || undefined}
+        tabIndex={0}
+        aria-expanded={open}
+        aria-controls={detailId}
+        onClick={(e) => {
+          const target = e.target as Element;
+          // Clicks inside the actions menu arrive here through its portal, and controls handle themselves.
+          if (!e.currentTarget.contains(target) || target.closest(ownControls)) return;
+          if (window.getSelection()?.toString()) return;
+          onToggle(s.id);
+        }}
+        onKeyDown={(e) => {
+          if (e.target !== e.currentTarget || (e.key !== "Enter" && e.key !== " ")) return;
+          e.preventDefault();
+          onToggle(s.id);
+        }}
+        className={cn(
+          "flex cursor-pointer scroll-mt-24 flex-wrap items-start gap-y-3 px-4 py-3.5 outline-none transition-colors focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring sm:px-5 @max-4xl:hover:bg-muted/20 @4xl:table-row @4xl:p-0 @4xl:hover:bg-muted/30",
+          open && "bg-muted/30 @max-4xl:hover:bg-muted/30",
+        )}
+      >
+        <td className={cn(cell, "order-1 min-w-0 flex-1 pr-3 @max-4xl:basis-3/5 @4xl:pl-5", open && "@4xl:border-b-transparent")}>
+          <span className="flex min-w-0 items-start gap-2">
+            <ChevronRight aria-hidden className={cn("mt-0.5 size-4 shrink-0 text-muted-foreground transition-transform duration-200 motion-reduce:transition-none", open && "rotate-90")} />
+            <span className="min-w-0">
+              <span title={s.name} className={cn("block truncate text-[14.5px] font-medium leading-5", !s.active && "text-foreground/60")}>
+                {s.name}
+              </span>
+              <span className="block truncate text-[12.5px] leading-5 text-muted-foreground">
+                {s.website ? (
+                  <a href={s.website} target="_blank" rel="noreferrer" className="hover:text-foreground hover:underline hover:underline-offset-2">
+                    {domain(s.website)}
+                  </a>
+                ) : (
+                  "No website"
+                )}
+              </span>
             </span>
-            <span className="mt-1 block truncate text-xs leading-4 text-muted-foreground">{s.lastRun.detail}</span>
           </span>
-        ) : s.canImport ? (
-          <span className="block min-w-0">
-            <span className="block leading-5 text-muted-foreground">Not run yet</span>
-            <span className="mt-1 block truncate text-xs leading-4 text-muted-foreground">Checks {scheduleText[s.schedule].toLowerCase()}</span>
-          </span>
-        ) : (
-          <span className="block min-w-0" title="No website import is set up. Products come from price lists or are added by hand.">
-            <Pill tone="neutral">Manual Only</Pill>
-            <span className="mt-1 block truncate text-xs leading-4 text-muted-foreground">Price lists or by hand</span>
-          </span>
-        )}
-      </td>
+        </td>
 
-      <td data-label="Health" className={cn(cell, "order-4 basis-full", issues.length ? "" : "@max-4xl:hidden")}>
-        {issues.length ? (
-          <span className="flex flex-wrap gap-1">
-            {issues.map((p) => (
-              <span key={p.label} title={p.why}>
-                <Pill tone="warn">{p.label}</Pill>
-              </span>
-            ))}
-          </span>
-        ) : (
-          <span className="text-[13px] text-muted-foreground">None</span>
-        )}
-      </td>
+        <td data-label="Trade Discount" className={cn(fact, "order-5 whitespace-nowrap", open && "@4xl:border-b-transparent")}>
+          <InlineEdit
+            label={`Trade discount for ${s.name}`}
+            display={`${s.discount}% off`}
+            value={s.discount}
+            suffix="% off"
+            muted={s.discount === "0"}
+            check={(v) => problemWith("defaultDiscount", v)}
+            onSave={(v) => onSave(s, { defaultDiscount: v }, { discount: v.replace(/\.0+$/, "") }, "Trade discount saved")}
+          />
+        </td>
 
-      <td className={cn(cell, "order-2 shrink-0 self-center @4xl:pr-4")}>
-        <span className="flex items-center justify-end gap-1">
-          <Pill tone={s.active ? "sage" : "neutral"}>{s.active ? "In Use" : "Paused"}</Pill>
-          <DropdownMenu>
-          <DropdownMenuTrigger
-            aria-label={`Actions for ${s.name}`}
-            className="flex size-8 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-muted hover:text-foreground aria-expanded:bg-muted aria-expanded:text-foreground pointer-coarse:size-11"
+        <td data-label="Lead Time" className={cn(fact, "order-6 whitespace-nowrap", open && "@4xl:border-b-transparent")}>
+          <InlineEdit
+            label={`Lead time for ${s.name}`}
+            display={leadTimeText(s.leadTimeDays)}
+            value={s.leadTimeDays == null ? "" : String(s.leadTimeDays)}
+            suffix="days"
+            muted={s.leadTimeDays == null}
+            check={(v) => problemWith("leadTimeDays", v)}
+            onSave={(v) => onSave(s, { leadTimeDays: v }, { leadTimeDays: v === "" ? null : Number(v) }, "Lead time saved")}
+          />
+        </td>
+
+        <td data-label="Products" className={cn(fact, "order-7 @4xl:text-right", open && "@4xl:border-b-transparent")}>
+          <Link href={`/catalogue?supplier=${s.id}`} className="inline-flex h-8 items-center tabular-nums underline-offset-4 hover:underline pointer-coarse:h-11">
+            {s.products.toLocaleString("en-AU")}
+          </Link>
+        </td>
+
+        <td data-label="Last Import" className={cn(fact, "order-8", open && "@4xl:border-b-transparent")}>
+          {s.lastRun && result ? (
+            <span className="block min-w-0" title={`${s.lastRun.byHand ? "Started by hand" : "Started on schedule"}, ${s.lastRun.at}. ${result.label}: ${s.lastRun.detail}. Checks for changes: ${scheduleText[s.schedule].toLowerCase()}.`}>
+              <ImportResult status={s.lastRun.status} when={s.lastRun.when} />
+              <span className="mt-0.5 block truncate text-xs leading-4 text-muted-foreground">{s.lastRun.detail}</span>
+            </span>
+          ) : s.canImport ? (
+            <span className="block min-w-0">
+              <span className="block leading-5 text-muted-foreground">Not run yet</span>
+              <span className="mt-0.5 block truncate text-xs leading-4 text-muted-foreground">Checks {scheduleText[s.schedule].toLowerCase()}</span>
+            </span>
+          ) : (
+            <span className="block min-w-0" title="No website import is set up. Products come from price lists or are added by hand.">
+              <span className="block leading-5 text-muted-foreground">Manual Only</span>
+              <span className="mt-0.5 block truncate text-xs leading-4 text-muted-foreground">Price lists or by hand</span>
+            </span>
+          )}
+        </td>
+
+        <td data-label="Health" className={cn(cell, "order-4 basis-full", issues.length ? "" : "@max-4xl:hidden", open && "@4xl:border-b-transparent")}>
+          {issues.length ? (
+            <span className="grid gap-0.5">
+              {issues.map((p) => (
+                <span key={p.label} title={p.why} className="inline-flex items-center gap-1.5 whitespace-nowrap text-[13px] font-medium leading-5 text-clay">
+                  <TriangleAlert aria-hidden className={quietIcon} />
+                  {p.label}
+                </span>
+              ))}
+            </span>
+          ) : (
+            <span className="inline-flex items-center gap-1.5 text-[13px] text-muted-foreground">
+              <Check aria-hidden className={quietIcon} />
+              Ready
+            </span>
+          )}
+        </td>
+
+        <td className={cn(cell, "order-2 shrink-0 self-center @4xl:pr-4", open && "@4xl:border-b-transparent")}>
+          <span className="flex items-center justify-end gap-1">
+            <span className="inline-flex items-center gap-1.5 whitespace-nowrap text-[13px] text-muted-foreground">
+              {s.active ? null : <Pause aria-hidden className={quietIcon} />}
+              {s.active ? "In Use" : "Paused"}
+            </span>
+            <DropdownMenu>
+              <DropdownMenuTrigger
+                aria-label={`Actions for ${s.name}`}
+                className="flex size-8 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-muted hover:text-foreground aria-expanded:bg-muted aria-expanded:text-foreground pointer-coarse:size-11"
+              >
+                {importing ? <RefreshCw aria-hidden className="size-4 animate-spin" /> : <Ellipsis aria-hidden className="size-4" />}
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end" sideOffset={6} className="w-60 rounded-lg p-1.5">
+                <DropdownMenuItem disabled={!s.canImport || running || importing} onClick={() => onImport(s)} className={menuItem}>
+                  <RefreshCw aria-hidden className="text-muted-foreground" />
+                  <span className="grid">
+                    <span>{running ? "Import Running" : "Import Now"}</span>
+                    {!s.canImport ? <span className="text-xs text-muted-foreground">Set up importing on its page first</span> : null}
+                  </span>
+                </DropdownMenuItem>
+                <DropdownMenuItem onClick={toggle} className={menuItem}>
+                  {s.active ? <Pause aria-hidden className="text-muted-foreground" /> : <Play aria-hidden className="text-muted-foreground" />}
+                  {s.active ? "Pause Supplier" : "Resume Supplier"}
+                </DropdownMenuItem>
+                <DropdownMenuSeparator />
+                <Menu.LinkItem closeOnClick render={<Link href={`/suppliers/${s.id}`} />} className={cn("flex items-center rounded-md outline-none focus:bg-accent [&_svg]:size-4", menuItem)}>
+                  <ArrowUpRight aria-hidden className="text-muted-foreground" />
+                  Open Supplier
+                </Menu.LinkItem>
+                <Menu.LinkItem closeOnClick render={<Link href={`/catalogue?supplier=${s.id}`} />} className={cn("flex items-center rounded-md outline-none focus:bg-accent [&_svg]:size-4", menuItem)}>
+                  <Package aria-hidden className="text-muted-foreground" />
+                  View Products
+                </Menu.LinkItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
+          </span>
+        </td>
+      </tr>
+      <tr data-detail className={cn("block @4xl:table-row", open && "bg-muted/30")}>
+        <td colSpan={7} className={cn("block p-0 @4xl:table-cell", open && "@4xl:border-b @4xl:border-border/70")}>
+          <div
+            id={detailId}
+            role="region"
+            aria-label={`${s.name} details`}
+            data-guide="suppliers.detail"
+            inert={!open}
+            className={cn("grid transition-[grid-template-rows] duration-300 ease-out motion-reduce:transition-none", open ? "grid-rows-[1fr]" : "grid-rows-[0fr]")}
           >
-            {importing ? <RefreshCw aria-hidden className="size-4 animate-spin" /> : <Ellipsis aria-hidden className="size-4" />}
-          </DropdownMenuTrigger>
-          <DropdownMenuContent align="end" sideOffset={6} className="w-60 rounded-lg p-1.5">
-            <DropdownMenuItem disabled={!s.canImport || running || importing} onClick={() => onImport(s)} className={menuItem}>
-              <RefreshCw aria-hidden className="text-muted-foreground" />
-              <span className="grid">
-                <span>{running ? "Import Running" : "Import Now"}</span>
-                {!s.canImport ? <span className="text-xs text-muted-foreground">Set up importing on its page first</span> : null}
-              </span>
-            </DropdownMenuItem>
-            <DropdownMenuItem onClick={toggle} className={menuItem}>
-              {s.active ? <Pause aria-hidden className="text-muted-foreground" /> : <Play aria-hidden className="text-muted-foreground" />}
-              {s.active ? "Pause Supplier" : "Resume Supplier"}
-            </DropdownMenuItem>
-            <DropdownMenuSeparator />
-            <Menu.LinkItem closeOnClick render={<Link href={`/suppliers/${s.id}`} />} className={cn("flex items-center rounded-md outline-none focus:bg-accent [&_svg]:size-4", menuItem)}>
-              <ArrowUpRight aria-hidden className="text-muted-foreground" />
-              Open Supplier
-            </Menu.LinkItem>
-            <Menu.LinkItem closeOnClick render={<Link href={`/catalogue?supplier=${s.id}`} />} className={cn("flex items-center rounded-md outline-none focus:bg-accent [&_svg]:size-4", menuItem)}>
-              <Package aria-hidden className="text-muted-foreground" />
-              View Products
-            </Menu.LinkItem>
-          </DropdownMenuContent>
-          </DropdownMenu>
-        </span>
-      </td>
-    </tr>
+            <div className="min-h-0 overflow-hidden">{built ? <SupplierDetail s={s} importing={importing} onSave={onSave} onSaveEmail={onSaveEmail} onImport={onImport} /> : null}</div>
+          </div>
+        </td>
+      </tr>
+    </>
   );
 }
 
-export function SupplierList({ rows, week }: { rows: SupplierRowData[]; week: { added: number; priceChanges: number } }) {
+export function SupplierList({ rows, week, initialOpen = null }: { rows: SupplierRowData[]; week: { added: number; priceChanges: number }; initialOpen?: string | null }) {
   const router = useRouter();
   const [query, setQuery] = useState("");
   const [filter, setFilter] = useState<Filter>("all");
   const [local, setLocal] = useState<Record<string, Partial<SupplierRowData>>>({});
   const [importing, setImporting] = useState<string | null>(null);
+  const [openId, setOpenId] = useState<string | null>(() => (initialOpen && rows.some((r) => r.id === initialOpen) ? initialOpen : null));
+
+  // A supplier opened from a link is brought into view once, when the page first shows.
+  const arrived = useRef(openId);
+  useEffect(() => {
+    if (!arrived.current) return;
+    document.getElementById(`supplier-${arrived.current}`)?.scrollIntoView({ block: "start" });
+    arrived.current = null;
+  }, []);
+
+  // Only one supplier is open at a time. The address keeps ?open= so a refresh or a shared link opens the same one.
+  const toggleOpen = (id: string) => {
+    const next = openId === id ? null : id;
+    setOpenId(next);
+    const params = new URLSearchParams(window.location.search);
+    if (next) params.set("open", next);
+    else params.delete("open");
+    const search = params.toString();
+    window.history.replaceState(null, "", `${window.location.pathname}${search ? `?${search}` : ""}`);
+  };
 
   const merged = useMemo(() => rows.map((r) => ({ ...r, ...local[r.id] })), [rows, local]);
   const counts = {
@@ -445,7 +757,7 @@ export function SupplierList({ rows, week }: { rows: SupplierRowData[]; week: { 
   });
   const missingEmail = filter === "attention" ? shown.filter((s) => !s.orderEmail) : [];
 
-  const save = async (s: SupplierRowData, patch: { defaultDiscount?: string; leadTimeDays?: string; active?: boolean }, optimistic: Partial<SupplierRowData>, ok: string) => {
+  const save: SaveFn = async (s, patch, optimistic, ok) => {
     const before = local[s.id];
     setLocal((l) => ({ ...l, [s.id]: { ...l[s.id], ...optimistic } }));
     const result = await updateSupplierQuick(s.id, patch).catch(() => null);
@@ -456,6 +768,20 @@ export function SupplierList({ rows, week }: { rows: SupplierRowData[]; week: { 
       return false;
     }
     toast.success(ok);
+    router.refresh();
+    return true;
+  };
+
+  // One order email, through the same save the Needs Attention form uses.
+  const saveEmail = async (s: SupplierRowData, email: string) => {
+    const result = await saveOrderEmails([{ supplierId: s.id, orderEmail: email }]).catch(() => null);
+    if (!result?.ok) {
+      const message = result && "fieldErrors" in result ? result.fieldErrors[s.id]?.[0] : result && "formError" in result ? result.formError : null;
+      toast.error(message ?? "That order email could not be saved. Try again.");
+      return false;
+    }
+    setLocal((l) => ({ ...l, [s.id]: { ...l[s.id], orderEmail: email.toLowerCase() } }));
+    toast.success("Order email saved");
     router.refresh();
     return true;
   };
@@ -562,7 +888,7 @@ export function SupplierList({ rows, week }: { rows: SupplierRowData[]; week: { 
                 <th scope="col" className={cn(head, "w-[11.5rem] border-b border-border/70")}>
                   Last Import
                 </th>
-                <th scope="col" className={cn(head, "w-36 border-b border-border/70")}>
+                <th scope="col" className={cn(head, "w-44 border-b border-border/70")}>
                   Health
                 </th>
                 <th scope="col" className={cn(head, "w-[7.5rem] border-b border-border/70 pr-4 text-right")}>
@@ -570,9 +896,9 @@ export function SupplierList({ rows, week }: { rows: SupplierRowData[]; week: { 
                 </th>
               </tr>
             </thead>
-            <tbody className="block divide-y divide-border/70 @4xl:table-row-group @4xl:divide-y-0 @4xl:[&>tr:last-child>td]:border-b-0">
+            <tbody className="block @4xl:table-row-group @max-4xl:[&>tr[data-detail]:not(:last-child)]:border-b @max-4xl:[&>tr[data-detail]]:border-border/70 @4xl:[&>tr:last-child>td]:border-b-0 @4xl:[&>tr:nth-last-child(2)>td]:border-b-0">
               {shown.map((s) => (
-                <Row key={s.id} s={s} importing={importing === s.id} onSave={save} onImport={(r) => void runImport(r)} />
+                <Row key={s.id} s={s} open={openId === s.id} importing={importing === s.id} onToggle={toggleOpen} onSave={save} onSaveEmail={saveEmail} onImport={(r) => void runImport(r)} />
               ))}
             </tbody>
           </table>
