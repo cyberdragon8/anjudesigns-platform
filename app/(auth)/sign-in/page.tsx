@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { cacheLife } from "next/cache";
 import { Logo } from "@/components/brand/logo";
-import { ArrowUpRight, ChevronDown, LifeBuoy } from "lucide-react";
+import { ArrowUpRight, ChevronDown, LifeBuoy, Mail } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 import { Suspense } from "react";
@@ -64,23 +64,27 @@ export default function SignInPage() {
             Trouble signing in?
             <ChevronDown aria-hidden className="size-3.5 transition-transform group-open:rotate-180" strokeWidth={1.7} />
           </summary>
-          <ul className="mt-2 grid gap-1.5 rounded-md border border-border px-3.5 py-3 text-muted-foreground">
-            <li>
-              <span className="text-foreground">Code not arrived?</span> Check your spam or junk folder. It can take a minute.
-            </li>
-            <li>
-              <span className="text-foreground">Code expired?</span> Codes last 10 minutes and only the newest one works.
-            </li>
-            <li>
-              <span className="text-foreground">Changed email?</span> Ask your designer to update it.
-            </li>
-            <li>
-              <span className="text-foreground">Still stuck?</span>{" "}
-              <a href="mailto:hello@studioanju.com.au" className="text-foreground underline-offset-4 hover:underline">
-                hello@studioanju.com.au
-              </a>
-            </li>
-          </ul>
+          <dl className="mt-2 divide-y divide-border rounded-md border border-border px-3.5 text-[11px]">
+            {[
+              ["Code not arrived?", "Check spam or junk. It can take a minute."],
+              ["Code expired?", "Codes last 10 minutes. Use the newest one."],
+              ["Changed email?", "Ask your designer to update it."],
+            ].map(([q, a]) => (
+              <div key={q} className="py-2">
+                <dt className="font-medium text-foreground">{q}</dt>
+                <dd className="mt-0.5 text-muted-foreground">{a}</dd>
+              </div>
+            ))}
+            <div className="py-2">
+              <dt className="font-medium text-foreground">Still stuck?</dt>
+              <dd className="mt-0.5">
+                <a href="mailto:hello@studioanju.com.au" className="inline-flex items-center gap-1.5 text-muted-foreground underline-offset-4 hover:text-foreground hover:underline">
+                  <Mail aria-hidden className="size-3" strokeWidth={1.8} />
+                  hello@studioanju.com.au
+                </a>
+              </dd>
+            </div>
+          </dl>
         </details>
         <footer className="mx-auto grid w-full max-w-[24rem] gap-0.5 border-t border-border pt-3 text-[11px] text-muted-foreground">
           <p>
