@@ -7,8 +7,9 @@ import type { FurnitureItem, PlanGeometry } from "./geometry";
 import { colourFor } from "./layout";
 
 // The selected products that can be drawn on a plan: those with a known size, in rooms the plan links to.
-export async function furnitureForPlan(studioId: string, projectId: string, geometry: PlanGeometry) {
-  const schedule = await loadSchedule(studioId, projectId);
+// A schedule already loaded for the project can be passed in, so a page showing several plans loads it once.
+export async function furnitureForPlan(studioId: string, projectId: string, geometry: PlanGeometry, loaded?: Awaited<ReturnType<typeof loadSchedule>>) {
+  const schedule = loaded ?? (await loadSchedule(studioId, projectId));
   const chosenIds = [...new Set(schedule.rooms.flatMap((r) => r.slots.flatMap((slot) => slot.options.filter((o) => o.selected).map((o) => o.productId))))];
   const looks = chosenIds.length ? await db.select({ id: products.id, colour: products.colour, materials: products.materials, productType: products.productType }).from(products).where(and(eq(products.studioId, studioId), inArray(products.id, chosenIds))) : [];
   const lookById = new Map(looks.map((l) => [l.id, l]));

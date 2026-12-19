@@ -39,7 +39,7 @@ flowchart TD
 |---|---|---|
 | `/projects/[projectId]/plans` | Floor Plans list, upload and blank plan forms | Studio Admin, Designer |
 | `/projects/[projectId]/plans/[planId]` | Floor Plan editor with furniture layout and version history | Studio Admin, Designer |
-| `/projects/[projectId]/plans/[planId]/view` | 3D View | Studio Admin, Designer |
+| `/projects/[projectId]/plans/[planId]/view` | 3D View and walkthrough, opening on this plan's level | Studio Admin, Designer |
 | `/api/plans/[planId]/source` | Serves the uploaded plan file, for tracing over and reference | Signed in studio team |
 | `/api/uploads` | Issues a short lived upload token for the plan file | Signed in studio team |
 
@@ -61,7 +61,9 @@ flowchart TD
 | `components/plans/plan-scene.tsx` | `PlanScene`, the scene drawn from that model, with no camera of its own, so any canvas can use it. `sceneCanvasProps` gives the canvas settings it expects |
 | `lib/plans/materials.ts` | Finish to surface mapping, colour words, neutral surfaces per room |
 | `lib/plans/furniture-shapes.ts` | Furniture kinds, true size parts, piece materials |
-| `lib/plans/scene-data.ts` | `sceneFinishes`, the finishes a scene shows |
+| `lib/plans/scene-data.ts` | `sceneFinishes`, the finishes a scene shows, and `loadWalkLevels`, every plan as a level |
+| `lib/plans/walk.ts` | Collision, entry poses and level order |
+| `components/plans/walkthrough.tsx`, `walk-camera.tsx` | The walkthrough, its camera, plan, room name and touch stick |
 | `components/plans/scene-materials.ts` | Textures drawn in the browser and the materials made from them |
 | `components/plans/capture-context.tsx` | High resolution capture of a 3D view |
 | `components/plans/` | `plan-editor.tsx`, `plan-viewer.tsx`, `plan-viewer-loader.tsx`, `plan-forms.tsx` |
@@ -171,12 +173,20 @@ Editor tools confirmed in `components/plans/plan-editor.tsx` include drawing wal
 
 ### 3D View
 
-`components/plans/plan-viewer.tsx` draws the plan with three.js through React Three Fiber.
+`components/plans/walkthrough.tsx` (`Walkthrough`) is the real time walkthrough, drawn with three.js through React Three Fiber and loaded only in the browser. The studio's 3D view (`plan-viewer.tsx`) uses it with labels and capture turned on.
 
 | Mode | Camera | Controls |
 |---|---|---|
-| Overview | Above and to one side of the plan | Drag to turn, pinch or scroll to zoom |
-| Walk through | Eye height of 1.6 metres | Drag to look around. Buttons or arrow keys walk in half metre steps |
+| Overview | Above and to one side of the home | Drag to turn, pinch or scroll to zoom (orbit controls) |
+| Walk through | Eye height of 1.6 metres | W, A, S and D or the arrow keys walk and step sideways, Left and Right or Q and E turn, Shift walks faster, drag to look up, down and around. On a touch screen, a stick at the bottom left walks and a drag anywhere else looks |
+
+- **Smooth movement.** `components/plans/walk-camera.tsx` eases speed up and down, and moves the camera over 0.9 seconds between the overview and a room, and from room to room.
+- **Collision.** `lib/plans/walk.ts` turns wall blocks below waist height, window glass and frames, and standing furniture taller than 250 millimetres into turned rectangles. A step is taken in short pieces and the viewer (a circle of 220 millimetres) is pushed out of anything it meets, so it slides along walls and passes through door openings. Rugs, pendants and wall pieces above doors do not block the way.
+- **Entering a room.** Choosing a room from View or the plan puts the viewer at a clear spot back from the middle along the room's long side, facing into the room (`entryPose`).
+- **Plan.** A small plan at the top right shows the rooms, walls, where the viewer stands and which way they face. Choosing a room on it goes there. The room's name shows for a moment on walking into it.
+- **Full Screen.** Fills the window with the walkthrough. Escape leaves it.
+- **Levels.** Every plan on the project with walls that is a draft or ready is a level (`loadWalkLevels` in `lib/plans/scene-data.ts`). Levels are ordered from the plan names (`levelOrder`): basement, lower ground, ground, first or upper, second, attic, then any other names, oldest first. The Level control switches between them. No database field is needed.
+- **Performance.** On touch devices the view draws at up to 1.5 times the screen's pixel density, uses a 1,024 pixel shadow map instead of 2,048, and three interior lights instead of five.
 
 Walls are split into solid blocks around their doors and windows (`wallPieces`). `buildSceneModel` turns the plan, the placed pieces and the project's finishes into a scene model in metres, and `PlanScene` draws it.
 
@@ -219,7 +229,7 @@ The Light control offers Morning, Midday and Evening. Each sets the sun's direct
 - **Curved walls are not supported.** Walls are straight lines between two points.
 - **Tracing works over image uploads only.** The editor is given the uploaded file as an underlay only when its content type is an image, so a PDF upload cannot be shown underneath for tracing.
 - **Version list.** The editor page lists the twelve most recent versions.
-- **One level per plan.** The AI is told to describe the main floor plan only when a sheet shows several.
+- **One level per plan.** The AI is told to describe the main floor plan only when a sheet shows several. Upload or draw each floor as its own plan and name it by its level (Ground Floor, Upper Floor) to walk between levels. There are no stairs in the model.
 - **Scale may be a guess.** A plan with no printed dimensions has `scale_confirmed` of `no` until the designer sets the scale.
 - **Furniture needs a linked room.** A selected product only appears in the tray when the plan has a space linked to its project room.
 - **Quantities above 12** are drawn as 12 pieces by `furnitureForPlan`.

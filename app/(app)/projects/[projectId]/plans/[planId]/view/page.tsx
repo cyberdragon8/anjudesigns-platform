@@ -4,9 +4,7 @@ import { PlanViewerLoader } from "@/components/plans/plan-viewer-loader";
 import { CaptureView } from "@/components/renders/capture-view";
 import { SectionHeader } from "@/components/shell/page-header";
 import { loadPlan } from "@/lib/plans/load";
-import { furnitureForPlan } from "@/lib/plans/furniture";
-import { layoutForPlan } from "@/lib/plans/placements";
-import { sceneFinishes } from "@/lib/plans/scene-data";
+import { loadWalkLevels, sceneFinishes } from "@/lib/plans/scene-data";
 
 // Every screen here needs the signed-in session, so it renders on the server per request.
 export const instant = false;
@@ -15,7 +13,12 @@ export const metadata: Metadata = { title: "3D View" };
 
 export default async function PlanViewPage({ params }: { params: Promise<{ projectId: string; planId: string }> }) {
   const { ctx, project, plan } = await loadPlan(params);
-  const [{ items: furniture, unsized, unlinked, rooms }, { pieces }, finishes] = await Promise.all([furnitureForPlan(ctx.studio.id, project.id, plan.geometry), layoutForPlan(ctx.studio.id, project.id, plan.id, plan.geometry), sceneFinishes(ctx.studio.id, project.id)]);
+  const [{ levels, details }, finishes] = await Promise.all([loadWalkLevels(ctx.studio.id, project.id), sceneFinishes(ctx.studio.id, project.id)]);
+  // This plan is shown even while it is still a draft with no walls elsewhere in the list.
+  const here = levels.find((l) => l.id === plan.id);
+  const pieces = here?.pieces ?? [];
+  const furniture = here?.furniture ?? [];
+  const { unsized = [], unlinked = [], rooms = [] } = details.get(plan.id) ?? {};
   const standIns = pieces.filter((p) => !p.size.sized).length;
   const base = `/projects/${project.id}/plans/${plan.id}`;
 
@@ -40,18 +43,19 @@ export default async function PlanViewPage({ params }: { params: Promise<{ proje
               </Link>
             </p>
           ) : null}
+          {levels.length > 1 ? <p className="mb-4 max-w-3xl text-sm text-muted-foreground">This home has {levels.length} levels, read from the plan names: {levels.map((l) => l.name).join(", ")}. Switch between them with Level.</p> : null}
           <CaptureView projectId={project.id} rooms={rooms}>
-            <PlanViewerLoader plan={plan.geometry} furniture={furniture} pieces={pieces} finishes={finishes} />
+            <PlanViewerLoader levels={levels} initialLevelId={plan.id} finishes={finishes} />
           </CaptureView>
           <div className="mt-4 grid max-w-3xl gap-1.5 text-[13px] leading-relaxed text-muted-foreground">
             {pieces.length ? (
               <p>
-                {pieces.length === 1 ? "1 placed piece is shown as a block at its true size, where you put it on the plan." : `${pieces.length} placed pieces are shown as blocks at their true size, where you put them on the plan.`}{" "}
-                {standIns ? `${standIns === 1 ? "1 has" : `${standIns} have`} no size on file, so a stand in size is used and the block is see through.` : ""}
+                {pieces.length === 1 ? "1 placed piece is shown at its true size, where you put it on the plan." : `${pieces.length} placed pieces are shown at their true size, where you put them on the plan.`}{" "}
+                {standIns ? `${standIns === 1 ? "1 has" : `${standIns} have`} no size on file, so a stand in size is used and the piece is see through.` : ""}
               </p>
             ) : (
               <p>
-                {furniture.length === 0 ? "No furniture is shown yet." : furniture.length === 1 ? "1 selected piece is shown as a plain block at its true size." : `${furniture.length} selected pieces are shown as plain blocks at their true size.`}{" "}
+                {furniture.length === 0 ? "No furniture is shown yet." : furniture.length === 1 ? "1 selected piece is shown at its true size." : `${furniture.length} selected pieces are shown at their true size.`}{" "}
                 {furniture.length === 0 ? "" : "They are set out in rows until you place them. Open the plan and choose Place Furniture to put each one where it will go."}
               </p>
             )}
