@@ -540,6 +540,372 @@ export const howTos: HowTo[] = [
     ],
     related: ["selections", "invoices-and-bills", "signatures"],
   },
+  // Batch 3: selections, sourcing, money and settings.
+  {
+    slug: "client-pricing",
+    purpose: "Choose how the prices your client sees are worked out.",
+    steps: [
+      { text: "Open the project's Details, then find Budget and Pricing.", picture: "catalogue.pricing" },
+      { text: "Pick retail, cost plus a markup, or a discount off retail.", picture: "catalogue.pricing" },
+      { text: "Set an exact price on any one item in Selections.", picture: "selections.schedule" },
+    ],
+    problems: [
+      { q: "Can clients see my cost?", a: "Never. They only see client prices." },
+    ],
+    related: ["budgets-and-margin", "trade-pricing", "best-margin-within-budget"],
+  },
+  {
+    slug: "style-profiles-and-moodboards",
+    purpose: "Turn your inspiration into a clear look and a moodboard.",
+    steps: [
+      { text: "Open the project's Moodboard.", picture: "pic.project-moodboard" },
+      { text: "Drag pictures and finishes onto the board, then arrange them.", picture: "inspiration.moodboard" },
+    ],
+    problems: [
+      { q: "I moved something by mistake.", a: "Press Cmd Z to undo." },
+      { q: "Can I send it to the client?", a: "Download it as a PDF, or add it to a presentation." },
+    ],
+    related: ["inspiration", "presentations"],
+  },
+  {
+    slug: "trade-pricing",
+    purpose: "See what each product costs you and what you keep.",
+    steps: [
+      { text: "Open Suppliers and set each supplier's trade discount.", picture: "catalogue.suppliers" },
+      { text: "Your cost and margin show beside each item in Selections.", picture: "selections.schedule" },
+    ],
+    problems: [
+      { q: "A cost says unknown.", a: "Add the supplier's discount or a trade price." },
+    ],
+    related: ["suppliers", "client-pricing", "price-lists"],
+  },
+  {
+    slug: "importing-products",
+    purpose: "Bring a supplier's products and prices in for you.",
+    steps: [
+      { text: "Open Suppliers, then open the supplier.", picture: "catalogue.suppliers" },
+      { text: "Set how often to import, then click Import Products Now.", picture: "catalogue.suppliers" },
+    ],
+    problems: [
+      { q: "An import failed.", a: "Open Import History to see why, then try again." },
+    ],
+    related: ["suppliers", "price-lists", "catalogue"],
+  },
+  {
+    slug: "price-lists",
+    purpose: "Upload a supplier's price list as a spreadsheet.",
+    steps: [
+      { text: "Open Catalogue, then Import a Price List.", picture: "pic.catalogue-import" },
+      { text: "Upload the file, check it, then import the products.", picture: "pic.catalogue-import" },
+    ],
+    problems: [
+      { q: "The file will not read.", a: "Download the template and copy your rows into it." },
+    ],
+    related: ["importing-products", "catalogue"],
+  },
+  {
+    slug: "add-from-a-link",
+    purpose: "Add a product from any website by pasting its link.",
+    steps: [
+      { text: "Open Catalogue, then Add From a Link.", picture: "catalogue.add-link" },
+      { text: "Paste the link, check what was found, then save it.", picture: "catalogue.add-link" },
+    ],
+    problems: [
+      { q: "Some details are missing.", a: "Type them in before you save." },
+    ],
+    related: ["web-clipper", "catalogue"],
+  },
+  {
+    slug: "web-clipper",
+    purpose: "Save a product from any website while you look at it.",
+    steps: [
+      { text: "Open Settings, then Web Clipper, and download it.", picture: "pic.settings-clipper" },
+      { text: "Connect it with your token, then click it on any product page.", picture: "pic.settings-clipper" },
+    ],
+    problems: [
+      { q: "It says not connected.", a: "Create a new token and paste it in again." },
+    ],
+    related: ["add-from-a-link", "catalogue"],
+  },
+  {
+    slug: "schedule-views",
+    purpose: "Change how Selections looks: layout, groups, filters and columns.",
+    steps: [
+      { text: "Use the buttons above the table to change the view.", picture: "selections.schedule" },
+      { text: "Save a view to use it again later.", picture: "selections.schedule" },
+    ],
+    problems: [
+      { q: "Columns are missing.", a: "Click Columns and tick the ones you want." },
+    ],
+    related: ["selections", "schedules"],
+  },
+  {
+    slug: "schedule-fields-and-codes",
+    purpose: "Give each item a code and add the details builders need.",
+    steps: [
+      { text: "Open an item in Selections to see its code and details.", picture: "selections.schedule" },
+    ],
+    problems: [
+      { q: "Some items have no code.", a: "Use Number Items Without a Code in Schedule Tools." },
+    ],
+    related: ["selections", "schedule-views"],
+  },
+  {
+    slug: "schedule-components",
+    purpose: "Price a made to order piece from its parts.",
+    steps: [
+      { text: "Open the item in Selections, then add its parts.", picture: "selections.schedule" },
+    ],
+    problems: [
+      { q: "The total looks too high.", a: "Check the same item is not counted in two rooms." },
+    ],
+    related: ["selections", "schedule-fields-and-codes"],
+  },
+  {
+    slug: "schedule-import-export",
+    purpose: "Bring a schedule in from a spreadsheet, or send one out.",
+    steps: [
+      { text: "Open the project, go to Selections, then click Schedule Tools.", picture: "selections.schedule" },
+      { text: "Import a file and match each row to a product.", picture: "selections.schedule" },
+    ],
+    problems: [
+      { q: "A row did not match.", a: "Search for the product and pick it by hand." },
+    ],
+    related: ["selections", "schedules"],
+  },
+  {
+    slug: "schedules",
+    purpose: "Download a neat schedule for the client, the studio or the builder.",
+    steps: [
+      { text: "Go to Selections in the project, then click Download Schedule.", picture: "selections.schedule" },
+      { text: "Pick the client, studio or trade copy.", picture: "selections.schedule" },
+    ],
+    problems: [
+      { q: "Supplier names show on the client copy.", a: "Untick that choice before you download." },
+    ],
+    related: ["selections", "schedule-import-export"],
+  },
+  {
+    slug: "best-margin-within-budget",
+    purpose: "Let the studio pick the mix that earns most within budget.",
+    steps: [
+      { text: "Open Selections, then Budget Tools.", picture: "selections.budget" },
+      { text: "Check the changes, then apply them or keep your own.", picture: "selections.budget" },
+    ],
+    problems: [
+      { q: "It changed a piece the client loves.", a: "Lock that item first, then run it again." },
+    ],
+    related: ["budget-rebalancer", "client-pricing"],
+  },
+  {
+    slug: "budget-rebalancer",
+    purpose: "Swap pieces for cheaper ones that keep the look.",
+    steps: [
+      { text: "In Selections, click Budget Tools, then pick the rebalance tool.", picture: "selections.budget" },
+      { text: "Accept each swap you like, one at a time.", picture: "selections.budget" },
+    ],
+    problems: [
+      { q: "The client already approved an item.", a: "Changing it may need a variation." },
+    ],
+    related: ["best-margin-within-budget", "variations"],
+  },
+  {
+    slug: "finishes",
+    purpose: "Keep paints, tiles, floors and fabrics as swatches.",
+    steps: [
+      { text: "Click Finishes in the menu to see your library.", picture: "pic.finishes" },
+      { text: "Add finishes to a room on the project's Finishes page.", picture: "pic.project-finishes" },
+    ],
+    problems: [
+      { q: "The client wants a change.", a: "Swap the finish, then mark it approved again." },
+    ],
+    related: ["samples", "selections"],
+  },
+  {
+    slug: "samples",
+    purpose: "Keep track of samples you ask for and lend out.",
+    steps: [
+      { text: "Open Finishes, then Samples.", picture: "pic.samples" },
+      { text: "See each project's samples on its Samples page.", picture: "pic.project-samples" },
+    ],
+    problems: [
+      { q: "A sample is late back.", a: "Open it to see who has it and when it is due." },
+    ],
+    related: ["finishes"],
+  },
+  {
+    slug: "find-similar",
+    purpose: "Find products like one you already have, or like a photo.",
+    steps: [
+      { text: "Open Catalogue, then search with a product or a photo.", picture: "catalogue.search" },
+    ],
+    problems: [
+      { q: "Results look too different.", a: "Use the filters for size, price or type." },
+    ],
+    related: ["catalogue", "favourites-and-templates"],
+  },
+  {
+    slug: "favourites-and-templates",
+    purpose: "Star the products you love, and reuse whole rooms.",
+    steps: [
+      { text: "Go to the Catalogue, then open Favourites to see the ones you saved.", picture: "pic.catalogue-favourites" },
+    ],
+    problems: [
+      { q: "A favourite is gone.", a: "It may be discontinued. Find something similar." },
+    ],
+    related: ["catalogue", "find-similar"],
+  },
+  {
+    slug: "price-alerts",
+    purpose: "Know when a chosen product changes price or stock.",
+    steps: [
+      { text: "Open Price Alerts from the catalogue or the project.", picture: "pic.catalogue-alerts" },
+      { text: "Accept the new price, swap the item, or dismiss it.", picture: "pic.project-alerts" },
+    ],
+    problems: [
+      { q: "Why did the margin drop?", a: "A supplier price went up. Check the alert." },
+    ],
+    related: ["selections", "catalogue"],
+  },
+  {
+    slug: "fit-check",
+    purpose: "Check each piece can get through the doors and up the stairs.",
+    steps: [
+      { text: "Open the project's Fit Check page.", picture: "pic.project-fit" },
+      { text: "Add door, hall, stair and lift sizes for the home.", picture: "pic.project-fit" },
+    ],
+    problems: [
+      { q: "A piece says No Size on File.", a: "Add its size in the catalogue." },
+    ],
+    related: ["floor-plans", "selections"],
+  },
+  {
+    slug: "floor-plans",
+    purpose: "Add a floor plan and place furniture at true size.",
+    steps: [
+      { text: "Open the project's Plans page, then add a plan.", picture: "brief-plans.plans" },
+      { text: "Check the walls and scale, then place furniture.", picture: "pic.project-plans" },
+    ],
+    problems: [
+      { q: "The plan read wrong.", a: "Fix the walls by hand, or draw the plan yourself." },
+    ],
+    related: ["viewing-in-3d", "fit-check"],
+  },
+  {
+    slug: "viewing-in-3d",
+    purpose: "Walk through the plan in 3D with your furniture in place.",
+    steps: [
+      { text: "Open a plan, then click View in 3D.", picture: "pic.project-plans" },
+    ],
+    problems: [
+      { q: "Furniture is missing.", a: "Only placed pieces show. Place them on the plan first." },
+    ],
+    related: ["floor-plans", "renders"],
+  },
+  {
+    slug: "one-time-links",
+    purpose: "Share a presentation with a private link that works once.",
+    steps: [
+      { text: "Open the presentation, then make a one time link.", picture: "presentations.share" },
+    ],
+    problems: [
+      { q: "The link stopped working.", a: "It works once on one device. Make a new one." },
+    ],
+    related: ["presentations"],
+  },
+  {
+    slug: "supplier-deposits",
+    purpose: "Track what each supplier needs paid, and when.",
+    steps: [
+      { text: "Open Finance, then Supplier Payments.", picture: "pic.supplier-payments" },
+    ],
+    problems: [
+      { q: "Can I order before the client pays?", a: "Yes, but you must say why." },
+    ],
+    related: ["ordering", "finance"],
+  },
+  {
+    slug: "connecting-xero",
+    purpose: "Link Xero so invoices and bills go there.",
+    steps: [
+      { text: "Go to Settings, then Accounting, and click Connect Xero.", picture: "pic.settings-accounting" },
+    ],
+    problems: [
+      { q: "Xero says disconnected.", a: "Click Reconnect Xero and sign in again." },
+    ],
+    related: ["invoices-and-bills", "card-payments"],
+  },
+  {
+    slug: "payment-reminders",
+    purpose: "Send polite reminders when invoices are late.",
+    steps: [
+      { text: "Go to Finance, then click Reminders at the top.", picture: "finance.reminders" },
+      { text: "Set when reminders go out, then save.", picture: "pic.reminders" },
+    ],
+    problems: [
+      { q: "A client asked us to stop.", a: "Pause reminders for that client." },
+    ],
+    related: ["invoices-and-bills", "finance"],
+  },
+  {
+    slug: "margin-guardrails",
+    purpose: "Get a warning before low margin prices reach a client.",
+    steps: [
+      { text: "Open Settings, then Accounting, to set your guardrails.", picture: "pic.settings-accounting" },
+      { text: "The project header shows margin health.", picture: "pic.project-budget" },
+    ],
+    problems: [
+      { q: "It stopped me sending.", a: "Fix the items pulling it down, or give a reason." },
+    ],
+    related: ["budgets-and-margin", "client-pricing"],
+  },
+  {
+    slug: "reports",
+    purpose: "See how the studio is going for any period.",
+    steps: [
+      { text: "Click Reports in the menu, then pick a report.", picture: "pic.reports" },
+    ],
+    problems: [
+      { q: "I need the numbers in a spreadsheet.", a: "Click Download CSV on the report." },
+    ],
+    related: ["finance", "dashboard"],
+  },
+  {
+    slug: "signatures",
+    purpose: "Have clients sign proposals and selections online.",
+    steps: [
+      { text: "Send the agreement from the proposal page.", picture: "proposals.send" },
+      { text: "See when it was signed on the proposal page.", picture: "proposals.signed" },
+    ],
+    problems: [
+      { q: "The client lost the email.", a: "Open the request and click Resend." },
+    ],
+    related: ["proposals", "variations"],
+  },
+  {
+    slug: "card-payments",
+    purpose: "Let clients pay invoices by card.",
+    steps: [
+      { text: "Turn on card payments in Accounting settings.", picture: "pic.settings-accounting" },
+      { text: "Each invoice then has a Pay by Card button.", picture: "finance.invoices" },
+    ],
+    problems: [
+      { q: "A card payment is not showing.", a: "It can take a minute. Refresh the page." },
+    ],
+    related: ["invoices-and-bills", "connecting-xero"],
+  },
+  {
+    slug: "passkeys",
+    purpose: "Sign in with your face or fingerprint instead of a code.",
+    steps: [
+      { text: "Go to Settings, then click Security to see how you sign in.", picture: "pic.settings-security" },
+      { text: "Click Add a Passkey and follow your device.", picture: "team.security" },
+    ],
+    problems: [
+      { q: "I got a new phone.", a: "Add a passkey on the new phone too." },
+    ],
+    related: ["signing-in", "team"],
+  },
 ];
 
 export function getHowTo(slug: string) {
