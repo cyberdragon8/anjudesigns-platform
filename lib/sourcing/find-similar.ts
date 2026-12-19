@@ -41,7 +41,8 @@ async function nearest(studioId: string, input: { vector: number[] | null; colum
   const { vector, filter, source } = input;
   const column = input.column === "look" ? products.lookEmbedding : products.embedding;
   const distance = vector ? sql<number | null>`${cosineDistance(column, vector)}` : sql<number | null>`null::float8`;
-  const sameType = source.productType ? sql<boolean>`coalesce(${products.productType} = ${source.productType}, false)` : sql<boolean>`false`;
+  // Left out when the kind of piece is not known: the database refuses a fixed value to sort by.
+  const sameType = source.productType ? sql<boolean>`coalesce(${products.productType} = ${source.productType}, false)` : null;
   const where: SQL | undefined = and(
     catalogueConditions(studioId, { status: "current", supplierId: filter.supplierId ?? undefined, minCents: filter.minCents ?? null, maxCents: filter.maxCents ?? null }),
     eq(suppliers.active, true),
@@ -59,7 +60,7 @@ async function nearest(studioId: string, input: { vector: number[] | null; colum
     .innerJoin(suppliers, eq(products.supplierId, suppliers.id))
     .where(where)
     // Ties in distance, which are common with few products, put the same kind of piece first.
-    .orderBy(...(vector ? [sql`${distance} asc`] : []), sql`${sameType} desc`, asc(products.name))
+    .orderBy(...(vector ? [sql`${distance} asc`] : []), ...(sameType ? [sql`${sameType} desc`] : []), asc(products.name))
     .limit(input.limit);
   if (!rows.length) return [];
 

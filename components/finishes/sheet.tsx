@@ -21,6 +21,17 @@ export function Sheet({ open, onClose, eyebrow, title, children }: { open: boole
     if (!open && el.open) el.close();
   }, [open]);
 
+  // Following a link inside the sheet leaves this page in the background with the sheet still open, and an open
+  // modal dialog stops every press on the page that replaces it. So the dialog is closed whenever the sheet goes away.
+  useEffect(() => {
+    const el = dialog.current;
+    return () => {
+      if (!el?.open) return;
+      wanted.current = false;
+      el.close();
+    };
+  }, []);
+
   return (
     <dialog
       ref={dialog}

@@ -130,6 +130,9 @@ test("presentations: build, invite, publish, client comments and approves, one t
   await clientSignIn(clientPage);
   await expect(clientPage.getByRole("link", { name: "Projects", exact: true }).filter(shown)).toHaveCount(0);
   await clientPage.getByRole("link", { name: "Home", exact: true }).filter(shown).click();
+  // The dashboard a client lands on shows the same home, and stays in the page hidden once Home opens. Wait for
+  // Home itself, so the press lands on its link and not on the one that is about to be hidden.
+  await clientPage.waitForURL("**/portal");
   await clientPage.getByRole("link", { name: /Concept Presentation/ }).filter(shown).click();
   await clientPage.waitForURL(/\/present\/view\//);
   await expect(clientPage.getByRole("heading", { level: 1 }).filter(shown)).toHaveText("Concept Presentation");

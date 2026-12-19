@@ -24,6 +24,15 @@ export function projectTab(page: Page, name: string) {
     .getByRole("link", { name: new RegExp(`^${name}\\b`) });
 }
 
+/**
+ * A product's card on a catalogue page: the link that opens the product. The card also carries a "Find similar to
+ * {name}" link, which a search by the product's name alone would match as well.
+ */
+export function productCard(page: Page, name: string) {
+  const escaped = name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  return page.getByRole("link", { name: new RegExp(`^(?!Find similar to ).*${escaped}`) }).filter({ visible: true });
+}
+
 /** Opens one of the project sections kept in the More menu at the end of the tab bar, such as Site Visits. */
 export async function openProjectMore(page: Page, name: string) {
   await page.getByRole("navigation", { name: "Project sections" }).filter({ visible: true }).getByRole("button", { name: "More", exact: true }).click();

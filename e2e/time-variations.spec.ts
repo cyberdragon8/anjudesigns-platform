@@ -5,6 +5,8 @@ const shown = { visible: true } as const;
 const form = (page: Page, name: string) => page.getByRole("form", { name }).filter(shown);
 const text = (page: Page, value: string | RegExp) => page.getByText(value).filter(shown);
 const button = (page: Page, name: string | RegExp) => page.getByRole("button", { name, exact: typeof name === "string" }).filter(shown);
+// A confirmation, read from the notifications area so it is not mistaken for the same words elsewhere on the page.
+const toast = (page: Page, value: string) => page.getByRole("region", { name: /^Notifications/ }).getByText(value);
 const region = (page: Page, name: string) => page.getByRole("region", { name, exact: true }).filter(shown);
 const signer = { name: "Vera Varies", email: "e2e-variation-signer@studioanju.test" };
 
@@ -54,7 +56,7 @@ test("time: fee settings, logging, the timer, revision rounds and invoicing extr
   await log.getByLabel("Time Spent").fill("1.5");
   await log.getByLabel("Note").fill("Concept layouts");
   await button(page, "Log Time").click();
-  await expect(text(page, "Time logged")).toBeVisible();
+  await expect(toast(page, "Time logged")).toBeVisible();
   await log.getByLabel("Time Spent").fill("2");
   await log.getByLabel("Kind of Work").selectOption({ label: "Revision" });
   await log.getByLabel("Note").fill("Third round of changes");
@@ -106,7 +108,7 @@ test("time: fee settings, logging, the timer, revision rounds and invoicing extr
   await quick.getByLabel("Time Spent").fill("30m");
   await quick.getByLabel("Kind of Work").selectOption({ label: "Admin" });
   await button(page, "Log Time").click();
-  await expect(text(page, "Time logged")).toBeVisible();
+  await expect(toast(page, "Time logged")).toBeVisible();
 
   // Revision rounds: two recorded by hand use up the two the fee includes, and the page warns about the next.
   await page.goto(`${projectUrl}/time`);

@@ -32,6 +32,15 @@ export function QuickViewPanel({ card, canAddToRoom, onClose }: { card: Catalogu
     if (!card && el.open) el.close();
   }, [card]);
 
+  // Open Product Page leaves this page in the background with the panel still open, and an open modal dialog
+  // stops every press on the page that replaces it. So the dialog is closed whenever the panel goes away.
+  useEffect(() => {
+    const el = dialog.current;
+    return () => {
+      if (el?.open) el.close();
+    };
+  }, []);
+
   useEffect(() => {
     if (!card) return;
     let live = true;

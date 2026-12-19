@@ -172,9 +172,11 @@ test("deliveries: client share, deposits, receiving, a claim, the calendar and t
   await expect(claimEmail.getByLabel("Message")).toHaveValue(/Cracked top on one corner/);
   const sentBefore = mailTo(supplierEmail).length;
   await button(page, "Send Claim to Supplier").click();
-  await expect(text(page, "Supplier Contacted").first()).toBeVisible();
-  const claim = mailTo(supplierEmail).at(-1)!;
+  // The status hint on this page always names "Supplier Contacted", so wait for the confirmation and the saved status itself.
+  await expect(text(page, "Sent to the supplier")).toBeVisible({ timeout: 20_000 });
+  await expect(form(page, "Claim status").getByLabel("Status")).toHaveValue("supplier_contacted");
   expect(mailTo(supplierEmail)).toHaveLength(sentBefore + 1);
+  const claim = mailTo(supplierEmail).at(-1)!;
   expect(claim.subject).toContain("Damaged on Arrival: Delivery Test Table");
   // Like all project mail, the subject carries the project code so a reply finds its way back.
   expect(claim.subject).toMatch(/ \[[A-Z]{1,5}-\d{4,}\]$/);
@@ -183,6 +185,11 @@ test("deliveries: client share, deposits, receiving, a claim, the calendar and t
   // It is kept with the order's own messages.
   await page.goto(orderUrl);
   await expect(page.getByRole("list", { name: "Messages with the supplier" }).filter(shown)).toContainText("Damaged on Arrival: Delivery Test Table");
+  // And on the order's conversation in the project's mail.
+  await page.goto(`${projectUrl}/mail?view=all`);
+  await page.getByRole("list", { name: "Conversations" }).filter(shown).getByRole("link", { name: /Purchase Order PO-/ }).click();
+  await page.waitForURL(/thread=[0-9a-f-]{36}/);
+  await expect(page.getByRole("list", { name: "Messages" }).filter(shown)).toContainText("Cracked top on one corner");
 
   // The claim holds the item even once the replacement is ticked off, until the claim is closed.
   await page.goto(`${projectUrl}/receiving`);
