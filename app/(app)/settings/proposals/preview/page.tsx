@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { AgreementView } from "@/components/proposals/agreement-view";
-import { Breadcrumbs } from "@/components/shell/breadcrumbs";
-import { PageHeader } from "@/components/shell/page-header";
+import { ArrowLeft } from "lucide-react";
+import { SettingsHeader, SettingsPage } from "@/components/settings/page-parts";
 import { requirePermission } from "@/lib/auth/session";
 import { getFinanceSettings } from "@/lib/finance/queries";
 import { suggestFee } from "@/lib/proposals/fees";
@@ -28,10 +28,19 @@ export default async function PreviewTermsPage({ searchParams }: { searchParams:
   const doc = renderAgreement({ ...content, date: todayInBrisbane() }, type);
 
   return (
-    <>
-      <Breadcrumbs items={[{ label: "Proposals", href: "/settings/proposals?section=terms" }, { label: "Preview the Terms" }]} />
-      <PageHeader title="Preview the Terms" intro="A sample proposal for a made up client, showing your terms exactly as a client reads them." route="/settings/proposals/preview" />
-      <nav aria-label="Kind of proposal" className="rise -mt-6 mb-6 flex flex-wrap gap-2">
+    <SettingsPage>
+      <SettingsHeader
+        title="Preview the Terms"
+        intro="A sample proposal for a made up client, exactly as a client reads it."
+        route="/settings/proposals/preview"
+        back={
+          <Link href="/settings/proposals?section=terms" className="inline-flex min-h-11 items-center gap-1.5 text-[13px] text-muted-foreground hover:text-foreground pointer-fine:min-h-0">
+            <ArrowLeft aria-hidden className="size-3.5" strokeWidth={1.8} />
+            Proposals
+          </Link>
+        }
+      />
+      <nav aria-label="Kind of proposal" className="rise mb-6 flex flex-wrap gap-2">
         {proposalTypes.map((t) => (
           <Link
             key={t}
@@ -46,6 +55,6 @@ export default async function PreviewTermsPage({ searchParams }: { searchParams:
       <div className="rise mx-auto max-w-3xl rounded-2xl bg-card p-6 shadow-[var(--shadow-soft)] ring-1 ring-foreground/[0.06] sm:p-10">
         <AgreementView document={doc} />
       </div>
-    </>
+    </SettingsPage>
   );
 }

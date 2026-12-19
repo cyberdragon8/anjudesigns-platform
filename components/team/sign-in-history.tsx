@@ -4,14 +4,17 @@ import type { SignInRow } from "@/lib/team/view";
 import { DeviceIcon } from "./device-icon";
 
 // Headings match the Finance tables: small, muted, Title Case, on the card itself so they read in light and dark.
-const th = "border-b border-border/70 px-6 py-2.5 text-left text-xs font-medium text-muted-foreground first:pl-6 sm:first:pl-8";
-const td = "px-6 py-3.5 align-top first:pl-6 sm:first:pl-8";
+// inset "card" lines the first column up with a settings card's heading (20px, 24px on wider screens).
+const th = (card: boolean) => `border-b border-border/70 px-6 py-2.5 text-left text-xs font-medium text-muted-foreground ${card ? "first:pl-5 sm:first:pl-6" : "first:pl-6 sm:first:pl-8"}`;
+const tdBase = (card: boolean) => `px-6 py-3.5 align-top ${card ? "first:pl-5 sm:first:pl-6" : "first:pl-6 sm:first:pl-8"}`;
 
 /** A table of sign ins, newest first. Each row becomes a small card on a phone. */
-export function SignInHistory({ rows, label = "Sign-in history" }: { rows: SignInRow[]; label?: string }) {
+export function SignInHistory({ rows, label = "Sign-in history", inset = "panel" }: { rows: SignInRow[]; label?: string; inset?: "panel" | "card" }) {
+  const card = inset === "card";
+  const td = tdBase(card);
   if (!rows.length) {
     return (
-      <div className="px-6 py-6 sm:px-8">
+      <div className={card ? "px-5 py-5 sm:px-6" : "px-6 py-6 sm:px-8"}>
         <EmptyState title="No Sign Ins Yet">Sign ins are recorded from now on, with the device, browser and approximate place.</EmptyState>
       </div>
     );
@@ -21,19 +24,19 @@ export function SignInHistory({ rows, label = "Sign-in history" }: { rows: SignI
       <table aria-label={label} className={`w-full min-w-[40rem] text-sm ${stackTable}`}>
         <thead className={stackHead}>
           <tr>
-            <th scope="col" className={th}>
+            <th scope="col" className={th(card)}>
               When
             </th>
-            <th scope="col" className={th}>
+            <th scope="col" className={th(card)}>
               Method
             </th>
-            <th scope="col" className={th}>
+            <th scope="col" className={th(card)}>
               Device and Browser
             </th>
-            <th scope="col" className={th}>
+            <th scope="col" className={th(card)}>
               Location
             </th>
-            <th scope="col" className={th}>
+            <th scope="col" className={th(card)}>
               IP Address
             </th>
           </tr>

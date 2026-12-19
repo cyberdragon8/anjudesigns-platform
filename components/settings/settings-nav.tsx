@@ -19,10 +19,11 @@ export function SettingsNav({ allowed }: { allowed: SettingsSectionKey[] }) {
   return (
     <SectionTabs
       label="Settings"
-      className="-mt-2 mb-10"
+      // The first tab sits flush with the page content, so its underline starts at the content's left edge.
+      className="-mt-2 mb-8 [&_ul>li:first-child>a]:pl-0 [&_ul>li:first-child>a]:after:left-0"
       items={sections.map((s) => {
         const Icon = icons[s.key];
-        return { key: s.key, label: s.label, href: s.href, group: s.group, page: true, icon: <Icon /> };
+        return { key: s.key, label: s.label, href: s.href, page: true, icon: <Icon /> };
       })}
     />
   );

@@ -16,12 +16,13 @@ const link = "inline-flex items-center text-sm underline underline-offset-4 poin
  * Devices that are signed in now. Each can be signed out, except the one you are using, which is marked This Device.
  * For a team member's page pass their userId. For your own Security page leave it out.
  */
-export function SessionList({ rows, userId, label = "Signed-in devices" }: { rows: SessionRow[]; userId?: string; label?: string }) {
+export function SessionList({ rows, userId, label = "Signed-in devices", inset = "panel" }: { rows: SessionRow[]; userId?: string; label?: string; /** "card" lines rows up with a settings card's heading. */ inset?: "panel" | "card" }) {
+  const pad = inset === "card" ? "px-5 sm:px-6" : "px-6 sm:px-8";
   const router = useRouter();
   const [busy, setBusy] = useState<string | null>(null);
   if (!rows.length) {
     return (
-      <div className="px-6 py-6 sm:px-8">
+      <div className={`${pad} py-6`}>
         <EmptyState title="Not Signed In Anywhere">Nobody is signed in to this account on any device right now.</EmptyState>
       </div>
     );
@@ -29,7 +30,7 @@ export function SessionList({ rows, userId, label = "Signed-in devices" }: { row
   return (
     <ul aria-label={label} className="divide-y divide-border/70">
       {rows.map((s) => (
-        <li key={s.id} className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2 px-6 py-4 sm:px-8">
+        <li key={s.id} className={`flex flex-wrap items-center justify-between gap-x-6 gap-y-2 py-4 ${pad}`}>
           <div className="flex min-w-0 items-start gap-3">
             <DeviceIcon type={s.deviceType} className="mt-1" />
             <div className="min-w-0">

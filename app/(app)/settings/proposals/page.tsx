@@ -1,12 +1,13 @@
 import { eq } from "drizzle-orm";
-import { ArrowLeft, Check, CircleAlert, Eye, FileText, Send } from "lucide-react";
+import { ArrowLeft, Building2, Check, CircleAlert, CreditCard, Eye, FileText, Layers, Send, Wallet, type LucideIcon } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { MarkTermsReviewed } from "@/components/proposals/settings-shell";
 import { FeesSection, PaymentSection, SendingSection, StudioSection, TermChoicesForm, TypesSection } from "@/components/proposals/settings-sections";
-import { quietHeaderButton } from "@/components/section/header-actions";
 import { SectionTabs } from "@/components/section/section-tabs";
-import { PageHeader } from "@/components/shell/page-header";
+import { settingsHeaderLink, SettingsHeader, SettingsPage } from "@/components/settings/page-parts";
+import { SettingsCard } from "@/components/settings/kit";
+import { StatusLabel } from "@/components/settings/status-label";
 import { requirePermission } from "@/lib/auth/session";
 import { db } from "@/lib/db";
 import { studioBranding } from "@/lib/db/schema";
@@ -24,6 +25,8 @@ import { proposalTypes } from "@/lib/proposals/types";
 export const instant = false;
 
 export const metadata: Metadata = { title: "Proposals" };
+
+const tabIcons: Record<string, LucideIcon> = { studio: Building2, fees: Wallet, payment: CreditCard, types: Layers, terms: FileText, sending: Send };
 
 // A short fingerprint of some settings, so a form starts afresh when what it shows changes on the server.
 const keyOf = (value: unknown) => {
@@ -53,6 +56,7 @@ export default async function ProposalSettingsPage({ searchParams }: { searchPar
   const next = guide ? guide.next : undefined;
   const blocker = setupBlocker(steps);
   const doneBy = new Map(steps.map((step) => [step.key, step.done]));
+  const setupDone = done === steps.length;
   const s = settings.studio;
   const choices = libraryChoices(settings.clauses);
   const pending = settings.clauseNotices.length + (settings.feeTextNeedsReview ? 1 : 0);
@@ -90,64 +94,55 @@ export default async function ProposalSettingsPage({ searchParams }: { searchPar
   const sending = { expiryDays: expiry, message: settings.sending.message, reminders: settings.sending.reminderDays > 0, reminderDays };
 
   return (
-    <>
-      <PageHeader title="Proposals" intro="Set these once and every proposal starts from them." route="/settings/proposals">
-        <Link href="/settings/proposals/preview" className={quietHeaderButton}>
-          <Eye aria-hidden className="size-4" strokeWidth={1.7} />
-          Preview Proposal
-        </Link>
-      </PageHeader>
-
-      <section aria-label="Setup" data-guide="settings.proposals" className="rise -mt-6 mb-5 max-w-3xl">
-        <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5">
-          <p className="text-sm font-medium tabular-nums lining-nums">{done === steps.length ? "Setup Done" : `Setup ${done} of ${steps.length} Done`}</p>
-          <div aria-hidden className="h-1 min-w-24 flex-1 overflow-hidden rounded-full bg-muted sm:max-w-56">
-            <div className="h-full rounded-full bg-[var(--success)] transition-all" style={{ width: `${(done / steps.length) * 100}%` }} />
-          </div>
-        </div>
-        {blocker ? (
-          <p className="mt-1.5 text-sm leading-snug text-clay">
-            <CircleAlert aria-hidden className="mr-1 inline size-4 align-[-3px]" strokeWidth={1.8} />
-            {blocker.text}{" "}
-            <Link href={proposalTabHref(blocker.tab)} className="font-medium underline underline-offset-4">
-              Fix Now
-            </Link>
-          </p>
-        ) : null}
-      </section>
-
-      <SectionTabs
-        label="Proposal settings"
-        current={section}
-        sticky={false}
-        items={proposalTabs.map((t) => {
-          const step = doneBy.get(t.key);
-          return {
-            key: t.key,
-            label: t.label,
-            marker: step === false ? { text: "To Do", tone: "clay" as const } : undefined,
-            href: proposalTabHref(t.key, Boolean(guide)),
-            icon: step === undefined ? <Send /> : step ? <Check className="text-[var(--success)]" /> : <CircleAlert className="text-clay" />,
-          };
-        })}
+    <SettingsPage>
+      <SettingsHeader
+        title="Proposals"
+        intro="Set these once and every proposal starts from them."
+        route="/settings/proposals"
+        actions={
+          <Link href="/settings/proposals/preview" className={settingsHeaderLink}>
+            <Eye aria-hidden className="size-4" strokeWidth={1.7} />
+            Preview Proposal
+          </Link>
+        }
       />
 
-      <div className="rise mt-6 min-w-0">
-        {guide ? (
-          <div className="mb-5 flex flex-wrap items-center justify-between gap-3 rounded-xl bg-card px-4 py-3 ring-1 ring-foreground/[0.06]">
-            <p className="text-sm">
-              <span className="font-medium tabular-nums lining-nums">
-                Step {guide.index} of {guide.total}:
-              </span>{" "}
-              {guide.label}
-            </p>
-            {guide.back ? (
-              <Link href={guide.back} className="inline-flex min-h-11 items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground pointer-fine:min-h-0">
+      {/* While setup is unfinished, the tab row is the stepper: each setup step numbered, a tick once done, and how
+          many are done at the end of the row. Once all are done it is a plain row of tabs. */}
+      <div data-guide="settings.proposals" className="rise flex flex-wrap items-end gap-x-4 border-b border-border/80">
+        <SectionTabs
+          label="Proposal settings"
+          current={section}
+          sticky={false}
+          className="min-w-0 flex-1 border-b-0"
+          items={proposalTabs.map((t) => {
+            const index = steps.findIndex((step) => step.key === t.key);
+            const Icon = tabIcons[t.key];
+            const icon = setupDone || index < 0 ? <Icon /> : doneBy.get(t.key) ? <Check className="text-sage" /> : <span className="flex size-[18px] items-center justify-center rounded-full bg-muted text-[11px] font-semibold text-muted-foreground tabular-nums lining-nums">{index + 1}</span>;
+            return { key: t.key, label: t.label, href: proposalTabHref(t.key, Boolean(guide)), icon };
+          })}
+        />
+        {setupDone ? null : (
+          <p className="flex shrink-0 items-center gap-3 pb-3 text-[13px] text-muted-foreground tabular-nums lining-nums">
+            {guide?.back ? (
+              <Link href={guide.back} className="inline-flex min-h-11 items-center gap-1 hover:text-foreground pointer-fine:min-h-0">
                 <ArrowLeft aria-hidden className="size-3.5" strokeWidth={1.8} />
                 Back
               </Link>
             ) : null}
-          </div>
+            <span>
+              {done} of {steps.length} done
+            </span>
+          </p>
+        )}
+      </div>
+
+      <div className="rise mt-6 min-w-0 max-w-3xl data-[wide]:max-w-none" data-wide={section === "types" ? "" : undefined}>
+        {section === "sending" && blocker ? (
+          <p className="mb-5 flex items-center gap-1.5 text-sm text-clay">
+            <CircleAlert aria-hidden className="size-4 shrink-0" strokeWidth={1.8} />
+            {blocker.text}
+          </p>
         ) : null}
 
         {section === "studio" ? <StudioSection key={keyOf(studio)} initial={studio} logoUrl={branding?.logoUrl ?? null} next={next} /> : null}
@@ -159,22 +154,19 @@ export default async function ProposalSettingsPage({ searchParams }: { searchPar
         {section === "terms" ? (
           <div className="grid gap-6">
             {pending ? (
-              <p role="status" className="rounded-xl bg-ochre/10 px-4 py-3 text-sm leading-relaxed ring-1 ring-ochre/25">
-                The standard terms have new wording for you to look at.{" "}
+              <p role="status" className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm">
+                <StatusLabel tone="attention">New Wording to Look At</StatusLabel>
                 <Link href="/settings/proposals/terms" className="font-medium underline underline-offset-4">
                   See What Changed
                 </Link>
               </p>
             ) : null}
-            <section aria-label="Standard terms" className="rounded-2xl bg-card px-5 py-4 shadow-[var(--shadow-soft)] ring-1 ring-foreground/[0.06] sm:px-6">
-              <div className="flex items-start gap-3">
-                <FileText aria-hidden className="mt-0.5 size-5 shrink-0 text-sage" strokeWidth={1.6} />
-                <div className="min-w-0">
-                  <h2 className="font-sans text-base font-semibold leading-snug">Your Proposals Include Studio Anju&apos;s Standard Terms</h2>
-                  <p className="mt-0.5 text-sm leading-relaxed text-muted-foreground">Plain English terms for an interior design studio in Queensland. In short, they cover:</p>
-                </div>
-              </div>
-              <ul className="mt-3 grid gap-1.5 text-sm leading-relaxed sm:pl-8">
+            <SettingsCard
+              title="Studio Anju's Standard Terms"
+              line="Plain English terms for an interior design studio in Queensland."
+              status={settings.setup.terms ? { tone: "good", text: "Reviewed" } : { tone: "attention", text: "To Review" }}
+            >
+              <ul aria-label="Standard terms" className="grid gap-1.5 text-sm leading-relaxed">
                 {termsSummary.map((line) => (
                   <li key={line} className="flex gap-2.5">
                     <Check aria-hidden className="mt-0.5 size-4 shrink-0 text-[var(--success)]" strokeWidth={2.2} />
@@ -182,14 +174,14 @@ export default async function ProposalSettingsPage({ searchParams }: { searchPar
                   </li>
                 ))}
               </ul>
-              <div className="mt-4 flex flex-wrap items-center gap-3 sm:pl-8">
-                <Link href="/settings/proposals/preview" className="inline-flex h-10 items-center gap-2 rounded-md bg-primary px-5 text-sm font-medium text-primary-foreground pointer-coarse:h-11">
-                  <Eye aria-hidden className="size-4" />
+              <div className="mt-4 flex flex-wrap items-center gap-3">
+                <Link href="/settings/proposals/preview" className="inline-flex h-10 items-center gap-2 rounded-md bg-primary px-4 text-sm font-medium text-primary-foreground pointer-coarse:h-11">
+                  <FileText aria-hidden className="size-4" strokeWidth={1.7} />
                   Preview the Full Terms
                 </Link>
                 {!settings.setup.terms ? <MarkTermsReviewed /> : null}
               </div>
-            </section>
+            </SettingsCard>
             <TermChoicesForm key={keyOf(choices)} initial={choices} />
             <p className="text-sm leading-relaxed text-muted-foreground">
               The standard terms are a starting point, not legal advice. Have your own lawyer read them.{" "}
@@ -200,6 +192,6 @@ export default async function ProposalSettingsPage({ searchParams }: { searchPar
           </div>
         ) : null}
       </div>
-    </>
+    </SettingsPage>
   );
 }

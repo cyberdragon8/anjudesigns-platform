@@ -3,7 +3,7 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm, useWatch } from "react-hook-form";
 import { toast } from "sonner";
-import { SaveBar } from "@/components/email/settings-kit";
+import { SaveBar } from "@/components/settings/kit";
 import { applyServerErrors, TextField } from "@/components/form/field";
 import { FormPage } from "@/components/form/form-page";
 import { brandingSchema, type BrandingInput } from "@/lib/validation/branding";
@@ -35,7 +35,7 @@ export function BrandingForm({ initial, studioName, logoUrl }: { initial: Brandi
   const swatch = (value: string) => <span aria-hidden className="size-9 shrink-0 rounded-md ring-1 ring-foreground/15" style={{ backgroundColor: isHex(value) ? value : "transparent" }} />;
 
   return (
-    <FormPage form={form} onSubmit={onSubmit} label="Branding" embedded bodyClassName="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)]">
+    <FormPage form={form} onSubmit={onSubmit} label="Branding" embedded bodyClassName="grid gap-0">
       <div className="grid min-w-0 gap-1">
         <div className="grid gap-x-4 sm:grid-cols-2">
           <div className="flex items-start gap-2.5">
@@ -51,12 +51,11 @@ export function BrandingForm({ initial, studioName, logoUrl }: { initial: Brandi
             </div>
           </div>
         </div>
-        <p className="text-sm text-muted-foreground">Six digit colour codes, starting with #. Headings and buttons use the primary colour, small details the accent.</p>
-        <SaveBar label="Save Branding" valid={isValid} />
+        <p className="text-[13px] text-muted-foreground">Six digit codes starting with #. Primary for headings and buttons, accent for small details.</p>
       </div>
 
-      <div aria-label="Preview" className="grid min-w-0 gap-3">
-        <p className="text-xs font-medium text-muted-foreground">Live Preview</p>
+      <section aria-label="Preview" className="grid min-w-0 gap-3 border-t border-border/70 pt-5 pb-5 mt-4 sm:grid-cols-2">
+        <p className="text-xs font-medium text-muted-foreground sm:col-span-2">Live Preview</p>
         <div className="overflow-hidden rounded-xl bg-white text-neutral-900 ring-1 ring-foreground/[0.08]">
           <div className="flex items-center justify-between gap-4 border-b px-5 py-4" style={{ borderColor: highlight }}>
             {logoUrl ? (
@@ -98,7 +97,8 @@ export function BrandingForm({ initial, studioName, logoUrl }: { initial: Brandi
             </span>
           </div>
         </div>
-      </div>
+      </section>
+      <SaveBar label="Save Branding" valid={isValid} />
     </FormPage>
   );
 }

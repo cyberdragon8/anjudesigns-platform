@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
 import { EmailFrame, EmailPreviewPicker } from "@/components/mail/email-preview";
-import { Breadcrumbs } from "@/components/shell/breadcrumbs";
-import { SectionHeader } from "@/components/shell/page-header";
+import { ArrowLeft } from "lucide-react";
+import Link from "next/link";
+import { SettingsHeader, SettingsPage } from "@/components/settings/page-parts";
 import { Pill } from "@/components/ui/panel";
 import { requirePermission } from "@/lib/auth/session";
 import { applyFooter, senderLabel } from "@/lib/email/footer";
@@ -39,9 +40,8 @@ export default async function EmailPreviewsPage({ searchParams }: { searchParams
   const html = message.html.replaceAll(`${assetOrigin}/brand/`, "/brand/");
 
   return (
-    <>
-      <Breadcrumbs items={[{ label: "Email", href: "/settings/email" }, { label: "Email Previews" }]} />
-      <SectionHeader title="Email Previews" intro="Every email the platform sends, filled with sample details. Nothing here is sent." route="/settings/email/previews" back={{ href: "/settings/email", label: "Email Settings" }} />
+    <SettingsPage>
+      <SettingsHeader title="Email Previews" intro="Every email the platform sends, filled with sample details. Nothing here is sent." route="/settings/email/previews" back={<Link href="/settings/email" className="group -ml-1 inline-flex min-h-11 items-center gap-1.5 rounded-md px-1 text-[13px] text-muted-foreground transition-colors hover:text-foreground pointer-fine:min-h-0"><ArrowLeft aria-hidden className="size-3.5 transition-transform group-hover:-translate-x-0.5" strokeWidth={1.8} />Email Settings</Link>} />
       <div className="grid gap-8">
         <EmailPreviewPicker samples={sampleList} current={sample.id} width={width} />
         <div className="grid gap-2 text-sm">
@@ -59,6 +59,6 @@ export default async function EmailPreviewsPage({ searchParams }: { searchParams
           <pre className="mt-4 whitespace-pre-wrap font-sans leading-relaxed text-muted-foreground">{message.text}</pre>
         </details>
       </div>
-    </>
+    </SettingsPage>
   );
 }

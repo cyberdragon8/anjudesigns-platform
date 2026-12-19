@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { Controller, useForm, useWatch, type FieldValues, type UseFormSetError } from "react-hook-form";
 import { Building2, Globe, Inbox, UserRound } from "lucide-react";
-import { ChoiceTiles, SaveBar, SettingSwitch, Step } from "@/components/email/settings-kit";
+import { ChoiceTiles, SaveBar, SettingSwitch, Step } from "@/components/settings/kit";
 import { exampleCode, fromNameFor, inboxLine, replyMode, sampleSubject, type ReplyMode } from "@/lib/mail/setup";
 import { cn } from "@/lib/utils";
 import { toast } from "sonner";
@@ -92,7 +92,7 @@ export function StudioMailForm({ initial, nextNumber, part = "setup", preview }:
   }
 
   return (
-    <FormPage form={form} onSubmit={submit} label="Studio email settings" embedded bodyClassName="grid items-start gap-6 xl:grid-cols-[minmax(0,1fr)_22rem]">
+    <FormPage form={form} onSubmit={submit} label="Studio email settings" embedded bodyClassName="grid gap-0">
       <div className="min-w-0">
         <Step n={1} title="Your Project Code">
           <div className="grid items-start gap-x-4 sm:grid-cols-[10rem_minmax(0,1fr)]">
@@ -168,11 +168,12 @@ export function StudioMailForm({ initial, nextNumber, part = "setup", preview }:
             </div>
           ) : null}
         </Step>
-        <SaveBar label="Save Email Settings" error={formError} />
       </div>
-      <aside aria-label="Preview" className="min-w-0 xl:sticky xl:top-20">
+      {/* The live preview sits under the three steps and changes as they are filled in. */}
+      <section aria-label="Preview" className="min-w-0 border-t border-border/70 pt-5 pb-5">
         <SampleEmail subject={sampleSubject(code)} from={inboxLine(fromName, address)} signature={preview.signature} />
-      </aside>
+      </section>
+      <SaveBar label="Save Email Settings" error={formError} />
     </FormPage>
   );
 }

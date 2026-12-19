@@ -1,13 +1,17 @@
 "use client";
 
 import { Check, CircleCheck, Clock, type LucideIcon } from "lucide-react";
+import { Explain } from "@/components/section/explain";
+import { StatusLabel, type StatusTone } from "./status-label";
 import { useState, type ReactNode } from "react";
 import { useController, useFormContext, useFormState, type FieldValues, type Path } from "react-hook-form";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 
-// Small pieces shared by the Email and Branding settings: a status line, choice tiles for two to four options, a
-// switch, a numbered step, and a save bar that says No Changes, Unsaved Changes or Saved.
+// The pieces every settings page is built from (see docs/design/section-pattern.md, Settings): a card with its
+// status on the header row, a status strip, choice tiles for two to four options, a switch with a one line
+// description, a numbered step, and a compact save bar at the foot of a card that says No Changes, Unsaved
+// Changes or Saved.
 
 /** One part of a status strip: a name, its state as coloured text with an icon, and one action. */
 export function StatusItem({ label, state, tone, action }: { label: string; state: string; tone: "good" | "attention"; action?: ReactNode }) {
@@ -132,7 +136,7 @@ export function SaveBar({ label, error, valid = true }: { label: string; error?:
   }
   const status = isSubmitting ? "Saving" : isDirty ? "Unsaved Changes" : saved ? "Saved" : "No Changes";
   return (
-    <div className="sticky bottom-0 z-10 -mx-5 mt-2 flex flex-wrap items-center justify-end gap-x-4 gap-y-2 border-t border-border/70 bg-card/95 px-5 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] backdrop-blur supports-[backdrop-filter]:bg-card/85 sm:-mx-6 sm:px-6">
+    <div className="sticky bottom-0 z-10 -mx-5 -mb-5 mt-auto flex flex-wrap items-center justify-end gap-x-4 gap-y-2 rounded-b-2xl border-t border-border/70 bg-card/95 px-5 py-2.5 pb-[max(0.625rem,env(safe-area-inset-bottom))] backdrop-blur supports-[backdrop-filter]:bg-card/85 sm:-mx-6 sm:px-6">
       <div className="mr-auto flex min-w-0 flex-wrap items-center gap-3 text-sm">
         {error ? (
           <p role="alert" className="font-medium text-destructive">
@@ -151,18 +155,64 @@ export function SaveBar({ label, error, valid = true }: { label: string; error?:
   );
 }
 
-/** A compact settings card: a small heading, one optional line, then its content. */
-export function SettingsCard({ title, line, action, id, children, className, guide }: { title: string; line?: ReactNode; action?: ReactNode; id?: string; children: ReactNode; className?: string; /** A Learn anchor, see content/learn/modules.ts. */ guide?: string }) {
+/**
+ * A settings card: a small heading with its status on the right of the same row, one line under it, an optional
+ * "How This Works" disclosure for anything longer, then its content. A form's SaveBar sits at the foot.
+ */
+export function SettingsCard({
+  title,
+  line,
+  status,
+  explain,
+  action,
+  id,
+  children,
+  className,
+  guide,
+}: {
+  title: string;
+  line?: ReactNode;
+  status?: { tone: StatusTone; text: string };
+  explain?: ReactNode;
+  action?: ReactNode;
+  id?: string;
+  children?: ReactNode;
+  className?: string;
+  /** A Learn anchor, see content/learn/modules.ts. */
+  guide?: string;
+}) {
   return (
-    <section id={id} aria-label={title} data-guide={guide} className={cn("rise scroll-mt-24 rounded-2xl bg-card px-5 py-5 shadow-[var(--shadow-soft)] ring-1 ring-foreground/[0.06] sm:px-6", className)}>
-      <header className="mb-4 flex flex-wrap items-start justify-between gap-x-4 gap-y-2">
-        <div className="min-w-0">
-          <h2 className="font-sans text-base font-semibold leading-snug">{title}</h2>
-          {line ? <p className="mt-0.5 text-sm text-muted-foreground">{line}</p> : null}
+    <section id={id} aria-label={title} data-guide={guide} className={cn("rise flex scroll-mt-24 flex-col rounded-2xl bg-card px-5 py-5 shadow-[var(--shadow-soft)] ring-1 ring-foreground/[0.06] sm:px-6", className)}>
+      <header className={cn("flex flex-wrap items-start justify-between gap-x-4 gap-y-1", children ? "mb-4" : "")}>
+        <div className="min-w-0 flex-1">
+          <h2 className="font-sans text-base font-semibold leading-6">{title}</h2>
+          {line ? <p className="mt-0.5 text-sm leading-5 text-muted-foreground">{line}</p> : null}
+          {explain ? <Explain summary="How This Works">{explain}</Explain> : null}
         </div>
-        {action ? <div className="flex flex-wrap items-center gap-3 text-sm">{action}</div> : null}
+        {status || action ? (
+          <div className="flex min-h-6 flex-wrap items-center gap-3 text-sm">
+            {action}
+            {status ? <StatusLabel tone={status.tone}>{status.text}</StatusLabel> : null}
+          </div>
+        ) : null}
       </header>
       {children}
     </section>
+  );
+}
+
+/** A form inside a SettingsCard: it fills the card so its SaveBar sits at the card's foot. */
+export const cardForm = "flex flex-1 flex-col";
+
+/** An on or off setting as a row: a name and one line on the left, the switch on the right. */
+export function SwitchRow({ label, line, on, onChange, disabled }: { label: string; line?: ReactNode; on: boolean; onChange: (next: boolean) => void; disabled?: boolean }) {
+  return (
+    <div className="flex items-center justify-between gap-4 py-1">
+      <div className="min-w-0">
+        <p className="text-sm font-medium">{label}</p>
+        {line ? <p className="text-[13px] text-muted-foreground">{line}</p> : null}
+      </div>
+      <SettingSwitch on={on} onChange={onChange} label={label} disabled={disabled} />
+    </div>
   );
 }

@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
-import { PageHeader } from "@/components/shell/page-header";
-import { Panel } from "@/components/ui/panel";
+import { SettingsCard } from "@/components/settings/kit";
+import { SettingsGrid, SettingsHeader, SettingsPage } from "@/components/settings/page-parts";
 import { requirePermission } from "@/lib/auth/session";
 import { formatDateTime } from "@/lib/format";
 import { indexSummary } from "@/lib/knowledge/indexer";
@@ -20,14 +20,17 @@ export default async function AssistantSettingsPage() {
   const latest = summary?.reduce<Date | null>((d, s) => (s.updatedAt && (!d || s.updatedAt > d) ? s.updatedAt : d), null) ?? null;
 
   return (
-    <>
-      <PageHeader title="Assistant" intro="The assistant in Search (Cmd K or Ctrl K) answers from your studio's own records. This is what it can search." route="/settings/assistant" />
+    <SettingsPage>
+      <SettingsHeader title="Assistant" intro="What the assistant in Search (Cmd K or Ctrl K) can answer from." route="/settings/assistant" />
 
-      <div className="grid max-w-4xl gap-6">
-        <Panel
-          className="rise"
+      <SettingsGrid>
+        <SettingsCard
           title="Search Index"
-          description="Records are added to the index as they are saved, and everything is checked again each night. Each person only ever gets answers from records their role can see: trade cost and margin for those who may see costs, invoices and bills for those who manage accounting."
+          line="Your studio's records the assistant can search."
+          status={summary === null ? { tone: "attention", text: "Not Set Up" } : rows.length ? { tone: "good", text: "Ready" } : { tone: "waiting", text: "Empty" }}
+          explain={
+            <p>Records are added as they are saved, and everything is checked again each night. Each person only gets answers from records their role can see: trade cost and margin for those who may see costs, invoices and bills for those who manage accounting.</p>
+          }
         >
           {summary === null ? (
             <p className="text-sm text-muted-foreground">The index is not set up yet.</p>
@@ -60,12 +63,12 @@ export default async function AssistantSettingsPage() {
           ) : (
             <p className="text-sm text-muted-foreground">Nothing is indexed yet. Rebuild the index to add your studio&apos;s records.</p>
           )}
-          {latest ? <p className="mt-4 text-sm text-muted-foreground">Last updated {formatDateTime(latest)}.</p> : null}
-          <div className="mt-6 border-t border-border/70 pt-6">
+          <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-border/70 pt-4">
+            <p className="text-sm text-muted-foreground">{latest ? `Last updated ${formatDateTime(latest)}.` : "Not built yet."}</p>
             <RebuildButton />
           </div>
-        </Panel>
-      </div>
-    </>
+        </SettingsCard>
+      </SettingsGrid>
+    </SettingsPage>
   );
 }

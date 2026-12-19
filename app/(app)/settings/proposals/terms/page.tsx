@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
 import { ClauseLibraryForm, OpeningWordingForm, RestoreWording } from "@/components/proposals/settings-forms";
-import { Breadcrumbs } from "@/components/shell/breadcrumbs";
-import { PageHeader } from "@/components/shell/page-header";
+import { ArrowLeft } from "lucide-react";
+import Link from "next/link";
+import { SettingsHeader, SettingsPage } from "@/components/settings/page-parts";
 import { Panel } from "@/components/ui/panel";
 import { requirePermission } from "@/lib/auth/session";
 import { getProposalSettings } from "@/lib/proposals/queries";
@@ -27,12 +28,21 @@ export default async function EditTermsPage() {
   const terms = { clauses: settings.clauses };
 
   return (
-    <>
-      <Breadcrumbs items={[{ label: "Proposals", href: "/settings/proposals?section=terms" }, { label: "Edit the Terms" }]} />
-      <PageHeader title="Edit the Terms" intro="Every standard term, grouped by subject, for going through with your lawyer. Most studios never need this page." route="/settings/proposals/terms" />
+    <SettingsPage>
+      <SettingsHeader
+        title="Edit the Terms"
+        intro="Every standard term, grouped by subject, for going through with your lawyer."
+        route="/settings/proposals/terms"
+        back={
+          <Link href="/settings/proposals?section=terms" className="inline-flex min-h-11 items-center gap-1.5 text-[13px] text-muted-foreground hover:text-foreground pointer-fine:min-h-0">
+            <ArrowLeft aria-hidden className="size-3.5" strokeWidth={1.8} />
+            Proposals
+          </Link>
+        }
+      />
 
-      <p className="rise -mt-6 mb-6 max-w-3xl rounded-2xl bg-muted/70 px-5 py-4 text-[15px] leading-relaxed ring-1 ring-foreground/[0.07] sm:px-6">
-        <span className="font-semibold">A starting point, not legal advice.</span> The standard terms were written for an interior design studio in Queensland and have not been reviewed by a lawyer. Have your own lawyer review them, and any changes you make, before you rely on them.
+      <p className="rise mb-6 max-w-3xl text-sm leading-relaxed text-muted-foreground">
+        <span className="font-medium text-foreground">A starting point, not legal advice.</span> Written for an interior design studio in Queensland and not reviewed by a lawyer. Have your own lawyer check them, and any changes, before you rely on them.
       </p>
 
       {notices.length || settings.feeTextNeedsReview ? (
@@ -49,7 +59,7 @@ export default async function EditTermsPage() {
         </div>
       ) : null}
 
-      <div className="grid gap-6 sm:gap-8">
+      <div className="grid gap-6">
         <Panel className="rise" title="Opening and Payment Wording" description="The paragraph that opens every proposal, and the wording under the design fee." action={<RestoreWording />}>
           <OpeningWordingForm key={keyOf(wording)} initial={wording} />
         </Panel>
@@ -57,6 +67,6 @@ export default async function EditTermsPage() {
           <ClauseLibraryForm key={keyOf(terms)} initial={terms} newKeys={notices.filter((n) => n.kind === "new").map((n) => n.key)} />
         </Panel>
       </div>
-    </>
+    </SettingsPage>
   );
 }

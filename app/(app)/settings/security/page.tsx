@@ -1,14 +1,15 @@
 import { asc, eq } from "drizzle-orm";
-import { Check, CircleAlert, History, KeyRound, MonitorSmartphone } from "lucide-react";
+import { CircleAlert, History, KeyRound, MonitorSmartphone } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { FigureGrid, FigureTile } from "@/components/finance/ui";
 import { SectionTabs } from "@/components/section/section-tabs";
 import { PasskeyManager } from "@/components/security/passkey-manager";
-import { PageHeader } from "@/components/shell/page-header";
+import { SettingsCard } from "@/components/settings/kit";
+import { SettingsHeader, SettingsPage } from "@/components/settings/page-parts";
+import { StatusLabel } from "@/components/settings/status-label";
 import { SessionList } from "@/components/team/session-list";
 import { SignInHistory } from "@/components/team/sign-in-history";
-import { Panel } from "@/components/ui/panel";
 import { roleLabels } from "@/lib/auth/permissions";
 import { getCurrentSessionId, requireContext } from "@/lib/auth/session";
 import { db } from "@/lib/db";
@@ -73,10 +74,10 @@ export default async function SecurityPage({ searchParams }: { searchParams: Pro
   const others = devices.filter((d) => d.id !== currentSessionId).map((d) => d.id);
 
   return (
-    <>
-      <PageHeader title="My Security" intro="How you sign in, and everywhere you are signed in." route="/settings/security" />
+    <SettingsPage>
+      <SettingsHeader title="My Security" intro="How you sign in, and everywhere you are signed in." route="/settings/security" />
 
-      <p className="rise -mt-8 mb-6 flex min-w-0 items-center gap-3 text-sm">
+      <p className="rise -mt-2 mb-6 flex min-w-0 items-center gap-3 text-sm">
         <span aria-hidden className="avatar flex size-9 shrink-0 items-center justify-center rounded-full text-[13px] font-medium text-white">
           {initials}
         </span>
@@ -97,15 +98,11 @@ export default async function SecurityPage({ searchParams }: { searchParams: Pro
             value={`${score} of ${checks.length}`}
             sub={
               score === checks.length ? (
-                <span className="inline-flex items-center gap-1 font-medium text-[var(--success)]">
-                  <Check aria-hidden className="size-3.5" strokeWidth={2.2} />
-                  All Done
-                </span>
+                <StatusLabel tone="good" className="text-xs">All Done</StatusLabel>
               ) : (
-                <span className="inline-flex items-center gap-1 font-medium text-clay">
-                  <CircleAlert aria-hidden className="size-3.5" strokeWidth={2} />
+                <StatusLabel tone="attention" className="text-xs">
                   {checks.length - score === 1 ? "1 Thing to Do" : `${checks.length - score} Things to Do`}
-                </span>
+                </StatusLabel>
               )
             }
           />
@@ -141,47 +138,41 @@ export default async function SecurityPage({ searchParams }: { searchParams: Pro
         ]}
       />
 
-      <div className="mt-6 grid max-w-4xl gap-6">
+      <div className="mt-6 grid max-w-3xl gap-6">
         {tab === "methods" ? (
           <>
-            <section className="rise" aria-label="Email codes">
-              <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-1 rounded-2xl bg-card px-5 py-4 ring-1 ring-foreground/[0.06] sm:px-6">
-                <p className="min-w-0 text-sm">
-                  <span className="font-medium">Email Codes</span>
-                  <span className="text-muted-foreground">: a one time code to {ctx.user.email}. It cannot be turned off, so you are never locked out.</span>
-                </p>
-                <span className="inline-flex items-center gap-1 text-sm font-medium text-[var(--success)]">
-                  <Check aria-hidden className="size-4" strokeWidth={2.2} />
-                  Always On
-                </span>
-              </div>
-            </section>
+            <SettingsCard title="Email Codes" line={`A one time code to ${ctx.user.email}.`} status={{ tone: "good", text: "Always On" }} explain={<p>Email codes cannot be turned off, so you can always sign in, even if you lose every device with a passkey.</p>} />
 
-            <section className="rise scroll-mt-6" aria-label="Passkeys" id="passkeys" data-guide="security.passkeys">
-              <Panel as="div" title="Passkeys" description="Sign in with your fingerprint, face or device PIN. A passkey cannot be guessed or phished.">
-                <PasskeyManager
-                  lastUsed={lastPasskey ? formatTimestamp(lastPasskey.at) : null}
-                  passkeys={rows.map((p, i) => ({ id: p.id, name: p.name?.trim() || `Passkey ${i + 1}`, added: p.createdAt ? formatTimestamp(p.createdAt) : null, synced: p.backedUp }))}
-                />
-              </Panel>
-            </section>
+            <SettingsCard
+              id="passkeys"
+              guide="security.passkeys"
+              title="Passkeys"
+              line="Sign in with your fingerprint, face or device PIN."
+              status={rows.length ? { tone: "good", text: rows.length === 1 ? "1 Passkey" : `${rows.length} Passkeys` } : { tone: "attention", text: "Not Set Up" }}
+              explain={<p>A passkey lives on your device and cannot be guessed or phished. Add one on each computer or phone you use, or use one that syncs, such as iCloud Keychain or Google Password Manager.</p>}
+            >
+              <PasskeyManager
+                lastUsed={lastPasskey ? formatTimestamp(lastPasskey.at) : null}
+                passkeys={rows.map((p, i) => ({ id: p.id, name: p.name?.trim() || `Passkey ${i + 1}`, added: p.createdAt ? formatTimestamp(p.createdAt) : null, synced: p.backedUp }))}
+              />
+            </SettingsCard>
           </>
         ) : null}
 
         {tab === "devices" ? (
-          <section className="rise" aria-label="Your signed-in devices">
-            <Panel as="div" flush className="overflow-hidden" title="Signed-In Devices" description="Everywhere you are signed in now. Sign out this device from the account menu." action={<SignOutOthers ids={others} />}>
-              <SessionList rows={devices.map((s) => sessionRow(s, currentSessionId, now))} label="Your signed-in devices" />
-            </Panel>
-          </section>
+          <SettingsCard title="Signed-In Devices" line="Everywhere you are signed in now." action={<SignOutOthers ids={others} />} explain={<p>To sign out the device you are using, use Sign Out in the account menu. Sign out any device you do not know, then check your sign-in history.</p>} className="overflow-hidden">
+            <div className="-mx-5 -mb-5 border-t border-border/70 sm:-mx-6">
+              <SessionList rows={devices.map((s) => sessionRow(s, currentSessionId, now))} label="Your signed-in devices" inset="card" />
+            </div>
+          </SettingsCard>
         ) : null}
 
         {tab === "history" ? (
-          <section className="rise" aria-label="Your sign-in history">
-            <Panel as="div" flush className="overflow-hidden" title="Sign-In History" description="Your latest sign ins and failed attempts. Sign out any device you do not know.">
-              <SignInHistory rows={shown.map((e) => signInRow(e, now))} label="Your sign-in history" />
+          <SettingsCard title="Sign-In History" line="Your latest sign ins and failed attempts." status={failed ? { tone: "attention", text: failed === 1 ? "1 Failed This Month" : `${failed} Failed This Month` } : { tone: "good", text: "No Failed Attempts" }} className="overflow-hidden">
+            <div className="-mx-5 -mb-5 border-t border-border/70 sm:-mx-6">
+              <SignInHistory rows={shown.map((e) => signInRow(e, now))} label="Your sign-in history" inset="card" />
               {pages > 1 ? (
-                <nav aria-label="Sign-in history pages" className="flex flex-wrap items-center justify-between gap-3 border-t border-border/70 px-6 py-3 text-sm text-muted-foreground sm:px-8">
+                <nav aria-label="Sign-in history pages" className="flex flex-wrap items-center justify-between gap-3 border-t border-border/70 px-5 py-3 text-sm text-muted-foreground sm:px-6">
                   <span className="tabular-nums lining-nums">
                     Showing {(page - 1) * PER + 1} to {Math.min(page * PER, history.length)} of {history.length}
                   </span>
@@ -199,11 +190,11 @@ export default async function SecurityPage({ searchParams }: { searchParams: Pro
                   </span>
                 </nav>
               ) : null}
-            </Panel>
-          </section>
+            </div>
+          </SettingsCard>
         ) : null}
       </div>
-    </>
+    </SettingsPage>
   );
 }
 

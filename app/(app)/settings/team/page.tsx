@@ -2,9 +2,9 @@ import { Check, Minus, Users } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { TeamLearnProgress } from "@/components/learn/team-progress";
-import { PageHeader } from "@/components/shell/page-header";
+import { SettingsCard } from "@/components/settings/kit";
+import { SettingsHeader, SettingsPage } from "@/components/settings/page-parts";
 import { DeviceIcon } from "@/components/team/device-icon";
-import { EmptyState, Panel } from "@/components/ui/panel";
 import { cn } from "@/lib/utils";
 import { actionLabels, allActions, permissionsFor, roleLabels, type StudioRole } from "@/lib/auth/permissions";
 import { deviceLabel, locationLabel } from "@/lib/auth/device";
@@ -24,6 +24,8 @@ export const instant = false;
 export const metadata: Metadata = { title: "Team" };
 
 const DAY = 24 * 60 * 60 * 1000;
+// A list or table that runs to the edges of its card, under a hairline.
+const flush = "-mx-5 -mb-5 border-t border-border/70 sm:-mx-6";
 const roles: StudioRole[] = ["studio_admin", "designer", "client"];
 
 export default async function TeamPage({ searchParams }: { searchParams: Promise<{ open?: string }> }) {
@@ -81,10 +83,10 @@ export default async function TeamPage({ searchParams }: { searchParams: Promise
   const invited = rows.filter((r) => r.status === "invited").length;
 
   return (
-    <>
-      <PageHeader title="Team" intro="Who works in your studio, what each person can do, and where and how they sign in." route="/settings/team" />
+    <SettingsPage>
+      <SettingsHeader title="Team" intro="Who works in your studio, what each person can do, and how they sign in." route="/settings/team" />
 
-      <dl className="rise mb-8 grid grid-cols-2 gap-px overflow-hidden rounded-2xl bg-border/70 shadow-[var(--shadow-soft)] ring-1 ring-foreground/[0.06] sm:grid-cols-3 lg:grid-cols-6">
+      <dl className="rise mb-6 grid grid-cols-2 gap-px overflow-hidden rounded-2xl bg-border/70 shadow-[var(--shadow-soft)] ring-1 ring-foreground/[0.06] sm:grid-cols-3 lg:grid-cols-6">
         {[
           { label: "Members", value: staff.length, sub: invited ? `${invited} not signed in yet` : "All signed in" },
           { label: "Studio Admins", value: admins, sub: "Team, branding, accounts" },
@@ -93,32 +95,40 @@ export default async function TeamPage({ searchParams }: { searchParams: Promise
           { label: "Active This Week", value: recent, sub: `of ${everyone.length} people` },
           { label: "Without a Passkey", value: noPasskey, sub: noPasskey ? "email codes only" : "Everyone has one", warn: noPasskey > 0 },
         ].map((f) => (
-          <div key={f.label} className="bg-card px-4 py-3.5">
-            <dt className="text-xs text-muted-foreground">{f.label}</dt>
-            <dd className={cn("mt-0.5 font-heading text-[1.75rem] leading-none", f.warn && "text-destructive")}>{f.value}</dd>
-            <p className="mt-1.5 truncate text-[11.5px] text-muted-foreground">{f.sub}</p>
+          <div key={f.label} className="bg-card px-4 py-4 sm:px-5">
+            <dt className="text-xs font-medium text-muted-foreground">{f.label}</dt>
+            <dd className={cn("mt-1 font-heading text-[1.75rem] leading-none tabular-nums lining-nums", f.warn && "text-clay")}>{f.value}</dd>
+            <p className="mt-1.5 truncate text-xs text-muted-foreground">{f.sub}</p>
           </div>
         ))}
       </dl>
 
-      <div className="grid gap-6 sm:gap-8">
-        <Panel flush className="rise overflow-hidden" title="Team" description="Designers and studio admins. Select a person to see their access, sign ins and security, or open their full page.">
-          <TeamList members={rows} initialOpen={open ?? null} />
-        </Panel>
+      <div className="grid gap-6">
+        <SettingsCard title="Team" line="Designers and studio admins. Select a person to see their access and security." className="overflow-hidden">
+          <div className={flush}>
+            <TeamList members={rows} initialOpen={open ?? null} />
+          </div>
+        </SettingsCard>
 
         <TeamLearnProgress people={learning.filter((p) => p.role !== "client") as { id: string; name: string; role: StudioRole; records: typeof learning[number]["records"] }[]} />
 
-        <Panel flush className="rise overflow-hidden" title="Clients" description="Clients see only the projects they are invited to, and never see trade cost or margin. Invite or remove them from a project's Presentations page.">
+        <SettingsCard
+          title="Clients"
+          line="Clients see only their own projects, never trade cost or margin."
+          explain={<p>Invite or remove a client from a project&apos;s Presentations page. They appear here with the projects they can see.</p>}
+          className="overflow-hidden"
+        >
+          <div className={flush}>
           {clients.length ? (
             <ul aria-label="Clients" className="divide-y divide-border/70">
               {clients.map((c) => {
                 const status = memberStatus(c.lastSeen, now);
                 return (
-                  <li key={c.membershipId} className="grid gap-x-4 gap-y-2 px-5 py-4 sm:px-6 lg:grid-cols-[minmax(0,2fr)_minmax(0,2fr)_minmax(0,1.4fr)_auto] lg:items-center">
+                  <li key={c.membershipId} className="grid gap-x-4 gap-y-2 px-5 py-3.5 sm:px-6 lg:grid-cols-[minmax(0,2fr)_minmax(0,2fr)_minmax(0,1.4fr)_auto] lg:items-center">
                     <div className="flex min-w-0 items-center gap-3.5">
                       <Avatar name={c.name} />
                       <p className="min-w-0">
-                        <Link href={`/settings/team/${c.userId}`} className="font-heading text-xl leading-tight underline-offset-4 hover:underline">
+                        <Link href={`/settings/team/${c.userId}`} className="text-[14.5px] font-medium leading-5 underline-offset-4 hover:underline">
                           {c.name}
                         </Link>
                         <span className="block truncate text-sm text-muted-foreground">{c.email}</span>
@@ -156,34 +166,37 @@ export default async function TeamPage({ searchParams }: { searchParams: Promise
               })}
             </ul>
           ) : (
-            <div className="px-6 py-6 sm:px-8">
-              <EmptyState icon={Users} title="No Clients Yet">
-                Invite a client from a project&apos;s Presentations page. They will appear here with the projects they can see.
-              </EmptyState>
-            </div>
+            <p className="flex items-center gap-2 px-5 py-5 text-sm text-muted-foreground sm:px-6">
+              <Users aria-hidden className="size-4 shrink-0" strokeWidth={1.7} />
+              No clients yet. Invite one from a project&apos;s Presentations page.
+            </p>
           )}
-        </Panel>
+          </div>
+        </SettingsCard>
 
-        <div className="grid gap-6 sm:gap-8 xl:grid-cols-2">
-          <Panel className="rise" title="Add a Team Member" description="They sign in with a one time code sent by email. There is no password.">
+        <div className="grid items-start gap-6 xl:grid-cols-2">
+          <SettingsCard title="Add a Team Member" line="They sign in with a code sent by email. There is no password.">
             <InviteTeamMember taken={staff.map((m) => m.email.toLowerCase())} />
-          </Panel>
+          </SettingsCard>
 
-          <Panel flush className="rise overflow-hidden" title="Recent Team Activity" description="Who was added, removed or signed out, and changes to roles and passkeys.">
-            <ActivityFeed items={feed} />
-          </Panel>
+          <SettingsCard title="Recent Team Activity" line="People added or removed, sign outs, roles and passkeys." className="overflow-hidden">
+            <div className={flush}>
+              <ActivityFeed items={feed} />
+            </div>
+          </SettingsCard>
         </div>
 
-        <Panel flush className="rise overflow-hidden" title="Roles and Permissions" description="What each role can do. Roles are fixed so everyone knows where they stand.">
+        <SettingsCard title="Roles and Permissions" line="What each role can do. Roles are fixed so everyone knows where they stand." className="overflow-hidden">
+          <div className={flush}>
           <div className="overflow-x-auto">
             <table aria-label="Roles and permissions" className="w-full min-w-[36rem] text-sm">
               <thead>
                 <tr>
-                  <th scope="col" className="px-6 py-3 text-left text-[0.8125rem] font-medium text-muted-foreground sm:pl-8">
+                  <th scope="col" className="px-5 py-3 text-left text-xs font-medium text-muted-foreground sm:pl-6">
                     Permission
                   </th>
                   {roles.map((r) => (
-                    <th key={r} scope="col" className="w-32 px-4 py-3 text-center text-[0.8125rem] font-medium text-muted-foreground">
+                    <th key={r} scope="col" className="w-32 px-4 py-3 text-center text-xs font-medium text-muted-foreground">
                       {roleLabels[r]}
                     </th>
                   ))}
@@ -192,12 +205,12 @@ export default async function TeamPage({ searchParams }: { searchParams: Promise
               <tbody className="divide-y divide-border/70">
                 {allActions.map((action) => (
                   <tr key={action}>
-                    <th scope="row" className="px-6 py-3.5 text-left font-normal sm:pl-8">
+                    <th scope="row" className="px-5 py-3 text-left font-normal sm:pl-6">
                       <span className="block font-medium">{actionLabels[action].name}</span>
                       <span className="block text-muted-foreground">{actionLabels[action].detail}</span>
                     </th>
                     {roles.map((r) => (
-                      <td key={r} className="px-4 py-3.5 text-center">
+                      <td key={r} className="px-4 py-3 text-center">
                         {permissionsFor(r).includes(action) ? (
                           <>
                             <Check aria-hidden className="mx-auto size-4 text-foreground" strokeWidth={2} />
@@ -216,15 +229,16 @@ export default async function TeamPage({ searchParams }: { searchParams: Promise
               </tbody>
             </table>
           </div>
-          <p className="border-t border-border/70 px-6 py-4 text-sm text-muted-foreground sm:px-8">
+          <p className="border-t border-border/70 px-5 py-4 text-sm text-muted-foreground sm:px-6">
             Clients only see client prices. Trade cost, supplier discounts and studio margin are hidden from them everywhere. See{" "}
             <Link href="/help/roles-and-permissions" className="underline underline-offset-4">
               Roles and Permissions
             </Link>{" "}
             in Help.
           </p>
-        </Panel>
+          </div>
+        </SettingsCard>
       </div>
-    </>
+    </SettingsPage>
   );
 }

@@ -1,13 +1,14 @@
 import { and, count, eq } from "drizzle-orm";
-import { Breadcrumbs } from "@/components/shell/breadcrumbs";
+import { ArrowLeft } from "lucide-react";
+import { SettingsCard } from "@/components/settings/kit";
+import { SettingsGrid, SettingsHeader, SettingsPage } from "@/components/settings/page-parts";
 import { Check } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { PageHeader } from "@/components/shell/page-header";
 import { SessionList } from "@/components/team/session-list";
 import { SignInHistory } from "@/components/team/sign-in-history";
-import { DangerZone, Panel, Stat, StatGrid } from "@/components/ui/panel";
+import { DangerZone, Stat, StatGrid } from "@/components/ui/panel";
 import { actionLabels, permissionsFor, roleLabels } from "@/lib/auth/permissions";
 import { getCurrentSessionId, requirePermission } from "@/lib/auth/session";
 import { db } from "@/lib/db";
@@ -56,59 +57,47 @@ export default async function MemberPage({ params }: { params: Promise<{ userId:
   const perms = permissionsFor(member.role);
 
   return (
-    <>
-      <Breadcrumbs items={[{ label: "Team", href: "/settings/team" }, { label: member.name }]} />
-      <div>
-        <PageHeader title={member.name} intro={`${roleLabels[member.role]} at ${ctx.studio.name}.`} route="/settings/team/[userId]" />
-      </div>
+    <SettingsPage>
+      <SettingsHeader
+        title={member.name}
+        intro={`${roleLabels[member.role]} at ${ctx.studio.name}.`}
+        route="/settings/team/[userId]"
+        back={
+          <Link href="/settings/team" className="inline-flex min-h-11 items-center gap-1.5 text-[13px] text-muted-foreground hover:text-foreground pointer-fine:min-h-0">
+            <ArrowLeft aria-hidden className="size-3.5" strokeWidth={1.8} />
+            Team
+          </Link>
+        }
+      />
 
-      <StatGrid className="rise mb-10 lg:grid-cols-4">
+      <StatGrid className="rise mb-6 lg:grid-cols-4">
         <Stat label="Last Active" value={lastActive ? upperFirst(relativeTime(lastActive, now)) : "Never"} sub={lastActive ? formatTimestamp(lastActive) : "Has not signed in yet"} />
         <Stat label="Signed-In Devices" value={`${devices.length}`} sub={devices.length === 1 ? "device signed in now" : "devices signed in now"} />
         <Stat label="Passkeys" value={`${detail.keys.length}`} tone={detail.keys.length ? undefined : "warn"} sub={detail.keys.length ? "plus email codes" : "Email codes only"} />
         <Stat label="Wrong Codes" value={`${failed30}`} tone={failed30 >= 5 ? "warn" : undefined} sub="in the last 30 days" />
       </StatGrid>
 
-      <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_340px] xl:grid-cols-[minmax(0,1fr)_380px]">
-        <div className="grid min-w-0 content-start gap-6 sm:gap-8">
-          <Panel flush className="rise overflow-hidden" title="Sign-In History" description="The last 50 sign ins and wrong codes, with the device, browser and approximate place from the network.">
-            <SignInHistory rows={history} label={`Sign-in history for ${member.name}`} />
-          </Panel>
-
-          <Panel
-            flush
-            className="rise overflow-hidden"
-            title="Signed-In Devices"
-            description={isYou ? "Devices signed in to your account now. The one you are using is marked This Device." : `Devices signed in as ${member.name} now. Signing one out ends that session at once.`}
-            action={<SignOutEverywhere userId={member.userId} isYou={isYou} count={devices.length} />}
-          >
-            <SessionList rows={devices} userId={member.userId} label={`Devices signed in as ${member.name}`} />
-          </Panel>
-
-          <Panel flush className="rise overflow-hidden" title="Passkeys" description="Remove a passkey if a device is lost or no longer used. The email code always still works.">
-            <MemberPasskeys userId={member.userId} name={member.name} rows={detail.keys.map((p, i) => ({ id: p.id, name: p.name?.trim() || `Passkey ${i + 1}`, added: p.createdAt ? formatTimestamp(p.createdAt) : null, synced: p.backedUp }))} />
-          </Panel>
-        </div>
-
-        <aside aria-label="Member details" className="flex flex-col gap-6 self-start lg:sticky lg:top-6">
-          <Panel title="Profile">
-            <div className="mb-5 flex items-center gap-3.5">
-              <Avatar name={member.name} className="size-14 text-xl" />
+      <SettingsGrid
+        aside={
+          <>
+          <SettingsCard title="Profile" status={status === "invited" ? { tone: "attention", text: "Invited" } : status === "active" ? { tone: "good", text: "Active" } : { tone: "waiting", text: "Inactive" }}>
+            <div className="mb-4 flex items-center gap-3.5">
+              <Avatar name={member.name} className="size-12 text-lg" />
               <StatusPill status={status} />
             </div>
-            <dl className="grid gap-4 text-[15px]">
+            <dl className="grid gap-3.5 text-sm">
               <div>
-                <dt className="text-sm text-muted-foreground">Name</dt>
+                <dt className="text-xs text-muted-foreground">Name</dt>
                 <dd>
                   <NameEditor userId={member.userId} name={member.name} />
                 </dd>
               </div>
               <div>
-                <dt className="text-sm text-muted-foreground">Email Address</dt>
+                <dt className="text-xs text-muted-foreground">Email Address</dt>
                 <dd className="break-all">{member.email}</dd>
               </div>
               <div>
-                <dt className="text-sm text-muted-foreground">Role</dt>
+                <dt className="text-xs text-muted-foreground">Role</dt>
                 <dd className="mt-1">
                   {isClient ? (
                     <span>Client</span>
@@ -118,12 +107,12 @@ export default async function MemberPage({ params }: { params: Promise<{ userId:
                 </dd>
               </div>
               <div>
-                <dt className="text-sm text-muted-foreground">In the Studio Since</dt>
+                <dt className="text-xs text-muted-foreground">In the Studio Since</dt>
                 <dd>{formatTimestamp(member.joinedAt)}</dd>
               </div>
               {isClient ? (
                 <div>
-                  <dt className="text-sm text-muted-foreground">Projects They Can See</dt>
+                  <dt className="text-xs text-muted-foreground">Projects They Can See</dt>
                   <dd>
                     {detail.projects.length ? (
                       <ul className="mt-1 grid gap-1">
@@ -143,14 +132,14 @@ export default async function MemberPage({ params }: { params: Promise<{ userId:
               ) : null}
             </dl>
             {status === "invited" && !isClient ? (
-              <div className="mt-5 border-t border-border/70 pt-5">
+              <div className="mt-4 border-t border-border/70 pt-4">
                 <p className="mb-3 text-sm text-muted-foreground">{member.name} has not signed in yet.</p>
                 <ResendInviteButton membershipId={member.membershipId} email={member.email} />
               </div>
             ) : null}
-          </Panel>
+          </SettingsCard>
 
-          <Panel title="What They Can Do" description={`As a ${roleLabels[member.role].toLowerCase()}.`}>
+          <SettingsCard title="What They Can Do" line={`As a ${roleLabels[member.role].toLowerCase()}.`}>
             <ul aria-label={`Permissions for ${member.name}`} className="grid gap-3 text-sm">
               {perms.map((a) => (
                 <li key={a} className="flex gap-2.5">
@@ -162,19 +151,41 @@ export default async function MemberPage({ params }: { params: Promise<{ userId:
                 </li>
               ))}
             </ul>
-          </Panel>
+          </SettingsCard>
 
           {isClient ? (
-            <Panel title="Client Access">
-              <p className="text-sm text-muted-foreground">Clients are added to and removed from each project on its Presentations page.</p>
-            </Panel>
+            <SettingsCard title="Client Access" line="Clients are added to and removed from each project on its Presentations page." />
           ) : (
             <DangerZone description="Removing someone ends their access to the studio straight away. Their past work, such as projects and proposals, is kept.">
               <RemoveFromStudio membershipId={member.membershipId} name={member.name} blocked={blocked} />
             </DangerZone>
           )}
-        </aside>
-      </div>
-    </>
+          </>
+        }
+      >
+          <SettingsCard title="Sign-In History" line="The last 50 sign ins and wrong codes, with device and approximate place." className="overflow-hidden">
+            <div className="-mx-5 -mb-5 border-t border-border/70 sm:-mx-6">
+              <SignInHistory rows={history} label={`Sign-in history for ${member.name}`} />
+            </div>
+          </SettingsCard>
+
+          <SettingsCard
+            title="Signed-In Devices"
+            line={isYou ? "Devices signed in to your account now." : "Signing one out ends that session at once."}
+            action={<SignOutEverywhere userId={member.userId} isYou={isYou} count={devices.length} />}
+            className="overflow-hidden"
+          >
+            <div className="-mx-5 -mb-5 border-t border-border/70 sm:-mx-6">
+              <SessionList rows={devices} userId={member.userId} label={`Devices signed in as ${member.name}`} />
+            </div>
+          </SettingsCard>
+
+          <SettingsCard title="Passkeys" line="Remove one if a device is lost. The email code always still works." className="overflow-hidden">
+            <div className="-mx-5 -mb-5 border-t border-border/70 sm:-mx-6">
+            <MemberPasskeys userId={member.userId} name={member.name} rows={detail.keys.map((p, i) => ({ id: p.id, name: p.name?.trim() || `Passkey ${i + 1}`, added: p.createdAt ? formatTimestamp(p.createdAt) : null, synced: p.backedUp }))} />
+            </div>
+          </SettingsCard>
+      </SettingsGrid>
+    </SettingsPage>
   );
 }

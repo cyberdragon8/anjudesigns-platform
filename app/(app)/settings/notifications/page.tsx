@@ -1,7 +1,8 @@
+import { Mail } from "lucide-react";
 import type { Metadata } from "next";
 import { MessageSwitch } from "@/components/settings/message-switch";
-import { PageHeader } from "@/components/shell/page-header";
-import { Panel, PanelList, PanelRow, Pill } from "@/components/ui/panel";
+import { SettingsCard } from "@/components/settings/kit";
+import { SettingsGrid, SettingsHeader, SettingsPage } from "@/components/settings/page-parts";
 import { requireContext } from "@/lib/auth/session";
 import { allKinds, optionalKindsFor } from "@/lib/email/kinds";
 import { contactMessaging, subscribedTo } from "@/lib/email/preferences";
@@ -23,49 +24,50 @@ export default async function NotificationsPage() {
   const describe = (id: string, fallback?: string) =>
     id === "weekly_summary"
       ? ctx.role === "studio_admin"
-        ? "Every Monday morning, one email covering every active project in the studio: what moved, what is stuck and what to chase next. The summaries still show on each project's Overview when this is off."
-        : "Every Monday morning, one email covering the active projects you created: what moved, what is stuck and what to chase next. The summaries still show on each project's Overview when this is off."
+        ? "Every Monday, what moved and what is stuck on every active project."
+        : "Every Monday, what moved and what is stuck on the active projects you created."
       : fallback;
 
   return (
-    <>
-      <PageHeader title="Notifications" intro={`Choose which optional emails ${client ? ctx.studio.name : "Studio Anju"} sends to ${ctx.user.email}. These settings are yours alone, and a change applies straight away.`} route="/settings/notifications" />
-      <div className="grid gap-8">
+    <SettingsPage>
+      <SettingsHeader title="Notifications" intro={`The optional emails sent to ${ctx.user.email}. Yours alone, and changes apply straight away.`} route="/settings/notifications" />
+      <SettingsGrid>
         {messaging.flag ? (
-          <Panel className="rise" title="Emails to You Are Not Arriving">
-            <p className="max-w-2xl text-[15px] leading-relaxed text-muted-foreground">
+          <SettingsCard title="Emails to You Are Not Arriving" status={{ tone: "attention", text: "Paused" }}>
+            <p className="text-sm text-muted-foreground">
               {messaging.flag.status === "complained" ? "An email to this address was marked as spam" : "An email to this address bounced"}, so optional emails are paused whatever is switched on below. Ask {client ? ctx.studio.name : "a studio admin"} to check the address.
             </p>
-          </Panel>
+          </SettingsCard>
         ) : null}
         {allStopped ? (
-          <Panel className="rise" title="All Optional Emails Are Stopped">
-            <p className="max-w-2xl text-[15px] leading-relaxed text-muted-foreground">You chose to stop every optional email with an unsubscribe link. Nothing below is sent until you open that link again and choose Turn These Back On.</p>
-          </Panel>
+          <SettingsCard title="All Optional Emails Are Stopped" status={{ tone: "attention", text: "Stopped" }}>
+            <p className="text-sm text-muted-foreground">You stopped every optional email from an unsubscribe link. Open that link again and choose Turn These Back On.</p>
+          </SettingsCard>
         ) : null}
-        <Panel className="rise" title="Optional Emails" description="Each of these also carries its own unsubscribe link." flush>
-          <PanelList label="Optional emails">
+        <SettingsCard title="Optional Emails" line="Each one also carries its own unsubscribe link.">
+          <ul aria-label="Optional emails" className="-mx-5 divide-y divide-border/70 border-t border-border/70 sm:-mx-6">
             {kinds.map((k, i) => (
-              <PanelRow key={k.id} data-guide={k.id === "weekly_summary" ? "notifications.weekly" : undefined}>
-                <span className="min-w-0 max-w-2xl">
-                  <span className="block font-medium">{k.name}</span>
-                  <span className="block text-[15px] leading-relaxed text-muted-foreground">{describe(k.id, k.description)}</span>
+              <li key={k.id} data-guide={k.id === "weekly_summary" ? "notifications.weekly" : undefined} className="flex items-center justify-between gap-4 px-5 py-3 sm:px-6">
+                <span className="min-w-0">
+                  <span className="block text-sm font-medium">{k.name}</span>
+                  <span className="block text-[13px] text-muted-foreground">{describe(k.id, k.description)}</span>
                 </span>
                 <MessageSwitch kind={k.id} name={k.name} enabled={states[i]} {...(k.id === "weekly_summary" ? { label: "Email me the weekly project summary", toastName: "Weekly summary email" } : {})} />
-              </PanelRow>
-            ))}
-          </PanelList>
-        </Panel>
-        <Panel className="rise" title="Emails You Always Get" description="These are needed to use your account or to finish something you asked for, so they cannot be turned off.">
-          <ul className="flex flex-wrap gap-2" aria-label="Emails that are always sent">
-            {always.map((k) => (
-              <li key={k.id}>
-                <Pill>{k.name}</Pill>
               </li>
             ))}
           </ul>
-        </Panel>
-      </div>
-    </>
+        </SettingsCard>
+        <SettingsCard title="Emails You Always Get" line="Needed to use your account, so they cannot be turned off.">
+          <ul className="grid gap-1.5 text-sm sm:grid-cols-2" aria-label="Emails that are always sent">
+            {always.map((k) => (
+              <li key={k.id} className="flex items-center gap-1.5">
+                <Mail aria-hidden className="size-3.5 shrink-0 text-muted-foreground" strokeWidth={1.7} />
+                {k.name}
+              </li>
+            ))}
+          </ul>
+        </SettingsCard>
+      </SettingsGrid>
+    </SettingsPage>
   );
 }
