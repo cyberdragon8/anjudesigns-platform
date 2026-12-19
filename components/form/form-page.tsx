@@ -4,7 +4,7 @@ import { ArrowDown, ArrowUp, Check, Plus, X } from "lucide-react";
 import Link from "next/link";
 import { createContext, useContext, useEffect, useId, useRef, useState, type FormEventHandler, type KeyboardEvent, type ReactNode } from "react";
 import { FormProvider, get, useController, useFormContext, useFormState, type FieldValues, type Path, type UseFormReturn } from "react-hook-form";
-import { FieldSectionContext, FormError } from "@/components/form/field";
+import { FieldLayoutContext, FieldLayoutProvider, FieldSectionContext, FormError, HintTip, rowsGrid } from "@/components/form/field";
 import { HelpTip } from "@/components/help-tip";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -16,7 +16,7 @@ import { cn } from "@/lib/utils";
 
 const leaveQuestion = "You have unsaved changes. Leave without saving them?";
 
-type PageContext = { cancel?: () => void; embedded?: boolean; layout?: "stacked" | "settings" };
+type PageContext = { cancel?: () => void; embedded?: boolean; layout?: "stacked" | "rows" | "settings" };
 const FormPageContext = createContext<PageContext>({});
 
 /**
@@ -30,7 +30,8 @@ export function FormPage<T extends FieldValues>({
   label,
   aside,
   embedded,
-  layout = "stacked",
+  layout: layoutAsked = "stacked",
+  hints,
   children,
   className,
   bodyClassName,
@@ -46,16 +47,22 @@ export function FormPage<T extends FieldValues>({
   /** The form sits inside a panel that is already a card, so its sections are divided by lines and not drawn as cards. */
   embedded?: boolean;
   /**
-   * `settings` puts each section's title and description in a column on the left of its fields from 1024px up,
-   * with a hairline between sections, and Cancel at the left of the action bar. For a record's details.
+   * `settings` is for settings and a record's details: each section's title and one line description sit in a
+   * 14rem column on the left from 1024px up, and its fields flow beside it at their own widths, wrapping as they
+   * need, with a hairline between sections and Cancel at the left of the action bar.
+   * `rows` puts every field on a row of its own, label and hint in a 14rem column and the field on the right.
+   * `stacked` (the default) puts labels above fields, two across in a section, for short forms.
    */
-  layout?: "stacked" | "settings";
+  layout?: "stacked" | "rows" | "settings";
+  /** `tip` shows each field's hint as a question mark beside its label, so the rows of a short form line up. */
+  hints?: "below" | "tip";
   children: ReactNode;
   className?: string;
   /** The grid the fields sit in, for a form that lays its fields out itself and has no sections. */
   bodyClassName?: string;
 }) {
   const element = useRef<HTMLFormElement>(null);
+  const layout = layoutAsked;
   const { isDirty, isSubmitting } = form.formState;
   const unsaved = isDirty && !isSubmitting;
 
@@ -89,6 +96,7 @@ export function FormPage<T extends FieldValues>({
   return (
     <FormProvider {...form}>
       <FormPageContext.Provider value={{ cancel, embedded, layout }}>
+        <FieldLayoutProvider rows={layout === "rows"} flow={layout === "settings"} hints={hints}>
         <form
           ref={element}
           onSubmit={onSubmit}
@@ -96,11 +104,12 @@ export function FormPage<T extends FieldValues>({
           noValidate
           aria-label={label}
           // Fields scroll clear of the action bar when they take the focus, so it never covers what is being typed.
-          className={cn("grid items-start gap-5 [&_input]:scroll-mb-28 [&_select]:scroll-mb-28 [&_textarea]:scroll-mb-28", aside ? "xl:grid-cols-[minmax(0,48rem)_17rem] xl:gap-x-6" : embedded ? "" : "max-w-3xl", className)}
+          className={cn("grid items-start gap-5 [&_input]:scroll-mb-28 [&_select]:scroll-mb-28 [&_textarea]:scroll-mb-28", aside ? "xl:grid-cols-[minmax(0,48rem)_17rem] xl:gap-x-6" : embedded ? "" : layout !== "stacked" ? "max-w-5xl" : "max-w-3xl", className)}
         >
-          <div className={cn("grid min-w-0", bodyClassName ?? (layout === "settings" ? "gap-0" : "gap-4"))}>{children}</div>
+          <div className={cn("grid min-w-0", bodyClassName ?? (layout !== "stacked" && embedded ? "gap-0" : "gap-4"))}>{children}</div>
           {aside ? <div className="min-w-0 max-xl:hidden xl:sticky xl:top-6">{aside}</div> : null}
         </form>
+        </FieldLayoutProvider>
       </FormPageContext.Provider>
     </FormProvider>
   );
@@ -114,50 +123,70 @@ export function FormPage<T extends FieldValues>({
 export function FormSection({ title, description, columns = 2, children, className, "data-guide": guide }: { title: string; description?: string; columns?: 1 | 2; children: ReactNode; className?: string; "data-guide"?: string }) {
   const { embedded, layout } = useContext(FormPageContext);
   const fields = <FieldSectionContext.Provider value={{ title }}>{children}</FieldSectionContext.Provider>;
+  const heading = <SectionHeading title={title} description={description} />;
   if (layout === "settings") {
     return (
-      <fieldset data-guide={guide} className={cn("min-w-0 border-t border-border/70 py-6 first:border-t-0 first:pt-0 lg:grid lg:grid-cols-[minmax(0,13rem)_minmax(0,1fr)] lg:gap-x-10", className)}>
+      <fieldset data-guide={guide} className={cn(embedded ? "min-w-0 border-t border-border/70 py-6 first:border-t-0 first:pt-0" : cardSection, "lg:grid lg:grid-cols-[14rem_minmax(0,1fr)] lg:gap-x-8", className)}>
         {/* The legend names the group for screen readers. The title people see sits in the left column. */}
         <legend className="sr-only">{title}</legend>
-        <div className="pb-4 lg:pb-0 lg:pt-0.5">
-          <p aria-hidden className="font-heading text-[1.2rem] leading-tight">
-            {title}
-          </p>
-          {description ? <p className="mt-1 text-sm leading-relaxed text-muted-foreground">{description}</p> : null}
-        </div>
-        <div className="@container min-w-0">
-          <div className={cn("grid gap-x-5", columns === 2 && "@md:grid-cols-2")}>{fields}</div>
-        </div>
+        <div className="min-w-0 pb-3 lg:pb-0 lg:pt-1">{heading}</div>
+        <div className={cn("flex min-w-0 flex-wrap items-start gap-x-5", columns === 1 && "flex-col flex-nowrap")}>{fields}</div>
       </fieldset>
     );
   }
-  if (embedded) {
+  if (layout === "rows") {
+    // One field to a row: the label and hint on the left, the field at its own width on the right.
+    const rows = <div className={cn(rowsGrid, "pt-4")}>{fields}</div>;
     return (
-      <fieldset data-guide={guide} className={cn("min-w-0 border-t border-border/70 pt-6 first:border-t-0 first:pt-0", className)}>
-        <legend className="float-left w-full font-heading text-[1.3rem] leading-tight">{title}</legend>
-        {description ? <p className="clear-both pt-0.5 text-sm leading-relaxed text-muted-foreground">{description}</p> : null}
-        <div className={cn("clear-both grid gap-x-5 pt-3", columns === 2 && "sm:grid-cols-2")}>{fields}</div>
+      <fieldset data-guide={guide} className={cn(embedded ? "min-w-0 border-t border-border/70 py-6 first:border-t-0 first:pt-0" : cardSection, className)}>
+        <legend className="sr-only">{title}</legend>
+        {heading}
+        {rows}
       </fieldset>
     );
   }
   return (
-    <fieldset data-guide={guide} className={cn("min-w-0 rounded-2xl bg-card px-5 pb-3 pt-5 shadow-[var(--shadow-soft)] ring-1 ring-foreground/[0.06] sm:px-7 sm:pb-4 sm:pt-6", className)}>
-      <legend className="float-left w-full font-heading text-[1.5rem] leading-tight">{title}</legend>
-      {description ? <p className="clear-both pt-1 text-sm leading-relaxed text-muted-foreground">{description}</p> : null}
-      <div className={cn("clear-both grid gap-x-5 pt-4", columns === 2 && "sm:grid-cols-2")}>{fields}</div>
+    <fieldset data-guide={guide} className={cn(embedded ? "min-w-0 border-t border-border/70 pt-6 first:border-t-0 first:pt-0" : cardSection, className)}>
+      <legend className="sr-only">{title}</legend>
+      {heading}
+      <div className={cn("grid gap-x-5 pt-3", columns === 2 && "sm:grid-cols-2")}>{fields}</div>
     </fieldset>
+  );
+}
+
+const cardSection = "min-w-0 rounded-2xl bg-card px-5 pb-3 pt-5 shadow-[var(--shadow-soft)] ring-1 ring-foreground/[0.06] sm:px-7 sm:pb-4 sm:pt-6";
+// Descriptions longer than this would wrap in the settings column, so on wide screens they move into a help tip.
+const shortDescription = 34;
+
+/** A section's title, 16px, with its description on one line. A longer description is a help tip on wide screens. */
+function SectionHeading({ title, description }: { title: string; description?: string }) {
+  const long = (description?.length ?? 0) > shortDescription;
+  return (
+    <div aria-hidden={false} className="min-w-0">
+      <div className="flex min-h-6 items-center gap-1.5">
+        <p aria-hidden className="text-base font-medium leading-tight">
+          {title}
+        </p>
+        {description && long ? (
+          <span className="max-lg:hidden">
+            <HintTip text={description} label={`About ${title}`} />
+          </span>
+        ) : null}
+      </div>
+      {description ? <p className={cn("text-[13px] leading-snug text-muted-foreground", long ? "lg:hidden" : "lg:truncate")}>{description}</p> : null}
+    </div>
   );
 }
 
 /** A field that takes the full width of its section. */
 export function Wide({ children, className }: { children: ReactNode; className?: string }) {
   const { layout } = useContext(FormPageContext);
-  return <div className={cn("min-w-0", layout === "settings" ? "@md:col-span-2" : "sm:col-span-2", className)}>{children}</div>;
+  return <div className={cn("min-w-0", layout === "stacked" || layout === undefined ? "sm:col-span-2" : layout === "settings" ? "w-full basis-full" : "", className)}>{children}</div>;
 }
 
 /**
  * Save and Cancel together, on the right. On a long form the bar stays at the bottom of the screen until the end
- * of the form is reached. It says when there are unsaved changes and shows the form's own error. In the settings
+ * of the form is reached. It says when there are unsaved changes and shows the form's own error. In the rows
  * layout Cancel, or a link back, sits on the left instead.
  *
  * With `requireChanges` there is no Save until something has changed. In its place the bar says No Changes, or
@@ -191,7 +220,7 @@ export function FormActions({
   const { isDirty, isSubmitting } = useFormState();
   const saved = useJustSaved(isDirty, isSubmitting);
   const idle = requireChanges && !isDirty && !isSubmitting;
-  const left = layout === "settings";
+  const left = layout === "rows" || layout === "settings";
 
   const leave = cancel ? (
     <Button type="button" variant="ghost" className="pointer-coarse:h-11" disabled={isSubmitting} onClick={cancel}>
@@ -332,6 +361,7 @@ export function RowList<T extends FieldValues>({
   maxItemLength?: number;
 }) {
   const id = useId();
+  const { rows: asRows } = useContext(FieldLayoutContext);
   const { control, formState } = useFormContext<T>();
   const { field } = useController({ control, name });
   const error = (get(formState.errors, name) as { message?: string } | undefined)?.message;
@@ -368,13 +398,21 @@ export function RowList<T extends FieldValues>({
   };
 
   return (
-    <div role="group" aria-labelledby={`${id}-label`} aria-describedby={error ? `${id}-error` : hint ? `${id}-hint` : undefined} className="grid min-w-0 gap-1.5 pb-4">
-      <div className="flex min-h-6 items-center gap-1.5">
-        <span id={`${id}-label`} className="text-sm font-medium leading-none">
-          {label}
-        </span>
-        {tip ? <HelpTip tip={tip} /> : null}
+    <div role="group" aria-labelledby={`${id}-label`} aria-describedby={error ? `${id}-error` : hint ? `${id}-hint` : undefined} className={cn("grid min-w-0", asRows ? "@xl:grid-cols-[16rem_minmax(0,1fr)] @xl:gap-x-8" : "gap-1.5 pb-4")}>
+      <div className={cn("grid content-start gap-0.5", asRows && "pb-1.5 @xl:pb-0 @xl:pt-2.5")}>
+        <div className="flex min-h-6 items-center gap-1.5">
+          <span id={`${id}-label`} className="text-sm font-medium leading-none">
+            {label}
+          </span>
+          {tip ? <HelpTip tip={tip} /> : null}
+        </div>
+        {asRows && hint ? (
+          <p id={`${id}-hint`} className="text-[13px] leading-snug text-muted-foreground">
+            {hint}
+          </p>
+        ) : null}
       </div>
+      <div className="grid min-w-0 max-w-[34rem] gap-1.5">
       {rows.length ? (
         <ol className="grid gap-1.5">
           {rows.map((row, index) => (
@@ -428,11 +466,12 @@ export function RowList<T extends FieldValues>({
           <p id={`${id}-error`} role="alert" className="text-[13px] font-medium text-destructive">
             {error}
           </p>
-        ) : hint ? (
+        ) : hint && !asRows ? (
           <p id={`${id}-hint`} className="text-[13px] text-muted-foreground">
             {hint}
           </p>
         ) : null}
+      </div>
       </div>
     </div>
   );

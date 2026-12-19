@@ -20,19 +20,19 @@ function Fields({ compact }: { compact?: boolean }) {
   return (
     <>
       <FormSection title="Who It Is For" columns={columns}>
-        <TextField<LeadInput> name="clientName" label="Client Name" maxLength={120} autoComplete="off" hint="Who the agreement is with, such as a couple or a company" />
-        <TextField<LeadInput> name="contactName" label="Contact Name" maxLength={120} autoComplete="off" hint="Optional. The person you talk to" />
+        <TextField<LeadInput> name="clientName" label="Client Name" size="md" maxLength={120} autoComplete="off" hint="Who the agreement is with, such as a couple or a company" />
+        <TextField<LeadInput> name="contactName" label="Contact Name" size="md" maxLength={120} autoComplete="off" hint="Optional. The person you talk to" />
         <EmailField<LeadInput> name="email" label="Email Address" />
-        <PhoneField<LeadInput> name="phone" label="Phone" />
+        <PhoneField<LeadInput> name="phone" label="Phone" placeholder="0412 345 678" />
         <Wide>
-          <TextField<LeadInput> name="siteAddress" label="Site Address" maxLength={300} autoComplete="off" hint="The home or site the work is for" />
+          <TextField<LeadInput> name="siteAddress" label="Site Address" size="lg" maxLength={300} autoComplete="off" hint="The home or site the work is for" />
         </Wide>
       </FormSection>
       <FormSection title="The Work" columns={columns}>
         <SelectField<LeadInput> name="source" label="How They Found You" placeholder="Choose" options={leadSources} />
         <SelectField<LeadInput> name="proposalType" label="Proposal Type" placeholder="Not Sure Yet" options={typeOptions} allowEmpty />
         <Wide>
-          <TextField<LeadInput> name="rooms" label="Rooms" maxLength={1500} autoComplete="off" hint="Separate rooms with commas, like Living Room, Dining Room, Main Bedroom" />
+          <TextField<LeadInput> name="rooms" label="Rooms" size="lg" maxLength={1500} autoComplete="off" hint="Separate rooms with commas, like Living Room, Dining Room, Main Bedroom" />
         </Wide>
         <TextField<LeadInput> name="budget" label="Budget Estimate (AUD)" inputMode="decimal" before="$" hint="Their rough budget, including GST" />
         <Wide>
@@ -65,7 +65,7 @@ export function LeadForm({ leadId, initial, compact }: { leadId: string | null; 
   });
 
   return (
-    <FormPage form={form} onSubmit={submit} label={leadId ? "Lead details" : "New lead"} embedded>
+    <FormPage form={form} onSubmit={submit} label={leadId ? "Lead details" : "New lead"} embedded hints="tip">
       <Fields compact={compact} />
       <FormActions submitLabel={leadId ? "Save Lead" : "Add Lead"} error={formError} requireChanges={Boolean(leadId)} />
     </FormPage>

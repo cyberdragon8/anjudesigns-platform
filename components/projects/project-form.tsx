@@ -130,7 +130,7 @@ export function ProjectForm({
       <FormPage form={form} onSubmit={onSubmit} onCancel={() => router.back()} aside={<ProjectSummary control={form.control} />} bodyClassName="gap-5 pb-6">
         <div id="details-project" className={anchor}>
         <FormSection title="Project and Client">
-          <TextField<ProjectInput> name="name" label="Project Name" maxLength={120} placeholder="For example, Paddington Terrace Renovation" autoComplete="off" />
+          <TextField<ProjectInput> name="name" label="Project Name" size="lg" maxLength={120} placeholder="For example, Paddington Terrace Renovation" autoComplete="off" />
           <SelectField<ProjectInput>
             name="clientId"
             label="Client"
@@ -141,11 +141,11 @@ export function ProjectForm({
           />
           {clientId === "new" ? (
             <Wide>
-              <TextField<ProjectInput> name="newClientName" label="New Client Name" maxLength={120} autoComplete="off" hint="Their email and phone can be added on the client's page" />
+              <TextField<ProjectInput> name="newClientName" label="New Client Name" size="md" maxLength={120} autoComplete="off" hint="Their email and phone can be added on the client's page" />
             </Wide>
           ) : null}
           <Wide>
-            <TextField<ProjectInput> name="siteAddress" label="Site Address" maxLength={300} autoComplete="street-address" placeholder="Street, suburb, state and postcode" />
+            <TextField<ProjectInput> name="siteAddress" label="Site Address" size="lg" maxLength={300} autoComplete="street-address" placeholder="Street, suburb, state and postcode" />
           </Wide>
           {!projectId && templates?.length ? (
             <SelectField<ProjectInput>
@@ -162,7 +162,7 @@ export function ProjectForm({
 
         <div id="details-budget" className={anchor}>
         <FormSection title="Budget and Pricing" data-guide="pricing.policy">
-          <div className="grid content-start gap-2">
+          <div className="grid content-start gap-1 pb-4">
             <TextField<ProjectInput> name="budget" label="Client Budget (AUD)" tip="project.budget" inputMode="decimal" before="$" placeholder="85000" hint={budgetHint} />
             <CheckboxField<ProjectInput> name="gstInclusive" label="This Budget Includes GST" tip="project.gst" />
           </div>
