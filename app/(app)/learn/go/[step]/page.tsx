@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
 import { getModule, getStep } from "@/content/learn/modules";
 import { requireContext } from "@/lib/auth/session";
@@ -5,6 +6,8 @@ import { resolveStepHref } from "@/lib/learn/resolve";
 
 // Every screen here needs the signed-in session, so it renders on the server per request.
 export const instant = false;
+
+export const metadata: Metadata = { title: "Learn" };
 
 /**
  * Opens a lesson step's real page for Show Me and Practice. Pages that belong to a record open on the Practice Home

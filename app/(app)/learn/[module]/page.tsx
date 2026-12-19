@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
 import { modulesFor } from "@/content/learn/modules";
 import { requireContext } from "@/lib/auth/session";
@@ -6,6 +7,8 @@ import { progressFor } from "@/lib/learn/queries";
 
 // Every screen here needs the signed-in session, so it renders on the server per request.
 export const instant = false;
+
+export const metadata: Metadata = { title: "Learn" };
 
 /** A module opens where the person left off: the first step not done yet. */
 export default async function LearnModulePage({ params }: { params: Promise<{ module: string }> }) {
