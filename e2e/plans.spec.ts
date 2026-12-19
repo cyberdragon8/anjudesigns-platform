@@ -10,7 +10,7 @@ const field = (page: Page, name: string) => page.getByLabel(name, { exact: true 
 test("floor plans: upload, AI redraw, check and correct, save, view in 3D, and privacy", async ({ page, browser }) => {
   test.setTimeout(180_000);
   await signIn(page, people.pm.email);
-  await page.goto("/projects/new");
+  await page.goto("/projects/new?start=scratch");
   const create = page.locator("form", { has: page.getByRole("button", { name: "Create Project" }) }).filter(shown);
   await create.getByLabel("Project Name").fill("Plan Check");
   await create.getByRole("button", { name: "Create Project" }).click();
@@ -130,7 +130,8 @@ test("floor plans: upload, AI redraw, check and correct, save, view in 3D, and p
   // Drawing a plan by hand starts from the project's rooms and needs a wall before it can be saved.
   await page.goto(`${projectUrl}/plans`);
   await field(page, "Plan Name").fill("Sketch");
-  await button(page, "Or Draw the Plan Yourself").click();
+  await page.getByRole("tab", { name: "Draw It Yourself" }).filter({ visible: true }).click();
+  await button(page, "Start Drawing").click();
   await page.waitForURL(/\/plans\/[0-9a-f-]{36}$/);
   await expect(button(page, /Room Living Room/)).toBeVisible();
   await field(page, "Ceiling Height (mm)").fill("3000");

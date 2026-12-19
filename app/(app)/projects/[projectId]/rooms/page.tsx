@@ -1,17 +1,17 @@
 import type { Metadata } from "next";
 import { HelpTip } from "@/components/help-tip";
 import { budgetUse } from "@/components/projects/budget-bar";
+import { RoomJourneyStrip } from "@/components/projects/room-journey";
 import { RoomsManager } from "@/components/projects/rooms-manager";
 import { SectionHeader } from "@/components/shell/page-header";
-import { RoomSchemeList } from "@/components/schemes/room-scheme-list";
 import { Panel, Stat, StatGrid } from "@/components/ui/panel";
 import { formatDimensions } from "@/lib/format";
 import { summariseBudget } from "@/lib/pricing/budget";
 import { formatMoney, moneyInputValue } from "@/lib/pricing/money";
 import { loadProject } from "@/lib/projects/load";
 import { listRooms } from "@/lib/projects/queries";
+import { loadRoomJourneys } from "@/lib/projects/room-journey-data";
 import { projectSchedule } from "@/lib/projects/workspace";
-import { projectSchemeSummaries } from "@/lib/schemes/queries";
 import { againstBudget } from "@/lib/selection/figures";
 import { mmToMetres } from "@/lib/validation/projects";
 
@@ -22,13 +22,8 @@ export const metadata: Metadata = { title: "Rooms" };
 
 export default async function RoomsPage({ params }: { params: Promise<{ projectId: string }> }) {
   const { ctx, project } = await loadProject(params);
-  const [rooms, schedule, schemeSummaries] = await Promise.all([
-    listRooms(ctx.studio.id, project.id),
-    projectSchedule(ctx.studio.id, project.id),
-    projectSchemeSummaries(ctx.studio.id, project.id),
-  ]);
+  const [rooms, schedule, journeys] = await Promise.all([listRooms(ctx.studio.id, project.id), projectSchedule(ctx.studio.id, project.id), loadRoomJourneys(ctx.studio.id, project.id)]);
   const budget = summariseBudget({ budgetCents: project.budgetCents, gstInclusive: project.gstInclusive, targetMarginBps: project.targetMarginBps, roomBudgets: rooms.map((r) => r.budgetCents) });
-  const base = `/projects/${project.id}`;
 
   // Selected spend per room, on the same GST basis as the room budgets.
   const spendByRoom = new Map(schedule.rooms.map((r) => [r.id, againstBudget(r.totals.sellCents, project.gstInclusive)]));
@@ -57,8 +52,17 @@ export default async function RoomsPage({ params }: { params: Promise<{ projectI
       ) : null}
 
       {rooms.length ? (
-        <Panel className="rise mb-6" flush title="Room Schemes" description="Furnish each room three ways from your suppliers' products, drawn from the inspiration, then choose one.">
-          <RoomSchemeList base={base} rooms={rooms.map((r) => ({ id: r.id, name: r.name, budgetCents: r.budgetCents }))} summaries={schemeSummaries} projectBudgetCents={project.budgetCents} />
+        <Panel className="rise mb-6" flush title="Room Progress" description="Each room goes from inspiration to schemes, then chosen products, then a render. The button shows the next step.">
+          <ul aria-label="Room progress" className="divide-y divide-border/70">
+            {rooms.map((r) => {
+              const journey = journeys.get(r.id);
+              return journey ? (
+                <li key={r.id} className="px-6 py-3.5 sm:px-8">
+                  <RoomJourneyStrip journey={journey} />
+                </li>
+              ) : null;
+            })}
+          </ul>
         </Panel>
       ) : null}
 

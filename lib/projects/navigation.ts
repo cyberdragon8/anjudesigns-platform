@@ -1,82 +1,155 @@
 import type { ProjectGroup } from "@/components/projects/workspace/project-chrome";
-import { unreadText } from "@/lib/messages/unread";
 
 // A project's navigation: its areas and the pages in each. Pure, so the layout only has to place it and the tests
 // can check that every page of a project has exactly one home. A new folder under app/(app)/projects/[projectId]
 // needs a page here (or a place in an existing page's `match`).
+//
+// A count shows only when it means something is waiting on the studio, and always in words, such as "12 to choose".
+// Plain totals, such as how many rooms there are, are never shown in the menu.
 
 const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
 
 export type ProjectNavigationCounts = {
-  /** Ordering and Money show trade cost, so they are only for people allowed to see costs. */
+  /** Ordering and invoices show trade cost, so they are only for people allowed to see costs. */
   showCosts: boolean;
-  rooms: number;
+  /** Selection items with no product chosen yet. */
   itemsToChoose: number;
   unreadMessages: number;
   unreadMail: number;
   openAlerts: number;
-  openTasks: number;
-  documents: number;
+  /** Open tasks past their due date. */
+  overdueTasks: number;
+  /** Items in published presentations the client has not answered yet. */
+  approvalsWaiting: number;
 };
+
+/** What a count means, as the short words shown beside a page, and the longer words read out by screen readers. */
+function needs(count: number, short: string, long: string) {
+  return count > 0 ? { count, countShort: short, countText: long } : {};
+}
 
 export function projectNavigation(base: string, c: ProjectNavigationCounts): ProjectGroup[] {
   return [
-    { key: "overview", label: "Overview", pages: [{ key: "overview", label: "Overview", description: "Where the project stands and what is next.", href: base, match: ["", "edit"] }] },
+    {
+      key: "overview",
+      label: "Overview",
+      icon: "overview",
+      pages: [{ key: "overview", label: "Overview", icon: "overview", description: "Where the project stands and what to do next.", href: base, match: [""] }],
+    },
     {
       key: "design",
       label: "Design",
+      icon: "design",
       pages: [
-        { key: "rooms", label: "Rooms", description: "The rooms in the project and their schemes.", href: `${base}/rooms`, match: ["rooms", "schemes"], count: c.rooms, countText: plural(c.rooms, "room", "rooms") },
-        { key: "selections", label: "Selections", description: "What each room needs and what has been chosen.", href: `${base}/schedule`, match: ["schedule"], count: c.itemsToChoose, countText: plural(c.itemsToChoose, "item to choose", "items to choose"), attention: true },
-        { key: "inspiration", label: "Inspiration", description: "Reference pictures and ideas for the project.", href: `${base}/inspiration`, match: ["inspiration"] },
-        { key: "moodboard", label: "Moodboard", description: "A board of pictures, finishes and notes.", href: `${base}/moodboard`, match: ["moodboard"] },
-        { key: "plans", label: "Plans", description: "Floor plans and furniture layouts.", href: `${base}/plans`, match: ["plans"] },
-        { key: "renders", label: "Renders", description: "Pictures of how each room will look.", href: `${base}/renders`, match: ["renders"] },
-        { key: "finishes", label: "Finishes", description: "Paint, flooring, stone and fabric by room.", href: `${base}/finishes`, match: ["finishes"] },
-        { key: "samples", label: "Samples", description: "Samples requested, received and returned.", href: `${base}/samples`, match: ["samples"] },
-        { key: "fit", label: "Fit Check", description: "Whether each piece fits its room and the way in.", href: `${base}/fit`, match: ["fit"] },
+        { key: "brief", label: "Brief", icon: "brief", description: "What the client wants, the scope and the must haves.", href: `${base}/brief`, match: ["brief"] },
+        { key: "rooms", label: "Rooms", icon: "rooms", description: "Each room, its size and its budget.", href: `${base}/rooms`, match: ["rooms"] },
+        { key: "inspiration", label: "Inspiration", icon: "inspiration", description: "Reference pictures and ideas for the project.", href: `${base}/inspiration`, match: ["inspiration"] },
+        { key: "moodboard", label: "Moodboard", icon: "moodboard", description: "A board of pictures, finishes and notes.", href: `${base}/moodboard`, match: ["moodboard"] },
+        { key: "schemes", label: "Schemes", icon: "schemes", description: "Ways of furnishing each room, to choose from.", href: `${base}/schemes`, match: ["schemes"] },
+        {
+          key: "selections",
+          label: "Selections",
+          icon: "selections",
+          description: "What each room needs and what has been chosen.",
+          href: `${base}/schedule`,
+          match: ["schedule"],
+          ...needs(c.itemsToChoose, `${c.itemsToChoose} to choose`, plural(c.itemsToChoose, "item to choose", "items to choose")),
+        },
+        { key: "renders", label: "Renders", icon: "renders", description: "Pictures of how each room will look.", href: `${base}/renders`, match: ["renders"] },
+        { key: "plans", label: "Plans", icon: "plans", description: "Floor plans and furniture layouts.", href: `${base}/plans`, match: ["plans"] },
+        { key: "finishes", label: "Finishes", icon: "finishes", description: "Paint, flooring, stone and fabric by room.", href: `${base}/finishes`, match: ["finishes"] },
+        { key: "samples", label: "Samples", icon: "samples", description: "Samples requested, received and returned.", href: `${base}/samples`, match: ["samples"] },
+        { key: "fit", label: "Fit Check", icon: "fit", description: "Whether each piece fits its room and the way in.", href: `${base}/fit`, match: ["fit"] },
       ],
     },
     {
       key: "client",
       label: "Client",
+      icon: "client",
       pages: [
-        { key: "presentations", label: "Presentations", description: "Design presentations to share with the client.", href: `${base}/presentations`, match: ["presentations"] },
-        { key: "proposal", label: "Proposal", description: "The priced proposal and its approval.", href: `${base}/proposal`, match: ["proposal"] },
-        { key: "variations", label: "Variations", description: "Changes to scope for the client to approve.", href: `${base}/variations`, match: ["variations"] },
-        { key: "messages", label: "Messages", description: "The conversation with the client.", href: `${base}/messages`, match: ["messages"], count: c.unreadMessages, countText: unreadText(c.unreadMessages), attention: true },
-        { key: "email", label: "Email", description: "Email about this project.", href: `${base}/mail`, match: ["mail"], count: c.unreadMail, countText: plural(c.unreadMail, "unread conversation", "unread conversations"), attention: true },
-        { key: "meetings", label: "Meeting Notes", description: "Notes, decisions and actions from meetings.", href: `${base}/meetings`, match: ["meetings"] },
+        { key: "presentations", label: "Presentations", icon: "presentations", description: "Design presentations to share with the client.", href: `${base}/presentations`, match: ["presentations"] },
+        {
+          key: "approvals",
+          label: "Approvals",
+          icon: "approvals",
+          description: "The proposal and every item waiting on the client.",
+          href: `${base}/approvals`,
+          match: ["approvals", "proposal"],
+          ...needs(c.approvalsWaiting, `${c.approvalsWaiting} waiting`, plural(c.approvalsWaiting, "item waiting on the client", "items waiting on the client")),
+        },
+        { key: "portal", label: "Portal", icon: "portal", description: "Who on the client side can sign in, and what they see.", href: `${base}/portal`, match: ["portal"] },
+        {
+          key: "messages",
+          label: "Messages",
+          icon: "messages",
+          description: "The conversation with the client.",
+          href: `${base}/messages`,
+          match: ["messages"],
+          ...needs(c.unreadMessages, `${c.unreadMessages} unread`, plural(c.unreadMessages, "unread message", "unread messages")),
+        },
+        { key: "meetings", label: "Meeting Notes", icon: "meetings", description: "Notes, decisions and actions from meetings.", href: `${base}/meetings`, match: ["meetings"] },
       ],
     },
     {
       key: "delivery",
       label: "Delivery",
+      icon: "delivery",
       pages: [
-        ...(c.showCosts ? [{ key: "ordering", label: "Ordering", description: "Purchase orders to suppliers.", href: `${base}/orders`, match: ["orders"] }] : []),
-        { key: "receiving", label: "Receiving", description: "What has arrived, and any damage claims.", href: `${base}/receiving`, match: ["receiving"] },
-        { key: "calendar", label: "Calendar", description: "Key dates, deliveries and visits.", href: `${base}/calendar`, match: ["calendar"] },
-        { key: "visits", label: "Site Visits", description: "Measures, photos and notes from site.", href: `${base}/visits`, match: ["visits", "visit"] },
-        { key: "alerts", label: "Price Alerts", description: "Price and stock changes on chosen products.", href: `${base}/alerts`, match: ["alerts"], count: c.openAlerts, countText: plural(c.openAlerts, "open alert", "open alerts"), attention: true },
+        ...(c.showCosts ? [{ key: "orders", label: "Orders", icon: "orders", description: "Stock checks and purchase orders to suppliers.", href: `${base}/orders`, match: ["orders"] }] : []),
+        { key: "deliveries", label: "Deliveries", icon: "deliveries", description: "What is coming, what has arrived, and the calendar.", href: `${base}/receiving`, match: ["receiving", "calendar"] },
+        {
+          key: "mail",
+          label: "Supplier Mail",
+          icon: "mail",
+          description: "Email with suppliers and trades about this project.",
+          href: `${base}/mail`,
+          match: ["mail"],
+          ...needs(c.unreadMail, `${c.unreadMail} unread`, plural(c.unreadMail, "unread conversation", "unread conversations")),
+        },
+        { key: "visits", label: "Site Visits", icon: "visits", description: "Measures, photos and notes from site.", href: `${base}/visits`, match: ["visits", "visit"] },
+        {
+          key: "alerts",
+          label: "Price Alerts",
+          icon: "alerts",
+          description: "Price and stock changes on chosen products.",
+          href: `${base}/alerts`,
+          match: ["alerts"],
+          ...needs(c.openAlerts, `${c.openAlerts} to check`, plural(c.openAlerts, "price alert to check", "price alerts to check")),
+        },
       ],
     },
     {
-      // The area is Budget, so it does not read the same as its first page, Money.
-      key: "money",
+      key: "budget",
       label: "Budget",
+      icon: "budget",
       pages: [
-        ...(c.showCosts ? [{ key: "money", label: "Money", description: "Budget, invoices, payments and margin.", href: `${base}/money`, match: ["money"] }] : []),
-        { key: "time", label: "Time", description: "Hours logged against the project.", href: `${base}/time`, match: ["time"] },
+        { key: "budget", label: "Budget", icon: "budget", description: "The client budget and how it splits across rooms.", href: `${base}/budget`, match: ["budget"] },
+        ...(c.showCosts ? [{ key: "invoices", label: "Invoices", icon: "invoices", description: "Client invoices, supplier bills and payments.", href: `${base}/money`, match: ["money"] }] : []),
+        { key: "variations", label: "Variations", icon: "variations", description: "Changes to scope for the client to approve.", href: `${base}/variations`, match: ["variations"] },
+        { key: "time", label: "Time", icon: "time", description: "Hours logged against the project.", href: `${base}/time`, match: ["time"] },
       ],
     },
     {
       key: "project",
       label: "Project",
+      icon: "project",
       pages: [
-        { key: "tasks", label: "Tasks", description: "What needs doing, by whom and when.", href: `${base}/tasks`, match: ["tasks"], count: c.openTasks, countText: plural(c.openTasks, "open task", "open tasks"), attention: true },
-        { key: "documents", label: "Documents", description: "Contracts, drawings and other files.", href: `${base}/documents`, match: ["documents"], count: c.documents, countText: plural(c.documents, "document", "documents") },
-        { key: "activity", label: "Activity", description: "Everything that has happened, newest first.", href: `${base}/activity`, match: ["activity"] },
+        { key: "details", label: "Details", icon: "details", description: "Name, client, address, budget, dates and brief.", href: `${base}/edit`, match: ["edit"] },
+        {
+          key: "tasks",
+          label: "Tasks",
+          icon: "tasks",
+          description: "What needs doing, by whom and when.",
+          href: `${base}/tasks`,
+          match: ["tasks"],
+          ...needs(c.overdueTasks, `${c.overdueTasks} overdue`, plural(c.overdueTasks, "overdue task", "overdue tasks")),
+        },
+        { key: "documents", label: "Documents", icon: "documents", description: "Contracts, drawings and other files.", href: `${base}/documents`, match: ["documents"] },
+        { key: "team", label: "Team", icon: "team", description: "The designer in charge and who else is involved.", href: `${base}/team`, match: ["team"] },
+        { key: "settings", label: "Settings", icon: "settings", description: "Project stage, pricing and setup.", href: `${base}/settings`, match: ["settings"] },
+        { key: "activity", label: "Activity", icon: "activity", description: "Everything that has happened, newest first.", href: `${base}/activity`, match: ["activity"] },
       ],
     },
   ];
 }
+

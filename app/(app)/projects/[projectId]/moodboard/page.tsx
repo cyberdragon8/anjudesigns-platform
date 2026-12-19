@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { RoomFilter } from "@/components/projects/workspace/room-filter";
 import { Swatches } from "@/components/inspiration/image";
 import { BoardEditor } from "@/components/moodboard/board-editor";
 import { secondAction } from "@/components/projects/workspace/ui";
@@ -8,7 +9,6 @@ import type { BoardImages } from "@/components/moodboard/board-view";
 import { boardFor, loadBoardSources } from "@/lib/moodboards/queries";
 import { loadProject } from "@/lib/projects/load";
 import { listRooms } from "@/lib/projects/queries";
-import { cn } from "@/lib/utils";
 
 // Every screen here needs the signed-in session, so it renders on the server per request.
 export const instant = false;
@@ -32,7 +32,6 @@ export default async function MoodboardPage({ params, searchParams }: { params: 
   for (const item of board.doc.items) if (item.kind === "inspiration" && item.refId && !(item.refId in images)) images[item.refId] = `/api/inspiration/${item.refId}/image`;
 
   const pdfHref = `/api/projects/${project.id}/moodboard-pdf${room ? `?room=${room.id}` : ""}`;
-  const scopeLink = (id: string | null) => `/projects/${project.id}/moodboard${id ? `?room=${id}` : ""}`;
 
   return (
     <>
@@ -47,25 +46,7 @@ export default async function MoodboardPage({ params, searchParams }: { params: 
         </Link>
       </SectionHeader>
 
-      {rooms.length ? (
-        <nav aria-label="Boards" className="-mt-1 mb-4 max-w-full overflow-x-auto overscroll-x-contain [scrollbar-width:none]">
-          <ul className="flex w-max items-center gap-x-4 text-sm">
-            <li aria-hidden className="text-muted-foreground">
-              Board
-            </li>
-            {[{ id: null as string | null, name: "Whole Project" }, ...rooms.map((r) => ({ id: r.id as string | null, name: r.name }))].map((r) => {
-              const current = (room?.id ?? null) === r.id;
-              return (
-                <li key={r.id ?? "project"}>
-                  <Link href={scopeLink(r.id)} aria-current={current ? "page" : undefined} className={cn("inline-flex h-11 items-center whitespace-nowrap transition-colors pointer-fine:h-8", current ? "font-medium text-foreground underline decoration-2 underline-offset-[6px]" : "text-muted-foreground hover:text-foreground")}>
-                    {r.name}
-                  </Link>
-                </li>
-              );
-            })}
-          </ul>
-        </nav>
-      ) : null}
+      {rooms.length ? <RoomFilter className="-mt-1 mb-4" label="Board" value={room?.id ?? ""} rooms={rooms.map((r) => ({ id: r.id, name: r.name }))} /> : null}
 
       <section className="rise" aria-label="Arrange the moodboard">
         {/* Keyed by scope so switching rooms starts a fresh editor with its own history. */}

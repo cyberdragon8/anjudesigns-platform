@@ -11,12 +11,14 @@ import { HelpTip } from "@/components/help-tip";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
+import { RoomJourneyStrip } from "@/components/projects/room-journey";
+import type { RoomJourney } from "@/lib/projects/room-journey";
 import { cn } from "@/lib/utils";
 
 const failure = "That did not work. Check your connection and try again.";
 const selectClass = "h-11 w-full rounded-md border border-input bg-card px-3.5 text-sm";
 
-export type RenderRoom = { id: string; name: string; selected: number; photos: { id: string; label: string }[] };
+export type RenderRoom = { id: string; name: string; selected: number; photos: { id: string; label: string }[]; journey?: RoomJourney | null };
 
 // Refreshes the page every few seconds while a render is being made.
 export function RenderWatcher() {
@@ -108,7 +110,7 @@ export function NewRender({ projectId, rooms, defaultRoomId }: { projectId: stri
                 {roomError}
               </p>
             ) : room ? (
-              <p className={room.selected === 0 ? "text-[13px] font-medium" : "text-[13px] text-muted-foreground"}>{room.selected === 0 ? "No products are chosen for this room yet. Propose schemes for it and choose one first." : room.selected === 1 ? "1 chosen product will be shown, and nothing else." : `${room.selected} chosen products will be shown, and nothing else.`}</p>
+              room.selected === 0 ? null : <p className="text-[13px] text-muted-foreground">{room.selected === 1 ? "1 chosen product will be shown, and nothing else." : `${room.selected} chosen products will be shown, and nothing else.`}</p>
             ) : null}
           </div>
         </div>
@@ -130,13 +132,19 @@ export function NewRender({ projectId, rooms, defaultRoomId }: { projectId: stri
           </div>
         </div>
       </div>
+      {room?.selected === 0 && room.journey ? (
+        <div role="status" className="rounded-xl bg-muted/60 p-4 ring-1 ring-foreground/[0.06]">
+          <p className="mb-3 text-[15px] font-medium">The {room.name} has no products chosen yet. A render shows the chosen products, so do these steps first.</p>
+          <RoomJourneyStrip journey={room.journey} big showName={false} />
+        </div>
+      ) : null}
       <NotesField id={notesField} value={notes} onChange={setNotes} error={notesError} />
       <FormError message={formError} />
-      <div className="flex items-center gap-3">
+      <div className="flex flex-wrap items-center gap-3">
         <Button type="submit" disabled={busy || room?.selected === 0}>
           {busy ? "Starting" : "Make Render"}
         </Button>
-        <p className="text-[13px] text-muted-foreground">Takes about a minute.</p>
+        <p className="text-[13px] text-muted-foreground">{room?.selected === 0 ? "Choose products for this room first." : "Takes about a minute."}</p>
       </div>
     </form>
   );

@@ -43,7 +43,7 @@ test("ordering: stock check, supplier reply by webhook, purchase order and track
   const projectUrl = page.url();
 
   // Nothing selected yet.
-  await projectTab(page, "Ordering").click();
+  await projectTab(page, "Orders").click();
   await expect(text(page, "Nothing is selected yet.")).toBeVisible();
 
   await page.goto(`${projectUrl}/rooms`);

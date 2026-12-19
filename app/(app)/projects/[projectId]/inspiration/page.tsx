@@ -6,12 +6,15 @@ import { StoredImage, Swatches } from "@/components/inspiration/image";
 import { PendingWatcher, RetryAnalysisButton } from "@/components/inspiration/item-form";
 import { StyleProfileForm } from "@/components/inspiration/style-profile-form";
 import { SectionHeader } from "@/components/shell/page-header";
+import { RoomJourneyStrip } from "@/components/projects/room-journey";
+import { RoomFilter } from "@/components/projects/workspace/room-filter";
 import { emptyLine, imageGrid, imageTile, quiet, secondAction } from "@/components/projects/workspace/ui";
 import { Panel, Pill } from "@/components/ui/panel";
 import { formatTimestamp } from "@/lib/format";
 import { getStyleProfile, listBoards, listInspiration } from "@/lib/inspiration/queries";
 import { loadProject } from "@/lib/projects/load";
 import { listRooms } from "@/lib/projects/queries";
+import { loadRoomJourneys } from "@/lib/projects/room-journey-data";
 import { profileToForm, sourceLabels } from "@/lib/validation/inspiration";
 import { cn } from "@/lib/utils";
 
@@ -47,7 +50,8 @@ export default async function InspirationPage({ params, searchParams }: { params
   const rooms = await listRooms(ctx.studio.id, project.id);
   const requested = (await searchParams).room;
   const room = rooms.find((r) => r.id === requested) ?? null;
-  const [items, boards, profile] = await Promise.all([listInspiration(ctx.studio.id, project.id), listBoards(ctx.studio.id, project.id), getStyleProfile(ctx.studio.id, project.id, room?.id ?? null)]);
+  const [items, boards, profile, journeys] = await Promise.all([listInspiration(ctx.studio.id, project.id), listBoards(ctx.studio.id, project.id), getStyleProfile(ctx.studio.id, project.id, room?.id ?? null), loadRoomJourneys(ctx.studio.id, project.id)]);
+  const journey = room ? journeys.get(room.id) : undefined;
 
   const visible = room ? items.filter((i) => i.roomId === room.id) : items;
   const inspiration = visible.filter((i) => i.source !== "photo");
@@ -67,25 +71,15 @@ export default async function InspirationPage({ params, searchParams }: { params
       </SectionHeader>
 
       {rooms.length ? (
-        <nav aria-label="Show inspiration for" className="rise -mt-1 mb-5 max-w-full overflow-x-auto overscroll-x-contain [scrollbar-width:none]">
-          <div className="flex w-max items-center gap-x-4 text-sm">
-            <span className="text-muted-foreground">Show</span>
-            {[{ id: "", name: "Whole Project" }, ...rooms].map((r) => {
-              const active = (room?.id ?? "") === r.id;
-              return (
-                <Link
-                  key={r.id || "all"}
-                  href={r.id ? `${base}?room=${r.id}` : base}
-                  aria-current={active ? "page" : undefined}
-                  className={cn("inline-flex h-11 items-center whitespace-nowrap transition-colors pointer-fine:h-8", active ? "font-medium text-foreground underline decoration-2 underline-offset-[6px]" : "text-muted-foreground hover:text-foreground")}
-                >
-                  {r.name}
-                </Link>
-              );
-            })}
-          </div>
-        </nav>
+        <RoomFilter
+          className="rise -mt-1 mb-5"
+          value={room?.id ?? ""}
+          rooms={rooms.map((r) => ({ id: r.id, name: r.name, count: items.filter((i) => i.roomId === r.id).length }))}
+          total={items.length}
+          noun={["picture", "pictures"]}
+        />
       ) : null}
+      {journey ? <RoomJourneyStrip journey={journey} className="rise mb-5" /> : null}
 
       {pending || failed ? (
         <p role="status" className="mb-5 rounded-xl bg-brand/10 px-4 py-2.5 text-sm leading-relaxed text-foreground">

@@ -9,7 +9,7 @@ const figure = (page: Page, label: string) => page.locator("dl > div", { hasText
 const briefText = `Hi team, we would love your help refreshing our family home in Hawthorne. We want a warm, relaxed coastal feel in the living room, dining room and main bedroom. Our budget is $88,000 including GST and we need it finished before the end of March.`;
 
 async function createProject(page: Page, name: string, budget = "110000") {
-  await page.goto("/projects/new");
+  await page.goto("/projects/new?start=scratch");
   const form = page.locator("form", { has: page.getByRole("button", { name: "Create Project" }).filter({ visible: true }) });
   await form.getByLabel("Project Name").filter({ visible: true }).fill(name);
   await form.getByLabel("Client Budget (AUD)").filter({ visible: true }).fill(budget);
@@ -24,7 +24,7 @@ test.describe("projects", () => {
   });
 
   test("project form validates, then budget, GST and margin add up", async ({ page }) => {
-    await page.goto("/projects/new");
+    await page.goto("/projects/new?start=scratch");
     const form = page.locator("form", { has: page.getByRole("button", { name: "Create Project" }).filter({ visible: true }) });
     await form.getByRole("button", { name: "Create Project" }).filter({ visible: true }).click();
     await expect(errors(page)).toHaveText(["Enter a project name"]);
@@ -38,7 +38,7 @@ test.describe("projects", () => {
     await expect(page.getByText("Enter an amount like 45000 or 45,000.50").filter({ visible: true })).toBeVisible();
     await expect(page.getByText("The target date cannot be before the start date").filter({ visible: true })).toBeVisible();
     await expect(page.getByText("Enter a percentage between 0 and 90").filter({ visible: true })).toBeVisible();
-    await expect(page).toHaveURL(/\/projects\/new$/);
+    await expect(page).toHaveURL(/\/projects\/new\?start=scratch$/);
 
     await form.getByLabel("Client Budget (AUD)").filter({ visible: true }).fill("110,000");
     await form.getByLabel("Target Completion Date").filter({ visible: true }).fill("2027-05-28");
@@ -50,11 +50,15 @@ test.describe("projects", () => {
 
     await expect(page.getByRole("heading", { level: 1 }).filter({ visible: true })).toHaveText("Paddington Terrace");
     await expect(page.getByText("Morgan Lee").filter({ visible: true })).toBeVisible();
+    // The overview has the key numbers and the dates; the full budget breakdown is on the Budget page.
+    await expect(page.getByRole("region", { name: "Key Numbers" }).filter({ visible: true })).toContainText("$110,000");
+    await expect(page.getByText("1 Mar 2027 to 28 May 2027").filter({ visible: true })).toBeVisible();
+    await projectTab(page, "Budget").click();
+    await page.waitForURL(/\/budget$/);
     await expect(figure(page, "Client Budget Including GST")).toHaveText("$110,000");
     await expect(figure(page, "Before GST")).toHaveText("$100,000");
     await expect(figure(page, "Target Margin (25%)")).toHaveText("$25,000");
     await expect(figure(page, "Most to Spend With Suppliers")).toHaveText("$75,000");
-    await expect(page.getByText("1 Mar 2027 to 28 May 2027").filter({ visible: true })).toBeVisible();
   });
 
   test("rooms can be added, edited and removed, and over allocation is flagged", async ({ page }) => {
@@ -101,11 +105,17 @@ test.describe("projects", () => {
 
   test("stage changes are saved", async ({ page }) => {
     await createProject(page, "Stage Check");
+    // The overview shows the stage; it is changed under Project, Settings.
+    await expect(page.locator("[data-guide='project.stage-bar'] [aria-current=step]").filter({ visible: true })).toContainText("Brief");
+    await projectTab(page, "Settings").click();
+    await page.waitForURL(/\/settings$/);
     const stages = page.getByRole("radiogroup", { name: "Project stage" }).filter({ visible: true });
     await stages.getByRole("radio", { name: /Selection/ }).click();
     await expect(page.getByText("Stage updated").filter({ visible: true })).toBeVisible();
     await page.reload();
     await expect(stages.getByRole("radio", { name: /Selection/ })).toHaveAttribute("aria-checked", "true");
+    await projectTab(page, "Overview").click();
+    await expect(page.locator("[data-guide='project.stage-bar'] [aria-current=step]").filter({ visible: true })).toContainText("Design");
     await page.goto("/projects");
     await expect(page.getByRole("link", { name: /Stage Check/ }).filter({ visible: true })).toContainText("Selection");
   });
@@ -113,37 +123,40 @@ test.describe("projects", () => {
   test("the next step, room budget bars and activity follow the project", async ({ page }) => {
     await createProject(page, "Flow Check", "");
     const next = page.getByRole("region", { name: "Next step" }).filter({ visible: true });
-    await expect(next.getByRole("heading", { level: 2 })).toHaveText("Add the Budget");
-
-    await next.getByRole("link", { name: "Set the Budget" }).click();
-    await page.waitForURL(/\/edit$/);
-    await page.getByLabel("Client Budget (AUD)").filter({ visible: true }).fill("50000");
-    await page.getByRole("button", { name: "Save Project" }).filter({ visible: true }).click();
-    await page.waitForURL(/\/projects\/[0-9a-f-]{36}$/);
-    await expect(next.getByRole("heading", { level: 2 })).toHaveText("Add Rooms");
-    await next.getByRole("link", { name: "Go to Rooms" }).click();
+    // A new project starts at Brief: the rooms and their sizes come first.
+    await expect(next.getByRole("heading", { level: 2 })).toHaveText("Add the Rooms and Their Sizes");
+    await expect(next.getByRole("link", { name: "Show Me How" })).toHaveAttribute("href", "/learn/project-setup");
+    await next.getByRole("link", { name: "Add Rooms" }).click();
     await page.waitForURL(/\/rooms$/);
     await expect(projectTab(page, "Rooms")).toHaveAttribute("aria-current", "page");
 
     await page.getByRole("button", { name: "Add a Room" }).filter({ visible: true }).click();
     const add = page.getByRole("form", { name: "Add room" }).filter({ visible: true });
     await add.getByLabel("Room Name").filter({ visible: true }).fill("Living Room");
+    await add.getByLabel("Length (m)").filter({ visible: true }).fill("5");
+    await add.getByLabel("Width (m)").filter({ visible: true }).fill("4");
     await add.getByLabel("Room Budget (AUD)").filter({ visible: true }).fill("20000");
     await add.getByRole("button", { name: "Add Room" }).filter({ visible: true }).click();
     await expect(page.getByRole("button", { name: "Edit Living Room" }).filter({ visible: true })).toBeVisible();
-    // The room's budget bar, with nothing selected yet, and the room counted on its tab.
+    // The room's budget bar, with nothing selected yet, and its steps from inspiration to a render.
     await expect(page.getByText("$0 selected of $20,000").filter({ visible: true })).toBeVisible();
-    await expect(projectTab(page, "Rooms")).toHaveAccessibleName(/1 room/);
+    await expect(page.getByRole("list", { name: "Room progress" }).filter({ visible: true }).getByRole("link", { name: /Add Inspiration/ })).toHaveAttribute("href", /\/inspiration\?room=/);
 
     await projectTab(page, "Overview").click();
     await page.waitForURL(/\/projects\/[0-9a-f-]{36}$/);
+    await expect(next.getByRole("heading", { level: 2 })).toHaveText("Add the Client Budget");
+    await next.getByRole("link", { name: "Add the Budget" }).click();
+    await page.waitForURL(/\/edit$/);
+    await page.getByLabel("Client Budget (AUD)").filter({ visible: true }).fill("50000");
+    await page.getByRole("button", { name: "Save Project" }).filter({ visible: true }).click();
+    await page.waitForURL(/\/projects\/[0-9a-f-]{36}$/);
     await expect(next.getByRole("heading", { level: 2 })).toHaveText("Add Inspiration");
-    await expect(next.getByRole("link", { name: "Collect Inspiration" })).toHaveAttribute("href", /\/inspiration$/);
+    await expect(next.getByRole("link", { name: "Add Inspiration" })).toHaveAttribute("href", /\/inspiration$/);
 
     // Activity, newest first, in plain words, grouped under today.
     const activity = page.locator("#activity").filter({ visible: true });
     await expect(activity.getByRole("region", { name: "Today" })).toBeVisible();
-    await expect(activity.getByRole("listitem")).toHaveText([/Parker added a room/, /Parker updated the project details/, /Parker created the project/]);
+    await expect(activity.getByRole("listitem")).toHaveText([/Parker updated the project details/, /Parker added a room/, /Parker created the project/]);
     await expect(activity.getByRole("link", { name: "Show All" })).toHaveCount(0);
 
     await page.goto(`${page.url()}/activity`);
@@ -152,7 +165,7 @@ test.describe("projects", () => {
   });
 
   test("pasted document becomes a reviewed draft before anything is saved", async ({ page }) => {
-    await page.goto("/projects/new");
+    await page.goto("/projects/new?start=document");
     const panel = page.getByRole("form", { name: "Import a document" }).filter({ visible: true });
     await panel.getByRole("tab", { name: "Paste Text" }).filter({ visible: true }).click();
     await panel.getByLabel("Document Text").filter({ visible: true }).fill("Too short");
@@ -172,7 +185,7 @@ test.describe("projects", () => {
     const other = await page.context().newPage();
     await other.goto(projectUrl);
     await expect(other.getByRole("heading", { level: 1 }).filter({ visible: true })).toHaveText("Untitled Project");
-    await expect(other.getByText("No rooms yet.").filter({ visible: true })).toBeVisible();
+    await expect(other.getByRole("region", { name: "Next step" }).filter({ visible: true }).getByRole("heading", { level: 2 })).toHaveText("Add the Rooms and Their Sizes");
     await other.close();
 
     await page.getByLabel("Client Budget (AUD)").filter({ visible: true }).fill("nope");
@@ -187,9 +200,9 @@ test.describe("projects", () => {
     await page.waitForURL(/\/projects\/[0-9a-f-]{36}$/);
     await expect(page.getByRole("heading", { level: 1 }).filter({ visible: true })).toHaveText("Hawthorne Family Home Refresh");
     await expect(page.getByText("Priya Raman, 12 Example Street, Hawthorne QLD 4171").filter({ visible: true })).toBeVisible();
+    await projectTab(page, "Budget").click();
     await expect(figure(page, "Client Budget Including GST")).toHaveText("$88,000");
     await expect(figure(page, "Allocated to Rooms")).toHaveText("$62,000");
-    await expect(page.getByText("Applied to project").filter({ visible: true })).toBeVisible();
     await projectTab(page, "Rooms").click();
     await expect(page.getByRole("button", { name: "Edit Living Room" }).filter({ visible: true })).toBeVisible();
     await expect(page.getByRole("button", { name: "Edit Main Bedroom" }).filter({ visible: true })).toBeVisible();
@@ -201,22 +214,23 @@ test.describe("projects", () => {
 
   test("uploaded file is checked, stored privately and read into a draft", async ({ page }) => {
     await createProject(page, "Upload Check", "50000");
-    // Documents are imported on their own tab, reached from the overview.
-    await page.getByRole("link", { name: "Import a Proposal or Specification" }).filter({ visible: true }).click();
+    // Documents are imported on their own page, under Project.
+    await projectTab(page, "Documents").click();
     await page.waitForURL(/\/documents$/);
     const panel = page.getByRole("form", { name: "Import a document" }).filter({ visible: true });
 
     await panel.getByRole("button", { name: "Read This Document" }).filter({ visible: true }).click();
     await expect(page.getByText("Choose a file to upload").filter({ visible: true })).toBeVisible();
-    await panel.getByLabel("File").filter({ visible: true }).setInputFiles({ name: "photo.png", mimeType: "image/png", buffer: Buffer.from("not a document") });
+    await panel.getByLabel("File", { exact: true }).filter({ visible: true }).setInputFiles({ name: "photo.png", mimeType: "image/png", buffer: Buffer.from("not a document") });
     await expect(page.getByText("Upload a PDF, Word (.docx) or text file").filter({ visible: true })).toBeVisible();
 
-    await panel.getByLabel("File").filter({ visible: true }).setInputFiles({ name: "client brief.txt", mimeType: "text/plain", buffer: Buffer.from(briefText) });
+    await panel.getByLabel("File", { exact: true }).filter({ visible: true }).setInputFiles({ name: "client brief.txt", mimeType: "text/plain", buffer: Buffer.from(briefText) });
     await panel.getByRole("button", { name: "Read This Document" }).filter({ visible: true }).click();
     await page.waitForURL(/\/documents\/[0-9a-f-]{36}$/, { timeout: 30_000 });
     await expect(page.getByText("Check this draft before applying it.").filter({ visible: true })).toBeVisible({ timeout: 30_000 });
     await page.getByRole("button", { name: "Apply to Project" }).filter({ visible: true }).click();
     await page.waitForURL(/\/projects\/[0-9a-f-]{36}$/);
+    await projectTab(page, "Documents").click();
     await expect(page.getByRole("link", { name: "client brief.txt" }).filter({ visible: true })).toBeVisible();
     await projectTab(page, "Rooms").click();
     await expect(page.getByRole("button", { name: "Edit Dining Room" }).filter({ visible: true })).toBeVisible();
@@ -224,7 +238,8 @@ test.describe("projects", () => {
 
   test("proposal can be written, edited, saved and downloaded as a PDF", async ({ page }) => {
     await createProject(page, "Proposal Check");
-    await projectTab(page, "Proposal").click();
+    await projectTab(page, "Approvals").click();
+    await page.getByRole("link", { name: "Open Proposal" }).filter({ visible: true }).click();
     await page.waitForURL(/\/proposal$/);
     const start = page.getByRole("form", { name: "Write a proposal" }).filter({ visible: true });
     await start.getByLabel("Design Fee Including GST (AUD)").filter({ visible: true }).fill("abc");
@@ -301,7 +316,7 @@ test.describe("projects", () => {
 
 test("a designer can run projects but cannot change the margin", async ({ page }) => {
   await signIn(page, people.pmDesigner.email);
-  await page.goto("/projects/new");
+  await page.goto("/projects/new?start=scratch");
   const form = page.locator("form", { has: page.getByRole("button", { name: "Create Project" }).filter({ visible: true }) });
   await expect(form.getByLabel("Target Studio Margin (%)").filter({ visible: true })).toHaveAttribute("readonly", "");
   await form.getByLabel("Project Name").filter({ visible: true }).fill("Designer Project");
@@ -311,6 +326,7 @@ test("a designer can run projects but cannot change the margin", async ({ page }
   await form.getByLabel("Target Studio Margin (%)").filter({ visible: true }).fill("5");
   await form.getByRole("button", { name: "Create Project" }).filter({ visible: true }).click();
   await page.waitForURL(/\/projects\/[0-9a-f-]{36}$/);
+  await projectTab(page, "Budget").click();
   await expect(figure(page, "Target Margin (25%)")).toHaveText("$25,000");
 });
 

@@ -2,6 +2,7 @@
 
 import { zodResolver } from "@hookform/resolvers/zod";
 import { upload } from "@vercel/blob/client";
+import { Link2, PenLine, Pin, Upload } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useId, useState } from "react";
 import { FormProvider, useForm } from "react-hook-form";
@@ -10,6 +11,7 @@ import { getUploadPrefix } from "@/app/(app)/projects/actions";
 import { addBoard, generateConcepts, previewLink, registerImageUpload, saveLinkImages } from "@/app/(app)/projects/inspiration-actions";
 import { applyServerErrors, FormError, SelectField, TextAreaField, TextField } from "@/components/form/field";
 import { HelpTip } from "@/components/help-tip";
+import { MethodTiles, type MethodTile } from "@/components/projects/workspace/method-tiles";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { checkImageUpload } from "@/lib/inspiration/image-type";
@@ -290,38 +292,28 @@ function DescribeTab({ projectId, rooms, roomId, onDone }: Props & { onDone: () 
   );
 }
 
-const tabs = [
-  { id: "link", label: "From a Link" },
-  { id: "upload", label: "Upload" },
-  { id: "pinterest", label: "Pinterest Board" },
-  { id: "describe", label: "Describe a Look" },
-] as const;
+type Method = "link" | "upload" | "pinterest" | "describe";
+const tabs: MethodTile<Method>[] = [
+  { id: "link", title: "From a Link", line: "Paste a web page and pick its pictures.", icon: Link2 },
+  { id: "upload", title: "Upload Photos", line: "Add pictures from your computer or phone.", icon: Upload },
+  { id: "pinterest", title: "Pinterest Board", line: "Bring in every pin from a public board.", icon: Pin },
+  { id: "describe", title: "Describe a Look", line: "Write a few words and get concept images.", icon: PenLine },
+];
 
 export function AddInspiration(props: Props) {
   const router = useRouter();
-  const [tab, setTab] = useState<(typeof tabs)[number]["id"]>("link");
+  const [tab, setTab] = useState<Method>("link");
   const onDone = () => router.refresh();
 
   return (
-    <div className="max-w-3xl">
-      <div role="tablist" aria-label="Ways to add inspiration" className="mb-4 flex flex-wrap gap-x-5 border-b border-border/70">
-        {tabs.map((t) => (
-          <button
-            key={t.id}
-            type="button"
-            role="tab"
-            aria-selected={tab === t.id}
-            className={cn("-mb-px h-11 cursor-pointer whitespace-nowrap border-b-2 text-sm transition-colors pointer-fine:h-9", tab === t.id ? "border-foreground font-medium text-foreground" : "border-transparent text-muted-foreground hover:text-foreground")}
-            onClick={() => setTab(t.id)}
-          >
-            {t.label}
-          </button>
-        ))}
+    <div className="max-w-4xl">
+      <MethodTiles label="Ways to add inspiration" tiles={tabs} value={tab} onChange={setTab} className="mb-5" />
+      <div role="tabpanel" aria-label={tabs.find((t) => t.id === tab)?.title} className="max-w-3xl">
+        {tab === "link" ? <LinkTab {...props} onDone={onDone} /> : null}
+        {tab === "upload" ? <UploadTab {...props} onDone={onDone} /> : null}
+        {tab === "pinterest" ? <BoardTab {...props} onDone={onDone} /> : null}
+        {tab === "describe" ? <DescribeTab {...props} onDone={onDone} /> : null}
       </div>
-      {tab === "link" ? <LinkTab {...props} onDone={onDone} /> : null}
-      {tab === "upload" ? <UploadTab {...props} onDone={onDone} /> : null}
-      {tab === "pinterest" ? <BoardTab {...props} onDone={onDone} /> : null}
-      {tab === "describe" ? <DescribeTab {...props} onDone={onDone} /> : null}
     </div>
   );
 }

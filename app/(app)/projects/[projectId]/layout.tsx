@@ -1,8 +1,6 @@
-import { Pencil } from "lucide-react";
 import type { Metadata } from "next";
-import Link from "next/link";
 import { DesignerPicker } from "@/components/projects/workspace/designer-picker";
-import { OnOverview, ProjectCrumbs, ProjectTabs, ProjectTitle } from "@/components/projects/workspace/project-chrome";
+import { OffOverview, OnOverview, ProjectCrumbs, ProjectTabs, ProjectTitle } from "@/components/projects/workspace/project-chrome";
 import { WorkspaceBody } from "@/components/projects/workspace/workspace-body";
 import { HelpIconLink } from "@/components/shell/page-header";
 import { can } from "@/lib/auth/permissions";
@@ -16,10 +14,11 @@ import { formatMoney } from "@/lib/pricing/money";
 import { listDesigners } from "@/lib/projects/designers";
 import { projectNavigation } from "@/lib/projects/navigation";
 import { loadProject } from "@/lib/projects/load";
+import { loadProjectFlow } from "@/lib/projects/flow";
+import { countOverdueTasks } from "@/lib/projects/overview-data";
 import { loadWorkspaceSummary, projectSchedule } from "@/lib/projects/workspace";
 import { scheduleMarginLines } from "@/lib/selection/margin-lines";
 import { countOpenAlerts } from "@/lib/sourcing/alerts-server";
-import { countOpenTasks } from "@/lib/tasks/queries";
 import { accentSolid, stageAccent } from "@/lib/ui/accents";
 import { cn } from "@/lib/utils";
 import { stageLabel } from "@/lib/validation/projects";
@@ -42,13 +41,16 @@ export async function generateMetadata({ params }: LayoutProps<"/projects/[proje
 export default async function ProjectLayout({ children, params }: LayoutProps<"/projects/[projectId]">) {
   const { ctx, project, client } = await loadProject(params);
   const showCosts = can({ platformRole: ctx.user.platformRole, role: ctx.role }, "projects.view_costs");
-  // The counts on the Email and Price Alerts tabs are extras: a problem reading one never stops the project showing.
-  const [summary, designers, openAlerts, unreadMail, openTasks] = await Promise.all([
+  // The words beside menu pages, such as "12 to choose", are extras: a problem reading one never stops the project showing.
+  const [summary, designers, openAlerts, unreadMail, overdueTasks, approvalsWaiting] = await Promise.all([
     loadWorkspaceSummary(ctx.studio.id, project.id, project.gstInclusive),
     listDesigners(ctx.studio.id),
     countOpenAlerts(ctx.studio.id, project.id).catch(() => 0),
     unreadProjectMailCount(ctx.studio.id, ctx.user.id, project.id).catch(() => 0),
-    countOpenTasks(ctx.studio.id, project.id).catch(() => 0),
+    countOverdueTasks(ctx.studio.id, project.id).catch(() => 0),
+    loadProjectFlow(ctx.studio.id, project.id)
+      .then((flow) => flow.approvals.waiting)
+      .catch(() => 0),
   ]);
   const base = `/projects/${project.id}`;
   // Margin health against the project's target and the studio's guardrails, for people allowed to see costs.
@@ -68,19 +70,18 @@ export default async function ProjectLayout({ children, params }: LayoutProps<"/
 
   const groups = projectNavigation(base, {
     showCosts,
-    rooms: summary.rooms,
     itemsToChoose: summary.itemsToChoose,
     unreadMessages: summary.unreadMessages,
     unreadMail,
     openAlerts,
-    openTasks,
-    documents: summary.documents,
+    overdueTasks,
+    approvalsWaiting,
   });
 
   return (
     // The navigation sits under the phone's top bar, and at the very top once the side menu shows instead. It is one
-    // row on phones and tablets and two rows on wide screens, and the same height on every page.
-    <div className="[--tabs-h:3rem] [--tabs-top:3.75rem] lg:[--tabs-h:5.75rem] lg:[--tabs-top:0px] lg:pointer-fine:[--tabs-h:5.25rem]">
+    // row of areas, plus a row of the current area's pages when the area has more than one.
+    <div className="[--tabs-h:3.25rem] [--tabs-top:3.75rem] has-[[data-page-row]]:[--tabs-h:6.3rem] lg:[--tabs-top:0px]">
       <header className="rise -mt-2 sm:-mt-5">
         <ProjectCrumbs base={base} name={project.name} />
         <div className="flex flex-wrap items-start justify-between gap-x-8 gap-y-3">
@@ -92,15 +93,13 @@ export default async function ProjectLayout({ children, params }: LayoutProps<"/
             <p className="mt-1 text-sm leading-relaxed text-muted-foreground">{[client ? client.name : "No client yet", project.siteAddress].filter(Boolean).join(", ")}</p>
           </div>
           <div className="flex flex-wrap items-center gap-2 text-sm">
-            <Link href={`${base}/edit`} className="inline-flex h-9 items-center gap-2 rounded-md px-3.5 font-medium text-foreground ring-1 ring-foreground/15 transition-colors hover:bg-card hover:ring-foreground/30 pointer-coarse:h-11">
-              <Pencil aria-hidden className="size-3.5" strokeWidth={1.8} />
-              Edit Details
-            </Link>
             <OnOverview base={base}>
               <HelpIconLink route="/projects/[projectId]" />
             </OnOverview>
           </div>
         </div>
+        {/* The overview has its own key numbers, so the header only repeats them on the other pages. */}
+        <OffOverview base={base}>
         <ul aria-label="Key facts" className="mt-3 grid grid-cols-2 gap-x-6 gap-y-2 text-sm min-[480px]:flex min-[480px]:flex-wrap min-[480px]:items-stretch min-[480px]:gap-x-7">
           <li className="col-span-2 flex flex-col justify-between gap-0.5">
             <span className="text-xs text-muted-foreground">Designer</span>
@@ -124,6 +123,7 @@ export default async function ProjectLayout({ children, params }: LayoutProps<"/
             </li>
           ) : null}
         </ul>
+        </OffOverview>
       </header>
 
       <ProjectTabs base={base} groups={groups} />

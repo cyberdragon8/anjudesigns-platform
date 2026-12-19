@@ -506,7 +506,7 @@ export function BoardEditor({ projectId, roomId, initial, saved, images, tray, p
         <section className="rounded-xl bg-card p-4 shadow-[var(--shadow-soft)] ring-1 ring-foreground/[0.06]">
           <h2 className="text-lg">Add to the Board</h2>
           {full ? <p className="mt-2 text-sm text-muted-foreground">The board is full. Remove something to add more.</p> : null}
-          <div role="tablist" aria-label="What to add" className="mt-2 flex flex-wrap gap-x-4 border-b border-border/70">
+          <div role="tablist" aria-label="What to add" className="mt-2 grid grid-cols-4 gap-1 rounded-lg bg-muted p-1">
             {(
               [
                 ["images", "Images"],
@@ -515,7 +515,7 @@ export function BoardEditor({ projectId, roomId, initial, saved, images, tray, p
                 ["text", "Text"],
               ] as const
             ).map(([value, name]) => (
-              <button key={value} type="button" role="tab" aria-selected={tab === value} onClick={() => setTab(value)} className={cn("-mb-px h-11 cursor-pointer border-b-2 text-sm pointer-fine:h-9", tab === value ? "border-foreground font-medium text-foreground" : "border-transparent text-muted-foreground hover:text-foreground")}>
+              <button key={value} type="button" role="tab" aria-selected={tab === value} onClick={() => setTab(value)} className={cn("h-11 cursor-pointer rounded-md px-1 text-[13px] transition-colors pointer-fine:h-8", tab === value ? "bg-card font-semibold text-foreground shadow-sm" : "text-muted-foreground hover:text-foreground")}>
                 {name}
               </button>
             ))}

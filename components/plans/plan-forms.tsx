@@ -1,6 +1,7 @@
 "use client";
 
 import { upload } from "@vercel/blob/client";
+import { PencilRuler, Upload } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useEffect, useId, useState } from "react";
 import { toast } from "sonner";
@@ -8,6 +9,7 @@ import { getUploadPrefix } from "@/app/(app)/projects/actions";
 import { createBlankPlan, deletePlan, registerPlanUpload, restorePlanVersion, retryPlanExtraction } from "@/app/(app)/projects/plan-actions";
 import { FormError } from "@/components/form/field";
 import { HelpTip } from "@/components/help-tip";
+import { MethodTiles } from "@/components/projects/workspace/method-tiles";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -32,6 +34,7 @@ export function NewPlan({ projectId }: { projectId: string }) {
   const [fileError, setFileError] = useState<string | null>(null);
   const [formError, setFormError] = useState<string | null>(null);
   const [progress, setProgress] = useState<string | null>(null);
+  const [mode, setMode] = useState<"upload" | "draw">("upload");
 
   const checkName = () => {
     const problem = name.trim().length < 2 ? "Give the plan a name, like Ground Floor" : null;
@@ -78,7 +81,30 @@ export function NewPlan({ projectId }: { projectId: string }) {
   }
 
   return (
-    <form onSubmit={submitUpload} noValidate aria-label="Add a floor plan" className="grid max-w-3xl gap-x-4 gap-y-1 sm:grid-cols-[minmax(0,16rem)_minmax(0,1fr)]">
+    <div className="grid max-w-3xl gap-4">
+    <MethodTiles
+      label="How to add the plan"
+      tiles={[
+        { id: "upload", title: "Upload a Plan", line: "A PDF or photo of the plan, redrawn for you to check.", icon: Upload },
+        { id: "draw", title: "Draw It Yourself", line: "Start from a blank plan and draw the walls.", icon: PencilRuler },
+      ]}
+      value={mode}
+      onChange={(m) => {
+        setMode(m);
+        setFormError(null);
+      }}
+    />
+    <form
+      onSubmit={(e) => {
+        if (mode === "draw") {
+          e.preventDefault();
+          void drawBlank();
+        } else void submitUpload(e);
+      }}
+      noValidate
+      aria-label="Add a floor plan"
+      className="grid gap-x-4 gap-y-1 sm:grid-cols-[minmax(0,16rem)_minmax(0,1fr)]"
+    >
       <div className="grid content-start gap-1">
         <div className="flex min-h-6 items-center">
           <Label htmlFor={nameId}>Plan Name</Label>
@@ -92,6 +118,7 @@ export function NewPlan({ projectId }: { projectId: string }) {
           ) : null}
         </div>
       </div>
+      {mode === "upload" ? (
       <div className="grid content-start gap-1">
         <div className="flex min-h-6 items-center gap-1.5">
           <Label htmlFor={fileId}>Plan File</Label>
@@ -114,18 +141,17 @@ export function NewPlan({ projectId }: { projectId: string }) {
           {fileError ?? "PDF, JPG, PNG or WebP, up to 25 MB. One level per plan works best"}
         </p>
       </div>
+      ) : null}
       <div className="sm:col-span-2">
         <FormError message={formError} />
       </div>
       <div className="mt-2 flex flex-wrap items-center gap-2 sm:col-span-2">
         <Button type="submit" disabled={progress !== null}>
-          {progress ?? "Upload and Read Plan"}
+          {mode === "draw" ? "Start Drawing" : (progress ?? "Upload and Read Plan")}
         </Button>
-        <button type="button" className="inline-flex h-9 cursor-pointer items-center rounded-md px-4 text-sm font-medium ring-1 ring-inset ring-foreground/15 transition-colors hover:ring-foreground/35 disabled:pointer-events-none disabled:opacity-50 pointer-coarse:h-11" disabled={progress !== null} onClick={drawBlank}>
-          Or Draw the Plan Yourself
-        </button>
       </div>
     </form>
+    </div>
   );
 }
 
