@@ -88,7 +88,7 @@ export function SignInForm() {
           </div>
           <div className="grid gap-3">
             <EmailField<SignInEmailInput> name="email" label="Email Address" autoComplete="email" autoFocus placeholder="name@example.com" className="h-10" />
-            <Button type="submit" variant="outline" className="h-10 w-full text-[13px]" disabled={emailForm.formState.isSubmitting}>
+            <Button type="submit" variant="outline" className="h-10 w-full text-[13px] transition-[background-color,box-shadow,color] duration-150 hover:bg-foreground/[0.06] hover:ring-foreground/40 [&_svg]:opacity-75 hover:[&_svg]:opacity-100" disabled={emailForm.formState.isSubmitting}>
               <Mail aria-hidden className="size-4" strokeWidth={1.7} />
               {emailForm.formState.isSubmitting ? "Sending Code" : "Email Me a Code"}
             </Button>
@@ -101,7 +101,7 @@ export function SignInForm() {
                 or
                 <span className="h-px flex-1 bg-border" />
               </div>
-              <Button type="button" variant="outline" className="h-10 w-full text-[13px]" disabled={passkeyBusy} onClick={signInWithPasskey}>
+              <Button type="button" variant="outline" className="h-10 w-full text-[13px] transition-[background-color,box-shadow,color] duration-150 hover:bg-foreground/[0.06] hover:ring-foreground/40 [&_svg]:opacity-75 hover:[&_svg]:opacity-100" disabled={passkeyBusy} onClick={signInWithPasskey}>
                 <Fingerprint aria-hidden className="size-4" strokeWidth={1.7} />
                 {passkeyBusy ? "Waiting for Your Device" : "Use a Passkey"}
               </Button>
@@ -168,7 +168,7 @@ export function SignInForm() {
           </p>
         ) : null}
       </div>
-      <Button type="submit" variant="outline" className="h-10 w-full text-[13px]" disabled={codeForm.formState.isSubmitting}>
+      <Button type="submit" variant="outline" className="h-10 w-full text-[13px] transition-[background-color,box-shadow,color] duration-150 hover:bg-foreground/[0.06] hover:ring-foreground/40 [&_svg]:opacity-75 hover:[&_svg]:opacity-100" disabled={codeForm.formState.isSubmitting}>
         {codeForm.formState.isSubmitting ? "Signing In" : "Sign In"}
       </Button>
       {notice ? (
