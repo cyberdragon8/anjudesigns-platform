@@ -180,3 +180,26 @@ describe("lesson search", () => {
     expect(lessonMatches("anything", null)).toEqual([]);
   });
 });
+
+describe("help centre home", () => {
+  it("points every task and flow stop at a real article and a real Learn picture", async () => {
+    const { popularTasks, projectFlow } = await import("@/content/help/tasks");
+    const { getStep } = await import("@/content/learn/modules");
+    expect(projectFlow).toHaveLength(9);
+    for (const t of [...popularTasks, ...projectFlow]) {
+      expect(getArticle(t.article), t.article).toBeDefined();
+      expect(getStep(t.picture), t.picture).toBeDefined();
+    }
+  });
+
+  it("finds tasks, guides and lessons from plain questions", async () => {
+    const { findHelp } = await import("@/lib/help/find");
+    const { popularTasks } = await import("@/content/help/tasks");
+    const { helpArticles } = await import("@/content/help/registry");
+    const r = findHelp("how do I send a proposal", { tasks: popularTasks, articles: helpArticles, role: "studio_admin" });
+    expect(r.tasks.map((t) => t.title)).toContain("Send a Proposal");
+    expect(r.articles.map((a) => a.slug)).toContain("proposals");
+    expect(findHelp("orders", { tasks: popularTasks, articles: helpArticles, role: "designer" }).tasks.map((t) => t.title)).toContain("Order From a Supplier");
+    expect(findHelp("", { tasks: popularTasks, articles: helpArticles, role: null }).articles).toEqual([]);
+  });
+});

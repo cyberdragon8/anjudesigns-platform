@@ -34,7 +34,32 @@ function Img({ image, alt, className, priority }: { image: CapturedImage; alt: s
  * A lesson's picture, matched to the light or dark theme, with its numbered markers. A clip plays as a short
  * loop, and as a still for people who ask for less motion. Before the first capture it shows a calm placeholder.
  */
-export function Shot({ shot, alt, icon, markers = true, priority, className }: { shot?: CapturedStep; alt: string; icon: string; markers?: boolean; priority?: boolean; className?: string }) {
+/**
+ * A close up of a picture around its first marker, for small thumbnails where the whole screen would be too busy.
+ * The picture is enlarged 1.3 to 2.6 times and moved so the marked element sits in the middle, without showing past
+ * the picture's edge.
+ */
+function Zoomed({ image, box, alt, priority }: { image: CapturedImage; box?: MarkerBox; alt: string; priority?: boolean }) {
+  const scale = box ? Math.min(2.6, Math.max(1.3, 0.6 / Math.max(box.w, box.h))) : 1;
+  const cx = box ? box.x + box.w / 2 : 0.5;
+  const cy = box ? box.y + box.h / 2 : 0.5;
+  const clamp = (c: number) => Math.min(Math.max(c * scale - 0.5, 0), scale - 1);
+  return (
+    <div className="relative aspect-[1440/900] overflow-hidden">
+      {/* eslint-disable-next-line @next/next/no-img-element -- small pre-sized pictures, already compressed by pnpm learn:capture */}
+      <img
+        src={image.src}
+        alt={alt}
+        loading={priority ? "eager" : "lazy"}
+        decoding="async"
+        className="absolute max-w-none"
+        style={{ width: `${scale * 100}%`, left: `${-clamp(cx) * 100}%`, top: `${-clamp(cy) * 100}%` }}
+      />
+    </div>
+  );
+}
+
+export function Shot({ shot, alt, icon, markers = true, zoom = false, priority, className }: { shot?: CapturedStep; alt: string; icon: string; markers?: boolean; zoom?: boolean; priority?: boolean; className?: string }) {
   const frame = "relative overflow-hidden rounded-xl bg-muted ring-1 ring-foreground/10 shadow-[var(--shadow-lift)]";
   if (!shot?.light && !shot?.dark) {
     return (
@@ -54,7 +79,9 @@ export function Shot({ shot, alt, icon, markers = true, priority, className }: {
     <div className={cn(frame, className)}>
       {themes.map((t) => (
         <div key={t.key} className={cn("relative", t.cls)}>
-          {t.clip && t.clip.type === "webp" ? (
+          {zoom ? (
+            <Zoomed image={t.image} box={t.boxes[0]} alt={alt} priority={priority} />
+          ) : t.clip && t.clip.type === "webp" ? (
             <picture>
               <source media="(prefers-reduced-motion: reduce)" srcSet={t.clip.poster} />
               <Img image={{ ...t.image, src: t.clip.src }} alt={alt} priority={priority} />
@@ -68,7 +95,7 @@ export function Shot({ shot, alt, icon, markers = true, priority, className }: {
             <Img image={t.image} alt={alt} priority={priority} />
           )}
           {t.clip?.type === "video" ? <Img image={{ ...t.image, src: t.clip.poster }} alt={alt} className="hidden motion-reduce:block" /> : null}
-          {markers ? <Markers boxes={t.boxes} /> : null}
+          {markers && !zoom ? <Markers boxes={t.boxes} /> : null}
         </div>
       ))}
     </div>

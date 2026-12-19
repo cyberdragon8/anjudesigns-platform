@@ -6,7 +6,7 @@
 //
 // It starts the app on a free port (never 3100, which the browser tests use), signs in as the demo admin by
 // reading the code from the captured mail file, opens each step's page, finds its data-guide anchor, and saves
-// small content-hashed WebP files to public/learn with a manifest in content/learn/manifest.json. Clips are
+// small content-hashed WebP files to public/learn-pictures with a manifest in content/learn/manifest.json. Clips are
 // animated WebP made from frames, so no video tools are needed. Only the learn-demo studio is ever shown.
 import { spawn, type ChildProcess } from "node:child_process";
 import { createHash } from "node:crypto";
@@ -19,7 +19,8 @@ import { modules } from "../content/learn/modules";
 import type { CaptureAction, CapturedImage, CapturedStep, LearnManifest, LessonStep, MarkerBox } from "../content/learn/types";
 import { fillRoute } from "../lib/learn/routes";
 
-const OUT_DIR = "public/learn";
+// Not under /learn, which is a page of the app: a picture there would be read as a lesson address.
+const OUT_DIR = "public/learn-pictures";
 const MANIFEST = "content/learn/manifest.json";
 const MAIL_FILE = "/tmp/studioanju-learn-mail.jsonl";
 const DESKTOP = { width: 1440, height: 900 };
@@ -209,7 +210,7 @@ function save(buffer: Buffer, name: string, ext: string): string {
   // Named by content alone, so the same picture used by several steps is stored once.
   const file = `${name.split("-").at(-1)}-${hash}.${ext}`;
   writeFileSync(join(OUT_DIR, file), buffer);
-  return `/learn/${file}`;
+  return `/learn-pictures/${file}`;
 }
 
 async function still(png: Buffer, name: string, width: number): Promise<CapturedImage> {
@@ -329,7 +330,7 @@ async function main() {
   const known = new Set(modules.flatMap((m) => m.steps.map((s) => s.id)));
   for (const id of Object.keys(manifest.steps)) if (!known.has(id)) delete manifest.steps[id];
   writeFileSync(MANIFEST, `${JSON.stringify(manifest, null, 2)}\n`);
-  const used = new Set(JSON.stringify(manifest).match(/\/learn\/[^"]+/g)?.map((s) => s.slice("/learn/".length)) ?? []);
+  const used = new Set(JSON.stringify(manifest).match(/\/learn-pictures\/[^"]+/g)?.map((s) => s.slice("/learn-pictures/".length)) ?? []);
   for (const f of readdirSync(OUT_DIR)) {
     const full = join(OUT_DIR, f);
     if (f.endsWith(".webp") && !used.has(f)) unlinkSync(full);
