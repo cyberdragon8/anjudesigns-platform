@@ -310,7 +310,7 @@ const cell = "block @4xl:table-cell @4xl:border-b @4xl:border-border/70 @4xl:px-
 const caption =
   "@max-4xl:before:mb-1 @max-4xl:before:block @max-4xl:before:text-[0.68rem] @max-4xl:before:font-semibold @max-4xl:before:uppercase @max-4xl:before:tracking-[0.12em] @max-4xl:before:text-muted-foreground @max-4xl:before:content-[attr(data-label)]";
 const fact = cn(cell, caption, "basis-1/2 pr-3 @xl:basis-1/4");
-const head = "px-3 py-2.5 text-left text-[0.68rem] font-semibold uppercase tracking-[0.12em] whitespace-nowrap text-muted-foreground";
+const head = "px-3 py-3 text-left text-[0.8125rem] font-medium whitespace-nowrap text-muted-foreground align-bottom";
 const menuItem = "min-h-9 gap-2.5 rounded-md px-2.5 text-[13.5px] pointer-coarse:min-h-11";
 const quietIcon = "size-3.5 shrink-0";
 
@@ -925,8 +925,8 @@ export function SupplierList({ rows, week, initialOpen = null }: { rows: Supplie
         <div className="overflow-hidden rounded-2xl bg-card shadow-[var(--shadow-soft)] ring-1 ring-foreground/[0.06]">
           <table aria-label="Suppliers" className="block w-full border-collapse text-sm @4xl:table @4xl:table-fixed">
             <thead className="sr-only @4xl:not-sr-only @4xl:table-header-group">
-              <tr className="bg-muted/40">
-                <th scope="col" className={cn(head, "border-b border-border/70 pl-5")}>
+              <tr>
+                <th scope="col" className={cn(head, "border-b border-border/70 pl-[2.75rem]")}>
                   Supplier
                 </th>
                 <th scope="col" className={cn(head, "w-[6.75rem] border-b border-border/70")}>
@@ -944,7 +944,7 @@ export function SupplierList({ rows, week, initialOpen = null }: { rows: Supplie
                 <th scope="col" className={cn(head, "w-44 border-b border-border/70")}>
                   Health
                 </th>
-                <th scope="col" className={cn(head, "w-[7.5rem] border-b border-border/70 pr-4 text-right")}>
+                <th scope="col" className={cn(head, "w-[9.5rem] border-b border-border/70 pr-[3.25rem] text-right")}>
                   Status
                 </th>
               </tr>
