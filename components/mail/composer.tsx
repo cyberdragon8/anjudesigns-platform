@@ -203,7 +203,7 @@ export function Composer({ kit, initial, onClose, compact }: { kit: ComposeKit; 
 
   return (
     <form
-      aria-label={initial.aiDrafted ? "Check and approve the AI draft" : isNew ? "New email" : "Reply"}
+      aria-label={initial.aiDrafted ? "Check and approve the drafted reply" : isNew ? "New email" : "Reply"}
       noValidate
       // Enter in a field never sends. Only the Send button does.
       onSubmit={(e) => e.preventDefault()}
@@ -212,7 +212,7 @@ export function Composer({ kit, initial, onClose, compact }: { kit: ComposeKit; 
       {initial.aiDrafted ? (
         <p className="flex items-center gap-2 text-sm text-muted-foreground">
           <Sparkles aria-hidden className="size-4 text-plum" strokeWidth={1.7} />
-          Written by AI from the conversation and the project. Read it, change anything, then approve it. Nothing goes until you do.
+          Written for you from the conversation and the project. Read it, change anything, then approve it. Nothing goes until you do.
         </p>
       ) : null}
 

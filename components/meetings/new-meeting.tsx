@@ -251,8 +251,8 @@ export function NewMeeting({ projectId, uploadPrefix, defaultTitle }: { projectI
   };
 
   return (
-    <Panel title="New Meeting" description="Record a site visit conversation or a client call, upload a recording, or type up your notes. AI drafts a summary, decisions, changes to the brief and tasks for you to check.">
-      <div className="grid gap-5">
+    <Panel title="New Meeting" description="Record a site visit conversation or a client call, upload a recording, or type up your notes.">
+      <div className="grid max-w-3xl gap-3">
         <div role="group" aria-label="How to capture the meeting" className="grid gap-2 sm:grid-cols-3">
           {modes.map((m) => (
             <button
@@ -266,20 +266,20 @@ export function NewMeeting({ projectId, uploadPrefix, defaultTitle }: { projectI
                 setFormError(null);
               }}
               className={cn(
-                "flex min-h-16 items-start gap-3 rounded-2xl bg-background/70 px-4 py-3.5 text-left ring-1 ring-foreground/[0.08] transition-colors hover:ring-foreground/30 disabled:opacity-60",
+                "flex min-h-12 cursor-pointer items-start gap-2.5 rounded-xl bg-background/70 px-3.5 py-2.5 text-left ring-1 ring-foreground/[0.08] transition-colors hover:ring-foreground/30 disabled:opacity-60",
                 "aria-pressed:bg-foreground aria-pressed:text-background aria-pressed:ring-foreground",
               )}
             >
-              <m.icon aria-hidden className="mt-0.5 size-5 shrink-0" strokeWidth={1.6} />
+              <m.icon aria-hidden className="mt-0.5 size-4 shrink-0" strokeWidth={1.7} />
               <span>
                 <span className="block font-medium">{m.label}</span>
-                <span className="mt-0.5 block text-sm opacity-75">{m.hint}</span>
+                <span className="block text-[13px] leading-snug opacity-75">{m.hint}</span>
               </span>
             </button>
           ))}
         </div>
 
-        <div className="grid gap-4 sm:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
+        <div className="grid gap-3 sm:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
           <div className="grid gap-1.5">
             <Label htmlFor={`${id}-title`}>Meeting Title</Label>
             <Input id={`${id}-title`} value={title} maxLength={120} disabled={live} aria-invalid={errors.title ? true : undefined} aria-describedby={errors.title ? `${id}-title-error` : undefined} onChange={(e) => setTitle(e.target.value)} />
@@ -302,35 +302,35 @@ export function NewMeeting({ projectId, uploadPrefix, defaultTitle }: { projectI
         </div>
 
         {mode === "recording" ? (
-          <div className="grid gap-4 rounded-2xl bg-background/70 p-5 ring-1 ring-foreground/[0.06]">
+          <div className="grid gap-3 rounded-xl bg-background/70 p-4 ring-1 ring-foreground/[0.06]">
             <p className="font-medium">Tell everyone they are being recorded</p>
-            <p className="-mt-2 text-sm text-muted-foreground">Ask before you start. The recording is stored privately with this project and sent to an AI service to be turned into text. You can delete it afterwards.</p>
-            <div className="flex flex-wrap items-center gap-x-5 gap-y-3">
+            <p className="-mt-2 text-sm text-muted-foreground">Ask before you start. The recording is stored privately with this project and sent to a transcription service to be turned into text. You can delete it afterwards.</p>
+            <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
               {state === "idle" || state === "starting" ? (
-                <Button type="button" size="lg" disabled={state === "starting" || busy} onClick={startRecording}>
+                <Button type="button" disabled={state === "starting" || busy} onClick={startRecording}>
                   <Mic aria-hidden className="size-4" />
                   {state === "starting" ? "Starting" : "Start Recording"}
                 </Button>
               ) : (
                 <>
                   {state === "paused" ? (
-                    <Button type="button" size="lg" variant="outline" onClick={resume}>
+                    <Button type="button" variant="outline" onClick={resume}>
                       <Play aria-hidden className="size-4" />
                       Resume
                     </Button>
                   ) : (
-                    <Button type="button" size="lg" variant="outline" disabled={state === "finishing"} onClick={pause}>
+                    <Button type="button" variant="outline" disabled={state === "finishing"} onClick={pause}>
                       <Pause aria-hidden className="size-4" />
                       Pause
                     </Button>
                   )}
-                  <Button type="button" size="lg" variant="destructive" disabled={state === "finishing"} onClick={() => void finish()}>
+                  <Button type="button" variant="destructive" disabled={state === "finishing"} onClick={() => void finish()}>
                     <Square aria-hidden className="size-4" />
                     {state === "finishing" ? "Saving the Recording" : "Stop and Summarise"}
                   </Button>
                 </>
               )}
-              <p role="timer" aria-live="off" aria-label="Recording time" className="font-heading text-3xl">
+              <p role="timer" aria-live="off" aria-label="Recording time" className="text-xl font-medium tabular-nums">
                 {clock(seconds)}
               </p>
               <span role="status">
@@ -378,12 +378,12 @@ export function NewMeeting({ projectId, uploadPrefix, defaultTitle }: { projectI
           <Textarea
             id={`${id}-notes`}
             value={notes}
-            rows={mode === "notes" ? 8 : 3}
+            rows={mode === "notes" ? 6 : 2}
             maxLength={60_000}
             aria-invalid={errors.notes ? true : undefined}
             aria-describedby={errors.notes ? `${id}-notes-error` : undefined}
             placeholder={mode === "notes" ? "What was said, what was agreed, who is doing what." : "Anything worth adding to the recording, such as a decision made off the record."}
-            className="min-h-24 bg-card"
+            className="min-h-16 bg-card"
             onChange={(e) => setNotes(e.target.value)}
           />
           {errors.notes ? (

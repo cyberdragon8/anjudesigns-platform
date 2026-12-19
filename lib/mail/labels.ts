@@ -5,7 +5,7 @@ import type { Accent } from "@/lib/ui/accents";
 export const mailViews = [
   { key: "needs_reply", label: "Needs Reply", empty: "Nothing is waiting on a reply from the studio." },
   { key: "waiting", label: "Waiting on Them", empty: "Nothing is waiting on a reply from anyone else." },
-  { key: "drafts", label: "Drafts to Approve", empty: "No drafts are waiting. AI drafts for new client and supplier emails appear here." },
+  { key: "drafts", label: "Drafts to Approve", empty: "No drafts are waiting. Replies drafted for new client and supplier emails appear here." },
   { key: "scheduled", label: "Scheduled", empty: "Nothing is scheduled to send." },
   { key: "sent", label: "Sent", empty: "Nothing has been sent yet." },
   { key: "sorting", label: "Needs Sorting", empty: "Every email has been filed to a project." },
