@@ -7,7 +7,7 @@ import { cn } from "@/lib/utils";
 
 // The dashboard's building blocks, so every section looks the same: one card with one header style (a serif
 // title, a quiet note and one quiet link on the right), plain rows, and figures in the serif with their change in
-// quiet words. Colour is kept for one thing: clay marks what needs action.
+// words. Sage marks good news and clay what needs action.
 
 /** A link in a card header, or at the end of a list: quiet, with an arrow. */
 export function QuietLink({ href, children, className }: { href: string; children: ReactNode; className?: string }) {
@@ -57,21 +57,22 @@ export function DashRow({ href, icon: Icon, title, detail, meta, flag }: { href:
   );
 }
 
-/** How a figure moved against last month: an arrow and quiet words, never colour. */
-export function QuietDelta({ delta, kind = "percent", against }: { delta: Delta; kind?: DeltaKind; against?: string }) {
+/** How a figure moved against last month: an arrow and words, sage when it is plainly good news and clay when it is not. */
+export function QuietDelta({ delta, kind = "percent", against, upIsGood }: { delta: Delta; kind?: DeltaKind; against?: string; upIsGood?: boolean }) {
   const Icon = delta.direction === "up" ? ArrowUpRight : delta.direction === "down" ? ArrowDownRight : ArrowRight;
   const tail = delta.direction === "same" && against ? against.replace(/^(on|from) /, "as ") : against;
+  const good = upIsGood == null || delta.direction === "same" ? null : (delta.direction === "up") === upIsGood;
   return (
-    <p className="mt-2 flex flex-wrap items-center gap-x-1 text-xs text-muted-foreground">
+    <p className={cn("mt-2 flex flex-wrap items-center gap-x-1 text-xs text-muted-foreground", good === true && "[&>svg]:text-sage", good === false && "[&>svg]:text-clay")}>
       <Icon aria-hidden className="size-3.5 shrink-0" strokeWidth={2} />
-      <span className="font-medium text-foreground/80">{deltaWords(delta, kind)}</span>
+      <span className={cn("font-medium", good === true ? "text-sage" : good === false ? "text-clay" : "text-foreground/80")}>{deltaWords(delta, kind)}</span>
       {tail ? <span>{tail}</span> : null}
     </p>
   );
 }
 
 /** One figure: label, the value in the serif, how it moved, and a line of context. A link makes the whole figure one target. */
-export function DashFigure({ label, value, sub, subTone, delta, deltaKind, against, href, trend }: { label: string; value: string; sub?: string; subTone?: "clay"; delta?: Delta | null; deltaKind?: DeltaKind; against?: string; href?: string; trend?: ReactNode }) {
+export function DashFigure({ label, value, sub, subTone, delta, deltaKind, upIsGood, against, href, trend }: { label: string; value: string; sub?: string; subTone?: "clay" | "sage"; delta?: Delta | null; deltaKind?: DeltaKind; upIsGood?: boolean; against?: string; href?: string; trend?: ReactNode }) {
   return (
     <div className={cn("flex min-w-0 flex-col bg-card px-5 py-4 sm:px-6 sm:py-5", href && "relative transition-colors hover:bg-muted/40")}>
       <dt className="text-sm leading-snug text-muted-foreground">
@@ -89,10 +90,10 @@ export function DashFigure({ label, value, sub, subTone, delta, deltaKind, again
       </dd>
       {delta ? (
         <dd>
-          <QuietDelta delta={delta} kind={deltaKind} against={against} />
+          <QuietDelta delta={delta} kind={deltaKind} against={against} upIsGood={upIsGood} />
         </dd>
       ) : null}
-      {sub ? <dd className={cn("mt-1.5 text-xs", subTone === "clay" ? "font-medium text-clay" : "text-muted-foreground")}>{sub}</dd> : null}
+      {sub ? <dd className={cn("mt-1.5 text-xs", subTone === "clay" ? "font-medium text-clay" : subTone === "sage" ? "font-medium text-sage" : "text-muted-foreground")}>{sub}</dd> : null}
     </div>
   );
 }

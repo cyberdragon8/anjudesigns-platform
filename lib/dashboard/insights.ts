@@ -3,7 +3,7 @@ import { and, eq, gte, isNotNull, lte } from "drizzle-orm";
 import { can, type Actor } from "@/lib/auth/permissions";
 import { db } from "@/lib/db";
 import { sampleRequests, signatureRequests, suppliers } from "@/lib/db/schema";
-import { ageDocuments, isLive, marginBps, monthlyTrend, outstanding, summarisePeriod } from "@/lib/finance/figures";
+import { ageDocuments, isLive, marginBps, monthlyTrend, outstanding, payablesDue, summarisePeriod } from "@/lib/finance/figures";
 import { brisbaneDate, resolvePeriod } from "@/lib/finance/periods";
 import { tallyApprovals } from "@/lib/projects/next-step";
 import { dayStart, financeData, orderData, presentationData, studioProjects } from "@/lib/reports/data";
@@ -19,6 +19,8 @@ import type { UpcomingEvent } from "./upcoming";
 // studio, and money only reaches people who may see trade cost and margin.
 
 export type Tile = Figure & { key: string; href: string; against?: string; tone?: "warn"; trend?: { values: (number | null)[]; labels: string[]; kind: "money" | "count" | "percent" } };
+
+export type MoneyLine = { id: string; title: string; who: string; projectName: string; cents: number; dueDate: string; daysOverdue: number; href: string };
 
 const kindLabels: Record<string, string> = { deposit: "Deposit", progress: "Progress payment", final: "Final invoice" };
 const OPEN_LINES = new Set(["requested", "available", "ordered", "backordered"]);
@@ -48,6 +50,7 @@ export async function dashboardInsights(studioId: string, actor: Actor, now: Dat
   ]);
 
   const projectName = new Map(projects.map((p) => [p.id, p.name]));
+  const projectNames = projectName;
   const running = projects.filter((p) => p.stage !== "complete");
   const dated = projects.map((p) => ({ createdOn: p.createdOn, completedOn: p.completedOn }));
 
@@ -70,6 +73,9 @@ export async function dashboardInsights(studioId: string, actor: Actor, now: Dat
 
   // Client invoices past their due date, for the quiet count on the Money tab.
   let overdueInvoices = 0;
+  // What clients owe, oldest due first, and supplier bills overdue or due within a fortnight, for the Money tab.
+  const owed: MoneyLine[] = [];
+  const toPay: MoneyLine[] = [];
   if (fin) {
     const gst = fin.settings.gstRegistered;
     const summary = (range: { from: string; to: string }) => summarisePeriod({ invoices: fin.invoices, bills: fin.bills, movements: fin.movements, range, gstRegistered: gst });
@@ -79,12 +85,17 @@ export async function dashboardInsights(studioId: string, actor: Actor, now: Dat
     const ageing = ageDocuments(fin.invoices, today);
     const overdue = ageing.totalCents - ageing.buckets[0].totalCents;
     overdueInvoices = ageing.buckets.slice(1).reduce((n, b) => n + b.docs.length, 0);
+    for (const d of ageing.buckets.flatMap((b) => b.docs).sort((a, b) => a.dueDate.localeCompare(b.dueDate)))
+      owed.push({ id: d.id, title: `${kindLabels[d.kind] ?? "Invoice"}${d.xeroNumber ? ` ${d.xeroNumber}` : ""}`, who: d.clientName, projectName: projectNames.get(d.projectId) ?? "Project", cents: d.owingCents, dueDate: d.dueDate, daysOverdue: d.daysOverdue, href: `/projects/${d.projectId}/money` });
+    const bills = payablesDue(fin.bills, today, 14);
+    for (const b of [...bills.overdue, ...bills.dueSoon])
+      toPay.push({ id: b.id, title: b.supplierName, who: b.supplierName, projectName: projectNames.get(b.projectId) ?? "Project", cents: b.owingCents, dueDate: b.dueDate, daysOverdue: Math.max(0, -b.days), href: `/projects/${b.projectId}/money` });
     tiles.push(
       {
         key: "invoiced",
-        label: "Money In",
+        label: "Invoiced This Month",
         value: wholeMoney(current.revenue.exGst),
-        sub: gst ? "Invoiced to clients this month, before GST" : "Invoiced to clients this month",
+        sub: gst ? "To clients, before GST" : "To clients",
         delta: delta(current.revenue.exGst, before.revenue.exGst),
         deltaKind: "percent",
         upIsGood: true,
@@ -94,9 +105,9 @@ export async function dashboardInsights(studioId: string, actor: Actor, now: Dat
       },
       {
         key: "billed",
-        label: "Money Out",
+        label: "Billed This Month",
         value: wholeMoney(current.costOfSales.exGst),
-        sub: gst ? "Billed by suppliers this month, before GST" : "Billed by suppliers this month",
+        sub: gst ? "By suppliers, before GST" : "By suppliers",
         delta: delta(current.costOfSales.exGst, before.costOfSales.exGst),
         deltaKind: "percent",
         against: `on ${wholeMoney(before.costOfSales.exGst)} by this day last month`,
@@ -177,5 +188,5 @@ export async function dashboardInsights(studioId: string, actor: Actor, now: Dat
   for (const s of signatures) events.push({ id: `signature-${s.id}`, kind: "signature", on: brisbaneDate(s.expiresAt), title: s.title, detail: `Not yet signed by ${s.recipientName}`, href: `/projects/${s.projectId}` });
   for (const s of samples) if (s.dueBackOn) events.push({ id: `sample-${s.id}`, kind: "sample", on: s.dueBackOn, title: s.description, detail: s.supplierName ? `Back to ${s.supplierName}` : "Back to the supplier", href: "/finishes/samples" });
 
-  return { tiles, byStage, completeThisYear, events, today, seesCosts, overdueInvoices };
+  return { tiles, byStage, completeThisYear, events, today, seesCosts, overdueInvoices, owed, toPay };
 }

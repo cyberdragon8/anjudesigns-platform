@@ -1,12 +1,12 @@
-import { Check, Plus } from "lucide-react";
+import { Check, ChevronDown, Plus } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { DashboardTabs, type DashboardTab } from "@/components/dashboard/dashboard-tabs";
-import { DashCard } from "@/components/dashboard/parts";
+import { AtAGlanceCard, CashCard, ComingUpCard, KeyFigures, NeedsAttentionCard, NeedsYouCard, RecentActivityCard } from "@/components/dashboard/cards";
+import { QuietLink } from "@/components/dashboard/parts";
 import { MoneySection } from "@/components/dashboard/money-section";
 import { ProjectsSection } from "@/components/dashboard/projects-section";
 import { StudioSection } from "@/components/dashboard/studio-section";
-import { TodaySection } from "@/components/dashboard/today-section";
 import { HelpTip } from "@/components/help-tip";
 import { ClientHome } from "@/components/portal/client-home";
 import { HelpLink } from "@/components/shell/page-header";
@@ -16,16 +16,20 @@ import { studioActivity } from "@/lib/dashboard/activity";
 import { boardGroups } from "@/lib/dashboard/board";
 import { dashboardInsights } from "@/lib/dashboard/insights";
 import { projectsBoard } from "@/lib/dashboard/projects-board";
-import { dashboardViewLabels, pickView, tabNote, todayCount, todayGroups, viewsFor } from "@/lib/dashboard/sections";
+import { dashboardViewLabels, pickView, tabNote, viewsFor } from "@/lib/dashboard/sections";
 import { studioFigures } from "@/lib/dashboard/studio-figures";
 import { firstEvents, upcoming } from "@/lib/dashboard/upcoming";
 import { nextFourWeeksCash } from "@/lib/finance/cashflow-queries";
 import { brisbaneDate } from "@/lib/finance/periods";
 import { inboxFeed } from "@/lib/inbox/feed";
+import { isUnread } from "@/lib/inbox/group";
+import { buildNeedsYou } from "@/lib/inbox/needs-you";
+import { listThreads } from "@/lib/mail/queries";
 import { studioOverview } from "@/lib/studio/overview";
 import { setupSteps } from "@/lib/studio/setup";
 import { needsAttention } from "@/lib/tasks/attention";
 import { canUseTasks } from "@/lib/tasks/permissions";
+import { cn } from "@/lib/utils";
 
 // Every screen here needs the signed-in session, so it renders on the server per request.
 export const instant = false;
@@ -38,9 +42,10 @@ function greeting(now: Date) {
   return hour < 12 ? "Good morning" : hour < 18 ? "Good afternoon" : "Good evening";
 }
 
-// The dashboard in four sections with tabs across the top: Today (what needs doing now), Projects, Money (for
-// people who may see Finance) and Studio. Every section is read here, so switching tabs is instant; the address
-// keeps the open section as ?view=, so it can be bookmarked.
+// The dashboard: the headline figures, then four sections with tabs across the top. Today (what needs doing
+// now, with the studio's cash, counts, the next fortnight and recent work), Projects, Money (for people who may see
+// Finance) and Studio. Every section is read here, so switching tabs is instant; the address keeps the open
+// section as ?view=, so it can be bookmarked.
 export default async function DashboardPage({ searchParams }: { searchParams: Promise<{ view?: string | string[] }> }) {
   const ctx = await requireContext();
   const actor = { platformRole: ctx.user.platformRole, role: ctx.role };
@@ -57,10 +62,11 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
   const views = viewsFor({ seesMoney: isStudio && seesCosts });
   const view = pickView((await searchParams).view, views);
   const todayIso = brisbaneDate(now);
-  const [overview, steps, feed, insights, activity, attention, cash, board, extra] = await Promise.all([
+  const [overview, steps, feed, insights, activity, attention, cash, board, extra, drafts] = await Promise.all([
     isStudio ? studioOverview(ctx.studio.id) : null,
     can(actor, "studio.manage_branding") ? setupSteps(ctx.studio.id) : [],
-    isStudio ? inboxFeed(ctx, { limit: 12, now }) : null,
+    // Enough of the feed that the items waiting on someone still fill Needs You after finished work is left out.
+    isStudio ? inboxFeed(ctx, { limit: 60, now }) : null,
     isStudio ? dashboardInsights(ctx.studio.id, actor, now) : null,
     isStudio ? studioActivity(ctx.studio.id, { limit: 8, canSeeCosts: seesCosts }) : null,
     // What is late or due today. A problem reading it never stops the dashboard: those lists are simply left out.
@@ -79,6 +85,8 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
       : null,
     isStudio ? projectsBoard(ctx.studio.id, todayIso) : [],
     isStudio ? studioFigures(ctx.studio.id, todayIso, now) : null,
+    // Email drafts waiting for approval belong in Needs You, the same as on the Inbox.
+    isStudio ? listThreads(ctx.studio.id, ctx.user.id, { view: "drafts" }, 20).catch(() => []) : [],
   ]);
   const remaining = steps.filter((s) => !s.done).length;
 
@@ -104,23 +112,38 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
   );
   if (!isStudio || !feed || !insights || !overview) return header;
 
-  const groups = todayGroups({ inbox: feed.items, attention: attention ?? [] });
+  // Needs You is the Inbox's own list: replies, drafts to approve, decisions, enquiries and supplier answers, urgent
+  // first. Overdue tasks and goods at risk show beside it under Needs Attention, so they are not listed twice.
+  const needs = buildNeedsYou({ feed: feed.items, drafts, attention: [], now });
+  const needsYou = [...needs.urgent, ...needs.rest];
+  const unread = needsYou.filter((item) => isUnread(item, feed.seenAt)).length;
   const projects = boardGroups(board, insights.today);
-  const counts = { today: todayCount(groups), atRisk: projects.atRisk, overdueInvoices: insights.overdueInvoices };
+  const counts = { today: needsYou.length + (attention?.length ?? 0), atRisk: projects.atRisk, overdueInvoices: insights.overdueInvoices };
   const tabs: DashboardTab[] = views.map((v) => ({ view: v, label: dashboardViewLabels[v], note: tabNote(v, counts) }));
   // At most eight events, soonest first, so the list stays a sensible length.
   const coming = firstEvents(upcoming(insights.events, insights.today, 14), 8);
+  // The headline figures above the tabs: the same five as always. Billed This Month sits with the money on its own tab.
+  const headline = insights.tiles.filter((t) => t.key !== "billed");
 
+  // A compact strip until every setup step is done. Open it to see the steps.
   const setup =
     remaining > 0 ? (
-      <DashCard title="Set Up Your Studio" label="Studio setup" action={<span className="text-sm text-muted-foreground">{steps.length - remaining} of {steps.length} Done</span>} bodyClassName="px-5 pt-4 pb-5 sm:px-6">
-        <div className="h-1 overflow-hidden rounded-full bg-muted" aria-hidden>
-          <div className="h-full rounded-full bg-foreground/70" style={{ width: `${((steps.length - remaining) / steps.length) * 100}%` }} />
-        </div>
-        <ol className="mt-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+      <section aria-label="Studio setup">
+      <details className="group overflow-hidden rounded-2xl bg-card shadow-[var(--shadow-soft)] ring-1 ring-foreground/[0.06]">
+        <summary className="flex min-h-14 cursor-pointer list-none flex-wrap items-center gap-x-4 gap-y-2 px-5 py-3 sm:px-6 [&::-webkit-details-marker]:hidden">
+            <h2 className="font-heading text-[1.2rem] leading-tight">Set Up Your Studio</h2>
+            <span aria-hidden className="h-1.5 max-w-56 flex-1 overflow-hidden rounded-full bg-muted">
+              <span className="block h-full rounded-full bg-sage" style={{ width: `${((steps.length - remaining) / steps.length) * 100}%` }} />
+            </span>
+            <span className="text-sm text-muted-foreground">
+              {steps.length - remaining} of {steps.length} Done
+            </span>
+            <ChevronDown aria-hidden className="ml-auto size-4 shrink-0 text-muted-foreground transition-transform group-open:rotate-180" />
+        </summary>
+        <ol aria-label="Setup steps" className="grid gap-3 border-t border-border/60 px-5 py-4 sm:grid-cols-2 sm:px-6 lg:grid-cols-3">
           {steps.map((step) => (
-            <li key={step.key} className={step.done ? "flex gap-3 rounded-xl bg-muted/60 p-4 text-muted-foreground" : "flex gap-3 rounded-xl border border-input p-4"}>
-              <span aria-hidden className={step.done ? "mt-0.5 flex size-5 shrink-0 items-center justify-center rounded-full bg-foreground text-background" : "mt-0.5 size-5 shrink-0 rounded-full border-2 border-input"}>
+            <li key={step.key} className={step.done ? "flex gap-3 rounded-xl bg-sage/10 p-3.5 text-muted-foreground" : "flex gap-3 rounded-xl border border-input p-3.5"}>
+              <span aria-hidden className={step.done ? "mt-0.5 flex size-5 shrink-0 items-center justify-center rounded-full bg-sage text-white dark:text-[#1c1a18]" : "mt-0.5 size-5 shrink-0 rounded-full border-2 border-input"}>
                 {step.done ? <Check className="size-3" strokeWidth={3} /> : null}
               </span>
               <span>
@@ -137,26 +160,41 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
             </li>
           ))}
         </ol>
-      </DashCard>
+      </details>
+      </section>
     ) : null;
 
   return (
     <>
       {header}
+      {/* The headline figures stay in view on every tab. */}
+      <div className="rise mb-6">
+        <KeyFigures tiles={headline} guide="dashboard.figures" action={seesCosts ? <QuietLink href="/reports/studio-performance?period=month">Studio Performance</QuietLink> : null} />
+      </div>
       <DashboardTabs
         tabs={tabs}
         initial={view}
         panels={{
-          today: <TodaySection groups={groups} seenAt={feed.seenAt} now={now} setup={setup} />,
-          projects: <ProjectsSection board={projects} tiles={insights.tiles} completeThisYear={insights.completeThisYear} upcoming={coming} today={insights.today} seesCosts={seesCosts} />,
-          money: views.includes("money") ? <MoneySection tiles={insights.tiles} cash={cash} /> : null,
-          studio: (
-            <StudioSection
-              figures={extra ? { ...overview.figures, ...extra } : null}
-              activity={activity ?? []}
-              now={now}
-            />
+          today: (
+            <div data-guide="dashboard.today" className="grid gap-5">
+              <div className={cn("grid items-start gap-5", attention && "lg:grid-cols-2")}>
+                <NeedsYouCard items={needsYou} unread={unread} seenAt={feed.seenAt} now={now} />
+                {attention ? <NeedsAttentionCard items={attention} /> : null}
+              </div>
+              <div className={cn("grid items-start gap-5", cash && "lg:grid-cols-3")}>
+                {cash ? <CashCard cash={cash} className="lg:col-span-2" /> : null}
+                <AtAGlanceCard figures={overview.figures} />
+              </div>
+              <div className="grid items-start gap-5 lg:grid-cols-2">
+                <ComingUpCard days={coming} seesCosts={seesCosts} />
+                <RecentActivityCard activity={activity ?? []} now={now} />
+              </div>
+              {setup}
+            </div>
           ),
+          projects: <ProjectsSection board={projects} tiles={insights.tiles} completeThisYear={insights.completeThisYear} byStage={insights.byStage} cards={overview.projects} today={insights.today} seesCosts={seesCosts} />,
+          money: views.includes("money") ? <MoneySection tiles={insights.tiles} cash={cash} owed={insights.owed} toPay={insights.toPay} /> : null,
+          studio: <StudioSection figures={extra ? { ...overview.figures, ...extra } : null} activity={activity ?? []} now={now} />,
         }}
       />
     </>
