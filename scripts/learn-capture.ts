@@ -1,7 +1,8 @@
 // pnpm learn:capture: takes the pictures and clips for every Learn step, from the demo studio only.
 //
 //   pnpm learn:capture                 every step (refreshes the demo studio first)
-//   pnpm learn:capture --only leads    one module, or one step such as leads.board
+//   pnpm learn:capture --only leads    one module, one step such as leads.board, or a prefix such as pic.
+//   pnpm learn:capture --skip catalogue   everything except one module or prefix
 //   pnpm learn:capture --url http://localhost:3217 --no-seed   use a dev server that is already running
 //
 // It starts the app on a free port (never 3100, which the browser tests use), signs in as the demo admin by
@@ -16,6 +17,7 @@ import { join } from "node:path";
 import { chromium, type Browser, type BrowserContext, type Page } from "@playwright/test";
 import sharp from "sharp";
 import { modules } from "../content/learn/modules";
+import { pictures } from "../content/learn/pictures";
 import type { CaptureAction, CapturedImage, CapturedStep, LearnManifest, LessonStep, MarkerBox } from "../content/learn/types";
 import { fillRoute } from "../lib/learn/routes";
 
@@ -35,6 +37,7 @@ const arg = (name: string) => {
 const only = arg("--only");
 const givenUrl = arg("--url");
 const skipSeed = args.includes("--no-seed");
+const skip = arg("--skip");
 
 function freePort(): Promise<number> {
   return new Promise((resolve, reject) => {
@@ -274,10 +277,14 @@ async function main() {
     await waitFor(`${base}/sign-in`);
     const browser = await chromium.launch();
     const state = await signIn(browser, base, adminEmail);
-    const steps = modules
-      .filter((m) => !m.pendingCapture)
-      .flatMap((m) => m.steps)
-      .filter((s) => !only || s.id === only || s.module === only);
+    // Lesson steps, then the help pictures. Anything on the catalogue goes last, since it changes most often.
+    const lessonSteps = modules.filter((m) => !m.pendingCapture).flatMap((m) => m.steps);
+    const pictureSteps = pictures.map((p) => ({ ...p, slug: p.id, module: "pictures", title: p.id, roles: [], caption: "", help: "", version: 1 }) as LessonStep);
+    const catalogueLast = (s: LessonStep) => (s.id.startsWith("catalogue.") || s.id.startsWith("pic.catalogue") ? 1 : 0);
+    const steps = [...lessonSteps, ...pictureSteps]
+      .filter((s) => !only || s.id === only || s.module === only || s.id.startsWith(only))
+      .filter((s) => !skip || !(s.id === skip || s.module === skip || s.id.startsWith(skip)))
+      .sort((a, b) => catalogueLast(a) - catalogueLast(b));
 
     for (const step of steps) {
       const path = fillRoute(step.route, ids);
@@ -327,7 +334,7 @@ async function main() {
 
   manifest.generatedAt = new Date().toISOString();
   // Drop steps that no longer exist, then any picture no step uses.
-  const known = new Set(modules.flatMap((m) => m.steps.map((s) => s.id)));
+  const known = new Set([...modules.flatMap((m) => m.steps.map((s) => s.id)), ...pictures.map((p) => p.id)]);
   for (const id of Object.keys(manifest.steps)) if (!known.has(id)) delete manifest.steps[id];
   writeFileSync(MANIFEST, `${JSON.stringify(manifest, null, 2)}\n`);
   const used = new Set(JSON.stringify(manifest).match(/\/learn-pictures\/[^"]+/g)?.map((s) => s.slice("/learn-pictures/".length)) ?? []);

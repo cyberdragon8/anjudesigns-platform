@@ -5,6 +5,7 @@ import { howTos } from "../content/help/howto";
 import { helpArticles } from "../content/help/registry";
 import { exemptRoutes } from "../content/learn/coverage";
 import { modules } from "../content/learn/modules";
+import { pictures } from "../content/learn/pictures";
 import { runLearnCheck } from "../lib/learn/check";
 
 function files(dir: string, out: { path: string; text: string }[] = []) {
@@ -29,7 +30,7 @@ function signedInRoutes(dir: string, route = ""): string[] {
 
 // The lesson registry also defines the nav and project tab keys some anchors are built from.
 const sources = [...files("app"), ...files("components"), { path: "lib/projects/navigation.ts", text: readFileSync("lib/projects/navigation.ts", "utf8") }];
-const { errors, notes } = runLearnCheck({ modules, sources, routes: signedInRoutes("app/(app)"), exempt: exemptRoutes, helpSlugs: helpArticles.map((a) => a.slug), howTos });
+const { errors, notes } = runLearnCheck({ modules, sources, routes: signedInRoutes("app/(app)"), exempt: exemptRoutes, helpSlugs: helpArticles.map((a) => a.slug), howTos, pictures });
 
 for (const n of notes) console.log(`note  ${n}`);
 if (errors.length) {
@@ -38,4 +39,4 @@ if (errors.length) {
   process.exit(1);
 }
 const steps = modules.reduce((n, m) => n + m.steps.length, 0);
-console.log(`learn:check passed: ${modules.length} modules, ${steps} steps, ${howTos.length} help how-tos.`);
+console.log(`learn:check passed: ${modules.length} modules, ${steps} steps, ${howTos.length} help how-tos, ${pictures.length} help pictures.`);

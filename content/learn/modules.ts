@@ -54,7 +54,7 @@ export const modules: LessonModule[] = [
     roles: both,
     minutes: 3,
     steps: [
-      { slug: "board", title: "The Leads Board", route: "/leads", target: "leads.board", caption: "Every new enquiry lands here as a lead.", line: "Each column is one step, from new to won.", help: "leads", capture: still("Leads board with a few leads") },
+      { slug: "board", title: "The Leads Board", route: "/leads", target: "leads.board", caption: "Every new enquiry lands here as a lead.", line: "Each column is one step, from new to won.", help: "leads", capture: still("Leads board with a few leads", { query: "tab=all" }) },
       { slug: "new", title: "Add a Lead", route: "/leads", target: "page.actions", caption: "Click New Lead to add an enquiry by hand.", line: "Website enquiries show up on their own.", help: "leads", capture: still("Leads board, header buttons in view", { scroll: "top" }) },
       { slug: "open", title: "Open a Lead", route: "/leads/[leadId]", target: "leads.actions", caption: "Open a lead to see the details and what to do next.", help: "leads", capture: still("One enquiry lead open") },
       { slug: "won", title: "Win the Job", route: "/leads/[leadId]", target: "leads.actions", caption: "When the client says yes, turn the lead into a project.", help: "leads", capture: still("One enquiry lead open, actions in view") },

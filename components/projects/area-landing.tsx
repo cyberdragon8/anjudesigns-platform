@@ -40,7 +40,7 @@ export async function AreaLanding({ params, area }: { params: Promise<{ projectI
   return (
     <>
       <SectionHeader title={group.label} intro={intros[area]} route={`/projects/[projectId]/${group.match[0]}`} />
-      <ul aria-label={`${group.label} pages`} className="rise grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4">
+      <ul aria-label={`${group.label} pages`} data-guide="project.area" className="rise grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4">
         {group.pages.map((page) => (
           <li key={page.key}>
             <Link href={page.href} className="group flex h-full flex-col overflow-hidden rounded-xl bg-card shadow-[var(--shadow-soft)] ring-1 ring-foreground/[0.07] transition-shadow hover:shadow-[var(--shadow-lift)] focus-visible:ring-2 focus-visible:ring-ring/60 outline-none">
