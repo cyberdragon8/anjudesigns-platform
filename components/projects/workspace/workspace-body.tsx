@@ -3,8 +3,11 @@
 import { usePathname } from "next/navigation";
 import type { ReactNode } from "react";
 
-// Pages that keep their own spacing for now, by the first part of the address after the project.
-const ownSpacing = new Set(["schedule", "schemes", "tasks"]);
+// Pages that keep their own spacing, by the first part of the address after the project. Selections, scheme pages
+// and Tasks have their own dense layouts. Money is drawn with the finance family's own parts (components/finance/ui),
+// so it reads the same as Finance and Cash Flow: the workspace's panel and table rules would pull its headings, rows
+// and columns out of line with each other.
+const ownSpacing = new Set(["schedule", "schemes", "tasks", "money"]);
 
 /**
  * Holds the page under a project's navigation. It is always at least a screen tall, so a short page or the loading
