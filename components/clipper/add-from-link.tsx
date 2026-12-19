@@ -41,7 +41,7 @@ export function AddFromLink({ suppliers, slot, initialUrl }: { suppliers: { id: 
   return (
     <Panel className="rise max-w-3xl" title="Paste the Product's Link" description="Studio Anju opens that one page, reads the product and shows you what it found. Nothing is saved until you have checked it.">
       <FormProvider {...form}>
-        <form onSubmit={onSubmit} noValidate aria-label="Product link" className="grid gap-2">
+        <form onSubmit={onSubmit} noValidate aria-label="Product link" data-guide="catalogue.add-link" className="grid gap-2">
           <TextField<LinkInput> name="url" label="Product Page Link" type="url" inputMode="url" placeholder="https://" autoComplete="off" autoFocus />
           {error ? (
             <div role="alert" className="rounded-xl bg-destructive/10 px-5 py-4 text-sm text-destructive">

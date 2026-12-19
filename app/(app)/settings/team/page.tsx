@@ -1,6 +1,7 @@
 import { Check, Minus, Users } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
+import { TeamLearnProgress } from "@/components/learn/team-progress";
 import { PageHeader } from "@/components/shell/page-header";
 import { DeviceIcon } from "@/components/team/device-icon";
 import { EmptyState, Panel } from "@/components/ui/panel";
@@ -11,6 +12,7 @@ import { requirePermission } from "@/lib/auth/session";
 import { formatTimestamp } from "@/lib/format";
 import { dayHeading, feedLine, personName, showInFeed, snapshotOf } from "@/lib/team/people";
 import { loadMembers, loadTeamPanels, recentTeamActivity, teamActivityLabels } from "@/lib/team/queries";
+import { teamProgress } from "@/lib/learn/queries";
 import { memberStatus, relativeTime } from "@/lib/team/rules";
 import { activityFor, activitySentence, asDeviceType, signInRow, upperFirst } from "@/lib/team/view";
 import { ActivityFeed, type FeedItem } from "./activity-feed";
@@ -26,7 +28,7 @@ const roles: StudioRole[] = ["studio_admin", "designer", "client"];
 
 export default async function TeamPage({ searchParams }: { searchParams: Promise<{ open?: string }> }) {
   const ctx = await requirePermission("studio.manage_team");
-  const [everyone, activity, { open }] = await Promise.all([loadMembers(ctx.studio.id), recentTeamActivity(ctx.studio.id, 60), searchParams]);
+  const [everyone, activity, { open }, learning] = await Promise.all([loadMembers(ctx.studio.id), recentTeamActivity(ctx.studio.id, 60), searchParams, teamProgress(ctx.studio.id)]);
   const now = new Date();
   const byName = (a: { name: string }, b: { name: string }) => a.name.localeCompare(b.name);
   const staff = everyone.filter((m) => m.role !== "client").sort(byName);
@@ -103,6 +105,8 @@ export default async function TeamPage({ searchParams }: { searchParams: Promise
         <Panel flush className="rise overflow-hidden" title="Team" description="Designers and studio admins. Select a person to see their access, sign ins and security, or open their full page.">
           <TeamList members={rows} initialOpen={open ?? null} />
         </Panel>
+
+        <TeamLearnProgress people={learning.filter((p) => p.role !== "client") as { id: string; name: string; role: StudioRole; records: typeof learning[number]["records"] }[]} />
 
         <Panel flush className="rise overflow-hidden" title="Clients" description="Clients see only the projects they are invited to, and never see trade cost or margin. Invite or remove them from a project's Presentations page.">
           {clients.length ? (

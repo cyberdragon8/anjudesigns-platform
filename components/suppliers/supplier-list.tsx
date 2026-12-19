@@ -856,7 +856,7 @@ export function SupplierList({ rows, week, initialOpen = null }: { rows: Supplie
   ];
 
   return (
-    <section aria-label="Supplier list" className="rise @container">
+    <section aria-label="Supplier list" data-guide="suppliers.list" className="rise @container">
       <Figures rows={merged} week={week} onShowAttention={() => setFilter("attention")} />
 
       <div className="mb-3 flex flex-wrap items-center gap-x-3 gap-y-2.5">

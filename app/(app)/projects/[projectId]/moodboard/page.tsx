@@ -48,7 +48,7 @@ export default async function MoodboardPage({ params, searchParams }: { params: 
 
       {rooms.length ? <RoomFilter className="-mt-1 mb-4" label="Board" value={room?.id ?? ""} rooms={rooms.map((r) => ({ id: r.id, name: r.name }))} /> : null}
 
-      <section className="rise" aria-label="Arrange the moodboard">
+      <section className="rise" aria-label="Arrange the moodboard" data-guide="moodboard.canvas">
         {/* Keyed by scope so switching rooms starts a fresh editor with its own history. */}
         <BoardEditor
           key={room?.id ?? "project"}

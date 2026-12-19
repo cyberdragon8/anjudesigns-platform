@@ -116,6 +116,7 @@ export default async function ProposalPage({ params, searchParams }: { params: P
         </header>
       )}
 
+      <div data-guide="proposals.agreement">
       {editable ? (
         <ProposalWorkspace
           key={`${agreement.id}-${agreement.updatedAt.getTime()}`}
@@ -215,6 +216,7 @@ export default async function ProposalPage({ params, searchParams }: { params: P
           </div>
         </div>
       )}
+      </div>
     </>
   );
 }

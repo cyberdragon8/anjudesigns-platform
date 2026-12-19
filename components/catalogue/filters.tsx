@@ -151,6 +151,7 @@ export function CatalogueFilters({
     <form
       role="search"
       aria-label="Filter products"
+      data-guide="catalogue.filters"
       className="panel rounded-2xl bg-card p-4 shadow-[var(--shadow-soft)] ring-1 ring-foreground/[0.06] sm:p-5"
       onSubmit={(e) => {
         e.preventDefault();
@@ -158,7 +159,7 @@ export function CatalogueFilters({
       }}
     >
       <div className="flex flex-col gap-3 md:flex-row md:items-end">
-        <div className="grid min-w-0 flex-1 gap-1.5">
+        <div className="grid min-w-0 flex-1 gap-1.5" data-guide="catalogue.search">
           <label htmlFor={id("q")} className="text-sm font-medium">
             Search
           </label>

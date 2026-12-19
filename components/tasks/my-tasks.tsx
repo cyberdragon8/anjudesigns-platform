@@ -50,7 +50,7 @@ export function MyTasks({ tasks, projects, userId, today, now }: { tasks: TaskVi
   const groups = groupMyTasks(view, new Date(now));
   const done = (task: TaskView) => save({ [task.id]: { status: "done" } }, () => setTaskDone(task.id, true));
   return (
-    <section aria-label="My tasks" className="grid gap-6">
+    <section aria-label="My tasks" data-guide="tasks.list" className="grid gap-6">
       <div className="rounded-2xl bg-card p-5 shadow-[var(--shadow-soft)] ring-1 ring-foreground/[0.06] sm:p-6">
         <h2 className="mb-3 text-[1.5rem] leading-tight">Add a Task for Yourself</h2>
         {projects.length ? <QuickAdd label="Add a task for yourself" projects={projects} assigneeId={userId} placeholder="What needs doing" /> : <p className="text-muted-foreground">Add a project first. Tasks belong to a project.</p>}

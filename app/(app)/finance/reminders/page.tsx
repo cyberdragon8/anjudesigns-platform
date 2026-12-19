@@ -31,7 +31,7 @@ export default async function RemindersPage() {
       <FinanceTabs current="reminders" className="-mt-6 mb-6" />
 
       <div className="grid max-w-5xl gap-6 sm:gap-8">
-        <section className="rise" aria-label="What will be sent next">
+        <section className="rise" aria-label="What will be sent next" data-guide="reminders.list">
           <Panel
             as="div"
             title="What Will Be Sent Next"

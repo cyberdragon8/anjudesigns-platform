@@ -2,6 +2,7 @@ import "server-only";
 import { and, count, desc, eq, gte, inArray, ne } from "drizzle-orm";
 import { db } from "@/lib/db";
 import { clients, inspirationItems, presentations, projects, renders, rooms, roomSchemes } from "@/lib/db/schema";
+import { notPractice, notPracticeProject } from "@/lib/learn/practice";
 
 // What the studio dashboard shows: the projects in progress with a picture for each.
 // Every query is scoped to the studio.
@@ -13,7 +14,7 @@ export async function studioOverview(studioId: string) {
     .select({ id: projects.id, name: projects.name, stage: projects.stage, budgetCents: projects.budgetCents, updatedAt: projects.updatedAt, clientName: clients.name })
     .from(projects)
     .leftJoin(clients, eq(projects.clientId, clients.id))
-    .where(and(eq(projects.studioId, studioId), ne(projects.stage, "complete")))
+    .where(and(eq(projects.studioId, studioId), ne(projects.stage, "complete"), notPractice()))
     .orderBy(desc(projects.updatedAt))
     .limit(6);
   const ids = projectRows.map((p) => p.id);
@@ -53,10 +54,10 @@ export async function studioOverview(studioId: string) {
 
   const weekAgo = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000);
   const [[inProgress], [chosen], [published], [rendersThisWeek]] = await Promise.all([
-    db.select({ n: count() }).from(projects).where(and(eq(projects.studioId, studioId), ne(projects.stage, "complete"))),
-    db.select({ n: count() }).from(roomSchemes).where(and(eq(roomSchemes.studioId, studioId), eq(roomSchemes.status, "chosen"))),
-    db.select({ n: count() }).from(presentations).where(and(eq(presentations.studioId, studioId), eq(presentations.status, "published"))),
-    db.select({ n: count() }).from(renders).where(and(eq(renders.studioId, studioId), eq(renders.status, "ready"), gte(renders.createdAt, weekAgo))),
+    db.select({ n: count() }).from(projects).where(and(eq(projects.studioId, studioId), ne(projects.stage, "complete"), notPractice())),
+    db.select({ n: count() }).from(roomSchemes).where(and(eq(roomSchemes.studioId, studioId), eq(roomSchemes.status, "chosen"), notPracticeProject(roomSchemes.projectId))),
+    db.select({ n: count() }).from(presentations).where(and(eq(presentations.studioId, studioId), eq(presentations.status, "published"), notPracticeProject(presentations.projectId))),
+    db.select({ n: count() }).from(renders).where(and(eq(renders.studioId, studioId), eq(renders.status, "ready"), gte(renders.createdAt, weekAgo), notPracticeProject(renders.projectId))),
   ]);
   return { projects: cards, figures: { inProgress: inProgress.n, chosenSchemes: chosen.n, published: published.n, rendersThisWeek: rendersThisWeek.n } };
 }

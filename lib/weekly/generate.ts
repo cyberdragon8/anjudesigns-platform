@@ -2,7 +2,8 @@ import "server-only";
 import { and, eq, inArray, ne } from "drizzle-orm";
 import { writeWeeklySummary } from "@/lib/ai/weekly-summary";
 import { db } from "@/lib/db";
-import { memberships, projects, users, weeklySummaries, weeklySummaryPreferences } from "@/lib/db/schema";
+import { memberships, projects, studios, users, weeklySummaries, weeklySummaryPreferences } from "@/lib/db/schema";
+import { LEARN_DEMO_SLUG, notPractice } from "@/lib/learn/practice";
 import { sendEmail } from "@/lib/email";
 import { weeklyEmail } from "@/lib/email/templates";
 import { setPreference, subscribedTo } from "@/lib/email/preferences";
@@ -27,9 +28,16 @@ export async function summariseProjectWeek(studioId: string, projectId: string, 
   return { facts, content };
 }
 
-/** Every project that is not complete, across all studios, for the Monday run. */
+/**
+ * Every project that is not complete, across all studios, for the Monday run. Practice projects and the Learn demo
+ * studio (made up content for the lesson pictures) are left out, so no summary is written or emailed for them.
+ */
 export async function listActiveProjects() {
-  return db.select({ studioId: projects.studioId, projectId: projects.id }).from(projects).where(ne(projects.stage, "complete"));
+  return db
+    .select({ studioId: projects.studioId, projectId: projects.id })
+    .from(projects)
+    .innerJoin(studios, eq(studios.id, projects.studioId))
+    .where(and(ne(projects.stage, "complete"), ne(studios.slug, LEARN_DEMO_SLUG), notPractice()));
 }
 
 /** Everyone who runs projects in a studio that has a summary for the week: studio admins and designers. */

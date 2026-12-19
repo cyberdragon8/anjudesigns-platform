@@ -74,7 +74,7 @@ async function StudioTasks({ studioId, query, projects, today, now }: { studioId
   const filtered = Boolean(filter.userId || filter.projectId || filter.phase || filter.status);
 
   return (
-    <section aria-label="Studio tasks" className="grid gap-6">
+    <section aria-label="Studio tasks" data-guide="tasks.list" className="grid gap-6">
       <section aria-label="Workload" className="rise">
         <h2 className="mb-3 text-[1.5rem] leading-tight">Workload</h2>
         <div className="overflow-x-auto rounded-2xl bg-card shadow-[var(--shadow-soft)] ring-1 ring-foreground/[0.06]">

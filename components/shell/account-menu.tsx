@@ -22,6 +22,7 @@ export function AccountMenu({ userName, email, initials, roleLabel, studioName, 
   return (
     <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger
+        data-guide="nav.account"
         aria-label={`Account menu for ${userName}`}
         title={collapsed ? `${userName}, ${roleLabel}` : undefined}
         className={cn(

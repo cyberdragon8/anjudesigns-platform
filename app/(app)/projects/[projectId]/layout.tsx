@@ -82,13 +82,18 @@ export default async function ProjectLayout({ children, params }: LayoutProps<"/
     // The navigation sits under the phone's top bar, and at the very top once the side menu shows instead. It is one
     // row of areas, plus a row of the current area's pages when the area has more than one.
     <div className="[--tabs-h:3.25rem] [--tabs-top:3.75rem] has-[[data-page-row]]:[--tabs-h:6.3rem] lg:[--tabs-top:0px]">
-      <header className="rise -mt-2 sm:-mt-5">
+      <header data-guide="project.header" className="rise -mt-2 sm:-mt-5">
         <ProjectCrumbs base={base} name={project.name} />
         <div className="flex flex-wrap items-start justify-between gap-x-8 gap-y-3">
           <div className="min-w-0 max-w-3xl">
             <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
               <ProjectTitle base={base} name={project.name} />
               <span className={cn("inline-flex items-center rounded-md px-2.5 py-0.5 text-xs font-medium whitespace-nowrap", accentSolid[stageAccent[project.stage] ?? "slate"])}>{stageLabel(project.stage)} Stage</span>
+              {project.isPractice ? (
+                <span title="A made up project for trying things out. It is left out of reports, finance and the dashboard." className="inline-flex items-center rounded-md px-2.5 py-0.5 text-xs font-medium whitespace-nowrap text-foreground ring-1 ring-foreground/25">
+                  Practice
+                </span>
+              ) : null}
             </div>
             <p className="mt-1 text-sm leading-relaxed text-muted-foreground">{[client ? client.name : "No client yet", project.siteAddress].filter(Boolean).join(", ")}</p>
           </div>

@@ -58,7 +58,7 @@ export default async function MyTimePage({ searchParams }: { searchParams: Promi
     <>
       <PageHeader title="My Time" intro="Your time for the week across every project. Start a timer, or add time you have already spent." route="/time" />
 
-      <section className="rise" aria-label="Timer">
+      <section className="rise" aria-label="Timer" data-guide="time.entry">
         <Panel as="div" title="Timer" description="It keeps running if you leave this page, and shows on the project's Time tab too.">
           {projectOptions.length || running ? (
             <TimerBar running={running ? { projectId: running.projectId, projectName: running.projectName, categoryLabel: categoryLabel(running.category), note: running.note, billable: running.billable, startedAt: running.startedAt.toISOString() } : null} now={new Date().toISOString()} projects={projectOptions} />

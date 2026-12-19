@@ -11,6 +11,7 @@ import { cardPaymentsEnabled } from "@/lib/payments/stripe";
 import { formatMoney } from "@/lib/pricing/money";
 import { brisbaneToday } from "./cashflow";
 import { brisbaneDate, daysBetween } from "./periods";
+import { notPractice } from "@/lib/learn/practice";
 import {
   composeReminder,
   decideReminder,
@@ -68,7 +69,7 @@ export async function loadReminderCandidates(studioId: string, filter: { project
       clientEmail: clients.email,
     })
     .from(invoices)
-    .innerJoin(projects, and(eq(invoices.projectId, projects.id), eq(projects.studioId, studioId)))
+    .innerJoin(projects, and(eq(invoices.projectId, projects.id), eq(projects.studioId, studioId), notPractice()))
     .innerJoin(clients, and(eq(invoices.clientId, clients.id), eq(clients.studioId, studioId)))
     .where(and(eq(invoices.studioId, studioId), inArray(invoices.status, ["in_xero", "part_paid"]), filter.projectId ? eq(invoices.projectId, filter.projectId) : undefined, filter.invoiceId ? eq(invoices.id, filter.invoiceId) : undefined))
     .orderBy(invoices.dueDate);
@@ -293,7 +294,7 @@ export async function reminderInboxItems(studioId: string, limit: number, now: D
       .select({ id: invoiceReminders.id, sentOn: invoiceReminders.sentOn, at: invoiceReminders.createdAt, title: invoices.title, number: invoices.xeroNumber, totalCents: invoices.totalCents, paidCents: invoices.amountPaidCents, projectId: projects.id, projectName: projects.name, clientName: clients.name })
       .from(invoiceReminders)
       .innerJoin(invoices, and(eq(invoiceReminders.invoiceId, invoices.id), eq(invoices.studioId, studioId)))
-      .innerJoin(projects, and(eq(invoices.projectId, projects.id), eq(projects.studioId, studioId)))
+      .innerJoin(projects, and(eq(invoices.projectId, projects.id), eq(projects.studioId, studioId), notPractice()))
       .innerJoin(clients, and(eq(invoices.clientId, clients.id), eq(clients.studioId, studioId)))
       .where(and(eq(invoiceReminders.studioId, studioId), eq(invoiceReminders.stepKey, "final"), eq(invoiceReminders.status, "sent"), gte(invoiceReminders.createdAt, since), inArray(invoices.status, ["in_xero", "part_paid"])))
       .orderBy(desc(invoiceReminders.createdAt))

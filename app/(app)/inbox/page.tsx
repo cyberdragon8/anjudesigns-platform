@@ -56,7 +56,7 @@ export default async function InboxPage({ searchParams }: { searchParams: Promis
 
       {feed.items.length ? (
         <div className="grid items-start gap-6 lg:grid-cols-[15rem_minmax(0,1fr)]">
-          <aside className="rise grid gap-5 lg:sticky lg:top-6">
+          <aside data-guide="inbox.filters" className="rise grid gap-5 lg:sticky lg:top-6">
             <nav aria-label="Filter by type" className="rounded-2xl bg-card p-2 shadow-[var(--shadow-soft)] ring-1 ring-foreground/[0.06]">
               <p className="px-3 pb-1 pt-2 text-[11px] font-semibold uppercase tracking-[0.16em] text-muted-foreground">Show</p>
               <Link href={href({ type: null })} aria-current={active ? undefined : "page"} className={cn(sideLink, active ? "text-foreground/80 hover:bg-muted" : "bg-foreground text-background")}>
@@ -95,7 +95,7 @@ export default async function InboxPage({ searchParams }: { searchParams: Promis
             ) : null}
           </aside>
 
-          <div className="min-w-0">
+          <div data-guide="inbox.list" className="min-w-0">
             {groups.length ? (
               <div className="grid gap-6">
                 {groups.map((group, i) => (

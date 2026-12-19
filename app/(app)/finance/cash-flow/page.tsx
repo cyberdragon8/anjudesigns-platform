@@ -133,13 +133,13 @@ export default async function CashFlowPage({ searchParams }: { searchParams: Pro
         ) : null}
       </section>
 
-      <section className="rise mt-6 scroll-mt-16" aria-label="Forecast chart" id="chart">
+      <section className="rise mt-6 scroll-mt-16" aria-label="Forecast chart" id="chart" data-guide="cashflow.chart">
         <Panel as="div" title={`${balanceName} and Cash by ${unit}`} description={`Where the ${balanceName.toLowerCase()} ends each ${unit.toLowerCase()}, with the lowest point marked, and what is expected in and out.`}>
           <CashflowChart buckets={forecast.buckets.map((b) => ({ key: b.key, label: b.label, short: b.short, inCents: b.inCents, outCents: b.outCents, netCents: b.netCents, closingCents: b.closingCents, lowest: b.lowest }))} hasOpening={forecast.hasOpening} unit={unit} />
         </Panel>
       </section>
 
-      <section className="rise mt-6 scroll-mt-16" aria-label="Forecast items" id="items">
+      <section className="rise mt-6 scroll-mt-16" aria-label="Forecast items" id="items" data-guide="cashflow.table">
         <Panel as="div" title={`Every Item, ${unit} by ${unit}`} description={late.length ? `${late.length === 1 ? "1 late item is" : `${late.length} late items are`} carried into the current ${unit.toLowerCase()}, since the money has not moved yet.` : "Each amount with a link to where it comes from."} flush>
           <TableScroll label={`Forecast items by ${unit.toLowerCase()}`}>
             <table className={cn(finTable, "min-w-[52rem]")}>

@@ -98,7 +98,7 @@ export default async function ProposalSettingsPage({ searchParams }: { searchPar
         </Link>
       </PageHeader>
 
-      <section aria-label="Setup" className="rise -mt-6 mb-5 max-w-3xl">
+      <section aria-label="Setup" data-guide="settings.proposals" className="rise -mt-6 mb-5 max-w-3xl">
         <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5">
           <p className="text-sm font-medium tabular-nums lining-nums">{done === steps.length ? "Setup Done" : `Setup ${done} of ${steps.length} Done`}</p>
           <div aria-hidden className="h-1 min-w-24 flex-1 overflow-hidden rounded-full bg-muted sm:max-w-56">

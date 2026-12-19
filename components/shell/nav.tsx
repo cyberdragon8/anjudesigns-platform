@@ -1,6 +1,6 @@
 "use client";
 
-import { AtSign, Bell, BookOpen, Building2, Calculator, CalendarDays, ChartColumn, Clock, FilePenLine, FolderKanban, HandCoins, Handshake, HelpCircle, House, Inbox, Landmark, LayoutGrid, LayoutTemplate, ListChecks, LogOut, Mail, MessageSquare, PackageCheck, Palette, Presentation, Scissors, ShieldCheck, Sofa, SwatchBook, Truck, Users, type LucideIcon } from "lucide-react";
+import { AtSign, Bell, BookOpen, Building2, Calculator, CalendarDays, ChartColumn, Clock, FilePenLine, FolderKanban, GraduationCap, HandCoins, Handshake, HelpCircle, House, Inbox, Landmark, LayoutGrid, LayoutTemplate, ListChecks, LogOut, Mail, MessageSquare, PackageCheck, Palette, Presentation, Scissors, ShieldCheck, Sofa, SwatchBook, Truck, Users, type LucideIcon } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { authClient } from "@/lib/auth/client";
@@ -38,6 +38,7 @@ const icons = {
   clipper: Scissors,
   help: HelpCircle,
   guide: BookOpen,
+  learn: GraduationCap,
 } satisfies Record<string, LucideIcon>;
 
 /** count: new things behind the link, such as unread mail. Shown as a number, never a dot. */
@@ -74,6 +75,7 @@ export function NavLinks({ items }: { items: NavItem[] }) {
                   <li key={item.href}>
                     <Link
                       href={item.href}
+                      data-guide={`nav.${item.icon}`}
                       aria-current={active ? "page" : undefined}
                       className={cn(
                         "group flex items-center gap-3 rounded-md px-3 py-2.5 text-[14.5px] transition-colors",

@@ -46,7 +46,7 @@ export default async function NotificationsPage() {
         <Panel className="rise" title="Optional Emails" description="Each of these also carries its own unsubscribe link." flush>
           <PanelList label="Optional emails">
             {kinds.map((k, i) => (
-              <PanelRow key={k.id}>
+              <PanelRow key={k.id} data-guide={k.id === "weekly_summary" ? "notifications.weekly" : undefined}>
                 <span className="min-w-0 max-w-2xl">
                   <span className="block font-medium">{k.name}</span>
                   <span className="block text-[15px] leading-relaxed text-muted-foreground">{describe(k.id, k.description)}</span>

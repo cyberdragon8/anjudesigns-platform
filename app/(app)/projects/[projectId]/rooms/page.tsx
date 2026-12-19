@@ -66,7 +66,7 @@ export default async function RoomsPage({ params }: { params: Promise<{ projectI
         </Panel>
       ) : null}
 
-      <Panel id="rooms" className="rise" flush bodyClassName="border-t-0">
+      <Panel id="rooms" data-guide="rooms.list" className="rise" flush bodyClassName="border-t-0">
         <RoomsManager
             projectId={project.id}
             rooms={rooms.map((r) => ({

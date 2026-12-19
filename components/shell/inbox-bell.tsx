@@ -71,6 +71,7 @@ export function InboxBell({ count: initialCount, placement, className }: { count
       }}
     >
       <PopoverTrigger
+        data-guide="nav.inbox"
         aria-label={label}
         title={label}
         className={cn(

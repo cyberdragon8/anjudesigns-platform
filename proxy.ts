@@ -24,6 +24,7 @@ const protectedPaths = [
   "/messages",
   "/settings",
   "/help",
+  "/learn",
 ];
 // Everything the app host serves: the signed-in areas, plus the pages people reach without signing in.
 // /unsubscribe is public on purpose: the link in an email must work without signing in.

@@ -21,6 +21,7 @@ export function Panel({
   flush,
   id,
   as: Tag = "section",
+  "data-guide": guide,
 }: {
   title?: ReactNode;
   description?: ReactNode;
@@ -35,10 +36,12 @@ export function Panel({
   flush?: boolean;
   id?: string;
   as?: "section" | "div";
+  /** A stable name the Learn lessons use to point at this block. */
+  "data-guide"?: string;
 }) {
   const hasHead = title || description || action || eyebrow;
   return (
-    <Tag id={id} data-slot="panel" className={cn("panel rounded-2xl bg-card shadow-[var(--shadow-soft)] ring-1 ring-foreground/[0.06]", className)}>
+    <Tag id={id} data-slot="panel" data-guide={guide} className={cn("panel rounded-2xl bg-card shadow-[var(--shadow-soft)] ring-1 ring-foreground/[0.06]", className)}>
       {hasHead ? (
         <header data-slot="panel-head" data-flush={flush ? "" : undefined} className={cn("flex flex-wrap items-start justify-between gap-x-6 gap-y-3 px-6 pt-6 sm:px-8 sm:pt-7", flush ? "pb-5" : "pb-0")}>
           <div className="min-w-0 max-w-2xl">
@@ -63,8 +66,8 @@ export function PanelList({ children, className, label }: { children: ReactNode;
   );
 }
 
-export function PanelRow({ children, className }: { children: ReactNode; className?: string }) {
-  return <li data-slot="panel-row" className={cn("flex flex-wrap items-center justify-between gap-x-6 gap-y-2 px-6 py-4 sm:px-8", className)}>{children}</li>;
+export function PanelRow({ children, className, "data-guide": guide }: { children: ReactNode; className?: string; "data-guide"?: string }) {
+  return <li data-slot="panel-row" data-guide={guide} className={cn("flex flex-wrap items-center justify-between gap-x-6 gap-y-2 px-6 py-4 sm:px-8", className)}>{children}</li>;
 }
 
 /** What a block shows when it has nothing in it yet, with the next step. */

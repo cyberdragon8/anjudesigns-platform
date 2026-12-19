@@ -13,7 +13,11 @@
     "db:generate": "drizzle-kit generate",
     "db:migrate": "drizzle-kit migrate",
     "db:seed": "tsx scripts/seed.ts",
-    "clipper:build": "node scripts/build-clipper.mjs"
+    "clipper:build": "node scripts/build-clipper.mjs",
+    "learn:check": "tsx scripts/learn-check.ts",
+    "learn:capture": "tsx scripts/learn-capture.ts",
+    "learn:seed": "tsx scripts/learn-demo-seed.ts",
+    "learn:practice": "tsx scripts/learn-practice.ts"
   },
   "dependencies": {
     "@ai-sdk/react": "4.0.201",
@@ -72,6 +76,7 @@
     "drizzle-kit": "^0.31.11",
     "eslint": "^10",
     "eslint-config-next": "16.5.1",
+    "sharp": "0.35.6",
     "tailwindcss": "4.3.3",
     "tsx": "^4.23.16",
     "typescript": "^5",

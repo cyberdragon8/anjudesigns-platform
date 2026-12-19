@@ -10,6 +10,8 @@ import { type NavItem } from "@/components/shell/nav";
 import { GROUPS_COOKIE, RAIL_COOKIE } from "@/components/shell/nav-cookies";
 import { InboxBell } from "@/components/shell/inbox-bell";
 import { Sidebar } from "@/components/shell/sidebar";
+import { StuckPanel } from "@/components/learn/stuck-panel";
+import { GuideTour } from "@/components/learn/tour";
 import { can, roleLabels } from "@/lib/auth/permissions";
 import { requireContext, type StudioContext } from "@/lib/auth/session";
 import { hasInbox, inboxFeed } from "@/lib/inbox/feed";
@@ -87,6 +89,7 @@ async function Shell({ children }: { children: ReactNode }) {
     { href: "/settings/security", label: "Security", icon: "security", group: "Account" },
     ...(can(actor, "projects.manage") ? [{ href: "/settings/notifications", label: "Notifications", icon: "notifications", group: "Account" } as const] : []),
     ...(can(actor, "suppliers.manage") ? [{ href: "/settings/clipper", label: "Web Clipper", icon: "clipper", group: "Account" } as const] : []),
+    { href: "/learn", label: "Learn", icon: "learn", group: "Account" },
     { href: "/help", label: "Help", icon: "help", group: "Account" },
   ];
   // Clients get a short menu of their own: their home, their messages, help and security.
@@ -137,7 +140,13 @@ async function Shell({ children }: { children: ReactNode }) {
         <div className="mx-auto w-full max-w-6xl flex-1">{children}</div>
         <AppFooter className="mx-auto mb-8 mt-20 w-full max-w-6xl print:hidden" />
       </main>
-      {canSearch ? <CommandPalette /> : null}
+      {canSearch ? <CommandPalette learnRole={ctx.role === "client" ? null : ctx.role} /> : null}
+      {ctx.role !== "client" ? (
+        <>
+          <StuckPanel role={ctx.role} />
+          <GuideTour />
+        </>
+      ) : null}
     </div>
   );
 }

@@ -37,7 +37,7 @@ export function ProductGrid({ cards, canAddToRoom }: { cards: CatalogueCard[]; c
   const [open, setOpen] = useState<CatalogueCard | null>(null);
   return (
     <>
-      <ul className="grid grid-cols-2 gap-x-4 gap-y-8 sm:gap-x-6 md:grid-cols-3 lg:grid-cols-4">
+      <ul data-guide="catalogue.grid" className="grid grid-cols-2 gap-x-4 gap-y-8 sm:gap-x-6 md:grid-cols-3 lg:grid-cols-4">
         {cards.map((p) => (
           <li key={p.id} className="group/card relative flex flex-col">
             <Link href={`/catalogue/${p.id}`} className="group flex w-full flex-1 flex-col rounded-2xl outline-none focus-visible:ring-3 focus-visible:ring-ring/50">

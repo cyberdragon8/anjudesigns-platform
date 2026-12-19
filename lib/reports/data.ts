@@ -31,6 +31,7 @@ import { brisbaneDate } from "@/lib/finance/periods";
 import { getFinanceSettings, loadStudioFinance } from "@/lib/finance/queries";
 import { priceSelection, type PricedItem, type StageChange } from "./figures";
 import { addDays } from "./periods";
+import { notPractice, notPracticeProject } from "@/lib/learn/practice";
 
 // The records Reports and the dashboard read. Every query filters on the studio. Each loader runs once per request,
 // so the hub, a report and its CSV share one read. Trade cost and margin only leave here through pages and routes
@@ -72,7 +73,7 @@ export const studioProjects = cache(async (studioId: string) => {
       })
       .from(projects)
       .leftJoin(clients, eq(projects.clientId, clients.id))
-      .where(eq(projects.studioId, studioId)),
+      .where(and(eq(projects.studioId, studioId), notPractice())),
     stageChanges(studioId),
   ]);
   return rows.map((p) => {
@@ -132,7 +133,7 @@ export const selectedItems = cache(async (studioId: string): Promise<PricedItem[
       .innerJoin(productVariants, eq(slotOptions.variantId, productVariants.id))
       .innerJoin(products, eq(productVariants.productId, products.id))
       .innerJoin(suppliers, eq(products.supplierId, suppliers.id))
-      .where(and(eq(slotOptions.studioId, studioId), eq(slotOptions.selected, true), eq(projects.studioId, studioId))),
+      .where(and(eq(slotOptions.studioId, studioId), eq(slotOptions.selected, true), eq(projects.studioId, studioId), notPractice())),
     db.select({ supplierId: pricingRules.supplierId, matchType: pricingRules.matchType, matchValue: pricingRules.matchValue, discountBps: pricingRules.discountBps }).from(pricingRules).where(eq(pricingRules.studioId, studioId)),
   ]);
   return rows.map((row) => priceSelection(row, rules));
@@ -144,7 +145,7 @@ export const presentationData = cache(async (studioId: string) => {
     db
       .select({ id: presentations.id, projectId: presentations.projectId, title: presentations.title, status: presentations.status, publishedAt: presentations.publishedAt, createdBy: presentations.createdBy })
       .from(presentations)
-      .where(eq(presentations.studioId, studioId)),
+      .where(and(eq(presentations.studioId, studioId), notPracticeProject(presentations.projectId))),
     db.select({ presentationId: presentationEvents.presentationId, at: presentationEvents.createdAt }).from(presentationEvents).where(and(eq(presentationEvents.studioId, studioId), eq(presentationEvents.kind, "opened"))),
     db
       .select({ presentationId: presentationDecisions.presentationId, sectionId: presentationDecisions.sectionId, slotId: presentationDecisions.slotId, decision: presentationDecisions.decision, createdAt: presentationDecisions.createdAt })
@@ -158,7 +159,7 @@ export const presentationData = cache(async (studioId: string) => {
       .select({ slotId: roomSlots.id, roomId: roomSlots.roomId, projectId: roomSlots.projectId })
       .from(roomSlots)
       .innerJoin(slotOptions, and(eq(slotOptions.slotId, roomSlots.id), eq(slotOptions.selected, true)))
-      .where(eq(roomSlots.studioId, studioId)),
+      .where(and(eq(roomSlots.studioId, studioId), notPracticeProject(roomSlots.projectId))),
   ]);
   const published = new Set(list.filter((p) => p.status === "published").map((p) => p.id));
   // The items a client is asked to approve: each selected item in a room shown in a published presentation.
@@ -185,7 +186,7 @@ export const orderData = cache(async (studioId: string) => {
       })
       .from(supplierRequests)
       .innerJoin(suppliers, eq(supplierRequests.supplierId, suppliers.id))
-      .where(and(eq(supplierRequests.studioId, studioId), ne(supplierRequests.status, "draft"))),
+      .where(and(eq(supplierRequests.studioId, studioId), ne(supplierRequests.status, "draft"), notPracticeProject(supplierRequests.projectId))),
     db
       .select({ requestId: supplierRequestLines.requestId, status: supplierRequestLines.status, quantity: supplierRequestLines.quantity, unitCostCents: supplierRequestLines.unitCostCents })
       .from(supplierRequestLines)
@@ -202,7 +203,7 @@ export const orderData = cache(async (studioId: string) => {
 
 // Supplier bills by supplier, for spend. Drafts and voided bills are left out by the report, like Finance.
 export const supplierBills = cache(async (studioId: string) =>
-  db.select({ supplierId: bills.supplierId, status: bills.status, issueDate: bills.issueDate, totalCents: bills.totalCents }).from(bills).where(eq(bills.studioId, studioId)),
+  db.select({ supplierId: bills.supplierId, status: bills.status, issueDate: bills.issueDate, totalCents: bills.totalCents }).from(bills).where(and(eq(bills.studioId, studioId), notPracticeProject(bills.projectId))),
 );
 
 // Price records for these products, so changes in a period can be found.

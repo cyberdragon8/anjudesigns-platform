@@ -1,12 +1,14 @@
 "use client";
 
-import { BookOpen, Camera, CornerDownLeft, FolderKanban, Inbox, Monitor, Moon, Plus, Search, Sofa, Sparkles, Sun, Truck, UserRound, Wand2, type LucideIcon } from "lucide-react";
+import { BookOpen, Camera, CornerDownLeft, FolderKanban, GraduationCap, Inbox, Monitor, Moon, Plus, Search, Sofa, Sparkles, Sun, Truck, UserRound, Wand2, type LucideIcon } from "lucide-react";
 import { usePathname, useRouter } from "next/navigation";
 import { useTheme } from "next-themes";
 import { useCallback, useEffect, useId, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { paletteProjectName, paletteSearch, type PaletteResults } from "@/app/(app)/palette-actions";
 import { looksLikeQuestion, pageKind, starterQuestions } from "@/lib/ask/question";
 import { Button } from "@/components/ui/button";
+import { lessonMatches } from "@/lib/learn/search";
+import type { LearnRole } from "@/content/learn/types";
 import { cn } from "@/lib/utils";
 import { AskConversation, AskFooter, useAsk } from "./ask-panel";
 
@@ -56,7 +58,7 @@ const matches = (label: string, q: string) => {
     .every((w) => text.includes(w));
 };
 
-export function CommandPalette() {
+export function CommandPalette({ learnRole = null }: { learnRole?: LearnRole | null }) {
   const router = useRouter();
   const pathname = usePathname();
   const { theme, setTheme } = useTheme();
@@ -191,6 +193,8 @@ export function CommandPalette() {
       ...(theme !== "system" ? [{ id: "theme-system", group: "Actions", label: "Use the Device Theme", icon: Monitor, run: () => setTheme("system") }] : []),
     ];
     list.push(...actions.filter((a) => !term || matches(`${a.label} ${a.detail ?? ""}`, term)));
+    // Lessons answer "How do I..." straight away, before the search results arrive.
+    for (const s of lessonMatches(term, learnRole)) list.push({ id: `lesson-${s.id}`, group: "Lessons", label: s.title, detail: s.caption, icon: GraduationCap, href: `/learn/${s.module}/${s.slug}` });
     if (!data) return list;
 
     for (const r of data.rooms.slice(0, 3)) list.push({ id: `schemes-${r.id}`, group: "Actions", label: `Propose Schemes for ${r.name}`, detail: r.projectName, icon: Wand2, href: `/projects/${r.projectId}/rooms/${r.id}/schemes` });
@@ -204,7 +208,7 @@ export function CommandPalette() {
     for (const s of data.suppliers) list.push({ id: `supplier-${s.id}`, group: "Suppliers", label: s.name, icon: Truck, href: `/suppliers/${s.id}` });
     for (const h of data.help) list.push({ id: `help-${h.slug}`, group: "Help", label: h.title, detail: h.summary, icon: BookOpen, href: `/help/${h.slug}` });
     return list;
-  }, [data, projectId, question, setTheme, term, theme]);
+  }, [data, projectId, question, setTheme, term, theme, learnRole]);
 
   const current = Math.min(active, Math.max(0, entries.length - 1));
   const optionId = (i: number) => `${ids.list}-${i}`;
@@ -416,7 +420,7 @@ export function CommandPalette() {
                   ))}
                 </div>
                 {noMatches ? <p className="px-3 py-6 text-center text-muted-foreground">Nothing found. Try fewer words.</p> : null}
-                {term.length < 2 ? <p className="px-3 pb-2 pt-4 text-sm text-muted-foreground">Type to search projects, rooms, clients, suppliers, products and help. Products can be described, like oak armchair under 2k. Ask a question, or press Tab, to Ask AI.</p> : null}
+                {term.length < 2 ? <p className="px-3 pb-2 pt-4 text-sm text-muted-foreground">Type to search projects, rooms, clients, suppliers, products, lessons and help. Products can be described, like oak armchair under 2k. Ask a question, or press Tab, to Ask AI.</p> : null}
                 {searching && !data ? <p className="px-3 pb-2 pt-4 text-sm text-muted-foreground">Searching</p> : null}
               </div>
 
@@ -440,6 +444,7 @@ export function SidebarSearchButton({ collapsed }: { collapsed: boolean }) {
     <button
       type="button"
       onClick={openPalette}
+      data-guide="nav.search"
       aria-haspopup="dialog"
       aria-keyshortcuts="Meta+K Control+K"
       aria-label={collapsed ? "Search" : undefined}

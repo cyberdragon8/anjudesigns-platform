@@ -574,3 +574,19 @@ select option { color: var(--foreground); background: var(--popover); }
   .panel { break-inside: avoid-page; }
   .panel tbody tr { break-inside: avoid; }
 }
+
+/* Learn: numbered markers that pulse gently, step changes that slide in, and the finished tick. */
+@keyframes learn-pulse { 0% { box-shadow: 0 0 0 0 color-mix(in oklch, var(--clay), transparent 45%); } 70% { box-shadow: 0 0 0 12px color-mix(in oklch, var(--clay), transparent 100%); } 100% { box-shadow: 0 0 0 0 transparent; } }
+.learn-pulse { animation: learn-pulse 2.4s ease-out infinite; }
+@keyframes learn-in { from { opacity: 0; transform: translateX(var(--learn-from, 14px)); } to { opacity: 1; transform: none; } }
+.learn-in { animation: learn-in 0.36s cubic-bezier(0.2, 0.7, 0.2, 1) both; }
+@keyframes learn-pop { 0% { transform: scale(0.6); opacity: 0; } 60% { transform: scale(1.08); opacity: 1; } 100% { transform: scale(1); } }
+.learn-pop { animation: learn-pop 0.42s cubic-bezier(0.2, 0.7, 0.2, 1) both; }
+@keyframes learn-draw { to { stroke-dashoffset: 0; } }
+.learn-draw { animation: learn-draw 0.5s ease-out 0.1s both; }
+@keyframes learn-fade { from { opacity: 0; } to { opacity: 1; } }
+.learn-fade { animation: learn-fade 0.2s ease-out both; }
+@media (prefers-reduced-motion: reduce) {
+  .learn-pulse, .learn-in, .learn-pop, .learn-fade { animation: none; }
+  .learn-draw { animation: none; stroke-dashoffset: 0; }
+}

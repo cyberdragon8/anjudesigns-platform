@@ -55,7 +55,7 @@ function Card({ lead }: { lead: LeadCard }) {
 function Board({ rows }: { rows: LeadCard[] }) {
   const columns = leadStatuses.map((status) => ({ status, items: rows.filter((r) => r.status === status) }));
   return (
-    <div className="-mx-5 overflow-x-auto px-5 pb-2 sm:mx-0 sm:px-0">
+    <div data-guide="leads.board" className="-mx-5 overflow-x-auto px-5 pb-2 sm:mx-0 sm:px-0">
       <div className="grid min-w-[64rem] grid-cols-5 gap-4">
         {columns.map(({ status, items }) => (
           <section key={status} aria-label={leadStatusLabels[status]} className={cn("flex min-h-48 flex-col rounded-2xl bg-muted/40 p-3 ring-1 ring-foreground/[0.04]", status === "lost" && "opacity-80")}>
@@ -90,7 +90,7 @@ const emptyText: Record<LeadStatus, string> = {
 
 function List({ rows }: { rows: LeadCard[] }) {
   return (
-    <Panel flush className="overflow-hidden" bodyClassName="border-t-0">
+    <Panel flush data-guide="leads.board" className="overflow-hidden" bodyClassName="border-t-0">
       <table className={cn("w-full text-left text-sm", stackTable)}>
         <thead className={cn("bg-muted/40 text-xs text-muted-foreground", stackHead)}>
           <tr>

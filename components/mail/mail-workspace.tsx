@@ -86,7 +86,7 @@ export async function MailWorkspace({ ctx, basePath, params, fixedProjectId, new
           ))}
         </nav>
 
-        <section aria-label={`${activeView.label} conversations`} className={cn("rise min-w-0 overflow-hidden rounded-2xl bg-card shadow-[var(--shadow-soft)] ring-1 ring-foreground/[0.06]", reading && "max-lg:hidden")}>
+        <section aria-label={`${activeView.label} conversations`} data-guide={fixedProjectId ? "projectmail.list" : "mail.list"} className={cn("rise min-w-0 overflow-hidden rounded-2xl bg-card shadow-[var(--shadow-soft)] ring-1 ring-foreground/[0.06]", reading && "max-lg:hidden")}>
           <header className="flex items-baseline justify-between gap-3 border-b border-border/60 px-4 py-3">
             <h2 className="font-heading text-[1.3rem] leading-none">{activeView.label}</h2>
             <span className="text-xs text-muted-foreground">{threads.length === 1 ? "1 conversation" : `${threads.length} conversations`}</span>

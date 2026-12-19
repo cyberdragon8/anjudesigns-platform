@@ -151,7 +151,9 @@ export default async function FinancePage({ searchParams }: { searchParams: Prom
         {admin ? <SettingsIconLink href="/settings/accounting" label="Accounting Settings" /> : null}
       </PageHeader>
 
-      <PeriodPicker key={`${period.key}:${period.from}:${period.to}`} period={period} summary={periodSummary(period)} keep={pickerKeep} className="-mt-6 mb-5 print:hidden" />
+      <div data-guide="finance.period">
+        <PeriodPicker key={`${period.key}:${period.from}:${period.to}`} period={period} summary={periodSummary(period)} keep={pickerKeep} className="-mt-6 mb-5 print:hidden" />
+      </div>
       <p className={cn("mb-4 hidden text-sm text-muted-foreground print:block", figures)}>
         {period.label}, {formatDate(period.from)} to {formatDate(period.to)}. Drafts and voided documents are not counted.
       </p>
@@ -161,7 +163,7 @@ export default async function FinancePage({ searchParams }: { searchParams: Prom
       <div className="mt-6">
         {tab === "overview" ? (
           <>
-            <section className="rise" aria-label="Finance summary">
+            <section className="rise" aria-label="Finance summary" data-guide="finance.figures">
               <HeadlineFigures items={headline.map((f) => ({ ...f, help: f.tip ? <HelpTip tip={f.tip} /> : null }))} />
               <SecondaryFigures items={secondary.map((f) => ({ ...f, help: f.tip ? <HelpTip tip={f.tip} /> : null }))} />
             </section>
