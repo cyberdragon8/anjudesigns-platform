@@ -193,7 +193,7 @@ export function NewInvoice({ projectId, defaultDue, defaultPercent = "50" }: { p
   });
   return (
     <FormProvider {...form}>
-      <form onSubmit={submit} noValidate aria-label="New invoice" className="grid max-w-3xl gap-x-6 gap-y-1 sm:grid-cols-2">
+      <form onSubmit={submit} noValidate aria-label="New invoice" className="grid max-w-3xl gap-x-4 gap-y-1 sm:grid-cols-2">
         {guard.dialog}
         <SelectField<NewInvoiceInput> name="kind" label="Kind of Invoice" tip="money.invoice_kind" placeholder="Choose a kind" options={invoiceKinds} />
         <TextField<NewInvoiceInput> name="dueDate" label="Payment Due" type="date" />
@@ -245,7 +245,7 @@ export function NewBill({ projectId, orders, today, defaultDue }: { projectId: s
   });
   return (
     <FormProvider {...form}>
-      <form onSubmit={submit} noValidate aria-label="Record a supplier bill" className="grid max-w-3xl gap-x-6 gap-y-1 sm:grid-cols-2">
+      <form onSubmit={submit} noValidate aria-label="Record a supplier bill" className="grid max-w-3xl gap-x-4 gap-y-1 sm:grid-cols-2">
         <SelectField<NewBillInput> name="requestId" label="Purchase Order" placeholder="Choose a purchase order" options={orders} />
         <TextField<NewBillInput> name="supplierReference" label="Supplier's Invoice Number" maxLength={100} />
         <TextField<NewBillInput> name="issueDate" label="Date on the Invoice" type="date" />

@@ -78,8 +78,8 @@ export function FinishForm({
   const shownImage = preview ?? (imageUrl && /^https?:\/\//.test(imageUrl) ? imageUrl : null);
 
   return (
-    <FormPage form={form} onSubmit={onSubmit} label="Finish details" embedded bodyClassName="@container grid gap-3">
-        <div className="grid gap-x-6 gap-y-3 @md:grid-cols-2">
+    <FormPage form={form} onSubmit={onSubmit} label="Finish details" embedded bodyClassName="@container grid gap-1">
+        <div className="grid gap-x-4 gap-y-1 @md:grid-cols-2">
           <SelectField<FinishInput> name="kind" label="Kind" placeholder="Choose a kind" options={finishKindOptions} />
           <TextField<FinishInput> name="name" label="Finish Name" maxLength={120} autoComplete="off" />
           <TextField<FinishInput> name="brand" label="Brand" maxLength={80} autoComplete="off" />
@@ -99,7 +99,7 @@ export function FinishForm({
               <p className="text-sm text-muted-foreground">Upload a photo of the finish, pick its colour, or both. The photo shows first.</p>
             </div>
           </div>
-          <div className="grid gap-x-6 gap-y-3 @md:grid-cols-2">
+          <div className="grid gap-x-4 gap-y-1 @md:grid-cols-2">
             <div className="grid gap-1.5">
               <label htmlFor={fileId} className="text-sm font-medium">
                 Photo of the Finish

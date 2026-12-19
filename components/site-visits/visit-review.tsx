@@ -115,11 +115,11 @@ export function VisitReview({ projectId, visitId, initial }: { projectId: string
           {rooms.fields.map((room, i) => (
             <div key={room.id} className="grid gap-2 rounded-xl bg-background/60 p-4 ring-1 ring-foreground/[0.06]">
               <CheckboxField<VisitDraftForm> name={`rooms.${i}.include`} label={room.roomId ? "Update This Room" : "Add This Room"} />
-              <div className="grid gap-x-3 gap-y-2 sm:grid-cols-2">
+              <div className="grid gap-x-4 gap-y-1 sm:grid-cols-2">
                 <TextField<VisitDraftForm> name={`rooms.${i}.name`} label="Room Name" maxLength={80} autoComplete="off" />
                 <TextField<VisitDraftForm> name={`rooms.${i}.type`} label="Room Type" maxLength={60} autoComplete="off" />
               </div>
-              <div className="grid max-w-xl gap-x-3 gap-y-2 sm:grid-cols-3">
+              <div className="grid max-w-xl gap-x-4 gap-y-1 sm:grid-cols-3">
                 <TextField<VisitDraftForm> name={`rooms.${i}.length`} label="Length (m)" inputMode="decimal" autoComplete="off" />
                 <TextField<VisitDraftForm> name={`rooms.${i}.width`} label="Width (m)" inputMode="decimal" autoComplete="off" />
                 <TextField<VisitDraftForm> name={`rooms.${i}.height`} label="Ceiling Height (m)" inputMode="decimal" autoComplete="off" />

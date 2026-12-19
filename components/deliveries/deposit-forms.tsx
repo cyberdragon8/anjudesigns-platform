@@ -141,7 +141,7 @@ export function DeliverySettingsForm({ initial }: { initial: DeliverySettingsInp
     router.refresh();
   });
   return (
-    <FormPage form={form} onSubmit={submit} label="Deposit defaults" embedded className="flex flex-1 flex-col" bodyClassName="grid gap-x-5 gap-y-3 sm:grid-cols-2">
+    <FormPage form={form} onSubmit={submit} label="Deposit defaults" embedded className="flex flex-1 flex-col" bodyClassName="grid gap-x-4 gap-y-1 sm:grid-cols-2">
         <TextField<DeliverySettingsInput> name="customDepositPercent" label="Custom Orders Deposit" after="%" inputMode="decimal" autoComplete="off" hint="Asked by suppliers on custom and made to order pieces." />
         <TextField<DeliverySettingsInput> name="standardDepositPercent" label="Other Orders Deposit" after="%" inputMode="decimal" autoComplete="off" hint="Asked by suppliers on everything else." />
         <TextField<DeliverySettingsInput> name="clientSharePercent" label="Client Pays Before Ordering" after="%" inputMode="decimal" autoComplete="off" hint="Checked before a client's items are ordered." />
