@@ -16,7 +16,7 @@ export default async function EditProjectPage({ params }: { params: Promise<{ pr
   const clients = await listClients(ctx.studio.id);
   return (
     <>
-      <SectionHeader title="Details" intro="The project name, client, site address, budget, pricing, dates and brief. Everything here can be changed again at any time." route="/projects/[projectId]/edit" />
+      <SectionHeader title="Details" intro="Everything here can be changed again at any time." route="/projects/[projectId]/edit" />
       <div className="rise">
         <ProjectForm
           projectId={project.id}

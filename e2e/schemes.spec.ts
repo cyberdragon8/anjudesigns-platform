@@ -52,7 +52,7 @@ test("schemes: the AI furnishes a room three ways from real products, and one is
 
   // Propose, from the Schemes page.
   await page.goto(`${projectUrl}/schemes`);
-  await page.getByRole("list", { name: "Room schemes" }).filter(shown).getByRole("link", { name: "Study" }).click();
+  await page.getByRole("list", { name: "Room schemes" }).filter(shown).getByRole("link", { name: "Study", exact: true }).click();
   await expect(page.getByRole("heading", { level: 1 }).filter(shown)).toHaveText("Study Schemes");
   await expect(text(page, "No Schemes Yet")).toBeVisible();
   await form(page, "Propose Schemes").getByLabel("Anything to Steer the Schemes").fill("x".repeat(301));
@@ -125,7 +125,7 @@ test("schemes: the AI furnishes a room three ways from real products, and one is
   await expect(text(page, "Parker chose the Warm Minimal scheme for the Study")).toBeVisible();
   await expect(text(page, "The project moved on to Selection because a room scheme was chosen")).toBeVisible();
   await page.goto(`${projectUrl}/schemes`);
-  await page.getByRole("list", { name: "Room schemes" }).filter(shown).getByRole("link", { name: "Study" }).click();
+  await page.getByRole("list", { name: "Room schemes" }).filter(shown).getByRole("link", { name: "Study", exact: true }).click();
   await expect(page.getByRole("article", { name: "Warm Minimal scheme" }).filter(shown).getByText("Chosen", { exact: true })).toBeVisible();
 
   // A room's renders can now be made from its chosen products.
@@ -135,7 +135,7 @@ test("schemes: the AI furnishes a room three ways from real products, and one is
 
   // Changing your mind: another scheme can be chosen instead, and it replaces the first.
   await page.goto(`${projectUrl}/schemes`);
-  await page.getByRole("list", { name: "Room schemes" }).filter(shown).getByRole("link", { name: "Study" }).click();
+  await page.getByRole("list", { name: "Room schemes" }).filter(shown).getByRole("link", { name: "Study", exact: true }).click();
   const other = page.locator("article").filter(shown).filter({ hasNotText: "Chosen" }).first();
   const otherLabel = (await other.getAttribute("aria-label"))!;
   await other.getByRole("link", { name: "Open and Fine Tune" }).click();
@@ -143,7 +143,7 @@ test("schemes: the AI furnishes a room three ways from real products, and one is
   await button(page, "Choose This Scheme").click();
   await expect(text(page, "Scheme copied to the room's selections")).toBeVisible();
   await page.goto(`${projectUrl}/schemes`);
-  await page.getByRole("list", { name: "Room schemes" }).filter(shown).getByRole("link", { name: "Study" }).click();
+  await page.getByRole("list", { name: "Room schemes" }).filter(shown).getByRole("link", { name: "Study", exact: true }).click();
   await expect(page.getByRole("article", { name: otherLabel }).filter(shown).getByText("Chosen", { exact: true })).toBeVisible();
   await expect(page.getByRole("article", { name: "Warm Minimal scheme" }).filter(shown).getByText("Chosen", { exact: true })).toHaveCount(0);
 });

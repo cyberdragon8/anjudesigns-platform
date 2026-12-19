@@ -29,6 +29,16 @@ test("inspiration: links and boards are validated, and private addresses are ref
   await signIn(page, people.pm.email);
   await newProject(page, "Inspiration Links");
 
+  // One room button picks the room; the page then shows that room's steps from inspiration to a render.
+  await page.getByRole("button", { name: /^Room: Whole Project/ }).filter(shown).click();
+  await page.getByRole("menuitemradio", { name: /Living Room/ }).click();
+  await page.waitForURL(/\/inspiration\?room=[0-9a-f-]{36}$/);
+  await expect(page.getByRole("list", { name: "Steps for the Living Room" }).filter(shown)).toBeVisible();
+  await page.waitForLoadState("networkidle");
+  await page.getByRole("button", { name: /^Room: Living Room/ }).filter(shown).click();
+  await page.getByRole("menuitemradio", { name: /Whole Project/ }).click();
+  await page.waitForURL(/\/inspiration$/);
+
   const link = form(page, "Add from a link");
   await link.getByRole("button", { name: "Find Images" }).click();
   await expect(page.getByText("Paste a link").filter(shown)).toBeVisible();
@@ -87,20 +97,40 @@ test("inspiration: upload, AI concepts, style profile, moodboard and privacy", a
   await expect(page.getByText("2 concept images made").filter(shown)).toBeVisible({ timeout: 30_000 });
   await expect(page.getByRole("heading", { name: /All Inspiration \(3\)/ }).filter(shown)).toBeVisible();
 
-  // Style profile: AI drafts, the designer edits and saves.
+  // Style profile: AI drafts, the designer edits and saves. The palette is colour tiles and the lists are chips.
   const profile = form(page, "Style profile");
   await expect(profile.getByRole("button", { name: "Save Style Profile" })).toBeDisabled();
   await profile.getByRole("button", { name: "Draft From Inspiration" }).click();
   await expect(page.getByText(/Drafted from the brief and 3 images/).filter(shown)).toBeVisible({ timeout: 30_000 });
-  await expect(profile.getByLabel("Design Direction")).toHaveValue(/relaxed coastal scheme/);
-  await profile.getByLabel("Colour Palette").fill("sand\n#8a9a8b Sage");
-  await profile.getByLabel("Colour Palette").blur();
-  await expect(page.getByText("Write each colour on its own line as a hex code then a name").filter(shown)).toBeVisible();
-  await profile.getByLabel("Colour Palette").fill("#e8dfd0 Warm Sand\n#8a9a8b Sage");
+  await expect(profile.getByRole("region", { name: "Design direction" })).toContainText(/relaxed coastal scheme/);
+  await profile.getByRole("button", { name: "Undo Draft" }).click();
+  await expect(profile.getByRole("region", { name: "Design direction" })).not.toContainText(/relaxed coastal scheme/);
+  await profile.getByRole("button", { name: "Draft From Inspiration" }).click();
+  await expect(profile.getByRole("region", { name: "Design direction" })).toContainText(/relaxed coastal scheme/, { timeout: 30_000 });
+  const colours = profile.getByRole("region", { name: "Colour palette" });
+  for (let n = await colours.getByRole("button", { name: /^Change / }).count(); n > 0; n--) {
+    await colours.getByRole("button", { name: /^Change / }).first().click();
+    await colours.getByRole("button", { name: "Remove Colour" }).click();
+  }
+  await colours.getByRole("button", { name: "Add Colour" }).click();
+  await colours.getByLabel("Hex Code").fill("#sand");
+  await expect(colours.getByText("Enter a hex code like #e8dfd0")).toBeVisible();
+  await colours.getByLabel("Hex Code").fill("#e8dfd0");
+  await colours.getByLabel("Colour Name").fill("Warm Sand");
+  await colours.getByRole("button", { name: "Done" }).click();
+  await colours.getByRole("button", { name: "Add Colour" }).click();
+  await colours.getByLabel("Hex Code").fill("#8a9a8b");
+  await colours.getByLabel("Colour Name").fill("Sage");
+  await colours.getByRole("button", { name: "Done" }).click();
+  const avoid = profile.getByRole("region", { name: "Things to avoid" });
+  await avoid.getByLabel("Add to Things to Avoid").fill("Chrome");
+  await avoid.getByLabel("Add to Things to Avoid").press("Enter");
+  await expect(avoid.getByRole("button", { name: "Remove Chrome" })).toBeVisible();
   await profile.getByRole("button", { name: "Save Style Profile" }).click();
-  await expect(page.getByText("Style profile saved").filter(shown)).toBeVisible();
+  await expect(profile.getByRole("status").getByText("Saved", { exact: true })).toBeVisible();
   await page.reload();
-  await expect(form(page, "Style profile").getByLabel("Colour Palette")).toHaveValue("#e8dfd0 Warm Sand\n#8a9a8b Sage");
+  await expect(form(page, "Style profile").getByRole("list", { name: "Palette" }).getByRole("listitem")).toHaveText(["Warm Sand, #e8dfd0", "Sage, #8a9a8b"]);
+  await expect(form(page, "Style profile").getByRole("region", { name: "Things to avoid" }).getByRole("button", { name: "Remove Chrome" })).toBeVisible();
 
   // Image details: note, moodboard toggle.
   await page.getByRole("link", { name: /slipcover chair/ }).filter(shown).click();

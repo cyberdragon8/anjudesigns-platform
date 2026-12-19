@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { AddInspiration } from "@/components/inspiration/add-inspiration";
 import { BoardsList } from "@/components/inspiration/boards-list";
-import { StoredImage, Swatches } from "@/components/inspiration/image";
+import { StoredImage } from "@/components/inspiration/image";
 import { PendingWatcher, RetryAnalysisButton } from "@/components/inspiration/item-form";
 import { StyleProfileForm } from "@/components/inspiration/style-profile-form";
 import { SectionHeader } from "@/components/shell/page-header";
@@ -128,19 +128,19 @@ export default async function InspirationPage({ params, searchParams }: { params
         </Panel>
       ) : null}
 
-      <Panel
-        className="mt-8"
-        title={`Style Profile for ${room ? room.name : "the Whole Project"}`}
-        description={profile ? `Last saved ${formatTimestamp(profile.updatedAt)}.` : "No profile saved yet. Add some inspiration above, then draft one."}
-      >
-        {profile?.content.palette.length ? (
-          <div className="mb-4">
-            <Swatches palette={profile.content.palette} />
-          </div>
-        ) : null}
+      <section id="style-profile" aria-label="Style profile" data-guide="inspiration.profile" className="rise mt-8 rounded-2xl bg-card p-5 shadow-[var(--shadow-soft)] ring-1 ring-foreground/[0.06] sm:p-6">
         {/* The key resets the form when switching between rooms. */}
-        <StyleProfileForm key={room?.id ?? "project"} projectId={project.id} roomId={room?.id ?? ""} initial={profileToForm(profile?.content ?? null)} hasSaved={Boolean(profile)} />
-      </Panel>
+        <StyleProfileForm
+          key={room?.id ?? "project"}
+          projectId={project.id}
+          roomId={room?.id ?? ""}
+          initial={profileToForm(profile?.content ?? null)}
+          hasSaved={Boolean(profile)}
+          scopeName={room ? room.name : "Whole Project"}
+          lastSaved={profile ? formatTimestamp(profile.updatedAt) : null}
+          sources={inspiration.filter((i) => i.status === "analysed").slice(0, 5).map((i) => ({ id: i.id, alt: i.analysis?.description ?? i.title ?? "Inspiration image" }))}
+        />
+      </section>
     </>
   );
 }
