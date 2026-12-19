@@ -66,6 +66,7 @@ export const enquiryHeardFrom = [
   { value: "facebook", label: "Facebook", source: "other" },
   { value: "pinterest", label: "Pinterest", source: "other" },
   { value: "referral", label: "Friend or Family", source: "referral" },
+  { value: "word_of_mouth", label: "Word of Mouth or Referral", source: "referral" },
   { value: "past_client", label: "Worked With the Studio Before", source: "repeat_client" },
   { value: "other", label: "Somewhere Else", source: "other" },
 ] as const;
