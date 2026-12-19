@@ -202,9 +202,17 @@ const quickSchema = z.object({
   defaultDiscount: supplierSchema.shape.defaultDiscount.optional(),
   leadTimeDays: supplierSchema.shape.leadTimeDays.optional(),
   active: z.boolean().optional(),
+  contactName: supplierSchema.shape.contactName.optional(),
+  phone: supplierSchema.shape.phone.optional(),
+  website: supplierSchema.shape.website.optional(),
+  orderEmail: supplierSchema.shape.orderEmail.optional(),
+  freightNote: supplierSchema.shape.freightNote.optional(),
+  schedule: scrapeConfigSchema.shape.schedule.optional(),
+  useProxy: z.boolean().optional(),
 });
 
-// One field at a time, edited in place on the suppliers list.
+// One field at a time, edited in place on the suppliers list. Uses the same checks as the supplier's full form
+// and its import settings.
 export async function updateSupplierQuick(supplierId: string, input: unknown) {
   reindexSoon({ type: "supplier", id: supplierId });
   const s = await scope(supplierId);
@@ -216,12 +224,33 @@ export async function updateSupplierQuick(supplierId: string, input: unknown) {
   if (d.defaultDiscount !== undefined) values.defaultDiscountBps = discountToBps(d.defaultDiscount);
   if (d.leadTimeDays !== undefined) values.leadTimeDays = toInt(d.leadTimeDays);
   if (d.active !== undefined) values.active = d.active;
+  if (d.contactName !== undefined) values.contactName = blank(d.contactName);
+  if (d.phone !== undefined) values.phone = blank(d.phone);
+  if (d.website !== undefined) values.website = blank(d.website);
+  if (d.orderEmail !== undefined) values.orderEmail = blank(d.orderEmail.toLowerCase());
+  if (d.freightNote !== undefined) values.freightNote = blank(d.freightNote);
+
+  // How often to check and whether to use the proxy belong to the import settings, which must exist first.
+  const importChange = d.schedule !== undefined || d.useProxy !== undefined;
+  if (importChange) {
+    const config = await getScrapeConfig(s.ctx.studio.id, supplierId);
+    if (!config?.startUrls.length) return fail("Set up importing on the supplier's full page first.");
+    if (d.useProxy && !proxyConfigured()) return { ok: false as const, fieldErrors: { useProxy: ["The proxy is not connected yet. Contact support to add the Oxylabs account."] } };
+    const schedule = d.schedule ?? config.schedule;
+    await db
+      .update(scrapeConfigs)
+      .set({ schedule, nextRunAt: nextRunAfter(schedule, new Date()), useProxy: d.useProxy ?? config.useProxy, updatedAt: new Date() })
+      .where(and(eq(scrapeConfigs.studioId, s.ctx.studio.id), eq(scrapeConfigs.supplierId, supplierId)));
+    await log(s.ctx, "supplier.import_settings_saved", supplierId, { schedule, useProxy: d.useProxy ?? config.useProxy });
+  }
   if (!Object.keys(values).length) return { ok: true as const };
   await db
     .update(suppliers)
     .set({ ...values, updatedAt: new Date() })
     .where(and(eq(suppliers.studioId, s.ctx.studio.id), eq(suppliers.id, supplierId)));
-  await log(s.ctx, "supplier.updated", supplierId, values);
+  if (values.defaultDiscountBps !== undefined) catalogueSuppliersChanged(s.ctx.studio.id);
+  // Only which fields changed is logged, not contact details.
+  await log(s.ctx, "supplier.updated", supplierId, { fields: Object.keys(values), ...(values.defaultDiscountBps !== undefined ? { defaultDiscountBps: values.defaultDiscountBps } : {}) });
   return { ok: true as const };
 }
 
