@@ -1,13 +1,13 @@
 "use server";
 
-import { and, eq, max } from "drizzle-orm";
+import { and, asc, eq, max } from "drizzle-orm";
 import { embedText } from "@/lib/ai/embed";
 import { rankProducts } from "@/lib/ai/rank-products";
 import { suggestSlots } from "@/lib/ai/suggest-slots";
 import { can } from "@/lib/auth/permissions";
 import type { StudioContext } from "@/lib/auth/session";
 import { db } from "@/lib/db";
-import { productVariants, roomSlots, slotOptions, styleProfiles } from "@/lib/db/schema";
+import { productVariants, roomSlots, slotLocations, slotOptions, styleProfiles } from "@/lib/db/schema";
 import { formatDimensions } from "@/lib/format";
 import { optimise, type OptRoom } from "@/lib/pricing/optimise";
 import { getRoom } from "@/lib/projects/queries";
@@ -15,6 +15,7 @@ import { parseMoney } from "@/lib/pricing/money";
 import { againstBudget } from "@/lib/selection/figures";
 import { isDuplicateCode, nextCode, normaliseCode } from "@/lib/selection/codes";
 import { parseFieldValues } from "@/lib/selection/custom-fields";
+import { fitPlacements } from "@/lib/selection/locations";
 import { findCandidates, loadSchedule } from "@/lib/selection/queries";
 import { codePrefix, defaultCategory, asScheduleType } from "@/lib/selection/schedule-types";
 import { fail, ids, invalid, log, missing, projectScope, slotScope } from "@/lib/selection/scope";
@@ -87,6 +88,17 @@ export async function setSlotQuantity(projectId: string, slotId: string, quantit
   const s = await slotScope(projectId, slotId);
   if (!s) return missing;
   await db.update(roomSlots).set({ quantity: parsed.data }).where(and(eq(roomSlots.studioId, s.ctx.studio.id), eq(roomSlots.projectId, projectId), eq(roomSlots.id, slotId)));
+  // If the item is also in other rooms and the new total no longer covers them, what is placed elsewhere is trimmed
+  // to fit, so the rooms always add up to the total.
+  const placed = await db.select({ id: slotLocations.id, roomId: slotLocations.roomId, quantity: slotLocations.quantity }).from(slotLocations).where(and(eq(slotLocations.studioId, s.ctx.studio.id), eq(slotLocations.slotId, slotId))).orderBy(asc(slotLocations.createdAt));
+  if (placed.reduce((n, p) => n + p.quantity, 0) > parsed.data) {
+    const kept = new Map(fitPlacements(parsed.data, placed).map((p) => [p.roomId, p.quantity]));
+    for (const row of placed) {
+      const quantity = kept.get(row.roomId) ?? 0;
+      if (quantity === 0) await db.delete(slotLocations).where(and(eq(slotLocations.studioId, s.ctx.studio.id), eq(slotLocations.id, row.id)));
+      else if (quantity !== row.quantity) await db.update(slotLocations).set({ quantity }).where(and(eq(slotLocations.studioId, s.ctx.studio.id), eq(slotLocations.id, row.id)));
+    }
+  }
   await log(s.ctx, "schedule.quantity_changed", projectId, { slot: s.slot.name, from: s.slot.quantity, to: parsed.data });
   return { ok: true as const };
 }
