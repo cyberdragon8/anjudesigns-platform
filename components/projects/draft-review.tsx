@@ -86,7 +86,7 @@ export function DraftReview({ projectId, documentId, initial }: { projectId: str
 
         <fieldset className="grid min-w-0 gap-2 rounded-xl bg-card p-5 shadow-[var(--shadow-soft)] ring-1 ring-foreground/[0.06]">
           <legend className="float-left mb-1 w-full font-heading text-xl leading-tight">Budget</legend>
-          <TextField<DraftInput> name="budget" label="Client Budget (AUD)" tip="project.budget" inputMode="decimal" autoComplete="off" className="sm:max-w-48" />
+          <TextField<DraftInput> name="budget" label="Client Budget (AUD)" tip="project.budget" inputMode="decimal" before="$" format="dollars" autoComplete="off" />
           <CheckboxField<DraftInput> name="gstInclusive" label="This Budget Includes GST" tip="project.gst" />
         </fieldset>
 

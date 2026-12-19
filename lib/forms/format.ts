@@ -3,7 +3,7 @@
 
 import { formatAbn } from "@/lib/validation/common";
 
-export type FieldFormat = "email" | "money" | "url" | "abn" | "postcode" | "whole" | "percent";
+export type FieldFormat = "email" | "money" | "dollars" | "url" | "abn" | "postcode" | "whole" | "percent";
 
 const grouped = new Intl.NumberFormat("en-AU", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
@@ -18,6 +18,17 @@ export function tidyMoney(value: string): string {
   if (cleaned === "") return "";
   if (!/^\d+(\.\d{0,2})?$/.test(cleaned)) return value.trim();
   return grouped.format(Number(cleaned));
+}
+
+const wholeDollars = new Intl.NumberFormat("en-AU", { maximumFractionDigits: 0 });
+
+/**
+ * Whole dollars with commas, such as 85,000, for budgets. A $ sign and commas typed are accepted. An amount typed
+ * with cents keeps them, as 85,000.50, so nothing typed is lost.
+ */
+export function tidyDollars(value: string): string {
+  const tidied = tidyMoney(value);
+  return tidied.endsWith(".00") ? wholeDollars.format(Number(tidied.replace(/,/g, ""))) : tidied;
 }
 
 /** A web address, with https:// added when it was left off. */
@@ -55,6 +66,7 @@ export function tidyPercent(value: string): string {
 export const tidy: Record<FieldFormat, (value: string) => string> = {
   email: tidyEmail,
   money: tidyMoney,
+  dollars: tidyDollars,
   url: tidyUrl,
   abn: tidyAbn,
   postcode: tidyPostcode,
@@ -66,6 +78,7 @@ export const tidy: Record<FieldFormat, (value: string) => string> = {
 export const formatInputMode: Record<FieldFormat, "email" | "decimal" | "url" | "numeric"> = {
   email: "email",
   money: "decimal",
+  dollars: "decimal",
   url: "url",
   abn: "numeric",
   postcode: "numeric",

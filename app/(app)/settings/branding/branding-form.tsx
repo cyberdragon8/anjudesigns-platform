@@ -41,13 +41,13 @@ export function BrandingForm({ initial, studioName, logoUrl }: { initial: Brandi
           <div className="flex items-start gap-2.5">
             <div className="pt-7">{swatch(primary)}</div>
             <div className="min-w-0 flex-1">
-              <TextField<BrandingInput> name="primaryColor" label="Primary Colour" tip="branding.primaryColor" placeholder="#1a1714" maxLength={7} autoComplete="off" spellCheck={false} />
+              <TextField<BrandingInput> name="primaryColor" label="Primary Colour" tip="branding.primaryColor" size="sm" placeholder="#1a1714" maxLength={7} autoComplete="off" spellCheck={false} />
             </div>
           </div>
           <div className="flex items-start gap-2.5">
             <div className="pt-7">{swatch(accent)}</div>
             <div className="min-w-0 flex-1">
-              <TextField<BrandingInput> name="accentColor" label="Accent Colour" tip="branding.accentColor" placeholder="#c4453f" maxLength={7} autoComplete="off" spellCheck={false} />
+              <TextField<BrandingInput> name="accentColor" label="Accent Colour" tip="branding.accentColor" size="sm" placeholder="#c4453f" maxLength={7} autoComplete="off" spellCheck={false} />
             </div>
           </div>
         </div>

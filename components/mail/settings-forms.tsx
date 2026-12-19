@@ -10,7 +10,7 @@ import { exampleCode, fromNameFor, inboxLine, replyMode, sampleSubject, type Rep
 import { cn } from "@/lib/utils";
 import { toast } from "sonner";
 import { codeAllProjects, deleteTemplate, resetTemplate, savePreferences, saveSignature, saveStudioMail, saveTemplate, sendTestEmail } from "@/app/(app)/settings/email/actions";
-import { applyServerErrors, CheckboxField, EmailField, FormError, genericFailure, PhoneField, SelectField, TextAreaField, TextField } from "@/components/form/field";
+import { applyServerErrors, EmailField, FormError, genericFailure, PhoneField, rowsGrid, SelectField, SwitchField, TextAreaField, TextField } from "@/components/form/field";
 import { FormPage } from "@/components/form/form-page";
 import { Button } from "@/components/ui/button";
 import { ConfirmInline } from "@/components/ui/confirm-inline";
@@ -96,7 +96,7 @@ export function StudioMailForm({ initial, nextNumber, part = "setup", preview }:
       <div className="min-w-0">
         <Step n={1} title="Your Project Code">
           <div className="grid items-start gap-x-4 sm:grid-cols-[10rem_minmax(0,1fr)]">
-            <TextField<StudioMailInput> name="codePrefix" label="Code Letters" maxLength={5} autoComplete="off" spellCheck={false} />
+            <TextField<StudioMailInput> name="codePrefix" label="Code Letters" size="xs" maxLength={5} autoComplete="off" spellCheck={false} />
             <p className="pt-1 text-sm text-muted-foreground sm:pt-8">
               {code ? (
                 <>
@@ -162,8 +162,8 @@ export function StudioMailForm({ initial, nextNumber, part = "setup", preview }:
           </fieldset>
           {mode === "own" ? (
             <div className="grid gap-x-4 sm:grid-cols-2">
-              <EmailField<StudioMailInput> name="fromAddress" label="Send From" placeholder="projects@yourstudio.com.au" />
-              <TextField<StudioMailInput> name="replyDomain" label="Reply Domain" placeholder="reply.yourstudio.com.au" autoComplete="off" maxLength={200} spellCheck={false} />
+              <EmailField<StudioMailInput> name="fromAddress" label="Send From" size="md" placeholder="projects@yourstudio.com.au" />
+              <TextField<StudioMailInput> name="replyDomain" label="Reply Domain" size="md" placeholder="reply.yourstudio.com.au" autoComplete="off" maxLength={200} spellCheck={false} />
               <p className="text-sm text-muted-foreground sm:col-span-2">Save, then add the records shown below where your domain is managed.{replyDomain ? "" : " A subdomain for replies keeps your normal email untouched."}</p>
             </div>
           ) : null}
@@ -229,17 +229,13 @@ export function SignatureForm({ scope, initial }: { scope: "mine" | "studio"; in
   });
   const submit = form.handleSubmit(async (values) => handle(await saveSignature(scope, values).catch(() => null)));
   return (
-    <FormPage form={form} onSubmit={submit} label={scope === "mine" ? "Your signature" : "Studio signature"} embedded bodyClassName="grid gap-x-4 gap-y-1 md:grid-cols-3">
+    <FormPage form={form} onSubmit={submit} label={scope === "mine" ? "Your signature" : "Studio signature"} embedded layout="rows" bodyClassName={rowsGrid}>
         <TextField<SignatureFormInput> name="name" label={scope === "mine" ? "Your Name" : "Name"} hint={scope === "studio" ? "Replaced with each person's own name when used" : undefined} maxLength={120} autoComplete="off" />
-        <TextField<SignatureFormInput> name="title" label="Title" maxLength={120} autoComplete="off" />
-        <PhoneField<SignatureFormInput> name="phone" label="Phone" autoComplete="tel" />
-        <div className="md:col-span-3">
-          <TextAreaField<SignatureFormInput> name="extra" label="Anything Else" placeholder="Studio hours, an address or a short note" rows={2} maxLength={600} />
-        </div>
-        <div className="md:col-span-3">
-          <CheckboxField<SignatureFormInput> name="showLogo" label="Show the Studio Logo" />
-        </div>
-        <div className="md:col-span-3">
+        <TextField<SignatureFormInput> name="title" label="Title" size="md" maxLength={120} autoComplete="off" />
+        <PhoneField<SignatureFormInput> name="phone" label="Phone" size="sm" autoComplete="tel" />
+        <TextAreaField<SignatureFormInput> name="extra" label="Anything Else" size="lg" placeholder="Studio hours, an address or a short note" rows={2} maxLength={600} />
+        <SwitchField<SignatureFormInput> name="showLogo" label="Show the Studio Logo" description="Under the signature in every email" />
+        <div>
           <SaveBar label={scope === "mine" ? "Save Your Signature" : "Save Studio Signature"} error={formError} />
         </div>
     </FormPage>
@@ -310,10 +306,10 @@ export function TemplateForm({ templateId, initial, onDone }: { templateId: stri
   const submit = form.handleSubmit(async (values) => handle(await saveTemplate(templateId, values).catch(() => null)));
   return (
     <FormPage form={form} onSubmit={submit} label={templateId ? "Edit template" : "New template"} embedded bodyClassName="grid gap-x-6 gap-y-1 md:grid-cols-2">
-        <TextField<TemplateInput> name="name" label="Template Name" maxLength={120} autoComplete="off" />
+        <TextField<TemplateInput> name="name" label="Template Name" size="md" maxLength={120} autoComplete="off" />
         <SelectField<TemplateInput> name="category" label="For" placeholder="Choose Who It Is For" options={categories} />
         <div className="md:col-span-2">
-          <TextField<TemplateInput> name="subject" label="Subject" maxLength={250} autoComplete="off" />
+          <TextField<TemplateInput> name="subject" label="Subject" size="lg" maxLength={250} autoComplete="off" />
         </div>
         <div className="md:col-span-2">
           <TextAreaField<TemplateInput> name="body" label="Message" rows={9} hint="End with a sign off such as Kind regards. The signature is added when it is sent." />

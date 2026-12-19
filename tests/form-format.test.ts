@@ -2,7 +2,7 @@ import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { z } from "zod";
-import { tidyAbn, tidyEmail, tidyMoney, tidyPercent, tidyPostcode, tidyUrl, tidyWhole } from "@/lib/forms/format";
+import { tidyAbn, tidyDollars, tidyEmail, tidyMoney, tidyPercent, tidyPostcode, tidyUrl, tidyWhole } from "@/lib/forms/format";
 import { abn, email, money, optionalPercent, optionalUrl, postcode } from "@/lib/validation/common";
 
 describe("fields are tidied when they are left", () => {
@@ -18,6 +18,15 @@ describe("fields are tidied when they are left", () => {
     expect(tidyMoney("")).toBe("");
     expect(tidyMoney("abc")).toBe("abc");
     expect(money().safeParse(tidyMoney("$45000.5")).success).toBe(true);
+  });
+
+  it("budgets are whole dollars with commas, keeping any cents typed", () => {
+    expect(tidyDollars("85000")).toBe("85,000");
+    expect(tidyDollars("$1,250.00")).toBe("1,250");
+    expect(tidyDollars("1250.5")).toBe("1,250.50");
+    expect(tidyDollars("")).toBe("");
+    expect(tidyDollars("lots")).toBe("lots");
+    expect(money().safeParse(tidyDollars("85000")).success).toBe(true);
   });
 
   it("web addresses get https:// when it was left off", () => {
