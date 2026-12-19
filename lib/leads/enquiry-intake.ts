@@ -1,4 +1,5 @@
 import "server-only";
+import { enquiryNoticeRecipients } from "./enquiry-recipients";
 import { and, eq } from "drizzle-orm";
 import { db } from "@/lib/db";
 import { audit } from "@/lib/db/audit";
@@ -66,7 +67,8 @@ export async function recordEnquiryConsent(studioId: string, enquiry: Pick<Enqui
 }
 
 /**
- * Notes the enquirer's consent, emails every studio admin about the new lead with a link to it, and thanks the
+ * Notes the enquirer's consent, emails every studio admin (and any address in ENQUIRY_NOTIFY_EMAILS) about the new
+ * lead with a link to it, and thanks the
  * person who enquired in the studio's name. The lead itself, and the item in the studio's inbox (which is read
  * from the lead), are already saved by then. Never throws.
  */
@@ -94,7 +96,7 @@ export async function notifyEnquiry(input: { studio: EnquiryStudio; enquiry: Enq
     const party = settings?.party ?? null;
     const replyTo = enquiryReplyTo({ studioEmail: party?.email, sendingAddress: settings?.sendingAddress, platformEmail: process.env.PLATFORM_OPERATOR_EMAIL || process.env.SUPPORT_EMAIL });
     await Promise.all([
-      ...admins.map((admin) => sendEnquiryNotice({ studioId: studio.id, leadId: input.leadId, to: admin.email, adminName: admin.name, studioName: studio.name, enquiry, link })),
+      ...enquiryNoticeRecipients(admins, process.env.ENQUIRY_NOTIFY_EMAILS).map((r) => sendEnquiryNotice({ studioId: studio.id, leadId: input.leadId, to: r.email, adminName: r.name, studioName: studio.name, enquiry, link })),
       sendEnquiryAcknowledgement({
         studioId: studio.id,
         leadId: input.leadId,
