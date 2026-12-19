@@ -2,6 +2,7 @@ import "server-only";
 import { and, count, countDistinct, eq, gte, isNotNull, ne, or, sql } from "drizzle-orm";
 import { db } from "@/lib/db";
 import { auditLog, projects, renders, roomSlots, slotOptions } from "@/lib/db/schema";
+import { notPractice, notPracticeProject } from "@/lib/learn/practice";
 import { dayStart } from "@/lib/reports/data";
 import { projectWork } from "./activity";
 
@@ -19,10 +20,10 @@ export async function studioFigures(studioId: string, today: string, now: Date) 
     db
       .select({ n: countDistinct(roomSlots.id) })
       .from(roomSlots)
-      .innerJoin(projects, and(eq(roomSlots.projectId, projects.id), eq(projects.studioId, studioId), ne(projects.stage, "complete")))
+      .innerJoin(projects, and(eq(roomSlots.projectId, projects.id), eq(projects.studioId, studioId), ne(projects.stage, "complete"), notPractice()))
       .innerJoin(slotOptions, and(eq(slotOptions.slotId, roomSlots.id), eq(slotOptions.selected, true)))
       .where(eq(roomSlots.studioId, studioId)),
-    db.select({ n: count() }).from(renders).where(and(eq(renders.studioId, studioId), eq(renders.status, "ready"), gte(renders.createdAt, monthStart))),
+    db.select({ n: count() }).from(renders).where(and(eq(renders.studioId, studioId), eq(renders.status, "ready"), gte(renders.createdAt, monthStart), notPracticeProject(renders.projectId))),
     db
       .select({ updates: count(), people: countDistinct(auditLog.userId) })
       .from(auditLog)

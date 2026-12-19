@@ -38,6 +38,8 @@ test("a studio admin sees what is left to set up", async ({ page }) => {
   await signIn(page, people.admin.email);
   const setup = page.getByRole("region", { name: "Studio setup" }).filter({ visible: true });
   await expect(setup.getByRole("heading", { name: "Set Up Your Studio" })).toBeVisible();
+  // A compact strip on the dashboard: open it to see the steps.
+  await setup.getByRole("heading", { name: "Set Up Your Studio" }).click();
   await expect(setup.getByRole("listitem")).toHaveCount(5);
   await expect(setup.getByRole("link", { name: "Upload Your Logo" })).toHaveAttribute("href", "/settings/branding");
   // The test studio has several people in it, so that step is already ticked off.

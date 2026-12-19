@@ -9,47 +9,55 @@ The dashboard is the first screen you see after you sign in. It tells you what n
   </MockRow>
 </UiMock>
 
+## Key Figures
+
+A row of figures sits above the tabs, so you see it on every tab:
+
+| Figure | What It Shows |
+| --- | --- |
+| Active Projects | Projects that are running, against a month ago |
+| Invoiced This Month | What you invoiced clients this month |
+| Gross Margin | What you keep from this month's invoices after supplier bills |
+| Owed to You | What clients still owe you, and how much is overdue |
+| Waiting on Clients | Items clients have not yet approved |
+
+Each figure shows how it moved against the same days last month. Green means good news and red means it needs a look. The small line shows the last twelve months. Choose a figure to open the page behind it. Invoiced, margin and what clients owe only show for people who can see trade cost and margin.
+
 ## The Sections
 
 | Tab | What It Shows |
 | --- | --- |
-| Today | What needs doing now, most pressing first |
-| Projects | Every running project, grouped by stage |
-| Money | This month's money in and out, your margin, what clients owe and the next four weeks of cash |
-| Studio | How much is moving across the studio, and the latest work on every project |
+| Today | What needs you now, cash for the next four weeks, studio counts, the next 14 days and recent work |
+| Projects | Projects by stage, your latest projects, and every running project with its next deadline |
+| Money | This month's money, the next four weeks of cash, who owes you and the bills to pay |
+| Studio | Figures across the studio and the latest work on every project |
 
 Choose a tab, or use the left and right arrow keys once a tab is selected. The page address changes too, for example `/dashboard?view=projects`. Bookmark it to open that section straight away. On a phone, swipe the tabs sideways to see them all.
 
-A short note beside a tab, such as **3 to do**, means something there needs you. No note means all is calm.
+A short note beside a tab, such as **3 to do**, means something there needs you.
 
 ## Today
 
-Today is one list of what needs doing now, in this order:
+| Card | What It Shows |
+| --- | --- |
+| Needs You | Client replies, comments and approvals, email drafts to approve, new enquiries and supplier answers. **4 new** means four came in since you last looked. **Open Inbox** shows them all |
+| Needs Attention | Tasks that are overdue or due today, goods at risk of arriving late, items to order soon, and clients or suppliers who have not replied. **Open Tasks** shows your full list |
+| Next Four Weeks | Cash you expect in (green bars) and out (red bars) each week, and your balance at the end. See [Cash Flow Forecast](/help/cash-flow) |
+| At a Glance | Projects in progress, rooms with a chosen scheme, presentations shared and renders this week |
+| Coming Up | The next 14 days: target dates, deliveries, invoices and bills due, signing links about to expire and samples due back |
+| Recent Activity | The latest work across every project, newest first |
 
-<Steps>
-<Step title="Needs You">
-Client replies, comments and approvals, new website enquiries and supplier answers. **4 new** means four came in since you last looked. **Open Inbox** shows them all.
-</Step>
-<Step title="Overdue and Due Today">
-Tasks that are late, then tasks due today. **Open Tasks** shows your full list.
-</Step>
-<Step title="Order By and At Risk">
-Items to order soon so they arrive in time, and deliveries that may arrive after the install day.
-</Step>
-<Step title="Waiting on Others">
-Presentations a client has not answered for a few days, and suppliers who have not replied.
-</Step>
-</Steps>
+When nothing needs you, Needs You says **You are up to date** on one line.
 
-Each list shows its top five. When all of them are clear, you see one line: **You Are Up to Date**.
-
-Studio admins also see **Set Up Your Studio** here until every setup step is done.
+Studio admins also see a **Set Up Your Studio** strip at the bottom until every step is done. Choose it to open the steps.
 
 ## Projects
 
-The Projects tab shows four figures: active projects, how many are at risk or late, items waiting on clients, and projects completed this financial year.
+The Projects tab starts with four figures: active projects, how many are at risk or late, items waiting on clients, and projects completed this financial year.
 
-Below that, **Projects in Progress** lists every running project under its stage. For each one you see:
+**Projects by Stage** shows how many running projects sit at each stage. **Recent Projects** shows the projects you worked on last, each with its latest picture.
+
+Below that, **Projects in Progress** lists every running project under its stage:
 
 | Column | What It Means |
 | --- | --- |
@@ -58,27 +66,23 @@ Below that, **Projects in Progress** lists every running project under its stage
 | Target | **On Track**, **At Risk** or **Late** against the target date |
 | Designer | The person the project is assigned to |
 
-A project is **At Risk** when its target date is within 30 days and it has not reached Ordering, or within 7 days at any stage. At Risk and Late show in a warm red so they stand out. Choose a project's name to open it.
-
-**Coming Up** lists the next 14 days: target dates, expected deliveries, signing links about to expire and samples due back. People who see trade cost also see invoices and bills falling due.
+A project is **At Risk** when its target date is within 30 days and it has not reached Ordering, or within 7 days at any stage. At Risk and Late show in red. Choose a project's name to open it.
 
 ## Money
 
 Only people who can open Finance see this tab.
 
-| Figure | What It Shows |
+| Card | What It Shows |
 | --- | --- |
-| Money In | What you invoiced clients this month |
-| Money Out | What suppliers billed you this month |
-| Gross Margin | Money in less money out, as a share of money in |
-| Owed to You | What clients still owe, with the overdue part in a warm red |
+| This Month | Invoiced this month, billed by suppliers this month, gross margin and what clients owe, each with its change and twelve month line |
+| Next Four Weeks | The cash you expect in and out, week by week |
+| Owed to You | Each unpaid client invoice, oldest due first. Overdue ones show the days overdue in red |
+| Bills to Pay | Supplier bills that are overdue or due in the next 14 days |
 
-Each figure shows how it moved against the same days last month. The small lines show the last twelve months. Choose a figure to open the report behind it, or choose **Open Finance**.
-
-**Next Four Weeks** shows the cash you expect in and out over the next four weeks, week by week. See [Cash Flow Forecast](/help/cash-flow) for how it is worked out.
+Choose **Open Finance** for the full picture.
 
 ## Studio
 
-**At a Glance** counts projects in progress, rooms with a chosen scheme, items with a chosen product, presentations shared with clients, renders made this month, and how many project updates the team made in the last seven days.
+**Studio Figures** counts projects in progress, rooms with a chosen scheme, items with a chosen product, presentations shared, renders made this month, and how many project updates the team made in the last seven days.
 
-**Recent Activity** lists the latest work across every project, newest first. Choose a line to open it.
+**At a Glance** and **Recent Activity** show here too.

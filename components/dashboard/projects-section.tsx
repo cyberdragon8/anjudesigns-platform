@@ -1,21 +1,20 @@
 import Link from "next/link";
-import { Sparkline } from "@/components/reports/sparkline";
 import type { boardGroups } from "@/lib/dashboard/board";
 import type { Tile } from "@/lib/dashboard/insights";
-import { dayLabel, upcomingLabels, type firstEvents } from "@/lib/dashboard/upcoming";
+import { dayLabel } from "@/lib/dashboard/upcoming";
 import { cn } from "@/lib/utils";
+import { ProjectCards, StagesCard, tileTrend, type ProjectCardData, type StageBar } from "./cards";
 import { DashCard, DashFigure, FigureRow, Quiet, QuietLink } from "./parts";
 
 // Projects: every running project grouped by stage, with its client, next deadline, whether it will make its
-// target date and who runs it. Above it, the project figures; below it, what is coming up in the next fortnight.
+// target date and who runs it. Above it, the project figures, projects by stage and the latest project cards.
 
 type Board = ReturnType<typeof boardGroups>;
-type Days = ReturnType<typeof firstEvents>;
 
 const dayFormat = new Intl.DateTimeFormat("en-AU", { day: "numeric", month: "short", timeZone: "UTC" });
 const shortDate = (on: string) => dayFormat.format(new Date(`${on}T00:00:00Z`));
 
-export function ProjectsSection({ board, tiles, completeThisYear, upcoming, today, seesCosts }: { board: Board; tiles: Tile[]; completeThisYear: number; upcoming: Days; today: string; seesCosts: boolean }) {
+export function ProjectsSection({ board, tiles, completeThisYear, byStage, cards, today, seesCosts }: { board: Board; tiles: Tile[]; completeThisYear: number; byStage: StageBar[]; cards: ProjectCardData[]; today: string; seesCosts: boolean }) {
   const active = tiles.find((t) => t.key === "active");
   const waiting = tiles.find((t) => t.key === "waiting");
   const lateCount = board.groups.reduce((n, g) => n + g.rows.filter((r) => r.status === "late").length, 0);
@@ -32,14 +31,19 @@ export function ProjectsSection({ board, tiles, completeThisYear, upcoming, toda
               deltaKind={active.deltaKind}
               against={active.against}
               href={active.href}
-              trend={active.trend ? <Sparkline values={active.trend.values} labels={active.trend.labels} label={active.label} format={(v) => v.toLocaleString("en-AU")} className="h-7 w-[5.5rem]" /> : null}
+              trend={tileTrend(active)}
             />
           ) : null}
-          <DashFigure label="At Risk or Late" value={String(board.atRisk)} sub={board.atRisk ? `${lateCount} past the target date` : "All on track or without a target date"} subTone={lateCount ? "clay" : undefined} />
+          <DashFigure label="At Risk or Late" value={String(board.atRisk)} sub={board.atRisk ? `${lateCount} past the target date` : "All on track or without a target date"} subTone={board.atRisk ? "clay" : "sage"} />
           {waiting ? <DashFigure label={waiting.label} value={waiting.value} sub={waiting.sub} href={waiting.href} /> : null}
           <DashFigure label="Completed This Year" value={String(completeThisYear)} sub="Since the start of the financial year" />
         </FigureRow>
       </DashCard>
+
+      <div className="grid items-start gap-5 xl:grid-cols-[minmax(0,1fr)_minmax(0,2fr)]">
+        <StagesCard byStage={byStage} completeThisYear={completeThisYear} seesCosts={seesCosts} />
+        <ProjectCards projects={cards} />
+      </div>
 
       <DashCard title="Projects in Progress" note={board.atRisk ? `${board.atRisk} at risk` : null} action={<QuietLink href="/projects">All Projects</QuietLink>}>
         {board.total ? (
@@ -133,32 +137,6 @@ export function ProjectsSection({ board, tiles, completeThisYear, upcoming, toda
         )}
       </DashCard>
 
-      <DashCard title="Coming Up" note={null} action={<span className="text-sm text-muted-foreground">Next 14 Days</span>}>
-        {upcoming.groups.length ? (
-          <ol aria-label="Coming up in the next 14 days" className="divide-y divide-border/60">
-            {upcoming.groups.map((d) => (
-              <li key={d.on} className="grid gap-x-6 gap-y-1.5 px-5 py-3 sm:grid-cols-[9rem_minmax(0,1fr)] sm:px-6">
-                <p className="pt-0.5 text-xs font-semibold tracking-[0.12em] text-muted-foreground uppercase">{d.label}</p>
-                <ul className="flex flex-col gap-2">
-                  {d.events.map((e) => (
-                    <li key={e.id} className="text-sm">
-                      <Link href={e.href} className="font-medium underline-offset-4 hover:underline">
-                        {e.title}
-                      </Link>
-                      <span className="block text-muted-foreground">
-                        {upcomingLabels[e.kind]}. {e.detail}
-                      </span>
-                    </li>
-                  ))}
-                </ul>
-              </li>
-            ))}
-          </ol>
-        ) : (
-          <Quiet>Nothing due in the next fortnight: no target dates or deliveries{seesCosts ? ", and no invoices or bills" : ""}.</Quiet>
-        )}
-        {upcoming.hidden > 0 ? <p className="border-t border-border/60 px-5 py-3 text-xs text-muted-foreground sm:px-6">And {upcoming.hidden} more in the next fortnight.</p> : null}
-      </DashCard>
     </div>
   );
 }

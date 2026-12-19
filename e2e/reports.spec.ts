@@ -28,8 +28,12 @@ test("dashboard: sections across the top, each with its figures, and the address
   const tab = (name: string) => tabs.getByRole("tab", { name: new RegExp(`^${name}`) });
   for (const name of ["Today", "Projects", "Money", "Studio"]) await expect(tab(name)).toBeVisible();
   await expect(tab("Today")).toHaveAttribute("aria-selected", "true");
-  // Today: Needs You when something waits, otherwise one calm line.
-  await expect(region(page, "Needs You").or(region(page, "You are up to date"))).toBeVisible();
+  // The headline figures sit above the tabs, on every tab.
+  const headline = region(page, "Key figures");
+  for (const label of ["Active Projects", "Invoiced This Month", "Gross Margin", "Owed to You", "Waiting on Clients"]) await expect(headline.getByText(label, { exact: true })).toBeVisible();
+  await expect(headline.getByRole("link", { name: "Waiting on Clients" })).toHaveAttribute("href", "/reports/client-decisions");
+  // Today: the full set of cards.
+  for (const name of ["Needs You", "Needs Attention", "Next Four Weeks", "At a glance", "Coming up", "Recent activity"]) await expect(region(page, name)).toBeVisible();
 
   // The arrow keys move between tabs, and the address keeps the open section.
   await tab("Today").focus();
@@ -39,20 +43,22 @@ test("dashboard: sections across the top, each with its figures, and the address
   await expect(page).toHaveURL(/\/dashboard\?view=projects$/);
   await expect(region(page, "Project figures").getByText("Active Projects", { exact: true })).toBeVisible();
   await expect(region(page, "Projects in Progress").getByRole("link", { name: /All Projects/ })).toHaveAttribute("href", "/projects");
-  await expect(region(page, "Coming Up").getByRole("heading", { name: "Coming Up" })).toBeVisible();
-  await expect(region(page, "Project figures").getByRole("link", { name: "Waiting on Clients" })).toHaveAttribute("href", "/reports/client-decisions");
+  await expect(region(page, "Projects by stage").getByRole("heading", { name: "Projects by Stage" })).toBeVisible();
+  await expect(region(page, "Recent projects")).toBeVisible();
+  await expect(region(page, "Key figures")).toBeVisible();
 
   await tab("Money").click();
   await expect(page).toHaveURL(/\/dashboard\?view=money$/);
-  const figures = region(page, "Key figures");
-  for (const label of ["Money In", "Money Out", "Gross Margin", "Owed to You"]) await expect(figures.getByText(label, { exact: true })).toBeVisible();
+  const figures = region(page, "This month's money");
+  for (const label of ["Invoiced This Month", "Billed This Month", "Gross Margin", "Owed to You"]) await expect(figures.getByText(label, { exact: true })).toBeVisible();
   await expect(figures.getByRole("link", { name: /Open Finance/ })).toHaveAttribute("href", "/finance");
-  await expect(region(page, "Next Four Weeks")).toBeVisible();
+  for (const name of ["Next Four Weeks", "Owed to you", "Bills to pay"]) await expect(region(page, name)).toBeVisible();
 
   // A bookmarked section opens straight away.
   await page.goto("/dashboard?view=studio");
   await expect(tab("Studio")).toHaveAttribute("aria-selected", "true");
-  for (const label of ["Projects in Progress", "Rooms With a Scheme", "Selections Chosen", "Renders This Month", "Team Activity"]) await expect(region(page, "At a glance").getByText(label, { exact: true })).toBeVisible();
+  for (const label of ["Projects in Progress", "Rooms With a Scheme", "Selections Chosen", "Renders This Month", "Team Activity"]) await expect(region(page, "Studio figures").getByText(label, { exact: true })).toBeVisible();
+  await expect(region(page, "At a glance").getByText("Renders This Week", { exact: true })).toBeVisible();
   await expect(region(page, "Recent activity").getByRole("heading", { name: "Recent Activity" })).toBeVisible();
 });
 
