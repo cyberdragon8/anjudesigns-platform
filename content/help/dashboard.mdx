@@ -1,0 +1,84 @@
+The dashboard is the first screen you see after you sign in. It tells you what needs doing today and how the studio is going. It is split into sections, with tabs across the top so you can jump straight to the one you want.
+
+<UiMock title="Good morning" caption="The top of the dashboard: the date, your greeting, New Project, and the section tabs. A short note beside a tab says when something there needs you.">
+  <MockRow>
+    <MockButton variant="text" highlight>Today, 3 to do</MockButton>
+    <MockButton variant="text">Projects, 1 at risk</MockButton>
+    <MockButton variant="text">Money</MockButton>
+    <MockButton variant="text">Studio</MockButton>
+  </MockRow>
+</UiMock>
+
+## The Sections
+
+| Tab | What It Shows |
+| --- | --- |
+| Today | What needs doing now, most pressing first |
+| Projects | Every running project, grouped by stage |
+| Money | This month's money in and out, your margin, what clients owe and the next four weeks of cash |
+| Studio | How much is moving across the studio, and the latest work on every project |
+
+Choose a tab, or use the left and right arrow keys once a tab is selected. The page address changes too, for example `/dashboard?view=projects`. Bookmark it to open that section straight away. On a phone, swipe the tabs sideways to see them all.
+
+A short note beside a tab, such as **3 to do**, means something there needs you. No note means all is calm.
+
+## Today
+
+Today is one list of what needs doing now, in this order:
+
+<Steps>
+<Step title="Needs You">
+Client replies, comments and approvals, new website enquiries and supplier answers. **4 new** means four came in since you last looked. **Open Inbox** shows them all.
+</Step>
+<Step title="Overdue and Due Today">
+Tasks that are late, then tasks due today. **Open Tasks** shows your full list.
+</Step>
+<Step title="Order By and At Risk">
+Items to order soon so they arrive in time, and deliveries that may arrive after the install day.
+</Step>
+<Step title="Waiting on Others">
+Presentations a client has not answered for a few days, and suppliers who have not replied.
+</Step>
+</Steps>
+
+Each list shows its top five. When all of them are clear, you see one line: **You Are Up to Date**.
+
+Studio admins also see **Set Up Your Studio** here until every setup step is done.
+
+## Projects
+
+The Projects tab shows four figures: active projects, how many are at risk or late, items waiting on clients, and projects completed this financial year.
+
+Below that, **Projects in Progress** lists every running project under its stage. For each one you see:
+
+| Column | What It Means |
+| --- | --- |
+| Client | Who the project is for |
+| Next Deadline | The next task due, or the target date if that comes first |
+| Target | **On Track**, **At Risk** or **Late** against the target date |
+| Designer | The person the project is assigned to |
+
+A project is **At Risk** when its target date is within 30 days and it has not reached Ordering, or within 7 days at any stage. At Risk and Late show in a warm red so they stand out. Choose a project's name to open it.
+
+**Coming Up** lists the next 14 days: target dates, expected deliveries, signing links about to expire and samples due back. People who see trade cost also see invoices and bills falling due.
+
+## Money
+
+Only people who can open Finance see this tab.
+
+| Figure | What It Shows |
+| --- | --- |
+| Money In | What you invoiced clients this month |
+| Money Out | What suppliers billed you this month |
+| Gross Margin | Money in less money out, as a share of money in |
+| Owed to You | What clients still owe, with the overdue part in a warm red |
+
+Each figure shows how it moved against the same days last month. The small lines show the last twelve months. Choose a figure to open the report behind it, or choose **Open Finance**.
+
+**Next Four Weeks** shows the cash you expect in and out over the next four weeks, week by week. See [Cash Flow Forecast](/help/cash-flow) for how it is worked out.
+
+## Studio
+
+**At a Glance** counts projects in progress, rooms with a chosen scheme, items with a chosen product, presentations shared with clients, renders made this month, and how many project updates the team made in the last seven days.
+
+**Recent Activity** lists the latest work across every project, newest first. Choose a line to open it.
