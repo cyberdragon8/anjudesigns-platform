@@ -93,18 +93,28 @@ function RoomCard({ base, room, summary, need }: { base: string; room: SchemeRoo
       <article className={card}>
         <div aria-hidden className="grid grid-cols-3 gap-0.5 bg-muted">
           {summary.schemes.slice(0, 3).map((s) => (
-            <span key={s.id} className="block aspect-[16/10] bg-white">
+            <span key={s.id} className="block aspect-[4/5] bg-white">
               <Picture src={s.image} />
             </span>
           ))}
         </div>
         <div className="flex flex-1 flex-col gap-1 p-4">
           {name}
-          <p className="text-[13px] text-muted-foreground">{summary.ready === 1 ? "1 Scheme to Review" : `${summary.ready} Schemes to Compare`}</p>
-          <p className="text-sm">
-            <span className="font-medium">{low === high ? shortMoney(low) : `${shortMoney(low)} to ${shortMoney(high)}`}</span>
-            {room.budgetCents != null ? <span className="text-muted-foreground"> of {shortMoney(room.budgetCents)}</span> : null}
+          <p className="text-[13px] text-muted-foreground">
+            {summary.ready === 1 ? "1 Scheme to Review" : `${summary.ready} Schemes to Compare`}
+            {room.budgetCents != null ? `, budget ${shortMoney(room.budgetCents)}` : ""}
           </p>
+          <ul aria-label={`${room.name} schemes`} className="mt-1.5 grid gap-1 border-t border-border/70 pt-2 text-[13px]">
+            {summary.schemes.slice(0, 3).map((s) => {
+              const over = room.budgetCents != null && s.againstBudgetCents > room.budgetCents;
+              return (
+                <li key={s.id} className="flex items-baseline justify-between gap-3">
+                  <span className="min-w-0 truncate">{s.name}</span>
+                  <span className={cn("shrink-0 font-medium", over ? "text-clay" : "text-foreground")}>{shortMoney(s.againstBudgetCents)}</span>
+                </li>
+              );
+            })}
+          </ul>
           <Fit low={low} high={high} budget={room.budgetCents} />
           <div className="mt-auto pt-3">
             <Link href={`${href}?view=compare`} className={cn(primary, "w-full")}>

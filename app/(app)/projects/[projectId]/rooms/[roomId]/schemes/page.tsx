@@ -1,13 +1,14 @@
 import type { Metadata } from "next";
+import { Check, Columns3, LayoutGrid } from "lucide-react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { z } from "zod";
 import { RoomJourneyStrip } from "@/components/projects/room-journey";
 import { liveState, SchemeCard } from "@/components/schemes/scheme-card";
 import { SchemeCompare } from "@/components/schemes/scheme-compare";
-import { ProposeSchemes, SchemeProgressProvider } from "@/components/schemes/scheme-forms";
+import { ProposeHero, SchemeProgressProvider, type SchemeReadiness } from "@/components/schemes/scheme-forms";
 import { SectionHeader } from "@/components/shell/page-header";
-import { EmptyState, Panel } from "@/components/ui/panel";
+import { Panel } from "@/components/ui/panel";
 import { formatTimestamp } from "@/lib/format";
 import { loadProject } from "@/lib/projects/load";
 import { getRoom } from "@/lib/projects/queries";
@@ -39,14 +40,20 @@ export default async function RoomSchemesPage({ params, searchParams }: { params
   const compare = (await searchParams).view === "compare";
   const [{ latest, chosen, earlier }, journeys] = await Promise.all([listRoomSchemes(ctx.studio.id, project.id, room.id), loadRoomJourneys(ctx.studio.id, project.id)]);
   const journey = journeys.get(room.id);
+  // What makes good schemes, each with the step to fix it when it is missing.
+  const readiness: SchemeReadiness = [
+    { key: "inspiration", label: "Inspiration added", done: Boolean(journey?.steps.find((s) => s.key === "inspiration")?.done), fix: { label: "Add Inspiration", href: `/projects/${project.id}/inspiration?room=${room.id}` } },
+    { key: "size", label: "Room size set", done: Boolean(room.lengthMm && room.widthMm), fix: { label: "Add Size", href: `/projects/${project.id}/rooms` } },
+    { key: "budget", label: "Room budget set", done: room.budgetCents != null, fix: { label: "Add Budget", href: `/projects/${project.id}/rooms` } },
+  ];
 
   // The page keeps an eye on the latest batch, and on any other scheme still being worked on.
   const everything = [...latest, ...(chosen ? [chosen] : []), ...earlier.flatMap((b) => b.schemes)];
   const watched = [...new Map(everything.filter((s) => s.batchId === latest[0]?.batchId || stillWorking(liveState(s))).map((s) => [s.id, { id: s.id, ...liveState(s) }])).values()];
   const base = `/projects/${project.id}/rooms/${room.id}/schemes`;
   const views = [
-    { key: "cards", name: "Schemes", href: base, active: !compare },
-    { key: "compare", name: "Compare", href: `${base}?view=compare`, active: compare },
+    { key: "cards", name: "Schemes", icon: LayoutGrid, href: base, active: !compare },
+    { key: "compare", name: "Compare Side by Side", icon: Columns3, href: `${base}?view=compare`, active: compare },
   ];
 
   return (
@@ -60,7 +67,11 @@ export default async function RoomSchemesPage({ params, searchParams }: { params
       {journey ? <RoomJourneyStrip journey={journey} showName={false} className="rise -mt-2 mb-6" /> : null}
 
       {chosen ? (
-        <p className="rise -mt-4 mb-8 max-w-3xl rounded-2xl bg-brand/10 px-5 py-4 text-[15px] leading-relaxed">
+        <p className="rise -mt-2 mb-8 flex max-w-3xl items-start gap-3 rounded-2xl bg-sage/10 px-5 py-4 text-[15px] leading-relaxed">
+          <span aria-hidden className="mt-0.5 flex size-7 shrink-0 items-center justify-center rounded-lg bg-sage/15 text-sage">
+            <Check className="size-4" strokeWidth={2.6} />
+          </span>
+          <span>
           The chosen scheme is{" "}
           <Link href={`/projects/${project.id}/schemes/${chosen.id}`} className="font-medium underline underline-offset-4">
             {chosen.name}
@@ -70,6 +81,7 @@ export default async function RoomSchemesPage({ params, searchParams }: { params
             Selections page
           </Link>
           .
+          </span>
         </p>
       ) : null}
 
@@ -82,8 +94,9 @@ export default async function RoomSchemesPage({ params, searchParams }: { params
                   key={v.key}
                   href={v.href}
                   aria-current={v.active ? "page" : undefined}
-                  className={cn("inline-flex h-11 items-center whitespace-nowrap rounded-md px-5 text-sm transition-colors pointer-fine:h-10", v.active ? "bg-foreground font-medium text-background" : "text-muted-foreground hover:bg-muted hover:text-foreground")}
+                  className={cn("inline-flex h-11 items-center gap-2 whitespace-nowrap rounded-md px-4 text-sm transition-colors pointer-fine:h-10", v.active ? "bg-foreground font-medium text-background" : "text-muted-foreground hover:bg-muted hover:text-foreground")}
                 >
+                  <v.icon aria-hidden className="size-4" strokeWidth={1.7} />
                   {v.name}
                 </Link>
               ))}
@@ -95,19 +108,11 @@ export default async function RoomSchemesPage({ params, searchParams }: { params
             <CardGrid label="Proposed schemes" data-guide="schemes.options" schemes={latest} budgetCents={room.budgetCents} gstInclusive={project.gstInclusive} />
           )}
         </>
-      ) : (
-        <EmptyState title="No Schemes Yet" className="max-w-3xl">
-          Schemes are built from the project&apos;s inspiration, brief and budget: this room furnished three different ways from your suppliers&apos; catalogues. Add{" "}
-          <Link href={`/projects/${project.id}/inspiration`} className="text-foreground underline underline-offset-4">
-            inspiration
-          </Link>{" "}
-          first for the best results{room.lengthMm && room.widthMm ? "" : ", and the room's size so pieces are checked to fit"}.
-        </EmptyState>
-      )}
+      ) : null}
 
-      <Panel className="mt-10" data-guide="schemes.propose" title={latest.length ? "Propose Again" : "Propose Schemes"} description={latest.length ? "Three fresh schemes. The ones above move to Earlier Proposals, and nothing is lost." : undefined}>
-        <ProposeSchemes projectId={project.id} roomId={room.id} again={latest.length > 0} />
-      </Panel>
+      <div className={latest.length ? "mt-10" : undefined}>
+        <ProposeHero projectId={project.id} roomId={room.id} roomName={room.name} readiness={readiness} again={latest.length > 0} />
+      </div>
 
       {earlier.length ? (
         <Panel className="mt-6" flush title="Earlier Proposals" description="Every earlier batch for this room, newest first. Open one to see its schemes. You can still choose any of them.">

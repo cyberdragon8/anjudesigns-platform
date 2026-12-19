@@ -115,7 +115,7 @@ test("every main screen fits and is comfortable to use by touch", async ({ page 
   const schemes = (await lounge.getAttribute("href"))!;
   await expect(async () => {
     await page.goto(schemes);
-    await button(page, "Propose Schemes").click();
+    await button(page, "Propose 3 Schemes").click();
     await expect(page.getByRole("article", { name: "Warm Minimal scheme" }).filter(shown).getByText("1 of 1")).toBeVisible({ timeout: 30_000 });
   }).toPass({ timeout: 120_000 });
   await page.getByRole("article", { name: "Warm Minimal scheme" }).filter(shown).getByRole("link", { name: "Open and Fine Tune" }).click();
