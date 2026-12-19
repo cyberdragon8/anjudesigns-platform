@@ -45,9 +45,9 @@ export function EventForm({ projectId, projects, people, eventId, initial, doneH
 
   return (
     <FormProvider {...form}>
-      <form onSubmit={submit} noValidate aria-label={eventId ? "Edit event" : "Add event"} className="grid max-w-3xl gap-x-4 gap-y-2 sm:grid-cols-2">
+      <form onSubmit={submit} noValidate aria-label={eventId ? "Edit event" : "Add event"} className="grid max-w-5xl gap-x-3 gap-y-0.5 sm:grid-cols-2 lg:grid-cols-4">
         {projects ? (
-          <div className="grid gap-1 sm:col-span-2">
+          <div className="grid gap-1 sm:col-span-2 lg:col-span-4 lg:max-w-md">
             <label htmlFor={projectFieldId} className="flex min-h-6 items-center text-sm font-medium">
               Project
             </label>
@@ -64,35 +64,35 @@ export function EventForm({ projectId, projects, people, eventId, initial, doneH
         ) : null}
         <SelectField<EventInput> name="kind" label="Kind of Event" placeholder="Choose a Kind" options={options(eventKinds, eventKindLabels)} />
         <SelectField<EventInput> name="status" label="Status" placeholder="Choose a Status" options={options(eventStatuses, eventStatusLabels)} />
-        <div className="sm:col-span-2">
-          <TextField<EventInput> name="title" label="Title" maxLength={120} autoComplete="off" hint="For example, Sofa and Armchairs Delivered" />
-        </div>
         <TextField<EventInput> name="eventDate" label="Date" type="date" />
-        <div className="grid grid-cols-2 gap-4">
+        <div className="grid grid-cols-2 gap-3">
           <TextField<EventInput> name="startTime" label="From" type="time" />
           <TextField<EventInput> name="endTime" label="To" type="time" />
+        </div>
+        <div className="sm:col-span-2">
+          <TextField<EventInput> name="title" label="Title" maxLength={120} autoComplete="off" hint="For example, Sofa and Armchairs Delivered" />
         </div>
         <div className="sm:col-span-2">
           <TextField<EventInput> name="location" label="Address" maxLength={300} autoComplete="off" hint="Leave the times empty for an all day event" />
         </div>
         <SelectField<EventInput> name="responsibleUserId" label="Who Is Responsible" placeholder="Nobody Yet" allowEmpty options={people.map((p) => ({ value: p.id, label: p.name }))} />
         {kind === "trade" ? (
-          <fieldset className="grid gap-x-4 gap-y-2 rounded-xl bg-background/60 p-4 ring-1 ring-foreground/[0.06] sm:col-span-2 sm:grid-cols-2">
-            <legend className="px-1 text-sm font-semibold">The Trade</legend>
+          <fieldset className="grid gap-x-3 gap-y-0.5 rounded-xl bg-background/60 px-4 pb-1 pt-3 ring-1 ring-foreground/[0.07] sm:col-span-2 sm:grid-cols-2 lg:col-span-4 lg:grid-cols-4">
+            <legend className="px-1 text-[13px] font-semibold">The Trade</legend>
             <TextField<EventInput> name="tradeName" label="Trade Name" maxLength={120} autoComplete="off" />
             <TextField<EventInput> name="tradeCompany" label="Company" maxLength={120} autoComplete="off" />
             <TextField<EventInput> name="tradeEmail" label="Email" type="email" inputMode="email" autoComplete="off" />
             <TextField<EventInput> name="tradePhone" label="Phone" type="tel" inputMode="tel" maxLength={40} autoComplete="off" />
           </fieldset>
         ) : null}
-        <div className="sm:col-span-2">
-          <TextAreaField<EventInput> name="notes" label="Notes" rows={3} hint="For the studio only. Notes are never shown to the client or put in an email" />
+        <div className="sm:col-span-2 lg:col-span-4 lg:max-w-3xl">
+          <TextAreaField<EventInput> name="notes" label="Notes" rows={2} hint="For the studio only. Notes are never shown to the client or put in an email" />
         </div>
-        <div className="sm:col-span-2">
+        <div className="sm:col-span-2 lg:col-span-4">
           <FormError message={formError} />
         </div>
-        <div className="flex flex-wrap items-center gap-4 sm:col-span-2">
-          <Button type="submit" size="lg" disabled={form.formState.isSubmitting}>
+        <div className="flex flex-wrap items-center gap-4 sm:col-span-2 lg:col-span-4">
+          <Button type="submit" disabled={form.formState.isSubmitting}>
             {form.formState.isSubmitting ? "Saving" : eventId ? "Save Event" : "Add Event"}
           </Button>
           {eventId ? (
@@ -161,9 +161,9 @@ export function EventEmailForm({ eventId, audience, defaultTo, sentText }: { eve
   });
   return (
     <FormProvider {...form}>
-      <form onSubmit={submit} noValidate aria-label={label} className="grid max-w-2xl gap-2">
-        <h3 className="font-sans text-[15px] font-semibold">{label}</h3>
-        <p className="text-sm text-muted-foreground">
+      <form onSubmit={submit} noValidate aria-label={label} className="grid max-w-2xl gap-1">
+        <h3 className="font-sans text-sm font-semibold tracking-normal">{label}</h3>
+        <p className="mb-1 text-[13px] text-muted-foreground">
           {audience === "trade" ? "Sends the date, time and address with a calendar file attached." : "Sends the date, time and address with a calendar file attached. It never mentions a price or a supplier."}
           {sentText ? ` Last sent ${sentText}.` : ""}
         </p>
