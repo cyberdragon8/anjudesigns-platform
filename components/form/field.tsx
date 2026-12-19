@@ -244,6 +244,14 @@ function FieldFrame({
   return <FieldShell {...rest} label={quiet ? label : visible} labelHidden={quiet ? undefined : hidden} hideLabel={quiet} />;
 }
 
+/** The unit a label names in brackets at its end, as the field would show it: (AUD) as $, (%) as %, (mm) as mm. */
+function unitFromLabel(label: string): { before?: string; after?: string } {
+  const unit = label.match(/\(([^()]+)\)$/)?.[1]?.trim().toLowerCase();
+  if (unit === "aud") return { before: "$" };
+  if (unit === "%" || unit === "mm" || unit === "cm" || unit === "m" || unit === "days" || unit === "kg") return { after: unit };
+  return {};
+}
+
 /** How a single line field is tidied when it does not say: by its unit or type. */
 function defaultFormat(props: { type?: string; inputMode?: string }, unit: { before?: string; after?: string }): FieldFormat | undefined {
   if (props.type === "email") return "email";
@@ -255,12 +263,16 @@ function defaultFormat(props: { type?: string; inputMode?: string }, unit: { bef
 }
 
 /** The width a single line field gets when it does not say: by the kind of thing typed in it. */
-function defaultSize(props: { type?: string; inputMode?: string }, unit: { before?: string; after?: string }): FieldSize {
+function defaultSize(props: { type?: string; inputMode?: string; name?: string; autoComplete?: string }, unit: { before?: string; after?: string }): FieldSize {
+  // Addresses and links are long, codes and numbers short, whatever the form.
+  const name = props.name ?? "";
+  if (/address|url|link|website/i.test(name) || /street-address|url/.test(props.autoComplete ?? "")) return "lg";
   if (props.type === "url" || props.inputMode === "url") return "lg";
   if (props.type === "email" || props.inputMode === "email") return "md";
   if (props.type === "tel" || props.inputMode === "tel" || props.type === "date") return "sm";
   if (unit.before) return "sm";
   if (props.inputMode === "numeric" || props.inputMode === "decimal" || props.type === "number" || unit.after) return "xs";
+  if (/(code|sku|reference|number|abn|postcode|prefix)$/i.test(name)) return "sm";
   return "md";
 }
 
@@ -301,6 +313,10 @@ export function TextField<T extends FieldValues>({
 } & Omit<React.ComponentProps<"input">, "name" | "size">) {
   const { register, error, id, aria } = useField<T>(name, hint);
   const { setValue } = useFormContext<T>();
+  // A unit named in the label, such as (AUD) or (mm), is shown inside the field when the field does not show one,
+  // so every field with a unit looks and is sized the same way.
+  const unit = before || after ? { before, after } : unitFromLabel(label);
+  ({ before, after } = unit);
   const format = formatAsked === "none" ? undefined : (formatAsked ?? defaultFormat(props, { before, after }));
   const registered = register(name);
   const field = format
@@ -319,7 +335,7 @@ export function TextField<T extends FieldValues>({
   const mode = props.inputMode;
   const limit = mode === "decimal" || mode === "numeric" ? 20 : mode === "url" || props.type === "url" ? 2000 : undefined;
   return (
-    <FieldFrame id={id} label={label} tip={tip} hint={hint} error={error} hideLabel={hideLabel} unit={{ before, after }} size={size ?? defaultSize(props, { before, after })}>
+    <FieldFrame id={id} label={label} tip={tip} hint={hint} error={error} hideLabel={hideLabel} unit={{ before, after }} size={size ?? defaultSize({ ...props, name }, { before, after })}>
       {before || after ? (
         <div className="relative">
           {before ? (
