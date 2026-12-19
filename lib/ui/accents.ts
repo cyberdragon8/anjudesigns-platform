@@ -39,3 +39,8 @@ export const stageAccent: Record<string, Accent> = {
   ordering: "clay",
   complete: "sage",
 };
+
+/** The calendar shows one more type of entry than there are accents, so tasks have a colour of their own there. */
+export type CalendarAccent = Accent | "teal";
+export const calendarSolid: Record<CalendarAccent, string> = { ...accentSolid, teal: "bg-teal text-white dark:text-[#1c1a18]" };
+export const calendarSoft: Record<CalendarAccent, string> = { ...accentSoft, teal: "bg-teal/12 text-teal" };

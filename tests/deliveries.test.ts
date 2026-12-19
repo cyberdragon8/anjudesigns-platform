@@ -4,7 +4,7 @@ import { foldLine, icsCalendar } from "@/lib/deliveries/ics";
 import { clientArrivals } from "@/lib/deliveries/portal";
 import { claimDraft, claimHolds, clientBalance, deliveryOnHold, finalInvoicePrompt, lineProgress, nextLineStatus, rollUp, rollUpText } from "@/lib/deliveries/receiving";
 import { allPaymentsDue, balanceDueOn, bucketPayments, clientShareCheck, defaultDeliverySettings, defaultTerms, deliverySettingsFrom, depositPosition, depositRequired, endOfWeek, paymentsDueBetween, paymentsFor, sellValue, sumPayments, type DepositTerms, type OrderForPayments } from "@/lib/orders/deposits";
-import { accentSoft } from "@/lib/ui/accents";
+import { calendarSoft } from "@/lib/ui/accents";
 import { depositSchema, eventSchema, lineDatesSchema, receiptSchema } from "@/lib/validation/deliveries";
 
 const today = "2027-03-10"; // a Wednesday
@@ -264,7 +264,7 @@ describe("calendar entries", () => {
     expect(byDay(entries).map((d) => d.date)).toEqual(["2027-03-12", "2027-03-18", "2027-04-02"]);
   });
   it("has a colour for every type", () => {
-    for (const type of entryTypes) expect(accentSoft[entryAccent[type]]).toBeTruthy();
+    for (const type of entryTypes) expect(calendarSoft[entryAccent[type]]).toBeTruthy();
     expect(new Set(entryTypes.map((t) => entryAccent[t])).size).toBe(entryTypes.length);
   });
 

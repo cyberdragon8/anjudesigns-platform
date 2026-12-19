@@ -1,0 +1,133 @@
+Tasks keep track of what needs doing on every project: what it is, who is doing it, when it is due and which part of the project it belongs to. Tasks are for the studio only. Clients never see them.
+
+<Flow label="A task from start to finish" steps={[
+  { title: "Add It", text: "Type what needs doing and press Enter.", icon: "square-pen" },
+  { title: "Give It to Someone", text: "A team member, a due date, a priority.", icon: "user-plus" },
+  { title: "Work It", text: "Checklist, files, comments and links.", icon: "list-checks" },
+  { title: "Mark It Done", text: "Tick it off or move it to Done.", icon: "circle-check" },
+]} />
+
+## Where Tasks Live
+
+<ScreenMap label="Where to find tasks" items={[
+  { name: "A Project's Tasks Tab", text: "Every task on one project, as a List, a Board or a Timeline.", icon: "folder-kanban" },
+  { name: "Tasks, in the Side Menu", text: "My Tasks across every project, with Needs Attention at the top.", icon: "list-checks" },
+  { name: "Studio Tasks", text: "For studio admins: everyone's tasks, with filters and a workload strip.", icon: "users" },
+  { name: "The Calendar", text: "Tasks with a due date show on the studio and project calendars.", icon: "calendar" },
+]} />
+
+## Adding a Task
+
+Every group in the List and every column on the Board ends with an **Add a Task** line. Type what needs doing and press Enter, or choose **Add Task**. The task lands in that phase or that status. On **My Tasks**, the line at the top also asks which project the task is for and when it is due, and gives the task to you.
+
+Tasks you accept from [Meeting Notes](/help/meeting-notes) land here too, marked **From a Meeting**.
+
+## What a Task Holds
+
+Choose a task's title to open it.
+
+<KeyFacts items={[
+  { label: "Assignee", value: "A team member, or someone outside the team such as the client or a trade" },
+  { label: "Start Date and Due Date", value: "The start date is optional" },
+  { label: "Priority", value: "Low, Normal or High" },
+  { label: "Status", value: "To Do, In Progress, Waiting or Done" },
+  { label: "Phase", value: "The project stage it belongs to, or a phase of your own" },
+  { label: "Comes After", value: "One other task this one follows" },
+  { label: "Tags", value: "Words of your own, separated by commas" },
+]} />
+
+Below the details:
+
+<Steps>
+<Step title="Checklist">
+Break the task into steps and tick them off. The task shows how many steps are done wherever it appears.
+</Step>
+<Step title="Linked Records">
+Link the task to what it is about: an order line, a selection item, a room, an invoice, a meeting or an email. The link shows on the task wherever it appears, and choosing it opens the record.
+</Step>
+<Step title="Files">
+Attach a PDF, a Word or text file up to 25 MB, or an image up to 15 MB. Files are kept privately and only your studio can open them.
+</Step>
+<Step title="Comments">
+Talk about the task with the team. Type @ and a team member's name, or pick them under **Mention Someone**, and the comment goes to their inbox.
+</Step>
+<Step title="Activity">
+Who changed what and when: status, assignee, dates, checklist, links and files.
+</Step>
+</Steps>
+
+<Callout type="tip" title="Chasing a Supplier">
+When an order needs a follow up, add a task such as "Chase the lead time on the dining chairs", link it to the **Order Line**, give it a due date and set it to **Waiting**. The task sits beside the order it is about, and shows under **Waiting on a Supplier** in Needs Attention.
+</Callout>
+
+## The List
+
+The List groups tasks **By Phase** or **By Status**, and sorts them by due date, priority, title, assignee or status. Change the assignee, due date, priority or status straight in the row. Choose the pencil beside a title to rename it. Finished tasks are hidden when grouped by phase until you tick **Show Done**.
+
+Tick the box on several tasks and a bar appears at the bottom. Choose **Assign To**, **Set Due Date**, **Move to Phase** or **Mark Done**, then **Apply to Selected**.
+
+## The Board
+
+The Board has a column for each status. Each card shows the assignee's initials, the due date, the checklist progress and the first linked record.
+
+<Steps>
+<Step title="With a Mouse or a Finger">
+Drag a card by the handle on its left edge. A line shows where it will land. Drop it in another column to change its status, or higher or lower in the same column to change its place.
+</Step>
+<Step title="With the Keyboard">
+Tab to a card's handle and press Space to pick the card up. Use the left and right arrow keys to change column and the up and down arrow keys to change place. Press Space to drop it, or Escape to put it back.
+</Step>
+</Steps>
+
+## The Timeline
+
+The Timeline draws the project's phases and tasks against the calendar. See [The Project Timeline](/help/timeline).
+
+## Starting a Timer
+
+On a task, choose **Start Timer**. Your timer starts on the project with the task's title as the note. Stop it on the project's **Time** tab. See [Time Tracking](/help/time-tracking).
+
+## My Tasks
+
+**Tasks** in the side menu opens **My Tasks**: everything assigned to you across every project, in five groups.
+
+<KeyFacts items={[
+  { label: "Overdue", value: "Due before today and not done" },
+  { label: "Today", value: "Due today" },
+  { label: "This Week", value: "Due from tomorrow to Sunday" },
+  { label: "Later", value: "Due after this week" },
+  { label: "No Date", value: "No due date yet" },
+]} />
+
+Dates follow the calendar in Brisbane. Tick a task to mark it done.
+
+## Needs Attention
+
+At the top of the Tasks page, **Needs Attention** gathers what should not wait. It is worked out afresh each time the page opens.
+
+<KeyFacts items={[
+  { label: "Overdue", value: "Open tasks past their due date" },
+  { label: "Due Today", value: "Open tasks due today" },
+  { label: "Client Approval", value: "A presentation the client has had for more than 3 days with items unanswered" },
+  { label: "Waiting on a Supplier", value: "An order or stock check sent more than 3 days ago with no reply, and Waiting tasks linked to an order line" },
+]} />
+
+A studio admin sees the whole studio. A designer sees their own tasks and the projects they run.
+
+## Studio Tasks
+
+Studio admins also get **Studio Tasks**: every open task in the studio. Filter by person, project, phase or status. The **Workload** strip shows each person's open tasks, how many are overdue and how many are due this week. Choose a name to see that person's tasks.
+
+## Notifications
+
+Three things about tasks reach your [inbox](/help/inbox), under the **Tasks** filter:
+
+- A task someone else assigned to you.
+- A task of yours that has gone overdue.
+- A comment that mentions you.
+
+Overdue tasks are also listed in the [Weekly Project Summary](/help/weekly-summary).
+
+## On the Calendar
+
+Open tasks with a due date show on the studio **Calendar** and each project's **Calendar** tab as the type **Task**, and in the calendar feed you can subscribe to. They cannot be changed there. Choose one to open the task.

@@ -125,7 +125,7 @@ export function StatGrid({ children, className }: { children: ReactNode; classNa
 }
 
 /** A plain word label for a state. Text only, never a coloured dot. */
-export function Pill({ children, tone = "neutral" }: { children: ReactNode; tone?: "neutral" | "brand" | "ink" | "warn" | "good" | Accent }) {
+export function Pill({ children, tone = "neutral" }: { children: ReactNode; tone?: "neutral" | "brand" | "ink" | "warn" | "good" | Accent | "teal" }) {
   const tones = {
     neutral: "bg-muted text-foreground/75",
     brand: "bg-brand/10 text-brand",
@@ -133,6 +133,7 @@ export function Pill({ children, tone = "neutral" }: { children: ReactNode; tone
     warn: "bg-destructive/10 text-destructive",
     good: "bg-[var(--success)]/12 text-[var(--success)]",
     ...accentSoft,
+    teal: "bg-teal/12 text-teal",
   };
   return <span className={cn("inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-medium whitespace-nowrap", tones[tone])}>{children}</span>;
 }

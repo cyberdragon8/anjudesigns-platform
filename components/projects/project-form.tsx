@@ -6,6 +6,7 @@ import { useState } from "react";
 import { useForm, useWatch } from "react-hook-form";
 import { toast } from "sonner";
 import { saveProject } from "@/app/(app)/projects/actions";
+import { applyTemplate } from "@/app/(app)/projects/task-actions";
 import { applyServerErrors, CheckboxField, DateField, genericFailure, SelectField, TextAreaField, TextField } from "@/components/form/field";
 import { FormActions, FormPage, FormSection, FormSummary, RowList, Wide } from "@/components/form/form-page";
 import { summariseBudget } from "@/lib/pricing/budget";
@@ -53,11 +54,14 @@ export function ProjectForm({
   initial,
   clients,
   canEditMargin,
+  templates,
 }: {
   projectId: string | null;
   initial: ProjectInput;
   clients: { id: string; name: string }[];
   canEditMargin: boolean;
+  /** The studio's project templates, offered when creating a project. */
+  templates?: { id: string; name: string }[];
 }) {
   const router = useRouter();
   const [formError, setFormError] = useState<string | null>(null);
@@ -77,7 +81,11 @@ export function ProjectForm({
         }
         // What was typed is now saved, so leaving the page is no longer a loss.
         form.reset(form.getValues());
-        toast.success(projectId ? "Project saved" : "Project created");
+        // The project exists by now, so a template that cannot be added never loses it. Tasks can be added later from the Tasks tab.
+        const templateId = projectId ? "" : (values.templateId ?? "");
+        const planned = templateId ? await applyTemplate(result.id, templateId).catch(() => null) : null;
+        if (templateId && !planned?.ok) toast.error("The project was created, but the template could not be added. Add it from the Tasks tab.");
+        toast.success(projectId ? "Project saved" : planned?.ok ? `Project created with ${planned.added} tasks` : "Project created");
         router.push(`/projects/${result.id}`);
         router.refresh();
       } catch {
@@ -105,6 +113,16 @@ export function ProjectForm({
         <Wide>
           <TextField<ProjectInput> name="siteAddress" label="Site Address" maxLength={300} autoComplete="off" placeholder="Street, suburb, state and postcode" />
         </Wide>
+        {!projectId && templates?.length ? (
+          <SelectField<ProjectInput>
+            name="templateId"
+            label="Project Template"
+            placeholder="No Template"
+            options={templates.map((t) => ({ value: t.id, label: t.name }))}
+            hint="Optional. Adds the template's phases and tasks, with due dates counted from the start date"
+            allowEmpty
+          />
+        ) : null}
       </FormSection>
 
       <FormSection title="Dates" description="When work starts and when the client expects it finished.">

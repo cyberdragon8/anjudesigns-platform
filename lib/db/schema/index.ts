@@ -26,3 +26,4 @@ export * from "./sourcing";
 export * from "./clipper";
 export * from "./assistants";
 export * from "./messaging";
+export * from "./tasks";

@@ -13,6 +13,7 @@ const protectedPaths = [
   "/calendar",
   "/arriving",
   "/time",
+  "/tasks",
   "/catalogue",
   "/suppliers",
   "/finishes",

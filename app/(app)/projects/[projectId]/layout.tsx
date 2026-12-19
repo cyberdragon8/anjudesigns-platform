@@ -15,6 +15,7 @@ import { listDesigners } from "@/lib/projects/designers";
 import { loadProject } from "@/lib/projects/load";
 import { loadWorkspaceSummary } from "@/lib/projects/workspace";
 import { countOpenAlerts } from "@/lib/sourcing/alerts-server";
+import { countOpenTasks } from "@/lib/tasks/queries";
 import { accentSolid, stageAccent } from "@/lib/ui/accents";
 import { cn } from "@/lib/utils";
 import { stageLabel } from "@/lib/validation/projects";
@@ -40,11 +41,12 @@ export default async function ProjectLayout({ children, params }: LayoutProps<"/
   const { ctx, project, client } = await loadProject(params);
   const showCosts = can({ platformRole: ctx.user.platformRole, role: ctx.role }, "projects.view_costs");
   // The counts on the Email and Price Alerts tabs are extras: a problem reading one never stops the project showing.
-  const [summary, designers, openAlerts, unreadMail] = await Promise.all([
+  const [summary, designers, openAlerts, unreadMail, openTasks] = await Promise.all([
     loadWorkspaceSummary(ctx.studio.id, project.id, project.gstInclusive),
     listDesigners(ctx.studio.id),
     countOpenAlerts(ctx.studio.id, project.id).catch(() => 0),
     unreadProjectMailCount(ctx.studio.id, ctx.user.id, project.id).catch(() => 0),
+    countOpenTasks(ctx.studio.id, project.id).catch(() => 0),
   ]);
   const base = `/projects/${project.id}`;
 
@@ -59,6 +61,7 @@ export default async function ProjectLayout({ children, params }: LayoutProps<"/
   // Ordering and Money show trade cost, so they are only for people allowed to see costs.
   const tabs: ProjectTab[] = [
     { key: "overview", label: "Overview", href: base, match: ["", "edit"] },
+    { key: "tasks", label: "Tasks", href: `${base}/tasks`, match: ["tasks"], count: openTasks, countText: plural(openTasks, "open task", "open tasks") },
     { key: "rooms", label: "Rooms", href: `${base}/rooms`, match: ["rooms", "schemes"], count: summary.rooms, countText: plural(summary.rooms, "room", "rooms") },
     { key: "selections", label: "Selections", href: `${base}/schedule`, match: ["schedule"], count: summary.itemsToChoose, countText: plural(summary.itemsToChoose, "item to choose", "items to choose") },
     { key: "inspiration", label: "Inspiration", href: `${base}/inspiration`, match: ["inspiration", "moodboard"] },
@@ -80,7 +83,6 @@ export default async function ProjectLayout({ children, params }: LayoutProps<"/
     { key: "calendar", label: "Calendar", href: `${base}/calendar`, match: ["calendar"] },
     { key: "visits", label: "Site Visits", href: `${base}/visits`, match: ["visits", "visit"] },
     { key: "meetings", label: "Meeting Notes", href: `${base}/meetings`, match: ["meetings"] },
-    { key: "tasks", label: "Tasks", href: `${base}/tasks`, match: ["tasks"] },
     { key: "finishes", label: "Finishes", href: `${base}/finishes`, match: ["finishes"] },
     { key: "samples", label: "Samples", href: `${base}/samples`, match: ["samples"] },
     { key: "fit", label: "Fit Check", href: `${base}/fit`, match: ["fit"] },

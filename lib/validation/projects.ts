@@ -50,6 +50,8 @@ export const projectSchema = z
     targetMargin: percentText,
     sellPolicy: z.enum(["retail", "markup", "discount"], "Choose how client prices are set"),
     sellAdjust: optionalPercent({ max: 300, message: "Enter a percentage, like 30 or 12.5" }),
+    // Only on the new project form: a project template whose phases and tasks are added once the project exists.
+    templateId: z.union([z.literal(""), z.uuid()], "Choose a template from the list").optional(),
   })
   .refine((v) => v.sellPolicy === "retail" || (v.sellAdjust !== "" && Number(v.sellAdjust) > 0), { path: ["sellAdjust"], message: "Enter the percentage to use" })
   .refine((v) => v.sellPolicy !== "discount" || Number(v.sellAdjust || 0) <= 90, { path: ["sellAdjust"], message: "A discount off retail can be 90% at most" })
