@@ -125,3 +125,20 @@ describe("waiting on you", () => {
     expect(daysBetween("2026-12-19", "2026-12-18")).toBe(-1);
   });
 });
+
+describe("show me how", () => {
+  it("links every next step to a real Learn module", async () => {
+    const { modules } = await import("@/content/learn/modules");
+    const ids = new Set(modules.map((m) => m.id));
+    const steps = [
+      step({ rooms: [] }),
+      step({ hasBudget: false }),
+      step({ inspirationCount: 0 }),
+      step({ stage: "selection", itemsWithoutSelection: 2 }),
+      step({ stage: "presentation", publishedPresentations: 0 }),
+      step({ stage: "ordering", ordersSent: 0, approvals: { items: 1, approved: 1, declined: 0, waiting: 0 } }),
+      step({ stage: "complete" }),
+    ];
+    for (const s of steps) expect(ids.has(s!.learn), s!.learn).toBe(true);
+  });
+});

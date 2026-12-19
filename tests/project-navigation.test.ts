@@ -1,4 +1,4 @@
-import { readdirSync, statSync } from "node:fs";
+import { existsSync, readdirSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { projectNavigation } from "@/lib/projects/navigation";
@@ -15,7 +15,26 @@ const area = (key: string) => groups.find((g) => g.key === key)!;
 const names = (key: string) => area(key).pages.map((p) => p.label);
 const page = (label: string) => pages.find((p) => p.label === label)!;
 
+// The route file for an address under the project, such as /projects/p1/renders: app/(app)/projects/[projectId]/renders/page.tsx.
+const routeFile = (href: string) => join(root, href.replace(/^\/projects\/p1/, ""), "page.tsx");
+
 describe("project navigation", () => {
+  it("has a working page behind every link in the menu, its panels and the area pages", () => {
+    const hrefs = [...groups.map((g) => g.href), ...pages.map((p) => p.href)];
+    for (const href of hrefs) expect(existsSync(routeFile(href)), `${href} has no page`).toBe(true);
+  });
+
+  it("gives every area its own page, at a stable address", () => {
+    expect(groups.map((g) => g.href)).toEqual(["/projects/p1", "/projects/p1/design", "/projects/p1/client", "/projects/p1/delivery", "/projects/p1/finances", "/projects/p1/project"]);
+  });
+
+  it("says when nothing is waiting, in sage, on pages that can be waiting on the studio", () => {
+    const none = projectNavigation("/projects/p1", { showCosts: true, itemsToChoose: 0, unreadMessages: 0, unreadMail: 0, openAlerts: 0, overdueTasks: 0, approvalsWaiting: 0 }).flatMap((g) => g.pages);
+    expect(none.find((p) => p.key === "approvals")?.clearText).toBe("Nothing waiting");
+    expect(none.find((p) => p.key === "tasks")?.clearText).toBe("None overdue");
+    expect(page("Approvals").clearText).toBeUndefined();
+  });
+
   it("has the six areas, each with an icon", () => {
     expect(groups.map((g) => g.label)).toEqual(["Overview", "Design", "Client", "Delivery", "Budget", "Project"]);
     for (const g of groups) expect(g.icon, g.label).toBeTruthy();
@@ -41,8 +60,8 @@ describe("project navigation", () => {
     }
   });
 
-  it("places every folder under a project in exactly one page", () => {
-    const claimed = pages.flatMap((p) => p.match);
+  it("places every folder under a project in exactly one page or area", () => {
+    const claimed = [...pages.flatMap((p) => p.match), ...groups.flatMap((g) => g.match)];
     expect(new Set(claimed).size, "a folder is claimed by two pages").toBe(claimed.length);
     for (const folder of folders) expect(claimed, `${folder} has no place in the project navigation`).toContain(folder);
     for (const name of claimed.filter(Boolean)) expect(folders, `${name} is in the navigation but has no folder`).toContain(name);

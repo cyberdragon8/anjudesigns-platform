@@ -52,7 +52,7 @@ function SummaryBody({ summary, compact }: { summary: StoredSummary; compact?: b
  * The weekly summary on a project's Overview: the latest week in full, earlier weeks folded away underneath.
  * Figures come from the project's records. Only the wording may be written by AI.
  */
-export async function WeeklySummaryCard({ studioId, projectId }: { studioId: string; projectId: string }) {
+export async function WeeklySummaryCard({ studioId, projectId, compact }: { studioId: string; projectId: string; compact?: boolean }) {
   const summaries = await listWeeklySummaries(studioId, projectId, 9);
   const [latest, ...earlier] = summaries;
   const thisWeek = weekStartOf(new Date());
@@ -60,7 +60,7 @@ export async function WeeklySummaryCard({ studioId, projectId }: { studioId: str
     <Panel
       id="weekly-summary"
       title="Weekly Summary"
-      description={latest ? `${latest.weekStart === thisWeek ? "This week so far" : "Week of"} ${weekLabel(latest.weekStart)}, written ${formatTimestamp(latest.updatedAt)}.` : "What moved, what is stuck and what to chase next."}
+      description={latest ? `${latest.weekStart === thisWeek ? "This week so far" : "Week of"} ${weekLabel(latest.weekStart)}, written ${formatTimestamp(latest.updatedAt)}.` : compact ? undefined : "What moved, what is stuck and what to chase next."}
       action={<SummariseButton projectId={projectId} />}
     >
       {latest ? (
@@ -89,14 +89,14 @@ export async function WeeklySummaryCard({ studioId, projectId }: { studioId: str
           ) : null}
         </>
       ) : (
-        <p className="text-muted-foreground">No summary yet. One is written every Monday morning for each active project, or choose Summarise This Week to write one now.</p>
+        <p className="text-muted-foreground">{compact ? "No summary yet. One is written every Monday." : "No summary yet. One is written every Monday morning for each active project, or choose Summarise This Week to write one now."}</p>
       )}
     </Panel>
   );
 }
 
 /** The project's open tasks on its Overview, soonest first. */
-export async function OpenTasksPanel({ studioId, projectId }: { studioId: string; projectId: string }) {
+export async function OpenTasksPanel({ studioId, projectId, compact }: { studioId: string; projectId: string; compact?: boolean }) {
   const open = (await listTasks(studioId, projectId)).filter((t) => !t.done);
   const today = brisbaneDate(new Date());
   const base = `/projects/${projectId}`;
@@ -125,6 +125,8 @@ export async function OpenTasksPanel({ studioId, projectId }: { studioId: string
             </li>
           ))}
         </ul>
+      ) : compact ? (
+        <p className="text-muted-foreground">No open tasks.</p>
       ) : (
         <p className="text-muted-foreground">
           No open tasks. Add one on the Tasks page, or accept the tasks drafted in{" "}

@@ -95,5 +95,11 @@ export async function loadOverview(studioId: string, userId: string, project: Pr
   const waiting: WaitingCounts = { approvalsWaiting: flow.approvals.waiting, supplierReplies, overdueTasks, deliveriesThisWeek, unreadMessages: opts.unreadMessages };
   // How much has arrived, once anything is on order, such as "3 of 8 items received".
   const deliveries = roll.total ? rollUpText(roll) : null;
-  return { facts, waiting, flow, today, deliveries };
+  // The first installation booked on the calendar, for the Key Dates.
+  const installDate =
+    (calendar?.events ?? [])
+      .filter((e) => e.kind === "install" && e.status !== "cancelled")
+      .map((e) => e.eventDate)
+      .sort()[0] ?? null;
+  return { facts, waiting, flow, today, deliveries, installDate };
 }
