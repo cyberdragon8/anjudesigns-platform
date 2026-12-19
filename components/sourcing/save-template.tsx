@@ -28,8 +28,10 @@ export function TemplateFields() {
 }
 
 /** Saves a room's selections, or a scheme, as a named room template to start other rooms from. */
-export function SaveTemplate({ source, suggestedName, label }: { source: Source; suggestedName: string; label: string }) {
-  const [open, setOpen] = useState(false);
+export function SaveTemplate({ source, suggestedName, label, control }: { source: Source; suggestedName: string; label: string; /** Open and close it from elsewhere, such as a menu. The button is then left out. */ control?: { open: boolean; onOpenChange: (open: boolean) => void } }) {
+  const [own, setOwn] = useState(false);
+  const open = control ? control.open : own;
+  const setOpen = control ? control.onOpenChange : setOwn;
   const [saved, setSaved] = useState<{ id: string; items: number } | null>(null);
   const [formError, setFormError] = useState<string | null>(null);
   const form = useForm<TemplateInput>({ resolver: zodResolver(templateSchema), mode: "onTouched", defaultValues: { name: suggestedName, roomType: "", styleTags: "", description: "" } });
@@ -45,9 +47,11 @@ export function SaveTemplate({ source, suggestedName, label }: { source: Source;
 
   return (
     <>
-      <Button type="button" variant="outline" size="sm" className="pointer-coarse:h-11" aria-label={label} onClick={() => setOpen(true)}>
-        Save as a Template
-      </Button>
+      {control ? null : (
+        <Button type="button" variant="outline" size="sm" className="pointer-coarse:h-11" aria-label={label} onClick={() => setOpen(true)}>
+          Save as a Template
+        </Button>
+      )}
       <Sheet
         open={open}
         onClose={() => {

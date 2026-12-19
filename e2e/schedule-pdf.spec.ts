@@ -58,7 +58,10 @@ test("schedule PDF: each copy downloads, and clients cannot have the studio copy
   await page.getByRole("link", { name: /Client Copy/ }).filter(shown).click();
   expect((await download).suggestedFilename()).toBe("Schedule-Check-Schedule-Client-Copy.pdf");
   await page.keyboard.press("Escape");
-  await expect(button(page, "Download Study Schedule")).toBeVisible();
+  // Each room's own schedule is in the room's menu.
+  await button(page, "Study actions").click();
+  await expect(page.getByRole("menuitem", { name: "Client Copy" })).toHaveAttribute("href", new RegExp(`/api/projects/${projectId}/schedule-pdf\\?copy=client&room=[0-9a-f-]{36}$`));
+  await page.keyboard.press("Escape");
 
   const api = `/api/projects/${projectId}/schedule-pdf`;
   for (const copy of ["client", "studio", "trade"]) {

@@ -58,6 +58,10 @@ const FILES = [
   "lib/proposals/pdf.ts",
   "lib/proposals/render.ts",
   "lib/renders/prompt.ts",
+  // The schedule as a spreadsheet. It is a studio document, but a file can be passed on.
+  "lib/selection/export.ts",
+  "lib/selection/export-xlsx.ts",
+  "lib/schedules/build.ts",
 ];
 
 // Files that send email or texts but whose other wording is only ever shown to the signed-in studio. Their

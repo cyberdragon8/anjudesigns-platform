@@ -1,3 +1,4 @@
+import { optionFigures } from "@/lib/selection/figures";
 import { describe, expect, it } from "vitest";
 import { addDays, balanceToday, brisbaneToday, buildForecast, businessDaysBefore, forecastCsv, monthBuckets, nextFourWeeks, resolveReceivable, weekBuckets, weekStart, withoutBilledOrders, type FlowItem } from "@/lib/finance/cashflow";
 import { changeFrom, dollarsAndCents, periodBefore, wholeDollars } from "@/lib/finance/format";
@@ -527,5 +528,28 @@ describe("the margin a catalogue card is judged against", () => {
     expect(catalogueMarginTargetBps(marginSettingsFrom(null))).toBe(2500);
     expect(catalogueMarginTargetBps(marginSettingsFrom({ warnBelowBps: null, blockBelowBps: 1000 }))).toBe(2500);
     for (const bad of [0, -5, 10_000, 12.5]) expect(catalogueMarginTargetBps({ warnBelowBps: bad }), String(bad)).toBe(2500);
+  });
+});
+
+// The schedule rework added an item spread over several rooms and an item built from components. The margin check
+// reads the same figures the schedule does, so it must count every unit once and include what the components cost.
+describe("margin lines with rooms and components", () => {
+  const figuresFor = (extraCostCents: number) => optionFigures({ retailCents: 110_000, tradeCents: 66_000, brand: null, category: null, supplierDiscountBps: 0, rules: [], extraCostCents });
+  const schedule = (quantity: number, extraCostCents: number) => ({ rooms: [{ name: "Dining", slots: [{ id: "chairs", name: "Chair", quantity, options: [{ selected: true, productName: "Oak Chair", figures: figuresFor(extraCostCents) }] }] }] });
+
+  it("counts the total across every room the item is in, once", () => {
+    // Ten chairs: six in the dining room and four in the kitchen. The slot carries the total of ten.
+    const [line] = scheduleMarginLines(schedule(10, 0));
+    expect(line).toMatchObject({ id: "chairs", quantity: 10, sellExGstCents: 1_000_000, costExGstCents: 600_000 });
+    expect(scheduleMarginLines(schedule(10, 0))).toHaveLength(1);
+  });
+
+  it("includes what components and making add to the cost of each one", () => {
+    // Fabric and making add $110 including GST to each chair, so the margin on each falls by $100 before GST.
+    const plain = assessMargin(scheduleMarginLines(schedule(10, 0)), { targetBps: 2500, warnBelowBps: null, blockBelowBps: null });
+    const built = assessMargin(scheduleMarginLines(schedule(10, 11_000)), { targetBps: 2500, warnBelowBps: null, blockBelowBps: null });
+    expect(scheduleMarginLines(schedule(10, 11_000))[0].costExGstCents).toBe(700_000);
+    expect(plain.marginBps).toBe(4000);
+    expect(built.marginBps).toBe(3000);
   });
 });

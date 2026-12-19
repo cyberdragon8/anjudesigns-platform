@@ -1,7 +1,8 @@
 import "server-only";
 import { fileSlug, headingFont, loadBranding } from "@/lib/documents/pdf-kit";
 import { formatTimestamp } from "@/lib/format";
-import { copyLabels, shapeSchedule, type ScheduleCopy } from "./build";
+import { scheduleTypeLabels, scheduleTypeTitles, type ScheduleType } from "@/lib/selection/schedule-types";
+import { copyLabels, shapeSchedule, type PdfColumn, type ScheduleCopy } from "./build";
 import { loadLineImages, loadScheduleLines } from "./load";
 import { renderSchedulePdf } from "./pdf";
 
@@ -16,10 +17,15 @@ export async function scheduleResponse(input: {
   room?: { id: string; name: string } | null;
   // Limits the schedule to these rooms, for a presentation that shows only some of them.
   onlyRooms?: Set<string> | null;
+  // False leaves client prices off. The optional columns to include, or null for all. One schedule only. A cover page.
+  prices?: boolean;
+  columns?: PdfColumn[] | null;
+  scheduleType?: ScheduleType | null;
+  cover?: boolean;
 }): Promise<Response> {
   const { lines, images: sources } = await loadScheduleLines(input.studio.id, input.project.id);
   const scoped = input.onlyRooms ? lines.filter((l) => input.onlyRooms!.has(l.roomId)) : lines;
-  const doc = shapeSchedule(scoped, { copy: input.copy, showSuppliers: input.showSuppliers, roomId: input.room?.id ?? null });
+  const doc = shapeSchedule(scoped, { copy: input.copy, showSuppliers: input.showSuppliers, roomId: input.room?.id ?? null, prices: input.prices, columns: input.columns, scheduleType: input.scheduleType ?? null });
   const [images, branding] = await Promise.all([loadLineImages(doc.rooms.flatMap((r) => r.lines.map((l) => l.productId)), sources), loadBranding(input.studio.id, input.requestUrl)]);
   const pdf = await renderSchedulePdf({
     doc,
@@ -31,7 +37,9 @@ export async function scheduleResponse(input: {
     branding,
     headingFont: headingFont(),
     images,
+    cover: input.cover ?? false,
+    scheduleTitle: input.scheduleType ? scheduleTypeTitles[input.scheduleType] : null,
   });
-  const filename = [fileSlug(input.project.name, "Project"), input.room ? fileSlug(input.room.name, "Room") : null, "Schedule", fileSlug(copyLabels[input.copy], "Copy")].filter(Boolean).join("-");
+  const filename = [fileSlug(input.project.name, "Project"), input.room ? fileSlug(input.room.name, "Room") : null, input.scheduleType ? scheduleTypeLabels[input.scheduleType] : null, "Schedule", fileSlug(copyLabels[input.copy], "Copy")].filter(Boolean).join("-");
   return new Response(new Uint8Array(pdf), { headers: { "Content-Type": "application/pdf", "Content-Disposition": `attachment; filename="${filename}.pdf"`, "Cache-Control": "private, no-store", "X-Content-Type-Options": "nosniff" } });
 }

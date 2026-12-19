@@ -56,12 +56,16 @@ test("renders: from a description, new versions, from the 3D plan, and privacy",
     await page.getByRole("form", { name: "Add item" }).filter(shown).getByRole("button", { name: "Add Item" }).click();
     const region = page.getByRole("region", { name: room }).filter(shown);
     await region.getByRole("button", { name: "0 Options" }).click();
-    const search = region.getByRole("search", { name: "Search the catalogue" });
+    // The item's options open in a drawer over the schedule. It is closed again before the next item is added.
+    const drawer = page.getByRole("dialog", { name: item }).filter(shown);
+    const search = drawer.getByRole("search", { name: "Search the catalogue" });
     await search.getByLabel("Add a Product From the Catalogue").fill(product.toLowerCase());
     await search.getByRole("button", { name: "Search" }).click();
-    await region.getByRole("button", { name: `Add ${product} as an option` }).click();
-    await region.getByRole("button", { name: `Select ${product}` }).click();
-    await expect(region.getByRole("button", { name: `Select ${product}` })).toHaveCount(0);
+    await drawer.getByRole("button", { name: `Add ${product} as an option` }).click();
+    await drawer.getByRole("button", { name: `Select ${product}` }).click();
+    await expect(drawer.getByRole("button", { name: `Select ${product}` })).toHaveCount(0);
+    await drawer.getByRole("button", { name: "Close" }).click();
+    await expect(drawer).toHaveCount(0);
   }
   await page.goto(`${projectUrl}/renders`);
   await field(page, "Room").selectOption({ label: "Living Room" });

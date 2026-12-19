@@ -22,16 +22,7 @@ export function useTaskEdits(tasks: TaskView[]) {
   const view = useMemo(() => (map ? tasks.map((t) => (map[t.id] ? { ...t, ...map[t.id] } : t)) : tasks), [tasks, map]);
 
   /** Shows changes without saving them, for a drag still under way. */
-  // Two quick changes to the same task are both kept: a later change is laid over the earlier one, field by field.
-  const preview = useCallback(
-    (patches: Patches) =>
-      setLocal((prev) => {
-        const map: Patches = { ...(prev.base === tasks ? prev.map : {}) };
-        for (const [id, change] of Object.entries(patches)) map[id] = { ...map[id], ...change };
-        return { base: tasks, map };
-      }),
-    [tasks],
-  );
+  const preview = useCallback((patches: Patches) => setLocal((prev) => ({ base: tasks, map: { ...(prev.base === tasks ? prev.map : {}), ...patches } })), [tasks]);
   const drop = useCallback((ids: string[]) => setLocal((prev) => ({ base: prev.base, map: Object.fromEntries(Object.entries(prev.map).filter(([id]) => !ids.includes(id))) })), []);
 
   const save = useCallback(

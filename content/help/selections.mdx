@@ -1,82 +1,115 @@
-The **Selections** page of a project is where you decide what goes in each room, and see what it means for the budget and your margin. Open the project's **Selections** tab once the project has at least one room.
+The **Selections** page of a project is its schedule: every room, what each room needs, the products being considered, what is chosen, how many, and what it means for the budget and your margin. Open the project's **Selections** tab once the project has at least one room.
 
 <Callout type="tip" title="The Quickest Start">
-Most rooms start with a [room scheme](/help/room-schemes). Choosing a scheme fills the room's items and selections for you, and you fine tune from here.
+Most rooms start with a [room scheme](/help/room-schemes). Choosing a scheme fills the room's items and selections for you, and you fine tune from here. You can also [import a schedule](/help/schedule-import-export) from Excel or CSV.
 </Callout>
 
-To build a room by hand instead, follow these three steps.
+## Finding Your Way Around
 
-<Flow label="Choosing products by hand" steps={[
-  { title: "List What the Room Needs", text: "Sofa, coffee table, rug.", icon: "clipboard-list" },
-  { title: "Find Options", text: "Products from your catalogue that suit the style.", icon: "search" },
-  { title: "Select", text: "Pick one option for each item.", icon: "circle-check" },
+<ScreenMap label="Parts of the Selections page" items={[
+  { name: "Project Figures", text: "Selected so far, budget left or over, trade cost and margin. They stay at the top while you scroll.", icon: "calculator" },
+  { name: "Rooms", text: "Every room with its total against its budget. The room you are looking at is marked as you scroll.", icon: "list-checks" },
+  { name: "The Schedule", text: "Each room's items as a table: picture, item, options, quantity, price and where it is up to.", icon: "clipboard-list" },
+  { name: "The Item Panel", text: "Opens beside the schedule to choose a product, edit the item, split it across rooms or list its components.", icon: "square-pen" },
 ]} />
+
+On a computer the rooms are listed down the left. Use the button at the top of the list to fold it down to initials when you want more room for the table. On a tablet or phone the rooms run across the top instead: swipe, use the arrows, or choose from **Jump to Room**.
 
 ## 1. List What Each Room Needs
 
-Under each room, choose **Add an Item** and enter what is needed, such as Sofa, with a quantity.
+In a room, choose **Add an Item** and enter what is needed, such as Sofa, with a quantity. The item takes the next [document code](/help/schedule-fields-and-codes) by itself.
 
 **Search Words** are optional. They are tried when the item's name finds nothing in the catalogue, so use them for what a supplier might call it, such as Lounge for Sofa.
 
-<Callout type="tip" title="Let AI Suggest the List">
-Choose **Suggest Items**. AI reads the room, brief and scope and proposes a list. Untick anything you do not want, then **Add Ticked Items**.
+<Callout type="tip" title="Suggest Items for This Room">
+In an empty room, or from the room's menu, choose **Suggest Items for This Room**. Studio Anju reads the room, the brief and the scope and proposes a list. Untick anything you do not want, then **Add Ticked Items**.
 </Callout>
 
-## 2. Find Options
+## 2. Find Products
 
-Beside an item, choose **Find Options**. Nothing is selected for you: you get a shortlist to choose from.
+Each row has one action that changes with where the item is up to.
 
-<Flow label="What Find Options does" steps={[
+<ScreenMap label="The action on each row" items={[
+  { name: "Find Products", text: "Nothing is being considered yet. Shortlists products from your catalogue that suit the room.", icon: "search" },
+  { name: "Choose", text: "There are options but none is chosen. Opens them so you can pick one.", icon: "circle-check" },
+  { name: "Change", text: "A product is chosen. Opens the options to swap it or look again.", icon: "arrow-left-right" },
+]} />
+
+**Find Products** never selects anything for you: you get a shortlist to choose from.
+
+<Flow label="What Find Products does" steps={[
   { title: "Search", text: "Current, priced products whose name or category matches the item.", icon: "search" },
   { title: "Rank by Style", text: "Closest to the room's style profile, or the project's.", icon: "palette" },
   { title: "Check Size", text: "Leaves out pieces too big for the room, when sizes are known.", icon: "ruler" },
-  { title: "Shortlist", text: "AI picks up to eight, each with a style fit out of 100 and a reason.", icon: "sparkles" },
+  { title: "Shortlist", text: "Up to eight, each with a style fit out of 100 and a reason.", icon: "list-checks" },
 ]} />
 
-Prices play no part in the style fit score. You can also search the catalogue yourself and choose **Add as an Option** for any product.
+Prices play no part in the style fit score.
 
-## 3. Select
+## 3. Choose in the Item Panel
 
-Open an item's options and choose **Select** on the one you want. Each option shows its client price, what it costs you, your margin and its style fit.
+The number in the **Options** column, and the action on the row, open the item in a panel beside the schedule. The table stays where it was, so you do not lose your place. Press Escape or the cross to close it.
 
-<ScreenMap label="Option tools" items={[
+Each option is a card with its picture, supplier, lead time, client price, what it costs you, your margin and its style fit.
+
+<ScreenMap label="On each option" items={[
+  { name: "Select", text: "Makes this the chosen product. The totals change straight away.", icon: "circle-check" },
   { name: "Lock This Choice", text: "Keeps a selection fixed when you use Best Margin Within Budget.", icon: "lock", href: "/help/best-margin-within-budget" },
   { name: "Clear Selection", text: "Leaves the item unchosen.", icon: "undo-2" },
+  { name: "Find Similar", text: "Looks for products like this one.", icon: "shuffle", href: "/help/find-similar" },
   { name: "Remove Option", text: "Takes a product out of consideration.", icon: "circle-x" },
 ]} />
 
+Under the options you can **Find More Products**, search the catalogue yourself and choose **Add as an Option**, or use [Add From a Link](/help/add-from-a-link) for something on a supplier's website.
+
 <Callout type="warning" title="Watch for Warnings">
-Options show a warning when the supplier has discontinued the product or shows it as out of stock.
+An option shows a warning when the supplier has discontinued the product, shows it as out of stock, or it will not fit through an opening on the way in. See [Fit Check](/help/fit-check).
 </Callout>
+
+The other tabs of the panel are **Details** (the item's name, code, schedule and specification), **Rooms** (how many are in each room) and **Components** (what a made to order piece is built from). See [Custom Fields and Document Codes](/help/schedule-fields-and-codes) and [Components and Quantities by Room](/help/schedule-components).
+
+## Quantities and Status
+
+Type a new number in the **Qty** column and press Enter. The row, the room and the project figures follow at once.
+
+The **Status** column says where each item is up to, in words.
+
+<ScreenMap label="Status" items={[
+  { name: "Not Chosen", text: "No product is selected yet.", icon: "clock" },
+  { name: "Chosen", text: "A product is selected.", icon: "circle-check" },
+  { name: "Locked", text: "Selected and locked, so Best Margin Within Budget and the Budget Rebalancer leave it alone.", icon: "lock" },
+  { name: "Approved", text: "The client approved it in a presentation. Changing it asks whether to raise a variation.", icon: "thumbs-up", href: "/help/variations" },
+  { name: "Ordered", text: "It is on a purchase order that has gone to the supplier.", icon: "truck" },
+]} />
+
+## Room Actions
+
+Each room's heading shows what is selected against the room's budget, and turns red with the amount when it goes over. **Add an Item** sits beside it, and the menu at the end holds the rest.
+
+<ScreenMap label="The room menu" items={[
+  { name: "Suggest Items for This Room", text: "Proposes what the room may still need.", icon: "wand-sparkles" },
+  { name: "Rebalance This Room", text: "Shown when the room is over budget.", icon: "shuffle", href: "/help/budget-rebalancer" },
+  { name: "Save as a Template", text: "Keeps the room's items and products to start other rooms from.", icon: "layout-grid", href: "/help/favourites-and-templates" },
+  { name: "Fit Check", text: "Checks each piece against doors, lifts and stairs.", icon: "ruler", href: "/help/fit-check" },
+  { name: "Download the Room's Schedule", text: "The Client, Studio or Trade Copy for this room alone.", icon: "download", href: "/help/schedules" },
+]} />
 
 ## Reading the Totals
 
-The top of the page shows what is selected against the budget, what you will pay suppliers, and your margin against the project's target. Each room shows its own total against its room budget.
+The figures at the top show what is selected against the budget, what you will pay suppliers, and your margin with its rate against the project's target.
 
-<UiMock title="Selections" caption="The totals at the top of the Selections page: selected so far, budget left, trade cost, margin so far and the target margin.">
+<UiMock title="Selections" caption="The figures that stay at the top of the Selections page.">
   <MockTiles>
     <MockTile label="Selected So Far" value="$64,200" />
     <MockTile label="Budget Left" value="$23,800" />
     <MockTile label="Trade Cost" value="$46,900" />
     <MockTile label="Margin So Far" value="$15,700" highlight />
-    <MockTile label="Target Margin (25%)" value="$20,000" />
   </MockTiles>
 </UiMock>
 
-**Margin by Supplier** at the bottom of the page shows where your margin is coming from.
+When selections pass the budget, **Budget Left** becomes **Over Budget By** and turns red.
 
-## Budget Bars
-
-Every room shows a bar of what is selected against its room budget. When a room goes over, the bar and its words turn red and say by how much, such as "$5,600 selected, $600 over the $5,000 budget". The same bars appear on the project's **Rooms** tab.
-
-A slim bar for the whole project stays at the top of the screen while you scroll, above the room names, so the budget is always in view. People who can see trade cost also see the margin so far.
-
-<UiMock caption="The project budget bar that stays at the top of the Selections page while you scroll.">
-  <MockRow>
-    <MockField label="Project" value="$64,200 selected of $88,000" highlight />
-    <MockField label="Margin" value="$15,700 before GST" />
-  </MockRow>
-</UiMock>
+**Budget Tools** at the foot of the page hold [Best Margin Within Budget](/help/best-margin-within-budget), the [Budget Rebalancer](/help/budget-rebalancer) and **Margin by Supplier**, which shows where your margin is coming from.
 
 ## Lead Time Warnings
 
@@ -88,7 +121,7 @@ When a supplier has a lead time and the project has a target completion date, ea
   { title: "Compare", text: "Later than the target date is flagged.", icon: "clock" },
 ]} />
 
-An option that would be late shows **Arrives After Target Date** with its estimated arrival. A selected item that would be late shows the same on its row, and the room heading counts how many items would arrive late.
+An option that would be late says it arrives after the target date, with its estimated arrival. A selected item that would be late shows the same on its row, and the room heading counts how many items would arrive late.
 
 <Callout type="tip" title="Fixing a Late Item">
 Choose another option with a shorter lead time, ask the supplier about stock on the Ordering page, or move the target date in **Edit Details** if the client agrees. Set lead times on each supplier so the check can run.
@@ -98,6 +131,11 @@ Choose another option with a shorter lead time, ask the supplier about stock on 
 Clients only see what you choose to present, at client prices.
 </Callout>
 
-## Downloading a Schedule
+## More on This Page
 
-**Download Schedule** at the top of the page, and **Schedule** on each room, make a branded PDF of what is selected. Choose the Client Copy, the Studio Copy with trade cost and margin, or the Trade Copy for builders. See [Schedules and Spec Sheets](/help/schedules).
+<ScreenMap label="Schedule tools" items={[
+  { name: "Views, Grouping and Columns", text: "Schedule, Cards, List and Financial layouts, filters and saved views.", icon: "layout-grid", href: "/help/schedule-views" },
+  { name: "Custom Fields and Document Codes", text: "Codes such as FF-01, specification fields and your studio's own fields.", icon: "tag", href: "/help/schedule-fields-and-codes" },
+  { name: "Components and Quantities by Room", text: "Made to order pieces, and one item used in several rooms.", icon: "package", href: "/help/schedule-components" },
+  { name: "Import and Export", text: "Bring a schedule in from Excel or CSV, and send it out to Excel or PDF.", icon: "file-spreadsheet", href: "/help/schedule-import-export" },
+]} />

@@ -1,0 +1,74 @@
+Every item on a schedule can carry a document code, a category with its own specification fields, a revision, and any fields your studio adds. Open an item on the **Selections** page and choose **Details** to see them.
+
+## Document Codes
+
+A document code is the short reference an item goes by on drawings and documents, such as FF-01 or LT-03.
+
+<KeyFacts items={[
+  { label: "Furniture", value: "FF" },
+  { label: "Finishes", value: "FN" },
+  { label: "Lighting", value: "LT" },
+  { label: "Joinery", value: "JN" },
+  { label: "Fabric", value: "FB" },
+  { label: "Rugs", value: "RG" },
+  { label: "Window Treatments", value: "WT" },
+  { label: "Accessories", value: "AC" },
+]} />
+
+A new item takes the next number for its prefix by itself. The prefix comes from the item's category when the category has one of its own, and otherwise from its schedule. Numbers run on from the highest already used, so a gap is never filled by accident.
+
+You can type your own code under **Details**. It is tidied as you save: ff1 becomes FF-01.
+
+<Callout type="warning" title="Duplicate Codes">
+If a code you type is already on another item, a warning appears under the field as you type, and again when you save. The code is still saved, because some studios repeat a code on purpose, but check it is what you meant.
+</Callout>
+
+Items made before codes existed, or copied in from a room scheme or template, may have none. Choose the **Schedule Tools** button at the end of the bar above the schedule, then **Number Items Without a Code**, to give every one of them a code at once.
+
+## Categories and Specification Fields
+
+An item's **Category** says what kind of thing it is. Some categories bring specification fields with them.
+
+<ScreenMap label="Built in specification fields" items={[
+  { name: "Lighting", text: "Lamp type, wattage, colour temperature, IP rating and voltage.", icon: "lamp" },
+  { name: "Fabric", text: "Composition, width, pattern repeat and rub count.", icon: "palette" },
+  { name: "Rug", text: "Size, pile and material.", icon: "layout-grid" },
+  { name: "Finish", text: "Finish and colour.", icon: "palette" },
+  { name: "Joinery", text: "Material and hardware.", icon: "ruler" },
+]} />
+
+Set the category, and the fields appear under **Specification** on the same form. Numbers are checked as numbers, and choices come from a list. Any of them can be shown as a column: see [Views, Grouping and Columns](/help/schedule-views).
+
+## Revisions
+
+**Revision** is a short mark, such as B, for the issue an item last changed in. You can group or filter the schedule by revision to see what changed.
+
+## Your Studio's Own Fields
+
+Choose **Schedule Tools**, then **Custom Fields**, to add fields of your own. They are shared by every project in the studio.
+
+<Steps>
+  <Step title="Name It">Give the field a name, such as Fire Rating or Warranty.</Step>
+  <Step title="Choose a Kind">Text, Number, Choice, Yes or No, or Link.</Step>
+  <Step title="Say Where It Applies">Every item, or only items of one category.</Step>
+  <Step title="Choose Who Sees It">The studio always does. Tick Client, Supplier or Trade to show it to them too.</Step>
+</Steps>
+
+<ScreenMap label="Kinds of field" items={[
+  { name: "Text", text: "Any short wording.", icon: "pen-line" },
+  { name: "Number", text: "A figure. Anything else is refused.", icon: "calculator" },
+  { name: "Choice", text: "One from a list you write, one choice on each line.", icon: "list-checks" },
+  { name: "Yes or No", text: "A simple answer, or left unset.", icon: "circle-check" },
+  { name: "Link", text: "A full web address, such as a data sheet.", icon: "link" },
+]} />
+
+## Who Sees a Field
+
+<Compare
+  left={{ title: "Studio Only", points: ["Shown on the Selections page", "Shown on the Studio Copy of the schedule", "Never on a Client or Trade Copy"] }}
+  right={{ title: "Ticked for Client or Trade", points: ["Client: also on the Client Copy", "Trade: also on the Trade Copy", "Supplier: recorded for purchase orders, which do not show fields yet"] }}
+/>
+
+The built in specification fields are shown to clients, suppliers and trades. Trade cost and margin are never fields, and never appear on a Client or Trade Copy.
+
+Removing a field takes it off every form and view. A new field with the same name starts empty, so old values never come back by surprise.

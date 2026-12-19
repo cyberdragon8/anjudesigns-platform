@@ -34,7 +34,7 @@ const nextConfig: NextConfig = {
   devIndicators: { position: "bottom-right" },
   cacheComponents: true,
   // These run as plain Node packages on the server.
-  serverExternalPackages: ["@react-pdf/renderer", "mammoth", "undici"],
+  serverExternalPackages: ["@react-pdf/renderer", "mammoth", "undici", "exceljs"],
   partialPrefetching: true,
   poweredByHeader: false,
   // Ask AI reads help articles as text so it can quote their steps.

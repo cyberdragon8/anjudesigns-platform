@@ -67,7 +67,15 @@ function MarginDialog({ warning, busy, onContinue, onReview }: { warning: Margin
 
   useEffect(() => {
     const dialog = ref.current;
-    if (dialog && !dialog.open) dialog.showModal();
+    if (!dialog) return;
+    if (!dialog.open) dialog.showModal();
+    // Escape belongs to this dialog alone: it closes it (see onCancel) and goes no further. Without this, a drawer
+    // or a form the dialog was opened from would hear the same key and close or cancel, losing what was typed.
+    const keepEscape = (event: KeyboardEvent) => {
+      if (event.key === "Escape") event.stopPropagation();
+    };
+    dialog.addEventListener("keydown", keepEscape);
+    return () => dialog.removeEventListener("keydown", keepEscape);
   }, []);
 
   const blocked = warning.level === "block";

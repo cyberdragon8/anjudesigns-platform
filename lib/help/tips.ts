@@ -193,11 +193,11 @@ export const tips = {
     article: "selections",
   },
   "schedule.suggest": {
-    text: "Suggested by AI from the room, brief and scope. Untick anything you do not want before adding.",
+    text: "Suggested from the room, the brief and the scope. Untick anything you do not want before adding.",
     article: "selections",
   },
   "schedule.optimise": {
-    text: "A calculation, not AI. It tries every sensible combination and returns the one with the most margin that stays in budget.",
+    text: "A calculation. It tries every sensible combination and returns the one with the most margin that stays in budget.",
     article: "best-margin-within-budget",
   },
   "schedule.minFit": {
