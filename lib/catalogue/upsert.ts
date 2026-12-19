@@ -6,6 +6,7 @@ import { aiMocked, models } from "@/lib/ai/models";
 import { db } from "@/lib/db";
 import { EMBEDDING_DIMENSIONS, priceSnapshots, products, productVariants } from "@/lib/db/schema";
 import { sniffImage } from "@/lib/inspiration/image-type";
+import { refreshProductRollups } from "./rollups";
 import { safeFetch } from "@/lib/net/safe-fetch";
 import type { ScrapedProduct } from "@/lib/scraping/types";
 
@@ -89,10 +90,13 @@ export async function upsertProducts(studioId: string, supplierId: string, incom
     }
   }
 
-  await db
+  const touched = await db
     .update(products)
     .set({ lastSeenAt: now })
-    .where(and(eq(products.studioId, studioId), eq(products.supplierId, supplierId), inArray(products.externalId, batch.map((p) => p.externalId))));
+    .where(and(eq(products.studioId, studioId), eq(products.supplierId, supplierId), inArray(products.externalId, batch.map((p) => p.externalId))))
+    .returning({ id: products.id });
+  // Prices, codes and words the catalogue searches are stored on each product, so they are worked out again here.
+  await refreshProductRollups(touched.map((r) => r.id));
   return counts;
 }
 

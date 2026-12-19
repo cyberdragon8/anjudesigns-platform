@@ -5,6 +5,7 @@ import { and, eq, ne } from "drizzle-orm";
 import { start } from "workflow/api";
 import { z } from "zod";
 import { requirePermission, type StudioContext } from "@/lib/auth/session";
+import { catalogueRulesChanged, catalogueSuppliersChanged } from "@/lib/catalogue/cached";
 import { getScrapeConfig, getSupplier, hasActiveRun } from "@/lib/catalogue/queries";
 import { encryptSecret } from "@/lib/crypto/secret-box";
 import { db } from "@/lib/db";
@@ -56,11 +57,13 @@ export async function saveSupplier(supplierId: string | null, input: unknown) {
       .where(and(eq(suppliers.studioId, ctx.studio.id), eq(suppliers.id, supplierId)))
       .returning({ id: suppliers.id });
     if (!updated[0]) return gone;
+    catalogueSuppliersChanged(ctx.studio.id);
     await log(ctx, "supplier.updated", supplierId, { defaultDiscountBps: values.defaultDiscountBps });
     reindexSoon({ type: "supplier", id: supplierId });
     return { ok: true as const, id: supplierId };
   }
   const [row] = await db.insert(suppliers).values({ studioId: ctx.studio.id, ...values }).returning({ id: suppliers.id });
+  catalogueSuppliersChanged(ctx.studio.id);
   await log(ctx, "supplier.created", row.id);
   reindexSoon({ type: "supplier", id: row.id });
   return { ok: true as const, id: row.id };
@@ -77,6 +80,7 @@ export async function addRule(supplierId: string, input: unknown) {
     .values({ studioId: s.ctx.studio.id, supplierId, matchType: parsed.data.matchType, matchValue: parsed.data.matchValue, discountBps: discountToBps(parsed.data.discount) })
     .onConflictDoUpdate({ target: [pricingRules.supplierId, pricingRules.matchType, pricingRules.matchValue], set: { discountBps: discountToBps(parsed.data.discount) } })
     .returning({ id: pricingRules.id });
+  catalogueRulesChanged(s.ctx.studio.id);
   await log(s.ctx, "supplier.rule_saved", supplierId, { ...parsed.data });
   return { ok: true as const, id: inserted[0].id };
 }
@@ -101,6 +105,7 @@ export async function updateRule(supplierId: string, ruleId: string, input: unkn
     .where(and(eq(pricingRules.studioId, s.ctx.studio.id), eq(pricingRules.supplierId, supplierId), eq(pricingRules.id, ruleId)))
     .returning({ id: pricingRules.id });
   if (!updated[0]) return fail("That rule no longer exists. Refresh the page.");
+  catalogueRulesChanged(s.ctx.studio.id);
   await log(s.ctx, "supplier.rule_saved", supplierId, { ...parsed.data });
   return { ok: true as const };
 }
@@ -110,6 +115,7 @@ export async function removeRule(supplierId: string, ruleId: string) {
   const s = await scope(supplierId);
   if (!s || !uuid.safeParse(ruleId).success) return gone;
   await db.delete(pricingRules).where(and(eq(pricingRules.studioId, s.ctx.studio.id), eq(pricingRules.supplierId, supplierId), eq(pricingRules.id, ruleId)));
+  catalogueRulesChanged(s.ctx.studio.id);
   await log(s.ctx, "supplier.rule_removed", supplierId);
   return { ok: true as const };
 }

@@ -27,6 +27,8 @@ AI calls go through the Vercel AI Gateway. On Vercel the deployment is authentic
 | `NEXT_PUBLIC_ROOT_DOMAIN` | The root domain. The `app.` and `www.` hosts are derived from it | `proxy.ts`, `lib/auth/index.ts`, `lib/metadata/index.ts`, `app/api/cron/presentation-reminders/route.ts`, `app/api/webhooks/resend-inbound/route.ts` | `studioanju.com.au` |
 | `EMAIL_FROM` | The From line on outgoing email | `lib/email/index.ts` | A no-reply address on the root domain |
 | `NEXT_PUBLIC_APP_URL` | Address used by the Sign In link on the public holding page | `app/page.tsx` | Empty, so the link is relative. Leave unset unless the public site is served from a different address to the app |
+| `CATALOGUE_TIMING` | Set to `1`: each catalogue search writes one line to the server log with how long the vector, text, look and card steps took | `lib/catalogue/timing.ts` | Off |
+| `CATALOGUE_ROLLUPS` | Set to `off`: the catalogue works out prices and product codes from the options table instead of the figures stored on each product. For comparing the two, or as a way back | `lib/catalogue/queries.ts` | Stored figures are used |
 
 ## Sign In
 

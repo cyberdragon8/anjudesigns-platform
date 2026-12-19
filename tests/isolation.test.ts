@@ -14,6 +14,7 @@ const shared: Record<string, string> = {
   rate_limits: "Request counters keyed by address or person.",
   passkeys: "Belong to a person, not a studio. Managed by the sign in library.",
   studios: "The studios themselves.",
+  search_embeddings: "A cache of normalised search words and their vector. Holds no studio data and never says who searched.",
 };
 
 describe("studio isolation", () => {

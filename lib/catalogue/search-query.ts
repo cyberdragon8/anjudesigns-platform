@@ -168,6 +168,9 @@ const TYPE_PHRASES: [string, ProductTypeKey[]][] = (() => {
   return [...map.entries()].map(([p, s]) => [p, [...s]] as [string, ProductTypeKey[]]).sort((a, b) => b[0].length - a[0].length);
 })();
 
+/** Every phrase that names a product type, such as "armchairs" or "tv unit", for warming the saved search vectors. */
+export const typePhrases = () => TYPE_PHRASES.map(([phrase]) => phrase);
+
 const escape = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
 // Sizes. A number with a unit ("120cm", "1.2m", "1200mm") or with a size word ("120 wide", "depth 90") is a size.
@@ -338,6 +341,9 @@ export function parseCmField(input: string | null | undefined): number | null {
   return mm > 0 && mm <= 100_000 ? mm : null;
 }
 
+/** Search words as they are kept with their vector: lower case, single spaced and trimmed. */
+export const normaliseQuery = (text: string) => text.toLowerCase().replace(/\s+/g, " ").trim().slice(0, 200);
+
 export function parseSearchQuery(input: string): ParsedQuery {
   const raw = input.replace(/\s+/g, " ").trim().slice(0, 200);
   // Sizes come out first, so "under 200cm wide" is not read as a price.
@@ -399,6 +405,21 @@ export function parseSearchQuery(input: string): ParsedQuery {
     .filter((w) => w.length >= 2 && !STOP_WORDS.has(w) && !SHAPE_WORDS.has(w));
 
   return { minCents, maxCents, shape: sizes.shape, size: sizes.size, types: [...types], words: [...new Set(words)].slice(0, 8), semantic, raw };
+}
+
+/**
+ * Whether these words are worth matching by meaning. A product code ("AB-1234", "SKU 99812"), a bare number, or a
+ * single word of three letters or fewer ("oak", "bed") is matched well by text alone, so no vector is fetched.
+ */
+export function wantsLookMatch(parsed: Pick<ParsedQuery, "semantic">): boolean {
+  const text = parsed.semantic.trim();
+  if (!/\p{L}/u.test(text)) return false;
+  const words = text.split(/\s+/);
+  // A word with a digit in it, such as "AB-1234" or "99812", in a search of one or two words reads as a code.
+  const code = (w: string) => /\d/.test(w) && /^[\p{L}\d._/#-]+$/u.test(w);
+  if (words.length <= 2 && words.some(code)) return false;
+  if (words.length === 1 && text.replace(/[^\p{L}]/gu, "").length <= 3) return false;
+  return true;
 }
 
 /** Combines limits typed in the search with the price filter fields. The narrower range wins. */
@@ -472,7 +493,8 @@ export function rankResults<T extends RankInput>(items: T[], words: string[], ph
     const keep = text > 0 || close || (!words.length && !phrase);
     return keep ? [{ ...item, score }] : [];
   });
-  return scored.flat().sort((a, b) => b.score - a.score || a.name.localeCompare(b.name));
+  // Products with the same score and name keep one order, so paging never repeats or skips one.
+  return scored.flat().sort((a, b) => b.score - a.score || a.name.localeCompare(b.name) || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
 }
 
 export const SORTS = [

@@ -1,4 +1,4 @@
-import { boolean, index, integer, jsonb, pgEnum, pgTable, text, timestamp, unique, uuid, vector } from "drizzle-orm/pg-core";
+import { boolean, index, integer, jsonb, pgEnum, pgTable, primaryKey, text, timestamp, unique, uuid, vector } from "drizzle-orm/pg-core";
 import { EMBEDDING_DIMENSIONS } from "./inspiration";
 import { studios } from "./studio";
 
@@ -108,6 +108,19 @@ export const products = pgTable(
     lookDescription: text("look_description"),
     lookEmbedding: vector("look_embedding", { dimensions: EMBEDDING_DIMENSIONS }),
     lookedAt: stamp("looked_at"),
+    // Kept up to date by refreshProductRollups (lib/catalogue/rollups.ts) whenever a product or its options are
+    // written, so the catalogue reads plain columns instead of working them out for every product on every search.
+    // The words a search matches against: name, brand, colour, materials, category and look, one per line.
+    searchText: text("search_text"),
+    // Every option's product code, one per line.
+    skuText: text("sku_text"),
+    // The lowest and highest retail price and the lowest trade price across the options. Null when none is set.
+    minRetailCents: integer("min_retail_cents"),
+    maxRetailCents: integer("max_retail_cents"),
+    minTradeCents: integer("min_trade_cents"),
+    variantCount: integer("variant_count").notNull().default(0),
+    // When any option last changed. Null with no options.
+    variantsUpdatedAt: stamp("variants_updated_at"),
     createdAt: stamp("created_at").notNull().defaultNow(),
     updatedAt: stamp("updated_at").notNull().defaultNow(),
   },
@@ -118,7 +131,28 @@ export const products = pgTable(
     // The catalogue sorts and filters by when a product was added and last changed.
     index("products_studio_created_idx").on(t.studioId, t.createdAt),
     index("products_studio_updated_idx").on(t.studioId, t.updatedAt),
+    // Search: words anywhere in the text (trigram, so "%oak%" uses the index), and closest look by vector.
+    index("products_search_text_trgm_idx").using("gin", t.searchText.op("gin_trgm_ops")),
+    index("products_sku_text_trgm_idx").using("gin", t.skuText.op("gin_trgm_ops")),
+    index("products_name_trgm_idx").using("gin", t.name.op("gin_trgm_ops")),
+    index("products_look_description_trgm_idx").using("gin", t.lookDescription.op("gin_trgm_ops")),
+    index("products_look_embedding_hnsw_idx").using("hnsw", t.lookEmbedding.op("vector_cosine_ops")),
+    index("products_studio_min_retail_idx").on(t.studioId, t.minRetailCents),
   ],
+);
+
+// The vector for a search's words, kept so the same words never go to the embedding model twice, on any server.
+// Shared by every studio: it holds only the normalised words and their vector, never who searched or what was found.
+export const searchEmbeddings = pgTable(
+  "search_embeddings",
+  {
+    model: text("model").notNull(),
+    // Lower case, single spaced, trimmed.
+    query: text("query").notNull(),
+    embedding: vector("embedding", { dimensions: EMBEDDING_DIMENSIONS }).notNull(),
+    createdAt: stamp("created_at").notNull().defaultNow(),
+  },
+  (t) => [primaryKey({ name: "search_embeddings_pk", columns: [t.model, t.query] })],
 );
 
 export const productVariants = pgTable(

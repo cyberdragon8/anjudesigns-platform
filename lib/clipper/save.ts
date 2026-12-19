@@ -1,5 +1,6 @@
 import "server-only";
 import { and, asc, eq, sql } from "drizzle-orm";
+import { catalogueSuppliersChanged } from "@/lib/catalogue/cached";
 import { getSupplier } from "@/lib/catalogue/queries";
 import { upsertProducts } from "@/lib/catalogue/upsert";
 import { db } from "@/lib/db";
@@ -39,6 +40,7 @@ async function resolveSupplier(actor: ClipActor, d: ClipInput): Promise<string |
     .limit(1);
   if (existing) return existing.id;
   const [created] = await db.insert(suppliers).values({ studioId: actor.studioId, name: d.newSupplierName, website: new URL(d.url).origin }).returning({ id: suppliers.id });
+  catalogueSuppliersChanged(actor.studioId);
   await audit({ studioId: actor.studioId, userId: actor.userId, action: "supplier.created", targetType: "supplier", targetId: created.id, meta: { from: "clip" } });
   return created.id;
 }

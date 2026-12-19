@@ -1,6 +1,7 @@
 import "server-only";
 import { and, eq } from "drizzle-orm";
 import { getProduct } from "@/lib/catalogue/queries";
+import { refreshProductRollups } from "@/lib/catalogue/rollups";
 import { db } from "@/lib/db";
 import { audit } from "@/lib/db/audit";
 import { priceSnapshots, productClips, products, productVariants } from "@/lib/db/schema";
@@ -50,6 +51,7 @@ export async function applyRefresh(studioId: string, userId: string, productId: 
     changed++;
   }
 
+  if (changed) await refreshProductRollups([productId]);
   await db.update(productClips).set({ refreshedAt: now }).where(and(eq(productClips.studioId, studioId), eq(productClips.productId, productId)));
   if (changed) {
     await audit({ studioId, userId, action: "product.refreshed", targetType: "product", targetId: productId, meta: { changed, pricesChanged } });

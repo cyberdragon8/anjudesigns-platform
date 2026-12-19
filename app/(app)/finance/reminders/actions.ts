@@ -4,6 +4,7 @@ import { and, eq } from "drizzle-orm";
 import { z } from "zod";
 import { can } from "@/lib/auth/permissions";
 import { requirePermission } from "@/lib/auth/session";
+import { catalogueMarginChanged } from "@/lib/catalogue/cached";
 import { db } from "@/lib/db";
 import { audit } from "@/lib/db/audit";
 import { invoices, reminderHolds, studioMarginSettings, studioReminderSettings } from "@/lib/db/schema";
@@ -122,6 +123,7 @@ export async function saveMarginSettings(input: unknown) {
     .insert(studioMarginSettings)
     .values({ studioId: ctx.studio.id, ...values })
     .onConflictDoUpdate({ target: studioMarginSettings.studioId, set: values });
+  catalogueMarginChanged(ctx.studio.id);
   await audit({ studioId: ctx.studio.id, userId: ctx.user.id, action: "finance.margin_guardrails_saved", targetType: "studio", meta: { warnBelowBps: values.warnBelowBps, blockBelowBps: values.blockBelowBps } });
   return { ok: true as const };
 }
