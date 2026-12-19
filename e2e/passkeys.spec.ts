@@ -14,7 +14,7 @@ test("passkeys: add one, sign in with it, rename it, remove it, and fall back to
 
   // With no passkey on the device, the passkey button explains itself and the email code still works.
   await page.goto("/sign-in");
-  await button(page, "Sign In With a Passkey").click();
+  await button(page, "Use a Passkey").click();
   await expect(text(page, "You were not signed in with a passkey. Try again, or use an email code instead.")).toBeVisible();
   await signIn(page, people.designer.email);
 
@@ -54,7 +54,7 @@ test("passkeys: add one, sign in with it, rename it, remove it, and fall back to
   const codesBefore = mailTo(people.designer.email).length;
   await page.context().clearCookies();
   await page.goto("/sign-in");
-  await button(page, "Sign In With a Passkey").click();
+  await button(page, "Use a Passkey").click();
   await page.waitForURL(/\/dashboard$/);
   await expect(text(page, /^Good (morning|afternoon|evening), Dana$/)).toBeVisible();
   expect(mailTo(people.designer.email)).toHaveLength(codesBefore);
@@ -68,7 +68,7 @@ test("passkeys: add one, sign in with it, rename it, remove it, and fall back to
   await expect(text(page, "You have not added a passkey yet.")).toBeVisible();
   await page.context().clearCookies();
   await page.goto("/sign-in");
-  await button(page, "Sign In With a Passkey").click();
+  await button(page, "Use a Passkey").click();
   await expect(text(page, "You were not signed in with a passkey. Try again, or use an email code instead.")).toBeVisible();
   await expect(page).toHaveURL(/\/sign-in/);
   await page.goto("/dashboard");

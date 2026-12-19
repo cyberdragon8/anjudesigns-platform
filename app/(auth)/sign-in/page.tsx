@@ -1,13 +1,23 @@
 import type { Metadata } from "next";
+import { cacheLife } from "next/cache";
 import { Logo } from "@/components/brand/logo";
-import { ShieldCheck } from "lucide-react";
+import { ArrowLeft } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
+import { Suspense } from "react";
 import { publicPage } from "@/lib/metadata";
+import { ConnectionDetails, ConnectionDetailsPlaceholder } from "./connection-details";
 import { SignInForm } from "./sign-in-form";
 
 // Anyone may open this page, but there is nothing here for a search engine to list.
 export const metadata: Metadata = publicPage({ title: "Sign In", description: "Sign in to your Studio Anju client portal with a code sent to your email, or with a passkey.", path: "/sign-in", index: false });
+
+// The year for the copyright line, cached so the page can still be built ahead of time.
+async function CopyrightYear() {
+  "use cache";
+  cacheLife("days");
+  return <>{new Date().getFullYear()}</>;
+}
 
 export default function SignInPage() {
   return (
@@ -30,39 +40,66 @@ export default function SignInPage() {
           </div>
         </div>
       </aside>
-      <section className="flex items-start justify-center px-6 py-10 sm:py-14 lg:items-center lg:py-16">
-        <div className="rise w-full max-w-sm">
-          <SignInForm />
-          <p className="mt-6 text-sm text-muted-foreground">
-            Not working with us yet?{" "}
-            <a href="https://studioanju.com.au/contact" className="font-medium text-foreground underline underline-offset-4">
-              Start your project
-            </a>
-            .
-          </p>
-          {/* What a careful person wants to know before typing an email address: this is secure, and what is recorded. */}
-          <aside aria-label="Security and privacy" className="mt-8 grid gap-4 border-t border-border pt-6">
-            <div className="flex gap-3">
-              <span aria-hidden className="mt-0.5 flex size-8 shrink-0 items-center justify-center rounded-full bg-muted text-foreground/70">
-                <ShieldCheck className="size-4" strokeWidth={1.7} />
-              </span>
-              <p className="text-[13px] leading-relaxed text-muted-foreground">
-                <span className="font-medium text-foreground">Secure Sign In.</span> Your connection is encrypted and codes expire after ten minutes. To protect your account, each sign in is recorded with its time, IP address, device and approximate location.
-              </p>
-            </div>
-            <p className="text-[13px] leading-relaxed text-muted-foreground">
-              By signing in you agree to the{" "}
-              <Link href="/terms" className="font-medium text-foreground underline underline-offset-4">
-                Terms of Use
-              </Link>{" "}
-              and{" "}
-              <Link href="/privacy" className="font-medium text-foreground underline underline-offset-4">
-                Privacy Policy
-              </Link>
-              . Studio team? Sign in the same way.
+      <section className="flex flex-col px-6 py-6 sm:px-10 lg:px-16 lg:py-8">
+        <nav aria-label="Studio" className="flex items-center justify-between text-[13px] text-muted-foreground">
+          <a href="https://studioanju.com.au" className="inline-flex items-center gap-1.5 hover:text-foreground">
+            <ArrowLeft aria-hidden className="size-3.5" strokeWidth={1.7} />
+            studioanju.com.au
+          </a>
+          <a href="https://studioanju.com.au/contact" className="hover:text-foreground">
+            Need Help?
+          </a>
+        </nav>
+        <div className="flex flex-1 items-center py-10 lg:py-12">
+          <div className="rise w-full max-w-[22rem]">
+            <SignInForm />
+            <p className="mt-8 text-[13px] text-muted-foreground">
+              Not working with us yet?{" "}
+              <a href="https://studioanju.com.au/contact" className="font-medium text-foreground underline underline-offset-4">
+                Start your project
+              </a>
             </p>
-          </aside>
+          </div>
         </div>
+        {/* What a careful person wants to know before typing an email address: this is secure, and what is recorded. */}
+        <footer aria-label="Security and privacy" className="grid gap-4 border-t border-border pt-5">
+          <Suspense fallback={<ConnectionDetailsPlaceholder />}>
+            <ConnectionDetails />
+          </Suspense>
+          <p className="text-[12px] leading-relaxed text-muted-foreground">
+            Each sign in is recorded with its time, IP address, device and approximate location, and codes expire after ten minutes. By signing in you agree to the{" "}
+            <Link href="/terms" className="text-foreground underline underline-offset-4">
+              Terms of Use
+            </Link>{" "}
+            and{" "}
+            <Link href="/privacy" className="text-foreground underline underline-offset-4">
+              Privacy Policy
+            </Link>
+            . Studio team? Sign in the same way.
+          </p>
+          <div className="flex flex-col gap-2 border-t border-border pt-4 text-[12px] text-muted-foreground sm:flex-row sm:items-center sm:justify-between">
+            <p>
+              &copy; <CopyrightYear /> Studio Anju. All rights reserved.
+            </p>
+            <ul className="flex flex-wrap gap-x-5 gap-y-1">
+              <li>
+                <Link href="/privacy" className="hover:text-foreground">
+                  Privacy Policy
+                </Link>
+              </li>
+              <li>
+                <Link href="/terms" className="hover:text-foreground">
+                  Terms of Use
+                </Link>
+              </li>
+              <li>
+                <a href="https://studioanju.com.au/contact" className="hover:text-foreground">
+                  Contact
+                </a>
+              </li>
+            </ul>
+          </div>
+        </footer>
       </section>
     </main>
   );
