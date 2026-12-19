@@ -42,19 +42,27 @@ async function studioDetails(page: Page) {
   }
 }
 
+// The New Lead and Proposal workspace moves between its four steps with tabs.
+async function step(page: Page, name: "Client" | "Project" | "Proposal" | "Send") {
+  await page.getByRole("tab", { name, exact: true }).filter(shown).click();
+}
+
 async function newLead(page: Page, lead: { name: string; email: string; address: string; rooms: string; budget: string; notes: string }) {
   await page.goto("/leads/new");
   const details = form(page, "New lead");
   await details.getByLabel("Client Name").fill(lead.name);
   await details.getByLabel("Email Address").fill(lead.email);
-  await details.getByLabel("Site Address").fill(lead.address);
-  await details.getByLabel("Rooms").fill(lead.rooms);
+  await details.getByLabel("Suburb or Address").fill(lead.address);
+  await step(page, "Project");
+  await details.getByLabel("Room List").fill(lead.rooms);
   await details.getByLabel("Budget Estimate (AUD)").fill(lead.budget);
   await details.getByLabel("Notes").fill(lead.notes);
-  await button(page, "Add Lead").click();
-  await page.waitForURL(/\/leads\/[0-9a-f-]{36}$/);
+  await button(page, "Save Lead").click();
+  await page.waitForURL(/\/leads\/[0-9a-f-]{36}\/proposal/);
+  const leadUrl = page.url().replace(/\/proposal.*$/, "");
+  await page.goto(leadUrl);
   await expect(heading(page)).toHaveText(lead.name);
-  return page.url();
+  return leadUrl;
 }
 
 async function draftProposal(page: Page, type: string) {
@@ -66,16 +74,11 @@ async function draftProposal(page: Page, type: string) {
 }
 
 async function send(page: Page) {
+  await step(page, "Send");
   const sending = form(page, "Send for signature");
   await sending.getByLabel("Link Expires After").selectOption("14");
   await sending.getByRole("button", { name: "Send for Signature" }).click();
   await expect(text(page, "Sent for signature")).toBeVisible();
-}
-
-// Below the widest screens the builder shows the form and the preview one at a time, with tabs to switch.
-async function showTab(page: Page, name: "Edit" | "Preview") {
-  const tab = page.getByRole("tab", { name, exact: true }).filter(shown);
-  if (await tab.count()) await tab.click();
 }
 
 async function guest(browser: Browser) {
@@ -89,46 +92,48 @@ test("leads: a lead's agreement is drafted, edited, sent, signed from the emaile
   await signIn(page, people.pm.email);
   await studioDetails(page);
 
-  // A new lead, read from a pasted enquiry and checked before it is added.
+  // A new lead, read from a pasted enquiry and checked before it is added. The preview follows from the start.
   await page.goto("/leads/new");
+  const preview = page.getByRole("article", { name: "Document to sign" }).filter(shown).first();
+  await button(page, /Paste an Enquiry/).click();
   const enquiry = form(page, "Paste an enquiry");
   await enquiry.getByLabel("Enquiry Text").fill(
     `Hello, we found you on Instagram. We have just moved into 14 Example Avenue, Exampleton QLD 4000 and would love help with furniture and styling for the living room, dining room and main bedroom. Our budget is $45,000.\n\nYou can email me at ${signer.email}.\n\nThanks,\n${signer.name}`,
   );
-  await enquiry.getByRole("button", { name: "Read This Enquiry" }).click();
-  await expect(text(page, "Enquiry read. Check the details before adding the lead.")).toBeVisible();
+  await enquiry.getByRole("button", { name: "Fill From Enquiry" }).click();
+  await expect(text(page, "Filled from the enquiry. Check the details.")).toBeVisible();
   const details = form(page, "New lead");
   await expect(details.getByLabel("Email Address")).toHaveValue(signer.email);
   await expect(details.getByLabel("Client Name")).toHaveValue(signer.name);
-  await expect(details.getByLabel("Site Address")).toHaveValue("14 Example Avenue, Exampleton QLD 4000");
-  await expect(details.getByLabel("Rooms")).toHaveValue("Living Room, Dining Room, Main Bedroom");
-  await expect(details.getByLabel("Budget Estimate (AUD)")).toHaveValue("45000");
+  await expect(details.getByLabel("Suburb or Address")).toHaveValue("14 Example Avenue, Exampleton QLD 4000");
   await expect(details.getByLabel("How They Found You")).toHaveValue("instagram");
-  await button(page, "Add Lead").click();
-  await page.waitForURL(/\/leads\/[0-9a-f-]{36}$/);
-  const leadUrl = page.url();
-  await expect(heading(page)).toHaveText(signer.name);
+  await expect(preview).toContainText(signer.name);
+  await step(page, "Project");
+  await expect(details.getByLabel("Room List")).toHaveValue("Living Room, Dining Room, Main Bedroom");
+  await expect(details.getByLabel("Budget Estimate (AUD)")).toHaveValue("45000");
+  await expect(preview).toContainText("including the Living Room, Dining Room and Main Bedroom");
+  await button(page, "Save Lead").click();
+  await page.waitForURL(/\/leads\/[0-9a-f-]{36}\/proposal/);
+  const leadUrl = page.url().replace(/\/proposal.*$/, "");
 
-  // Draft a Furniture and Styling agreement. AI drafts the scope, the fee is suggested from the fee rules.
-  await draftProposal(page, "Furniture and Styling");
+  // Draft a Furniture and Styling agreement in the same workspace. AI drafts the scope, the fee is suggested from the fee rules.
+  await step(page, "Proposal");
+  await page.getByRole("radio", { name: "Furniture and Styling" }).filter(shown).click();
+  await button(page, "Draft Scope").click();
+  await page.waitForURL(/\/proposals\/[0-9a-f-]{36}/, { timeout: 60_000 });
   const builder = form(page, "Edit proposal");
-  const preview = page.getByRole("article", { name: "Document to sign" }).filter(shown).first();
   await expect(builder.getByLabel("Design Fee Before GST (AUD)")).toHaveValue("4500");
-  await showTab(page, "Preview");
   await expect(preview).toContainText("Interior Design Agreement");
   await expect(preview).toContainText("Furniture and Styling");
   await expect(preview).toContainText("including the Living Room, Dining Room and Main Bedroom");
   await expect(preview).toContainText("E2E Interiors Pty Ltd");
 
   // Edit a section and the fee. The preview follows as you type.
-  await showTab(page, "Edit");
   await builder.getByLabel("Section 1 Heading").fill("Design Development and Concept");
   await builder.getByLabel("Design Fee Before GST (AUD)").fill("6500");
-  await showTab(page, "Preview");
   await expect(preview).toContainText("Design Development and Concept");
   await expect(preview).toContainText("$6,500 + GST ($7,150 inclusive of GST)");
-  await showTab(page, "Edit");
-  await builder.getByRole("button", { name: "Save Proposal" }).click();
+  await button(page, "Save Proposal").click();
   await expect(text(page, "Proposal saved")).toBeVisible();
 
   // The PDF downloads.
@@ -139,6 +144,7 @@ test("leads: a lead's agreement is drafted, edited, sent, signed from the emaile
   expect((await pdf.body()).subarray(0, 5).toString()).toBe("%PDF-");
 
   // Send it. The proposal locks and the lead moves to Proposal Sent.
+  await step(page, "Send");
   const sending = form(page, "Send for signature");
   await expect(sending.getByLabel("Who Signs")).toHaveValue(signer.name);
   await expect(sending.getByLabel("Their Email")).toHaveValue(signer.email);

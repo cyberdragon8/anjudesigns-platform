@@ -158,6 +158,11 @@ export default async function LeadPage({ params }: { params: Promise<{ leadId: s
                 Write a Proposal
               </a>
             ) : null}
+            {canPropose ? (
+              <Link href={`/leads/${lead.id}/proposal`} className="inline-flex h-10 items-center gap-2 rounded-md px-5 font-medium ring-1 ring-inset ring-foreground/15 hover:ring-foreground/35 pointer-coarse:h-11">
+                Open Proposal Builder
+              </Link>
+            ) : null}
             {!project && status !== "lost" ? (
               <Link href={`/projects/new?lead=${lead.id}`} data-guide="wizard.shortcut.lead" className="inline-flex h-10 items-center gap-2 rounded-md px-5 font-medium ring-1 ring-inset ring-foreground/15 hover:ring-foreground/35 pointer-coarse:h-11">
                 Set Up Project

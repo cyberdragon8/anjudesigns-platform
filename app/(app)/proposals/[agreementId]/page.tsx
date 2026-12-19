@@ -3,20 +3,22 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { z } from "zod";
-import { AgreementBuilder } from "@/components/proposals/agreement-builder";
 import { AgreementView } from "@/components/proposals/agreement-view";
+import { ProposalWorkspace } from "@/components/proposals/proposal-workspace";
 import { AgreementRequests, NewVersionButton, type AgreementRequestRow } from "@/components/proposals/send-panel";
 import { AutoRefresh } from "@/components/shell/auto-refresh";
 import { Breadcrumbs, type Crumb } from "@/components/shell/breadcrumbs";
 import { HelpLink } from "@/components/shell/page-header";
 import { Panel, Pill } from "@/components/ui/panel";
+import { routeHelp } from "@/content/help/registry";
 import { requirePermission } from "@/lib/auth/session";
+import { getFinanceSettings } from "@/lib/finance/queries";
 import { formatTimestamp } from "@/lib/format";
 import { proposalState, proposalStateDetail, proposalStateLabels, proposalStateTones } from "@/lib/leads/pipeline";
+import { isWorkspaceStep, leadInputOf, proposalReadiness } from "@/lib/leads/workspace";
 import { nameForTitle } from "@/lib/metadata";
 import { findAgreement, findLead, findProject, recordForTitle } from "@/lib/metadata/records";
 import { formatMoney } from "@/lib/pricing/money";
-import { suggestFee } from "@/lib/proposals/fees";
 import { formFromContent } from "@/lib/proposals/form";
 import { getProposalSettings, requestsForAgreements } from "@/lib/proposals/queries";
 import { renderAgreement } from "@/lib/proposals/render";
@@ -41,16 +43,17 @@ export async function generateMetadata({ params }: { params: Promise<{ agreement
 const shortDate = new Intl.DateTimeFormat("en-AU", { day: "numeric", month: "long", year: "numeric", timeZone: "Australia/Brisbane" });
 const outline = "inline-flex h-10 items-center gap-2 rounded-md bg-card px-5 text-sm font-medium ring-1 ring-foreground/12 transition-colors hover:ring-foreground/30 pointer-coarse:h-11";
 
-export default async function ProposalPage({ params }: { params: Promise<{ agreementId: string }> }) {
+export default async function ProposalPage({ params, searchParams }: { params: Promise<{ agreementId: string }>; searchParams: Promise<{ step?: string }> }) {
   const ctx = await requirePermission("projects.manage");
-  const { agreementId } = await params;
+  const [{ agreementId }, query] = await Promise.all([params, searchParams]);
   const agreement = z.uuid().safeParse(agreementId).success ? await findAgreement(ctx.studio.id, agreementId) : null;
   if (!agreement) notFound();
-  const [lead, project, settings, requestRows] = await Promise.all([
+  const [lead, project, settings, requestRows, finance] = await Promise.all([
     agreement.leadId ? findLead(ctx.studio.id, agreement.leadId) : null,
     agreement.projectId ? findProject(ctx.studio.id, agreement.projectId) : null,
     getProposalSettings(ctx.studio.id),
     requestsForAgreements(ctx.studio.id, [agreement.id]),
+    getFinanceSettings(ctx.studio.id),
   ]);
   const now = new Date();
   const latest = requestRows[0]?.request ?? null;
@@ -82,54 +85,69 @@ export default async function ProposalPage({ params }: { params: Promise<{ agree
   const editable = agreement.status === "draft";
   const snapshot = (signedRow ?? requestRows.find((r) => r.request.status === "sent" || r.request.status === "declined"))?.request.snapshot;
   const shown = snapshot?.kind === "agreement" && !editable ? snapshot : renderAgreement(agreement.content, agreement.type);
-  const fee = editable ? suggestFee({ rules: settings.feeRules, type: agreement.type, roomCount: agreement.content.rooms.length, budgetCents: agreement.content.budget.cents }) : null;
   const signedProject = agreement.projectId && agreement.status === "signed" ? project : null;
 
   return (
     <>
       <Breadcrumbs items={crumbs} />
       {agreement.status === "sent" ? <AutoRefresh /> : null}
-      <header className="rise mb-8 flex flex-wrap items-end justify-between gap-x-8 gap-y-4">
-        <div className="min-w-0">
-          <p className="eyebrow mb-3">
-            {proposalTypeLabels[agreement.type]}, {label}
-          </p>
-          <div className="flex flex-wrap items-center gap-3">
-            <h1 className="text-[2.5rem] leading-tight sm:text-5xl">{agreement.content.title || "Interior Design Agreement"}</h1>
-            <Pill tone={proposalStateTones[state]}>{proposalStateLabels[state]}</Pill>
+      {editable ? null : (
+        <header className="rise mb-8 flex flex-wrap items-end justify-between gap-x-8 gap-y-4">
+          <div className="min-w-0">
+            <p className="eyebrow mb-3">
+              {proposalTypeLabels[agreement.type]}, {label}
+            </p>
+            <div className="flex flex-wrap items-center gap-3">
+              <h1 className="text-[2.5rem] leading-tight sm:text-5xl">{agreement.content.title || "Interior Design Agreement"}</h1>
+              <Pill tone={proposalStateTones[state]}>{proposalStateLabels[state]}</Pill>
+            </div>
+            <p className="mt-3 text-muted-foreground">
+              For {agreement.content.client.name || "a client not named yet"}
+              {agreement.content.fee.exGstCents ? `, ${formatMoney(agreement.content.fee.exGstCents)} + GST` : ""}. Last saved {formatTimestamp(agreement.updatedAt)}.
+            </p>
           </div>
-          <p className="mt-3 text-muted-foreground">
-            For {agreement.content.client.name || "a client not named yet"}
-            {agreement.content.fee.exGstCents ? `, ${formatMoney(agreement.content.fee.exGstCents)} + GST` : ""}. Last saved {formatTimestamp(agreement.updatedAt)}.
-          </p>
-        </div>
-        <div className="flex flex-wrap items-center gap-2.5 text-sm">
-          <a href={`/api/agreements/${agreement.id}/pdf`} className={outline}>
-            <Download aria-hidden className="size-4" />
-            {signedRow ? "Download Signed PDF" : "Download PDF"}
-          </a>
-          <HelpLink route="/proposals/[agreementId]" />
-        </div>
-      </header>
+          <div className="flex flex-wrap items-center gap-2.5 text-sm">
+            <a href={`/api/agreements/${agreement.id}/pdf`} className={outline}>
+              <Download aria-hidden className="size-4" />
+              {signedRow ? "Download Signed PDF" : "Download PDF"}
+            </a>
+            <HelpLink route="/proposals/[agreementId]" />
+          </div>
+        </header>
+      )}
 
       {editable ? (
-        <div className="rise">
-          {requests.length ? (
-            <Panel className="mb-6" title="Earlier Signing Requests" flush>
-              <AgreementRequests rows={requests} days={days} defaultDays={String(settings.expiryDays)} />
-            </Panel>
-          ) : null}
-          <AgreementBuilder
-            key={`${agreement.id}-${agreement.updatedAt.getTime()}`}
-            agreementId={agreement.id}
-            initial={formFromContent(agreement.content, agreement.type)}
-            base={agreement.content}
-            types={settings.types}
-            suggestedFee={fee ? { cents: fee.cents, basis: agreement.feeBasis && fee.cents === agreement.content.fee.exGstCents ? agreement.feeBasis : fee.basis } : null}
-            send={{ defaults: { name: agreement.content.client.attention || agreement.content.client.name, email: agreement.content.client.email, days: String(settings.expiryDays) }, days }}
-            canDelete={requests.length === 0}
-          />
-        </div>
+        <ProposalWorkspace
+          key={`${agreement.id}-${agreement.updatedAt.getTime()}`}
+          title={lead?.clientName ?? project?.project.name ?? (agreement.content.client.name || "Proposal")}
+          meta={
+            <span className="flex flex-wrap items-center gap-2">
+              {proposalTypeLabels[agreement.type]}, {label}, last saved {formatTimestamp(agreement.updatedAt)}
+              <Pill tone={proposalStateTones[state]}>{proposalStateLabels[state]}</Pill>
+            </span>
+          }
+          actions={
+            <a href={`/api/agreements/${agreement.id}/pdf`} className={outline}>
+              <Download aria-hidden className="size-4" />
+              Download PDF
+            </a>
+          }
+          helpHref={`/help/${routeHelp["/proposals/[agreementId]"]}`}
+          lead={lead ? { id: lead.id, values: leadInputOf(lead) } : null}
+          agreement={{
+            id: agreement.id,
+            initial: formFromContent(agreement.content, agreement.type),
+            base: agreement.content,
+            send: { defaults: { name: agreement.content.client.attention || agreement.content.client.name, email: agreement.content.client.email, days: String(settings.expiryDays) }, days },
+            requests,
+            canDelete: requests.length === 0,
+            projectId: agreement.projectId,
+          }}
+          settings={settings}
+          finance={{ gstRegistered: finance.gstRegistered, depositBps: finance.depositPercentBps }}
+          readiness={proposalReadiness(settings)}
+          initialStep={isWorkspaceStep(query.step) ? query.step : "proposal"}
+        />
       ) : (
         <div className="rise grid items-start gap-6 xl:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">
           <div className="min-w-0 rounded-2xl bg-card p-6 shadow-[var(--shadow-soft)] ring-1 ring-foreground/[0.06] sm:p-10">
