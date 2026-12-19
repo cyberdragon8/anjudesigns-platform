@@ -1,9 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { RoomJourneyStrip } from "@/components/projects/room-journey";
 import { SectionHeader } from "@/components/shell/page-header";
 import { RoomSchemeList } from "@/components/schemes/room-scheme-list";
-import { EmptyState, Panel } from "@/components/ui/panel";
+import { EmptyState } from "@/components/ui/panel";
 import { loadProject } from "@/lib/projects/load";
 import { listRooms } from "@/lib/projects/queries";
 import { loadRoomJourneys } from "@/lib/projects/room-journey-data";
@@ -19,22 +18,22 @@ export default async function SchemesPage({ params }: { params: Promise<{ projec
   const { ctx, project } = await loadProject(params);
   const base = `/projects/${project.id}`;
   const [rooms, summaries, journeys] = await Promise.all([listRooms(ctx.studio.id, project.id), projectSchemeSummaries(ctx.studio.id, project.id), loadRoomJourneys(ctx.studio.id, project.id)]);
-  // The first room still waiting on a scheme, for the one next step at the top of the page.
-  const waiting = rooms.map((r) => journeys.get(r.id)).find((j) => j?.next && (j.next.key === "schemes" || j.next.key === "choose"));
+  // A room with no inspiration yet can still have schemes, but they follow the look better with some.
+  const needs = Object.fromEntries(
+    rooms.map((r) => {
+      const step = journeys.get(r.id)?.steps.find((s) => s.key === "inspiration");
+      return [r.id, step && !step.done ? { text: "Needs inspiration", action: "Add Inspiration", href: step.href } : null];
+    }),
+  );
 
   return (
     <>
       <SectionHeader title="Schemes" intro="A scheme is one way to furnish a room, made of products your suppliers sell. Get three for a room, then choose one." route="/projects/[projectId]/schemes" />
       {rooms.length ? (
         <>
-          {waiting ? (
-            <section aria-label="Next room" className="rise mb-6 rounded-2xl bg-card p-5 shadow-[var(--shadow-soft)] ring-1 ring-foreground/[0.06]">
-              <RoomJourneyStrip journey={waiting} />
-            </section>
-          ) : null}
-          <Panel className="rise" flush title="Rooms" description="Open a room to see its schemes, compare them and choose one.">
-            <RoomSchemeList base={base} rooms={rooms.map((r) => ({ id: r.id, name: r.name, budgetCents: r.budgetCents }))} summaries={summaries} projectBudgetCents={project.budgetCents} />
-          </Panel>
+          <div className="rise">
+            <RoomSchemeList base={base} projectId={project.id} rooms={rooms.map((r) => ({ id: r.id, name: r.name, type: r.type, budgetCents: r.budgetCents }))} summaries={summaries} needs={needs} projectBudgetCents={project.budgetCents} />
+          </div>
         </>
       ) : (
         <EmptyState
