@@ -2,16 +2,19 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { NewPlan } from "@/components/plans/plan-forms";
 import { SectionHeader } from "@/components/shell/page-header";
-import { Panel, PanelList, PanelRow } from "@/components/ui/panel";
+import { textAction } from "@/components/projects/workspace/ui";
+import { Panel, Pill, stackBody, stackCaption, stackCell, stackHead, stackRow, stackTable } from "@/components/ui/panel";
 import { formatTimestamp } from "@/lib/format";
 import { listPlans } from "@/lib/plans/queries";
 import { loadProject } from "@/lib/projects/load";
+import { cn } from "@/lib/utils";
 
 // Every screen here needs the signed-in session, so it renders on the server per request.
 export const instant = false;
 
 export const metadata: Metadata = { title: "Floor Plans" };
 
+const statusTone = { extracting: "plum", draft: "ochre", ready: "sage", failed: "warn" } as const;
 const statusText = { extracting: "Being read", draft: "Needs checking", ready: "Checked and saved", failed: "Could not be read" };
 
 export default async function PlansPage({ params }: { params: Promise<{ projectId: string }> }) {
@@ -21,27 +24,50 @@ export default async function PlansPage({ params }: { params: Promise<{ projectI
     <>
       <SectionHeader title="Floor Plans" intro="Upload a plan to have it redrawn, check it, then see it in 3D." route="/projects/[projectId]/plans" />
       {plans.length ? (
-        <div className="rise mb-6 overflow-hidden rounded-2xl bg-card shadow-[var(--shadow-soft)] ring-1 ring-foreground/[0.06]">
-          <PanelList>
-            {plans.map((plan) => (
-              <PanelRow key={plan.id} className="py-5">
-                <span className="min-w-0">
-                  <Link href={`/projects/${project.id}/plans/${plan.id}`} className="text-[17px] font-medium underline-offset-4 hover:underline">
-                    {plan.name}
-                  </Link>
-                  <span className="text-sm text-muted-foreground">
-                    , {statusText[plan.status]}, {plan.geometry.rooms.length === 1 ? "1 room" : `${plan.geometry.rooms.length} rooms`}, updated {formatTimestamp(plan.updatedAt)}
-                  </span>
-                </span>
-                {plan.geometry.walls.length && plan.status !== "extracting" ? (
-                  <Link href={`/projects/${project.id}/plans/${plan.id}/view`} className="inline-flex h-10 items-center rounded-full border border-input px-4 text-sm font-medium transition-colors hover:border-foreground hover:bg-foreground hover:text-background">
-                    View in 3D
-                  </Link>
-                ) : null}
-              </PanelRow>
-            ))}
-          </PanelList>
-        </div>
+        <Panel className="rise mb-5" flush>
+          <table className={stackTable}>
+            <thead className={stackHead}>
+              <tr>
+                <th scope="col">Plan</th>
+                <th scope="col">Status</th>
+                <th scope="col" className="text-right!">
+                  Rooms
+                </th>
+                <th scope="col">Updated</th>
+                <th scope="col">
+                  <span className="sr-only">Actions</span>
+                </th>
+              </tr>
+            </thead>
+            <tbody className={stackBody}>
+              {plans.map((plan) => (
+                <tr key={plan.id} className={cn(stackRow, "max-sm:grid-cols-2 max-sm:px-5!")}>
+                  <td className={cn(stackCell, "max-sm:col-span-2")}>
+                    <Link href={`/projects/${project.id}/plans/${plan.id}`} className="font-medium underline-offset-4 hover:underline max-sm:inline-flex max-sm:min-h-11 max-sm:items-center">
+                      {plan.name}
+                    </Link>
+                  </td>
+                  <td data-label="Status" className={stackCaption}>
+                    <Pill tone={statusTone[plan.status]}>{statusText[plan.status]}</Pill>
+                  </td>
+                  <td data-label="Rooms" className={cn(stackCaption, "sm:text-right")}>
+                    {plan.geometry.rooms.length}
+                  </td>
+                  <td data-label="Updated" className={cn(stackCaption, "text-muted-foreground")}>
+                    {formatTimestamp(plan.updatedAt)}
+                  </td>
+                  <td className={cn(stackCell, "sm:text-right")}>
+                    {plan.geometry.walls.length && plan.status !== "extracting" ? (
+                      <Link href={`/projects/${project.id}/plans/${plan.id}/view`} className={cn(textAction, "whitespace-nowrap max-sm:inline-flex max-sm:min-h-11 max-sm:items-center")}>
+                        View in 3D
+                      </Link>
+                    ) : null}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </Panel>
       ) : null}
       <Panel title="Add a Floor Plan" className={plans.length ? undefined : "rise"}>
         <NewPlan projectId={project.id} />

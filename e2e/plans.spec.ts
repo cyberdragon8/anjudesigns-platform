@@ -41,7 +41,7 @@ test("floor plans: upload, AI redraw, check and correct, save, view in 3D, and p
   await page.waitForURL(/\/plans\/[0-9a-f-]{36}$/, { timeout: 30_000 });
   const planUrl = page.url();
   const planId = planUrl.split("/").pop()!;
-  await expect(text(page, "This plan was redrawn by AI and is a starting point, not a survey.")).toBeVisible({ timeout: 30_000 });
+  await expect(text(page, "This plan was redrawn from your upload and is a starting point, not a survey.")).toBeVisible({ timeout: 30_000 });
   await expect(text(page, "5 walls, 2 doors and windows, 2 rooms.")).toBeVisible();
   await expect(button(page, "Save Plan")).toBeDisabled();
 
