@@ -122,7 +122,7 @@ export function ScheduleWorkspace({ view: saved, canSeeCosts, fields, studioFiel
       <div ref={root}>
         {/* The figures, and on smaller screens the row of rooms, stay under the project tabs while the schedule scrolls.
             The list of rooms down the side only appears from 1400 pixels wide, where it leaves the table room for every column. */}
-        <div ref={bar} className="sticky top-[calc(var(--tabs-top,0px)+var(--tabs-h,0px))] z-10 -mx-5 border-b border-border/80 bg-background/95 px-5 pt-3 pb-3 backdrop-blur-md sm:-mx-10 sm:px-10 xl:-mx-14 xl:px-14">
+        <div ref={bar} className="sticky top-[calc(var(--tabs-top,0px)+var(--tabs-h,0px)+1px)] z-10 -mx-5 border-b border-border/80 bg-background/95 px-5 pt-3 pb-3 backdrop-blur-md sm:-mx-10 sm:px-10 xl:-mx-14 xl:px-14">
           <SummaryBar view={view} sums={sums} canSeeCosts={canSeeCosts} />
           {many ? (
             <div className="mt-2.5 min-[1400px]:hidden">
@@ -175,7 +175,7 @@ export function ScheduleWorkspace({ view: saved, canSeeCosts, fields, studioFiel
 
             <div className={cn("mt-3 grid items-start gap-x-5", many && (collapsed ? "min-[1400px]:grid-cols-[2.75rem_minmax(0,1fr)]" : "min-[1400px]:grid-cols-[11.5rem_minmax(0,1fr)]"))}>
               {many ? (
-                <div className="sticky top-[calc(var(--tabs-top,0px)+var(--tabs-h,0px)+var(--schedule-bar,7rem)+0.75rem)] flex max-h-[calc(100dvh-var(--tabs-top,0px)-var(--tabs-h,0px)-var(--schedule-bar,7rem)-1.5rem)] max-[1399px]:hidden">
+                <div className="sticky top-[calc(var(--tabs-top,0px)+var(--tabs-h,0px)+1px+var(--schedule-bar,7rem)+0.75rem)] flex max-h-[calc(100dvh-var(--tabs-top,0px)-var(--tabs-h,0px)-var(--schedule-bar,7rem)-1.5rem)] max-[1399px]:hidden">
                   <RoomRail rooms={navRooms} active={active} collapsed={collapsed} onCollapsed={setCollapsed} label={navLabel} />
                 </div>
               ) : null}

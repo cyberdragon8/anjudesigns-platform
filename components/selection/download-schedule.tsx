@@ -53,7 +53,7 @@ export function DownloadSchedule({ projectId, room, canSeeCosts, size = "default
             <li>
               <a href={`/api/projects/${projectId}/schedule-xlsx${type === "all" ? "" : `?type=${type}`}`} download className="grid min-h-11 gap-0.5 rounded-lg px-2 py-2 hover:bg-muted focus-visible:bg-muted focus-visible:outline-none">
                 <span className="text-sm font-medium">Excel Workbook</span>
-                <span className="text-[13px] leading-snug text-muted-foreground">A summary sheet and one sheet for each room{canSeeCosts ? ", with trade cost and margin" : ""}.</span>
+                <span className="text-[13px] leading-snug text-muted-foreground">A summary sheet and one sheet for each room, with supplier names and every specification field{canSeeCosts ? ", trade cost and margin" : ""}. For the studio. Give clients the Client Copy.</span>
               </a>
             </li>
           )}
