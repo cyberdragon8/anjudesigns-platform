@@ -60,9 +60,21 @@ const log = (studioId: string, userId: string | null, action: string, projectId:
 
 // ----- Settings -----
 
-export async function getPlanningSettings(studioId: string): Promise<{ defaultLeadTimeDays: number }> {
-  const [row] = await db.select({ defaultLeadTimeDays: planningSettings.defaultLeadTimeDays }).from(planningSettings).where(eq(planningSettings.studioId, studioId)).limit(1);
-  return { defaultLeadTimeDays: row?.defaultLeadTimeDays ?? DEFAULT_LEAD_TIME_DAYS };
+export async function getPlanningSettings(studioId: string): Promise<{ defaultLeadTimeDays: number; defaultTemplateId: string | null }> {
+  const [row] = await db.select({ defaultLeadTimeDays: planningSettings.defaultLeadTimeDays, defaultTemplateId: planningSettings.defaultTemplateId }).from(planningSettings).where(eq(planningSettings.studioId, studioId)).limit(1);
+  return { defaultLeadTimeDays: row?.defaultLeadTimeDays ?? DEFAULT_LEAD_TIME_DAYS, defaultTemplateId: row?.defaultTemplateId ?? null };
+}
+
+/** Which of these templates is the studio's default: the one chosen, or the Standard Residential Project. */
+export async function defaultTemplateIdFor(studioId: string, templates: { id: string; standard: boolean }[]): Promise<string | null> {
+  const { defaultTemplateId } = await getPlanningSettings(studioId);
+  return templates.find((t) => t.id === defaultTemplateId)?.id ?? templates.find((t) => t.standard)?.id ?? null;
+}
+
+/** Makes a template the studio's default: the one projects are planned from. */
+export async function setDefaultTemplate(studioId: string, userId: string, templateId: string) {
+  const values = { defaultTemplateId: templateId, updatedBy: userId, updatedAt: new Date() };
+  await db.insert(planningSettings).values({ studioId, ...values }).onConflictDoUpdate({ target: planningSettings.studioId, set: values });
 }
 
 export async function savePlanningSettings(studioId: string, userId: string, defaultLeadTimeDays: number) {
@@ -210,11 +222,13 @@ export async function planningAttention(ctx: StudioContext, now: Date): Promise<
 
 // ----- Phases and milestones from the project's dates -----
 
+// The studio's default template, or the Standard Residential Project when none is chosen.
 async function studioTemplate(studioId: string): Promise<TemplateContent> {
+  const { defaultTemplateId } = await getPlanningSettings(studioId);
   const [row] = await db
     .select({ content: taskTemplates.content })
     .from(taskTemplates)
-    .where(and(eq(taskTemplates.studioId, studioId), eq(taskTemplates.seedKey, STANDARD_TEMPLATE_KEY), isNull(taskTemplates.archivedAt)))
+    .where(and(eq(taskTemplates.studioId, studioId), defaultTemplateId ? eq(taskTemplates.id, defaultTemplateId) : eq(taskTemplates.seedKey, STANDARD_TEMPLATE_KEY), isNull(taskTemplates.archivedAt)))
     .limit(1);
   const parsed = row ? templateContentSchema.safeParse(row.content) : null;
   return parsed?.success && parsed.data.phases.some((p) => p.stage) ? parsed.data : standardResidentialTemplate;

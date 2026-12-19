@@ -37,25 +37,45 @@ If the project's phase already has a planned start, tasks counted from the phase
 
 ## Who Tasks Go To
 
-Each task in a template is assigned to **The Project Designer**, to a named team member, or to **Nobody**. The Project Designer becomes whoever is the designer on the project the template is applied to. A named person who has since left the team is left off.
+Each task in a template is assigned to **Project Designer**, to a named team member, or to **Nobody**. The Project Designer becomes whoever is the designer on the project the template is applied to. A named person who has since left the team is left off.
 
 ## Managing Templates
 
-Studio admins manage templates under **Project Templates** in the side menu.
+Studio admins manage templates under **Project Templates**. Choose a template to open it. Choose **New Template** to start one. A new template starts with a phase for each stage.
 
-<Steps>
-<Step title="New Template">
-Starts with a phase for each stage. Give it a name, then add tasks to each phase with **Add a Task**. Add a phase of your own with **Add a Phase**.
-</Step>
-<Step title="Edit">
-Change anything and choose **Save Template**. Projects already started from the template are not changed.
-</Step>
-<Step title="Remove">
-Removes the template from the list. Projects already started from it keep their tasks.
-</Step>
-</Steps>
+The template's name is at the top. Choose the pencil to change it. The word **Default** shows beside the studio's default template. Projects with dates, and projects from a signed agreement, are planned from that one. The menu beside **Help** has **Duplicate**, **Set as Default** and **Delete**.
 
-Each task can carry a checklist, one step per line, and tags.
+<ScreenMap label="The tabs in a template" items={[
+  { name: "Timeline", text: "The phases as bars across the weeks, then the phases and their tasks below.", icon: "calendar" },
+  { name: "Tasks", text: "Every task in one table. Choose a phase to show only its tasks.", icon: "list-checks" },
+  { name: "Settings", text: "The name, the description, the studio default and Delete.", icon: "square-pen" },
+]} />
+
+## The Timeline
+
+Each phase is a bar. The bar starts the week the phase starts, and its length is how long the phase runs. The total length of the template shows at the top, such as **22 weeks**. Small diamonds mark **Installation** and **Target Completion**.
+
+- Drag a bar to move the phase.
+- Drag either end of a bar to make the phase longer or shorter.
+- On a keyboard, choose a bar and use the Left and Right arrows to move it a week. Hold Shift to change its length.
+
+## Phases and Tasks
+
+The phases are listed on the left. Choose one to edit it on the right. Drag the handle beside a phase to change the order, or use the Up and Down arrows on the handle. **Add Phase** is at the bottom. On a phone, the phases are a list to choose from.
+
+For each phase you can set:
+
+- **Phase Name** and **Stage**
+- **Starts on Week**, counted from week 1 of the project
+- **Length**
+
+Weeks are used unless you choose days beside the number.
+
+Each task is one row. Type the task, the days until it is due, and whether those days count from the start of the phase or of the project. Then choose who does it. To add a task, type it in the box at the bottom and press Enter. The arrow on a row opens more: how many days the task takes, its priority, its tags and a checklist with one step per line. On a phone, each task is a card.
+
+## Saving
+
+Nothing is saved until you choose **Save Template**. The bar at the bottom of the screen shows **No Changes**, **Unsaved Changes** or **Saved**. **Undo Changes** goes back to the last save. Projects already started from a template do not change when you change the template.
 
 ## Saving a Project as a Template
 

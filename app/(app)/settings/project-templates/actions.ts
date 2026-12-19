@@ -7,7 +7,7 @@ import { db } from "@/lib/db";
 import { audit } from "@/lib/db/audit";
 import { taskTemplates } from "@/lib/db/schema";
 import { listDesigners } from "@/lib/projects/designers";
-import { savePlanningSettings } from "@/lib/planning/server";
+import { savePlanningSettings, setDefaultTemplate } from "@/lib/planning/server";
 import { getTemplate } from "@/lib/tasks/templates-server";
 import { templateSchema } from "@/lib/validation/tasks";
 
@@ -59,3 +59,25 @@ export async function savePlanningDefaults(input: unknown) {
   await savePlanningSettings(ctx.studio.id, ctx.user.id, parsed.data.leadTimeWeeks * 7);
   return { ok: true as const };
 }
+
+/** A copy of a template, as it was last saved, named so it can be told apart. */
+export async function duplicateTemplate(templateId: string) {
+  const ctx = await requirePermission("studio.manage_team");
+  const template = z.uuid().safeParse(templateId).success ? await getTemplate(ctx.studio.id, templateId) : null;
+  if (!template) return gone;
+  const name = `${template.name} Copy`.slice(0, 80);
+  const [row] = await db.insert(taskTemplates).values({ studioId: ctx.studio.id, name, description: template.description, content: template.content, createdBy: ctx.user.id }).returning({ id: taskTemplates.id });
+  await audit({ studioId: ctx.studio.id, userId: ctx.user.id, action: "task.template_added", targetType: "studio", targetId: ctx.studio.id, meta: { name, copiedFrom: template.name } });
+  return { ok: true as const, id: row.id };
+}
+
+/** Makes a template the studio's default: projects with dates and signed agreements are planned from it. */
+export async function makeDefaultTemplate(templateId: string) {
+  const ctx = await requirePermission("studio.manage_team");
+  const template = z.uuid().safeParse(templateId).success ? await getTemplate(ctx.studio.id, templateId) : null;
+  if (!template) return gone;
+  await setDefaultTemplate(ctx.studio.id, ctx.user.id, template.id);
+  await audit({ studioId: ctx.studio.id, userId: ctx.user.id, action: "task.template_default", targetType: "studio", targetId: ctx.studio.id, meta: { name: template.name } });
+  return { ok: true as const };
+}
+

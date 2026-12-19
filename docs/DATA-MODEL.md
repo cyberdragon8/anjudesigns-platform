@@ -1697,6 +1697,7 @@ The studio's planning defaults. One row per studio, made the first time it is sa
 |---|---|---|---|
 | `studio_id` | uuid | PK, FK to `studios.id` | On delete: cascade. |
 | `default_lead_time_days` | integer |  | Default 56. Used for an item whose supplier has no lead time. |
+| `default_template_id` | uuid | FK to `task_templates.id` | Optional. On delete: set null. The studio's default template, which projects are planned from. Empty means the Standard Residential Project. |
 | `updated_by` | text | FK to `users.id` | Optional. On delete: set null. |
 | `updated_at` | timestamptz |  |  |
 

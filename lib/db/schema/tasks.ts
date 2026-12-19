@@ -147,6 +147,8 @@ export const planningSettings = pgTable("planning_settings", {
     .primaryKey()
     .references(() => studios.id, { onDelete: "cascade" }),
   defaultLeadTimeDays: integer("default_lead_time_days").notNull().default(56),
+  // The template the studio starts projects from and plans signed projects with. Empty means the Standard Residential Project.
+  defaultTemplateId: uuid("default_template_id").references(() => taskTemplates.id, { onDelete: "set null" }),
   updatedBy: text("updated_by").references(() => users.id, { onDelete: "set null" }),
   updatedAt: stamp("updated_at").notNull().defaultNow(),
 });
