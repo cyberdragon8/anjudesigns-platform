@@ -2,7 +2,7 @@
 
 import { Check, Clock, Lock, TriangleAlert } from "lucide-react";
 import Link from "next/link";
-import { useState } from "react";
+import { useId, useState } from "react";
 import { chooseOption, deleteSlot, removeOption } from "@/app/(app)/projects/selection-actions";
 import { Button } from "@/components/ui/button";
 import { ConfirmInline } from "@/components/ui/confirm-inline";
@@ -12,8 +12,10 @@ import { itemStatus, marginRate, statusLabels, type ItemView, type OptionView, t
 import { cn } from "@/lib/utils";
 import { quietLink } from "./bits";
 import { Drawer } from "./drawer";
-import { CatalogueSearch, ItemForm } from "./item-form";
-import { useSchedule } from "./schedule-context";
+import { ComponentsPanel } from "./components-panel";
+import { ItemForm, OptionSearch } from "./item-form";
+import { RoomsPanel } from "./rooms-panel";
+import { useSchedule, type DrawerTab } from "./schedule-context";
 
 type Held = { toOptionId: string | null; proceedLabel: string; run: () => void };
 
@@ -108,15 +110,19 @@ function OptionCard({ item, option, guard }: { item: ItemView; option: OptionVie
   );
 }
 
+const tabLabels: Record<DrawerTab, string> = { options: "Options", details: "Details", rooms: "Rooms", components: "Components" };
+
 /**
- * Everything about choosing a product for one item, in a drawer beside the schedule: the options as picture cards,
- * finding more from the catalogue, a link or products like one already there, and editing or removing the item.
+ * Everything about one item, in a drawer beside the schedule so the table stays put. Options are the products being
+ * considered, as picture cards, with ways to find more. Details holds its code, schedule and specification. Rooms
+ * holds how many are in each room, and Components what it is made from.
  */
-export function OptionsDrawer({ room, item, finding, notice, editing, removing, onEditing, onFind, onClose }: { room: RoomView | null; item: ItemView | null; finding: boolean; notice: string | null; editing: boolean; /** Opened to remove the item, so it asks for confirmation straight away. */ removing: boolean; onEditing: (editing: boolean) => void; onFind: () => void; onClose: () => void }) {
-  const { projectId, canSeeCosts, change } = useSchedule();
+export function OptionsDrawer({ room, item, finding, notice, tab, removing, onTab, onFind, onClose }: { room: RoomView | null; item: ItemView | null; finding: boolean; notice: string | null; tab: DrawerTab; /** Opened to remove the item, so it asks for confirmation straight away. */ removing: boolean; onTab: (tab: DrawerTab) => void; onFind: () => void; onClose: () => void }) {
+  const { projectId, canSeeCosts, change, view } = useSchedule();
   // A change to an approved item that is waiting on the designer's answer: raise a variation, or go ahead.
   const [held, setHeld] = useState<Held | null>(null);
   const [confirming, setConfirming] = useState(removing);
+  const tabsId = useId();
   if (!item || !room) return <Drawer open={false} onClose={onClose} title="Options">{null}</Drawer>;
 
   // Runs a change straight away, unless the client approved what is selected. Then it asks first.
@@ -126,6 +132,8 @@ export function OptionsDrawer({ room, item, finding, notice, editing, removing, 
     setConfirming(false);
     onClose();
   };
+  const tabs: DrawerTab[] = ["options", "details", ...(view.rooms.length > 1 ? (["rooms"] as const) : []), ...(canSeeCosts ? (["components"] as const) : [])];
+  const count: Partial<Record<DrawerTab, number>> = { options: item.options.length, rooms: item.placements.length ? item.placements.length + 1 : 0, components: item.components.length };
 
   return (
     <Drawer
@@ -135,14 +143,14 @@ export function OptionsDrawer({ room, item, finding, notice, editing, removing, 
       title={item.name}
       description={
         <span>
-          {statusLabels[itemStatus(item)]}, quantity {item.quantity}
+          {[item.docCode, statusLabels[itemStatus(item)], `quantity ${item.quantity}`].filter(Boolean).join(", ")}
           {item.notes ? `. ${item.notes}` : ""}
         </span>
       }
       footer={
-        editing ? null : (
+        tab === "details" ? null : (
           <div className="flex flex-wrap items-center gap-x-5 gap-y-1">
-            <button type="button" className={quietLink} onClick={() => onEditing(true)}>
+            <button type="button" className={quietLink} onClick={() => onTab("details")}>
               Edit Item
             </button>
             {confirming ? (
@@ -173,16 +181,26 @@ export function OptionsDrawer({ room, item, finding, notice, editing, removing, 
         )
       }
     >
-      {editing ? (
-        <ItemForm projectId={projectId} roomId={room.id} slotId={item.id} initial={{ name: item.name, quantity: String(item.quantity), searchTerms: item.searchTerms, notes: item.notes, clientPrice: item.clientPrice }} canSeeCosts={canSeeCosts} onDone={() => onEditing(false)} />
-      ) : (
-        <div className="grid gap-6">
-          {notice ? (
-            <p role="status" className="rounded-lg border-l-2 border-brand bg-card px-4 py-3 text-sm">
-              {notice}
-            </p>
-          ) : null}
-          {held ? (
+      <div role="tablist" aria-label="Parts of this item" className="-mt-1 mb-5 flex gap-5 border-b border-border/70">
+        {tabs.map((t) => (
+          <button
+            key={t}
+            type="button"
+            role="tab"
+            id={`${tabsId}-${t}`}
+            aria-selected={tab === t}
+            onClick={() => onTab(t)}
+            className={cn("-mb-px inline-flex h-10 items-center gap-1.5 border-b-2 text-sm outline-none transition-colors focus-visible:ring-3 focus-visible:ring-ring/50 pointer-coarse:h-11", tab === t ? "border-foreground font-semibold text-foreground" : "border-transparent font-medium text-muted-foreground hover:text-foreground")}
+          >
+            {tabLabels[t]}
+            {count[t] ? <span className="text-xs font-normal text-muted-foreground">{count[t]}</span> : null}
+          </button>
+        ))}
+      </div>
+
+      <div role="tabpanel" aria-labelledby={`${tabsId}-${tab}`}>
+        {held ? (
+          <div className="mb-5">
             <VariationPrompt
               projectId={projectId}
               slotId={item.id}
@@ -195,43 +213,58 @@ export function OptionsDrawer({ room, item, finding, notice, editing, removing, 
                 setHeld(null);
               }}
             />
-          ) : null}
+          </div>
+        ) : null}
+        {tab === "details" ? (
+          <ItemForm key={item.id} roomId={room.id} item={item} onDone={() => onTab("options")} />
+        ) : tab === "rooms" ? (
+          <RoomsPanel key={`${item.id}:${item.quantity}:${item.placements.map((p) => `${p.roomId}=${p.quantity}`).join(",")}`} item={item} />
+        ) : tab === "components" ? (
+          <ComponentsPanel item={item} />
+        ) : (
+          <div className="grid gap-6">
+            {notice ? (
+              <p role="status" className="rounded-lg border-l-2 border-brand bg-card px-4 py-3 text-sm">
+                {notice}
+              </p>
+            ) : null}
 
-          {item.options.length ? (
-            <ul aria-label={`Options for ${item.name}`} className="grid gap-4 sm:grid-cols-2">
-              {item.options.map((o) => (
-                <OptionCard key={o.id} item={item} option={o} guard={guard} />
-              ))}
-            </ul>
-          ) : finding ? null : (
-            <p className="text-sm leading-relaxed text-muted-foreground">No products are being considered for this item yet. Find products that suit the room, or add one yourself below.</p>
-          )}
-          {finding ? (
-            <p role="status" className="text-sm text-muted-foreground">
-              Finding products in your catalogue that suit this room. This can take a few seconds.
-            </p>
-          ) : null}
+            {item.options.length ? (
+              <ul aria-label={`Options for ${item.name}`} className="grid gap-4 sm:grid-cols-2">
+                {item.options.map((o) => (
+                  <OptionCard key={o.id} item={item} option={o} guard={guard} />
+                ))}
+              </ul>
+            ) : finding ? null : (
+              <p className="text-sm leading-relaxed text-muted-foreground">No products are being considered for this item yet. Find products that suit the room, or add one yourself below.</p>
+            )}
+            {finding ? (
+              <p role="status" className="text-sm text-muted-foreground">
+                Finding products in your catalogue that suit this room. This can take a few seconds.
+              </p>
+            ) : null}
 
-          <section aria-label="Add products" className="grid gap-4 border-t border-border/70 pt-5">
-            <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2">
-              <div className="min-w-0">
-                <h3 className="font-sans text-sm font-semibold">Add Products</h3>
-                <p className="text-[13px] text-muted-foreground">Shortlist products from your catalogue that match the item and the room&apos;s style.</p>
+            <section aria-label="Add products" className="grid gap-4 border-t border-border/70 pt-5">
+              <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2">
+                <div className="min-w-0">
+                  <h3 className="font-sans text-sm font-semibold">Add Products</h3>
+                  <p className="text-[13px] text-muted-foreground">Shortlist products from your catalogue that match the item and the room&apos;s style.</p>
+                </div>
+                <Button type="button" variant="outline" className="pointer-coarse:h-11" disabled={finding} onClick={onFind}>
+                  {finding ? "Finding" : item.options.length ? "Find More Products" : "Find Products"}
+                </Button>
               </div>
-              <Button type="button" variant="outline" className="pointer-coarse:h-11" disabled={finding} onClick={onFind}>
-                {finding ? "Finding" : item.options.length ? "Find More Products" : "Find Products"}
-              </Button>
-            </div>
-            <CatalogueSearch projectId={projectId} slotId={item.id} />
-            <p className="text-sm text-muted-foreground">
-              Found it on a supplier&apos;s website?{" "}
-              <Link href={`/catalogue/add-from-link?project=${projectId}&slot=${item.id}`} className="font-medium text-foreground underline underline-offset-4" aria-label={`Add a product from a link for ${item.name}`}>
-                Add From a Link
-              </Link>
-            </p>
-          </section>
-        </div>
-      )}
+              <OptionSearch projectId={projectId} slotId={item.id} />
+              <p className="text-sm text-muted-foreground">
+                Found it on a supplier&apos;s website?{" "}
+                <Link href={`/catalogue/add-from-link?project=${projectId}&slot=${item.id}`} className="font-medium text-foreground underline underline-offset-4" aria-label={`Add a product from a link for ${item.name}`}>
+                  Add From a Link
+                </Link>
+              </p>
+            </section>
+          </div>
+        )}
+      </div>
     </Drawer>
   );
 }

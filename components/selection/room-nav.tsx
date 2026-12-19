@@ -105,7 +105,7 @@ function Meter({ room, className }: { room: NavRoom; className?: string }) {
 }
 
 /** The list of rooms down the left on a wide screen, each with its selected total against its budget. */
-export function RoomRail({ rooms, active, collapsed, onCollapsed }: { rooms: NavRoom[]; active: string | null; collapsed: boolean; onCollapsed: (next: boolean) => void }) {
+export function RoomRail({ rooms, active, collapsed, onCollapsed, label = "Rooms" }: { rooms: NavRoom[]; active: string | null; collapsed: boolean; onCollapsed: (next: boolean) => void; label?: string }) {
   const list = useRef<HTMLUListElement>(null);
   // Keep the current room in view inside the rail when the rail itself has to scroll.
   useEffect(() => {
@@ -118,10 +118,10 @@ export function RoomRail({ rooms, active, collapsed, onCollapsed }: { rooms: Nav
   }, [active]);
 
   return (
-    <nav aria-label="Rooms" className={cn("flex min-h-0 flex-col", collapsed ? "w-11" : "w-[11.5rem]")}>
+    <nav aria-label={label} className={cn("flex min-h-0 flex-col", collapsed ? "w-11" : "w-[11.5rem]")}>
       <div className={cn("mb-1 flex items-center", collapsed ? "justify-center" : "justify-between pl-2.5")}>
-        {collapsed ? null : <p className="eyebrow">Rooms</p>}
-        <IconButton label={collapsed ? "Show Room Names" : "Collapse Rooms to Icons"} aria-expanded={!collapsed} onClick={() => onCollapsed(!collapsed)}>
+        {collapsed ? null : <p className="eyebrow">{label}</p>}
+        <IconButton label={collapsed ? "Show Names" : "Collapse to Icons"} aria-expanded={!collapsed} onClick={() => onCollapsed(!collapsed)}>
           {collapsed ? <PanelLeftOpen aria-hidden /> : <PanelLeftClose aria-hidden />}
         </IconButton>
       </div>
@@ -178,7 +178,7 @@ export function RoomRail({ rooms, active, collapsed, onCollapsed }: { rooms: Nav
 }
 
 /** Rooms in one row that scrolls sideways, for tablets and phones, with a Jump to Room list beside it. */
-export function RoomStrip({ rooms, active }: { rooms: NavRoom[]; active: string | null }) {
+export function RoomStrip({ rooms, active, label = "Rooms", jumpLabel = "Jump to Room" }: { rooms: NavRoom[]; active: string | null; label?: string; jumpLabel?: string }) {
   const scroller = useRef<HTMLDivElement>(null);
   const [edges, setEdges] = useState({ left: false, right: false });
 
@@ -219,7 +219,7 @@ export function RoomStrip({ rooms, active }: { rooms: NavRoom[]; active: string 
   return (
     <div className="flex min-w-0 items-center gap-1">
       <label className="relative shrink-0">
-        <span className="sr-only">Jump to Room</span>
+        <span className="sr-only">{jumpLabel}</span>
         <select
           value={active ?? ""}
           onChange={(e) => goToRoom(e.target.value)}
@@ -232,10 +232,10 @@ export function RoomStrip({ rooms, active }: { rooms: NavRoom[]; active: string 
           ))}
         </select>
       </label>
-      <IconButton label="Earlier Rooms" disabled={!edges.left} onClick={() => nudge(-1)} className="max-sm:hidden">
+      <IconButton label={`Earlier ${label}`} disabled={!edges.left} onClick={() => nudge(-1)} className="max-sm:hidden">
         <ChevronLeft aria-hidden />
       </IconButton>
-      <nav aria-label="Rooms" className="min-w-0 flex-1">
+      <nav aria-label={label} className="min-w-0 flex-1">
         <div ref={scroller} data-scroll-x className="overflow-x-auto overscroll-x-contain [scrollbar-width:none] [&::-webkit-scrollbar]:hidden" style={{ maskImage: mask, WebkitMaskImage: mask }}>
           <ul className="flex w-max items-stretch gap-1">
             {rooms.map((room) => {
@@ -262,7 +262,7 @@ export function RoomStrip({ rooms, active }: { rooms: NavRoom[]; active: string 
           </ul>
         </div>
       </nav>
-      <IconButton label="Later Rooms" disabled={!edges.right} onClick={() => nudge(1)} className="max-sm:hidden">
+      <IconButton label={`Later ${label}`} disabled={!edges.right} onClick={() => nudge(1)} className="max-sm:hidden">
         <ChevronRight aria-hidden />
       </IconButton>
     </div>

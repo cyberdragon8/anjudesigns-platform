@@ -396,12 +396,12 @@ describe("view configuration", () => {
     const config = { ...presetConfig(), columns: ["image", "item", "cost", "margin", "nonsense", "f:spec.rug.pile", "f:custom.gone", "item"] };
     expect(viewColumns(config, { canSeeCosts: true, fields }).map((c) => c.key)).toEqual(["image", "item", "cost", "margin", "f:spec.rug.pile"]);
     expect(viewColumns(config, { canSeeCosts: false, fields }).map((c) => c.key)).toEqual(["image", "item", "f:spec.rug.pile"]);
-    expect(viewColumns({ ...presetConfig("financial") }, { canSeeCosts: false, fields }).map((c) => c.key)).toEqual(["code", "item", "qty", "each", "price", "budgetShare"]);
+    expect(viewColumns({ ...presetConfig("financial") }, { canSeeCosts: false, fields }).map((c) => c.key)).toEqual(["code", "item", "qty", "price", "budgetShare"]);
     // Item is put back if a saved view lost it.
     expect(viewColumns({ ...presetConfig(), columns: ["qty"] }, { canSeeCosts: true, fields }).map((c) => c.key)).toEqual(["item", "qty"]);
     expect(availableColumns({ canSeeCosts: false, fields }).some((c) => c.costOnly)).toBe(false);
     expect(resolveColumns(["item", "item"], { canSeeCosts: true, fields })).toHaveLength(1);
-    expect(tableMinWidth(resolveColumns(["item", "qty"], { canSeeCosts: true, fields }))).toBe(12 + 4 + 9.25);
+    expect(tableMinWidth(resolveColumns(["item", "qty"], { canSeeCosts: true, fields }))).toBe(9.5 + 4 + 9.25);
   });
   it("reads a saved configuration back and forgives a broken one", () => {
     expect(readConfig(null)).toEqual(presetConfig());

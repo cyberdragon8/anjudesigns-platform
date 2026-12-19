@@ -253,6 +253,25 @@ export function describeActivity(entry: ActivityEntry, ctx: ActivityContext): Ac
       to(`${base}/schedule`, "View Selections");
       break;
     }
+    case "schedule.items_numbered": {
+      const count = num(meta.count);
+      text = `${who} gave ${count ? plural(count, "item", "items") : "items"} a document code`;
+      to(`${base}/schedule`, "View Selections");
+      break;
+    }
+    case "schedule.component_added": {
+      const slot = str(meta.slot);
+      const name = str(meta.name);
+      text = `${who} added ${name ?? "a component"} to ${slot ?? "an item"}`;
+      to(`${base}/schedule`, "View Selections");
+      break;
+    }
+    case "schedule.imported": {
+      const count = num(meta.count);
+      text = `${who} imported ${count ? plural(count, "item", "items") : "items"} into the selections from a spreadsheet`;
+      to(`${base}/schedule`, "View Selections");
+      break;
+    }
     case "schedule.options_found": {
       const count = num(meta.count);
       const slot = str(meta.slot);
