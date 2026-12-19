@@ -51,7 +51,7 @@ test("search: Cmd K finds a project and a product, and Quick View adds a product
   // Cmd K or Ctrl K opens Search from anywhere. Arrows move through results and Enter opens one.
   await page.goto("/dashboard");
   await expect(page.getByRole("heading", { level: 1 }).filter(shown)).toBeVisible();
-  const palette = page.getByRole("dialog", { name: "Search" });
+  const palette = page.getByRole("dialog", { name: "Assistant" });
   // The shortcut is listened for once the page has finished loading, so keep trying until it opens.
   await expect(async () => {
     await page.keyboard.press("ControlOrMeta+k");
@@ -183,5 +183,5 @@ test("clients get no search", async ({ page }) => {
   await signIn(page, people.client.email);
   await expect(button(page, "Search")).toHaveCount(0);
   await page.keyboard.press("ControlOrMeta+k");
-  await expect(page.getByRole("dialog", { name: "Search" })).toHaveCount(0);
+  await expect(page.getByRole("dialog", { name: "Assistant" })).toHaveCount(0);
 });

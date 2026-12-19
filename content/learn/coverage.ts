@@ -55,6 +55,7 @@ export const exemptRoutes: Record<string, string> = {
   "/projects/[projectId]/settings": "New project page, lesson step to follow with the next capture",
   "/projects/[projectId]/team": "New project page, lesson step to follow with the next capture",
   "/settings/accounting": "Covered by its help article",
+  "/settings/assistant": "Covered by the Search help article",
   "/settings/clipper": "Covered by its help article",
   "/settings/email": "Covered by its help article",
   "/settings/email/log": "Covered by its help article",

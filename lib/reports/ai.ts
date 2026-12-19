@@ -10,7 +10,7 @@ import type { Figure, ReportInput, ReportResult } from "./types";
 
 // AI Usage: what the AI did for the studio each month, counted from the records each piece of work leaves behind.
 // Only finished work counts: renders that are ready, schemes that were proposed, documents and plans that were read.
-// Ask AI questions are counted from when the count started being kept (18 December 2026).
+// Assistant questions are counted from when the count started being kept (18 December 2026).
 
 export const ASK_ACTION = "ask.question";
 
@@ -19,7 +19,7 @@ export type AiMeasure = { key: string; label: string; sub: string };
 export const aiMeasures: AiMeasure[] = [
   { key: "renders", label: "Renders", sub: "Photoreal room pictures" },
   { key: "schemes", label: "Room Schemes", sub: "Ways to furnish a room" },
-  { key: "questions", label: "Ask AI Questions", sub: "Questions answered" },
+  { key: "questions", label: "Assistant Questions", sub: "Questions answered" },
   { key: "documents", label: "Documents Read", sub: "Proposals and briefs read" },
   { key: "plans", label: "Floor Plans Read", sub: "Rooms measured from plans" },
   { key: "visits", label: "Site Visits Written Up", sub: "Notes turned into drafts" },

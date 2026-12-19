@@ -1,5 +1,6 @@
 "use server";
 
+import { reindexSoon } from "@/lib/knowledge/sync";
 import { and, eq, inArray } from "drizzle-orm";
 import { z } from "zod";
 import { requirePermission, type StudioContext } from "@/lib/auth/session";
@@ -42,6 +43,7 @@ async function startProcessing(ctx: StudioContext, meetingId: string) {
 // Creates the meeting record. Typed notes are summarised straight away. A recording or an upload starts in
 // capturing, takes its audio, and is processed when the designer says it is finished.
 export async function createMeeting(projectId: string, input: unknown) {
+  reindexSoon({ type: "meeting", projectId });
   const parsed = newMeetingSchema.safeParse(input);
   if (!parsed.success) return invalid(parsed.error);
   const ctx = await requirePermission("projects.manage");
@@ -87,6 +89,7 @@ export async function registerMeetingAudio(input: unknown) {
 }
 
 export async function saveMeetingNotes(meetingId: string, input: unknown) {
+  reindexSoon({ type: "meeting", id: meetingId });
   const parsed = meetingNotesSchema.safeParse(input);
   if (!parsed.success) return invalid(parsed.error);
   const s = await scopeMeeting(meetingId);
@@ -99,6 +102,7 @@ export async function saveMeetingNotes(meetingId: string, input: unknown) {
 // Sends the meeting to be transcribed and summarised. Used when a recording or upload is finished, to try again
 // after a failure, and to summarise again after the notes were edited.
 export async function processMeeting(meetingId: string, input?: unknown) {
+  reindexSoon({ type: "meeting", id: meetingId });
   const s = await scopeMeeting(meetingId);
   if (!s) return gone;
   if (s.meeting.status === "processing") return { ok: true as const };
@@ -116,6 +120,7 @@ export async function processMeeting(meetingId: string, input?: unknown) {
 }
 
 export async function saveMeetingSummary(meetingId: string, input: unknown) {
+  reindexSoon({ type: "meeting", id: meetingId });
   const parsed = meetingSummarySchema.safeParse(input);
   if (!parsed.success) return invalid(parsed.error);
   const s = await scopeMeeting(meetingId);
@@ -136,6 +141,7 @@ const saveDraft = (ctx: StudioContext, meetingId: string, draft: MeetingDraft) =
 // Applies one proposed change to the brief, with the wording the designer approved. The change is worked out
 // again against the brief as it is now, so an edit made since the meeting is never overwritten blindly.
 export async function acceptBriefChange(meetingId: string, input: unknown) {
+  reindexSoon({ type: "meeting", id: meetingId });
   const parsed = acceptBriefChangeSchema.safeParse(input);
   if (!parsed.success) return invalid(parsed.error);
   const s = await readyDraft(meetingId);
@@ -242,6 +248,7 @@ export async function deleteMeetingAudio(meetingId: string) {
 
 // Removes the transcript, here and on each part of the recording. The summary and accepted items are kept.
 export async function deleteMeetingTranscript(meetingId: string) {
+  reindexSoon({ type: "meeting", id: meetingId });
   const s = await scopeMeeting(meetingId);
   if (!s) return gone;
   if (s.meeting.status === "processing") return fail("This meeting is being summarised. Wait for it to finish first.");
@@ -253,6 +260,7 @@ export async function deleteMeetingTranscript(meetingId: string) {
 
 // Removes the meeting with its audio, transcript and draft. Brief changes and tasks already accepted stay on the project.
 export async function deleteMeeting(meetingId: string) {
+  reindexSoon({ type: "meeting", id: meetingId });
   const s = await scopeMeeting(meetingId);
   if (!s) return gone;
   await removeAudio(s.ctx, meetingId);

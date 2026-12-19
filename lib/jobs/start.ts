@@ -2,6 +2,7 @@ import "server-only";
 import { after } from "next/server";
 import { start } from "workflow/api";
 import type { PieceNeed } from "@/lib/schemes/propose";
+import { knowledgeSweepWorkflow } from "@/workflows/knowledge";
 import { meetingNotesWorkflow, weeklySummariesWorkflow } from "@/workflows/assistants";
 import { analyseImagesWorkflow, catalogueUpkeepWorkflow, proposeSchemesWorkflow, readDocumentWorkflow, readPlanWorkflow, renderWorkflow, repickSchemeWorkflow, siteVisitWorkflow } from "@/workflows/jobs";
 
@@ -26,5 +27,7 @@ export const jobs = {
   processSiteVisit: (studioId: string, visitId: string) => launch(siteVisitWorkflow, [studioId, visitId]),
   processMeeting: (studioId: string, meetingId: string) => launch(meetingNotesWorkflow, [studioId, meetingId]),
   weeklySummaries: (weekStart: string) => launch(weeklySummariesWorkflow, [weekStart]),
+  // The assistant's knowledge index: every studio when studioId is null (nightly), or one studio (Rebuild Search Index).
+  knowledgeSweep: (studioId: string | null) => launch(knowledgeSweepWorkflow, [studioId]),
   repickScheme: (studioId: string, schemeId: string, needs: PieceNeed[], steer: string | null) => launch(repickSchemeWorkflow, [studioId, schemeId, needs, steer]),
 };

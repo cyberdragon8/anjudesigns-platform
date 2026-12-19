@@ -1,13 +1,35 @@
 import { createUIMessageStream } from "ai";
-import { articlesFor } from "@/content/help/registry";
+import { articlesFor, helpArticles } from "@/content/help/registry";
 import type { StudioRole } from "@/lib/auth/permissions";
+import type { KnowledgeHit } from "@/lib/knowledge/types";
+import { sourcesOf } from "./records";
 import { hrefs, matchHelp } from "./shape";
 import type { AskUIMessage } from "./types";
 
-// The answer Ask AI gives when AI is switched off for tests and local work (AI_MOCK=1). Always the same words,
-// with a link to a help article every studio has, so browser tests can follow it. No network call, no database.
+// The assistant when AI is switched off for tests and local work (AI_MOCK=1). Retrieval reads only the help
+// registry and the answer is always the same words, with a link to a help article every studio has, so browser
+// tests can follow it. No network call, no database.
 
 export const MOCK_HELP = { slug: "search", title: "Search and Quick Actions" } as const;
+export const MOCK_FOLLOW_UPS = ["What is due this week?", "Which emails need a reply?", "How do I add a supplier?"];
+
+/** What retrieval finds when AI is off: the Search help article first, then help articles that match. */
+export function mockRetrieve(question: string, role: StudioRole): KnowledgeHit[] {
+  const list = articlesFor(role);
+  const first = helpArticles.find((a) => a.slug === MOCK_HELP.slug)!;
+  const matched = matchHelp(list, question, 3).filter((a) => a.slug !== first.slug);
+  return [first, ...matched].map((a) => ({
+    id: `help:${a.slug}:0`,
+    sourceType: "help",
+    sourceId: a.slug,
+    projectId: null,
+    projectName: null,
+    visibility: a.audience === "studio" ? "team" : "client",
+    title: a.title,
+    url: hrefs.help(a.slug),
+    text: a.summary,
+  }));
+}
 
 /** The canned answer, in the pieces it is streamed in. */
 export function mockAnswerChunks(question: string): string[] {
@@ -17,8 +39,8 @@ export function mockAnswerChunks(question: string): string[] {
     "",
     `You asked: **${asked}**`,
     "",
-    "- Answers come from your studio's own projects, rooms, catalogue and suppliers.",
-    "- Projects, rooms, products, suppliers and help articles are linked so you can open them.",
+    "- Answers come from your studio's own projects, emails, tasks, suppliers and help.",
+    "- Every record the answer uses is linked, and shown as a source card below.",
     "",
     `Read [${MOCK_HELP.title}](${hrefs.help(MOCK_HELP.slug)}) to learn more.`,
   ].join("\n");
@@ -26,17 +48,13 @@ export function mockAnswerChunks(question: string): string[] {
   return text.match(/\S+\s*|\s+/g) ?? [text];
 }
 
-/** The canned answer as the same stream the real assistant sends: a help lookup, the words, then one suggested button. */
-export function mockAskStream(question: string, role: StudioRole, opts: { delayMs?: number; signal?: AbortSignal } = {}) {
+/** The canned answer as the same stream the real assistant sends: sources, the words, a suggested button, then follow ups. */
+export function mockAskStream(question: string, role: StudioRole, opts: { delayMs?: number; signal?: AbortSignal; messageId?: string } = {}) {
   const delay = opts.delayMs ?? 0;
   return createUIMessageStream<AskUIMessage>({
     execute: async ({ writer }) => {
-      writer.write({ type: "start" });
-      writer.write({ type: "start-step" });
-      const articles = matchHelp(articlesFor(role), question, 3).map((a) => ({ slug: a.slug, title: a.title, summary: a.summary, href: hrefs.help(a.slug) }));
-      writer.write({ type: "tool-input-available", toolCallId: "mock-help", toolName: "searchHelp", input: { query: question } });
-      writer.write({ type: "tool-output-available", toolCallId: "mock-help", output: { articles, topArticleText: null } });
-      writer.write({ type: "finish-step" });
+      writer.write({ type: "start", messageId: opts.messageId });
+      writer.write({ type: "data-sources", id: "sources", data: sourcesOf(mockRetrieve(question, role)) });
       writer.write({ type: "start-step" });
       writer.write({ type: "text-start", id: "mock-text" });
       for (const delta of mockAnswerChunks(question)) {
@@ -49,6 +67,7 @@ export function mockAskStream(question: string, role: StudioRole, opts: { delayM
       writer.write({ type: "tool-input-available", toolCallId: "mock-action", toolName: "suggestAction", input: action });
       writer.write({ type: "tool-output-available", toolCallId: "mock-action", output: action });
       writer.write({ type: "finish-step" });
+      writer.write({ type: "data-followups", id: "followups", data: MOCK_FOLLOW_UPS });
       writer.write({ type: "finish", finishReason: "stop" });
     },
   });

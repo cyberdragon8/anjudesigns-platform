@@ -1,5 +1,6 @@
 "use server";
 
+import { reindexSoon } from "@/lib/knowledge/sync";
 import { and, eq, inArray, ne } from "drizzle-orm";
 import { z } from "zod";
 import { can } from "@/lib/auth/permissions";
@@ -37,6 +38,7 @@ const withinLimit = (ctx: StudioContext) => allowRequest(`xero:${ctx.user.id}`, 
 const busy = fail("That is a lot of requests to Xero in a short time. Wait a minute and try again.");
 
 export async function createInvoice(projectId: string, input: unknown, marginAck?: unknown) {
+  reindexSoon({ type: "invoice", projectId });
   const parsed = newInvoiceSchema.safeParse(input);
   if (!parsed.success) return invalid(parsed.error);
   const s = await scope(projectId);
@@ -73,6 +75,7 @@ export async function createInvoice(projectId: string, input: unknown, marginAck
 }
 
 export async function sendInvoiceToXero(projectId: string, invoiceId: string) {
+  reindexSoon({ type: "invoice", id: invoiceId });
   const s = await scope(projectId);
   if (!s || !uuid.safeParse(invoiceId).success) return missing;
   const [invoice] = await db.select().from(invoices).where(and(eq(invoices.studioId, s.ctx.studio.id), eq(invoices.projectId, projectId), eq(invoices.id, invoiceId))).limit(1);
@@ -92,6 +95,7 @@ export async function sendInvoiceToXero(projectId: string, invoiceId: string) {
 
 // Only a draft can be deleted here. Once it is in Xero it is voided there, and that shows here.
 export async function deleteInvoice(projectId: string, invoiceId: string) {
+  reindexSoon({ type: "invoice", id: invoiceId });
   const s = await scope(projectId);
   if (!s || !uuid.safeParse(invoiceId).success) return missing;
   const removed = await db.delete(invoices).where(and(eq(invoices.studioId, s.ctx.studio.id), eq(invoices.projectId, projectId), eq(invoices.id, invoiceId), eq(invoices.status, "draft"))).returning({ id: invoices.id });
@@ -101,6 +105,7 @@ export async function deleteInvoice(projectId: string, invoiceId: string) {
 }
 
 export async function createBill(projectId: string, input: unknown) {
+  reindexSoon({ type: "bill", projectId });
   const parsed = newBillSchema.safeParse(input);
   if (!parsed.success) return invalid(parsed.error);
   const s = await scope(projectId);
@@ -130,6 +135,7 @@ async function billIn(s: NonNullable<Awaited<ReturnType<typeof scope>>>, project
 }
 
 export async function sendBillToXero(projectId: string, billId: string) {
+  reindexSoon({ type: "bill", id: billId });
   const s = await scope(projectId);
   const bill = s ? await billIn(s, projectId, billId) : null;
   if (!s || !bill) return missing;
@@ -146,6 +152,7 @@ export async function sendBillToXero(projectId: string, billId: string) {
 
 // Approving a bill says it is right and can be paid. Only studio admins can.
 export async function approveBill(projectId: string, billId: string) {
+  reindexSoon({ type: "bill", id: billId });
   const s = await scope(projectId);
   const bill = s ? await billIn(s, projectId, billId) : null;
   if (!s || !bill) return missing;
@@ -162,6 +169,7 @@ export async function approveBill(projectId: string, billId: string) {
 }
 
 export async function deleteBill(projectId: string, billId: string) {
+  reindexSoon({ type: "bill", id: billId });
   const s = await scope(projectId);
   if (!s || !uuid.safeParse(billId).success) return missing;
   const removed = await db.delete(bills).where(and(eq(bills.studioId, s.ctx.studio.id), eq(bills.projectId, projectId), eq(bills.id, billId), eq(bills.status, "draft"))).returning({ id: bills.id });
@@ -172,6 +180,7 @@ export async function deleteBill(projectId: string, billId: string) {
 
 // Adds every chosen approved bill to one Xero batch payment. Only studio admins can.
 export async function payApprovedBills(projectId: string, billIds: unknown) {
+  reindexSoon({ type: "bill", projectId });
   const ids = z.array(uuid).min(1).max(50).safeParse(billIds);
   const s = await scope(projectId);
   if (!s) return missing;
@@ -190,6 +199,7 @@ export async function payApprovedBills(projectId: string, billIds: unknown) {
 }
 
 export async function refreshFromXero(projectId: string) {
+  reindexSoon({ type: "invoice", projectId });
   const s = await scope(projectId);
   if (!s) return missing;
   if (!(await withinLimit(s.ctx))) return busy;

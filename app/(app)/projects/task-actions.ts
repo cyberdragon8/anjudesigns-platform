@@ -1,5 +1,6 @@
 "use server";
 
+import { reindexSoon } from "@/lib/knowledge/sync";
 import { and, asc, eq, inArray, max } from "drizzle-orm";
 import type { BatchItem } from "drizzle-orm/batch";
 import { z } from "zod";
@@ -77,6 +78,7 @@ async function phaseInProject(studioId: string, projectId: string, phaseId: stri
 
 /** The short form: a title, an owner as written and a due date. Kept for the places that add a task in one line. */
 export async function addTask(projectId: string, input: unknown) {
+  reindexSoon({ type: "task", projectId });
   const parsed = taskSchema.safeParse(input);
   if (!parsed.success) return invalid(parsed.error);
   const s = await projectScope(projectId);
@@ -229,6 +231,7 @@ async function applyChange(ctx: StudioContext, task: TaskRow, change: Change): P
 
 /** Saves the whole task form. */
 export async function saveTask(taskId: string, input: unknown) {
+  reindexSoon({ type: "task", id: taskId });
   const parsed = taskFormSchema.safeParse(input);
   if (!parsed.success) return invalid(parsed.error);
   const s = await taskScope(taskId);
@@ -242,6 +245,7 @@ export async function saveTask(taskId: string, input: unknown) {
 
 /** Changes a few fields of one task, from the list, the board or the timeline. */
 export async function patchTask(taskId: string, input: unknown) {
+  reindexSoon({ type: "task", id: taskId });
   const parsed = taskPatchSchema.safeParse(input);
   if (!parsed.success) return invalid(parsed.error);
   const s = await taskScope(taskId);
@@ -264,6 +268,7 @@ export async function patchTask(taskId: string, input: unknown) {
 }
 
 export async function setTaskDone(taskId: string, done: boolean) {
+  reindexSoon({ type: "task", id: taskId });
   const s = await taskScope(taskId);
   if (!s) return gone;
   // Bringing a task back puts it where it was before it was finished, or in To Do.
@@ -273,6 +278,7 @@ export async function setTaskDone(taskId: string, done: boolean) {
 }
 
 export async function deleteTask(taskId: string) {
+  reindexSoon({ type: "task", id: taskId });
   const s = await taskScope(taskId);
   if (!s) return gone;
   const files = await db.select({ pathname: taskAttachments.blobPathname }).from(taskAttachments).where(and(eq(taskAttachments.studioId, s.ctx.studio.id), eq(taskAttachments.taskId, taskId)));
@@ -284,6 +290,7 @@ export async function deleteTask(taskId: string) {
 
 /** One change to every ticked task on a project: assign, set the due date, move phase or mark done. */
 export async function bulkUpdateTasks(projectId: string, input: unknown) {
+  reindexSoon({ type: "task", projectId });
   const parsed = bulkSchema.safeParse(input);
   if (!parsed.success) return invalid(parsed.error);
   const s = await projectScope(projectId);
@@ -498,6 +505,7 @@ export async function deleteTaskAttachment(attachmentId: string) {
  * screen can offer to move them too. Nothing inside the phase moves until the person says so.
  */
 export async function savePhase(projectId: string, phaseId: string | null, input: unknown) {
+  reindexSoon({ type: "task", projectId });
   const parsed = phaseSchema.safeParse(input);
   if (!parsed.success) return invalid(parsed.error);
   const s = await projectScope(projectId);
@@ -559,6 +567,7 @@ export async function deletePhase(phaseId: string) {
 
 /** Adds a template's phases and tasks to a project. Anyone who can run projects can do this. */
 export async function applyTemplate(projectId: string, templateId: string) {
+  reindexSoon({ type: "task", projectId });
   const s = await projectScope(projectId);
   if (!s) return noProject;
   const { ctx, project } = s;
@@ -605,6 +614,7 @@ export async function saveProjectAsTemplate(projectId: string, input: unknown) {
 
 /** Copies another project's open tasks, with their checklists, onto this one. Dates keep their distance from each project's start. */
 export async function copyTasksFromProject(projectId: string, sourceProjectId: string) {
+  reindexSoon({ type: "task", projectId });
   const s = await projectScope(projectId);
   if (!s) return noProject;
   const { ctx, project } = s;

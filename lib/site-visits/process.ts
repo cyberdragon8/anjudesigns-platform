@@ -1,4 +1,5 @@
 import "server-only";
+import { reindexNow } from "@/lib/knowledge/sync";
 import { and, eq, isNull } from "drizzle-orm";
 import { draftSiteVisit, transcribeVoiceNote, type VisitAiItem } from "@/lib/ai/site-visit";
 import { db } from "@/lib/db";
@@ -65,6 +66,7 @@ export async function draftVisit(studioId: string, visitId: string) {
       photos,
     });
     await db.update(siteVisits).set({ draft, summary: draft.summary || null, status: "ready", error: null }).where(where);
+    await reindexNow(studioId, { type: "site_visit", id: visitId });
   } catch (error) {
     console.error("Site visit processing failed", error);
     const message = error instanceof UserFacingError ? error.message : "The visit could not be read just now. Try again, or add the details by hand.";

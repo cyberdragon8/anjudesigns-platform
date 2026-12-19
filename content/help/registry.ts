@@ -53,7 +53,7 @@ export const helpArticles: HelpArticle[] = [
   {
     slug: "search",
     title: "Search and Quick Actions",
-    summary: "Find projects, rooms, clients, suppliers, products and help from one box with Cmd K or Ctrl K, or Ask AI a question about your studio.",
+    summary: "Find anything from one box with Cmd K or Ctrl K, or ask the assistant a question about your studio's records.",
     category: "Basics",
     audience: "studio",
     keywords: ["search", "find", "command", "palette", "shortcut", "keyboard", "cmd k", "ctrl k", "quick", "actions", "jump", "ask ai", "ai", "assistant", "question", "chat", "answer"],
@@ -707,6 +707,7 @@ export const routeHelp: Record<string, string> = {
   "/catalogue/import": "price-lists",
   "/catalogue/add-from-link": "add-from-a-link",
   "/settings/clipper": "web-clipper",
+  "/settings/assistant": "search",
   "/catalogue/[productId]": "trade-pricing",
   "/finishes": "finishes",
   "/finishes/samples": "samples",

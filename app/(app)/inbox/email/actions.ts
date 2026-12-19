@@ -1,5 +1,6 @@
 "use server";
 
+import { reindexSoon } from "@/lib/knowledge/sync";
 import { put } from "@vercel/blob";
 import { and, desc, eq, inArray, isNotNull, sql } from "drizzle-orm";
 import { z } from "zod";
@@ -157,6 +158,7 @@ export async function composeMail(input: unknown) {
     await audit({ studioId: ctx.studio.id, userId: ctx.user.id, action: wasAiDraft ? "mail.ai_draft_approved" : "mail.sent", targetType: "mail_thread", targetId: thread.id, meta: { to: values.toAddresses.length + values.ccAddresses.length + values.bccAddresses.length } });
   }
   await db.update(mailThreads).set({ updatedAt: new Date() }).where(eq(mailThreads.id, thread.id));
+  reindexSoon({ type: "mail", id: thread.id });
   return { ok: true as const, threadId: thread.id, mode: d.mode };
 }
 
@@ -172,6 +174,7 @@ export async function discardMessage(messageId: string) {
 }
 
 export async function addNote(threadId: string, input: unknown) {
+  reindexSoon({ type: "mail", id: threadId });
   const parsed = noteSchema.safeParse(input);
   if (!parsed.success) return invalid(parsed.error);
   const ctx = await context();
@@ -196,6 +199,7 @@ export async function assignThread(threadId: string, userId: string | null) {
 
 /** Files a conversation on a project, or moves it to another. Unsorted mail is filed this way. */
 export async function setThreadProject(threadId: string, projectId: string | null) {
+  reindexSoon({ type: "mail", id: threadId });
   const ctx = await context();
   const thread = await ownThread(ctx, threadId);
   if (!thread) return missing;
@@ -215,6 +219,7 @@ export async function setThreadProject(threadId: string, projectId: string | nul
 }
 
 export async function setThreadStatus(threadId: string, status: "needs_reply" | "waiting" | "closed") {
+  reindexSoon({ type: "mail", id: threadId });
   const ctx = await context();
   const thread = await ownThread(ctx, threadId);
   if (!thread || !["needs_reply", "waiting", "closed"].includes(status)) return missing;

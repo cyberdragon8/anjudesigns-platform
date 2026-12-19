@@ -1,5 +1,6 @@
 "use server";
 
+import { reindexSoon } from "@/lib/knowledge/sync";
 import { randomUUID } from "node:crypto";
 import { and, eq } from "drizzle-orm";
 import { z } from "zod";
@@ -57,6 +58,7 @@ export async function proposeRoomSchemes(projectId: string, roomId: string, inpu
 
 // Swaps a piece for one of the products the AI shortlisted for it.
 export async function swapPiece(projectId: string, schemeId: string, pieceId: string, variantId: string) {
+  reindexSoon({ type: "scheme", projectId });
   const s = await schemeScope(projectId, schemeId);
   if (!s || !ids(pieceId, variantId)) return missing;
   if (!settled(s.scheme.status)) return fail("Wait for this scheme to finish first.");
@@ -84,6 +86,7 @@ export async function setPieceLock(projectId: string, schemeId: string, pieceId:
 
 // Has the AI choose again for every piece that is not locked, with an optional request such as "warmer timber".
 export async function repickScheme(projectId: string, schemeId: string, input: unknown) {
+  reindexSoon({ type: "scheme", projectId });
   const parsed = steerSchema.safeParse(input);
   if (!parsed.success) return { ok: false as const, fieldErrors: z.flattenError(parsed.error).fieldErrors as Record<string, string[] | undefined> };
   const s = await schemeScope(projectId, schemeId);
@@ -100,6 +103,7 @@ export async function repickScheme(projectId: string, schemeId: string, input: u
 
 // Copies the scheme into the room's schedule as selected products, and sets the room's other schemes aside.
 export async function chooseRoomScheme(projectId: string, schemeId: string) {
+  reindexSoon({ projectId });
   const s = await schemeScope(projectId, schemeId);
   if (!s) return missing;
   if (!settled(s.scheme.status)) return fail("Wait for this scheme to finish first.");

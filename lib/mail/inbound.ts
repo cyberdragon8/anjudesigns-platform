@@ -1,4 +1,5 @@
 import "server-only";
+import { reindexLater } from "@/lib/knowledge/sync";
 import { and, asc, desc, eq, gte, inArray, isNotNull, sql } from "drizzle-orm";
 import { Resend } from "resend";
 import { db } from "@/lib/db";
@@ -275,5 +276,6 @@ export async function receiveInbound(data: Raw, fallbackId: string | null): Prom
     }
   }
 
+  reindexLater(studioId, { type: "mail", id: thread.id });
   return { stored: true, threadId: thread.id, messageId: message.id, studioId, assist: direction === "in" };
 }

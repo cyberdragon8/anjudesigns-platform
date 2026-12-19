@@ -1,9 +1,9 @@
-// Ask AI in the command palette: telling a question from a search, and the starter questions for each page.
+// Ask AI in the command palette: telling a question from a search, and the example questions for each page and role.
 // Pure, so it can be tested and used in the browser.
 
-const QUESTION_WORDS = ["how", "what", "which", "where", "when", "why", "can", "show", "find", "list", "compare"];
+const QUESTION_WORDS = ["how", "what", "which", "where", "when", "why", "who", "can", "could", "should", "is", "are", "does", "do", "did", "has", "have", "show", "find", "list", "compare", "summarise", "summarize", "tell", "explain"];
 
-/** True when the typed text reads like a question for Ask AI rather than a name to search for. */
+/** True when the typed text reads like a question for the assistant rather than a name to search for. */
 export function looksLikeQuestion(text: string): boolean {
   const t = text.replace(/\s+/g, " ").trim();
   if (t.length < 4) return false;
@@ -42,4 +42,14 @@ export function starterQuestions(page: AskPage): string[] {
     return ["Which suppliers have the shortest lead times?", "Which supplier has the most products?", "How do trade discounts work?", "Find oak dining chairs under $600"];
   }
   return ["Which projects are in the Selection stage?", "Which projects are due to finish first?", "Find oak dining chairs under $600", "How do I propose schemes for a room?"];
+}
+
+/**
+ * Four questions for the panel's empty state, chosen for the page and the person's role. People who manage
+ * accounting get a money question. Everyone else gets questions about their work.
+ */
+export function exampleQuestions(page: AskPage, role: { finance: boolean }): string[] {
+  if (page.kind !== "other") return starterQuestions(page);
+  if (role.finance) return ["Which client invoices are overdue?", "Which emails need a reply?", "What is due across the studio this week?", "Which deliveries are running late?"];
+  return ["What tasks are due this week?", "Which emails need a reply?", "Which deliveries are running late?", "What did clients ask for in recent meetings?"];
 }

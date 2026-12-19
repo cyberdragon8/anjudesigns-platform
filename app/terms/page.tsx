@@ -132,7 +132,7 @@ const sections: LegalSection[] = [
       <>
         <p>
           The Platform includes features that use artificial intelligence (&quot;AI&quot;). Examples are reading documents and plans, drafting briefs, proposals and room schemes, suggesting products, describing photos, making concept images and renders, transcribing
-          recordings, drafting visit and meeting notes, and answering questions in Ask AI.
+          recordings, drafting visit and meeting notes, and answering questions in the assistant.
         </p>
         <ul>
           <li>

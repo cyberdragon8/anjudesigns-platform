@@ -1,4 +1,5 @@
 import "server-only";
+import { reindexNow } from "@/lib/knowledge/sync";
 import { and, eq, inArray, isNull } from "drizzle-orm";
 import { summariseMeeting, transcribeMeetingAudio } from "@/lib/ai/meeting-notes";
 import { db } from "@/lib/db";
@@ -80,6 +81,7 @@ export async function draftMeeting(studioId: string, meetingId: string) {
       transcript,
     });
     await db.update(projectMeetings).set({ transcript, draft, summary: draft.summary || null, status: "ready", error: null, updatedAt: new Date() }).where(where);
+    await reindexNow(studioId, { type: "meeting", id: meetingId });
   } catch (error) {
     console.error("Meeting notes could not be drafted", error);
     const message = error instanceof UserFacingError ? error.message : "The meeting could not be summarised just now. Try again in a moment.";

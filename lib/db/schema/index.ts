@@ -30,3 +30,4 @@ export * from "./tasks";
 export * from "./cashflow";
 export * from "./setups";
 export * from "./learn";
+export * from "./knowledge";
