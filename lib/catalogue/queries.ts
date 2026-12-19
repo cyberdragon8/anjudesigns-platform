@@ -1,7 +1,8 @@
 import "server-only";
 import { and, asc, count, desc, eq, gte, ilike, inArray, isNotNull, isNull, lte, max, min, or, sql, type SQL } from "drizzle-orm";
 import { db } from "@/lib/db";
-import { hasSize, shapeWords, type Shape, type SizeLimits, type SortKey } from "./search-query";
+import { marginAtRetail, tradeCost } from "@/lib/pricing/trade";
+import { DEFAULT_PAGE_SIZE, hasSize, shapeWords, type AddedKey, type Shape, type SizeLimits, type SortKey } from "./search-query";
 import { priceSnapshots, pricingRules, productFavourites, products, productVariants, scrapeConfigs, scrapeRuns, supplierCredentials, suppliers } from "@/lib/db/schema";
 
 // Every query takes the studio id and filters on it.
@@ -71,7 +72,7 @@ export async function hasActiveRun(studioId: string, supplierId: string) {
   return rows.length > 0;
 }
 
-export const CATALOGUE_PAGE_SIZE = 48;
+export const CATALOGUE_PAGE_SIZE = DEFAULT_PAGE_SIZE;
 
 export type CatalogueFilter = {
   q?: string;
@@ -88,14 +89,35 @@ export type CatalogueFilter = {
   size?: SizeLimits | null;
   /** Only products the studio has starred. */
   favouritesOnly?: boolean;
+  /** Only products added in this window. "import" means in their supplier's latest website import. */
+  added?: AddedKey | null;
+  /** Only products changed in the last seven days, more than a day after they were added. */
+  updatedRecently?: boolean;
   sort?: SortKey;
   page?: number;
+  /** Cards per page. */
+  pageSize?: number;
 };
 
 const like = (term: string) => `%${term.replace(/[%_\\]/g, "\\$&")}%`;
 
 // The lowest retail price across a product's options, which is the price the catalogue shows.
 export const lowestRetail = sql<number | null>`(select min(v.retail_cents) from ${productVariants} v where v.product_id = ${products.id})`;
+
+// The lowest trade price given by the supplier across a product's options.
+export const lowestTrade = sql<number | null>`(select min(v.trade_cents) from ${productVariants} v where v.product_id = ${products.id})`;
+
+// When a product last changed: its own details, or the price, stock or name of any of its options, whichever is later.
+export const lastUpdated = sql<Date>`greatest(${products.updatedAt}, coalesce((select max(v.updated_at) from ${productVariants} v where v.product_id = ${products.id}), ${products.updatedAt}))`;
+
+// Days start in Brisbane time, like every other date in the studio.
+const ADDED_SINCE: Record<AddedKey, SQL> = {
+  today: sql`date_trunc('day', now() at time zone 'Australia/Brisbane') at time zone 'Australia/Brisbane'`,
+  "7d": sql`now() - interval '7 days'`,
+  "30d": sql`now() - interval '30 days'`,
+  // The start of the latest import of the product's own supplier. A supplier never imported from its website matches nothing.
+  import: sql`(select max(r.started_at) from ${scrapeRuns} r where r.supplier_id = ${products.supplierId})`,
+};
 
 // Filters shared by the plain list and smart search: supplier, type, colour, material, price range and current or discontinued.
 export function catalogueConditions(studioId: string, filter: Omit<CatalogueFilter, "q" | "page" | "productType">) {
@@ -111,6 +133,8 @@ export function catalogueConditions(studioId: string, filter: Omit<CatalogueFilt
     filter.maxCents != null ? sql`${lowestRetail} <= ${filter.maxCents}` : undefined,
     filter.shape ? shapeCondition(filter.shape) : undefined,
     filter.size ? sizeConditions(filter.size) : undefined,
+    filter.added ? sql`${products.createdAt} >= ${ADDED_SINCE[filter.added]}` : undefined,
+    filter.updatedRecently ? sql`(${lastUpdated} >= now() - interval '7 days' and ${lastUpdated} > ${products.createdAt} + interval '1 day')` : undefined,
     filter.favouritesOnly ? sql`exists (select 1 from ${productFavourites} f where f.product_id = ${products.id} and f.studio_id = ${studioId})` : undefined,
   );
 }
@@ -173,6 +197,11 @@ export function loadProductCards(where: SQL | undefined) {
       widthMm: products.widthMm,
       depthMm: products.depthMm,
       heightMm: products.heightMm,
+      source: products.source,
+      createdAt: products.createdAt,
+      // The later of the product's own last change and the last change to any of its options.
+      updatedAt: sql<Date>`greatest(${products.updatedAt}, coalesce(max(${productVariants.updatedAt}), ${products.updatedAt}))`.mapWith(products.updatedAt),
+      lastSeenAt: products.lastSeenAt,
       minRetailCents: min(productVariants.retailCents),
       maxRetailCents: max(productVariants.retailCents),
       minTradeCents: min(productVariants.tradeCents),
@@ -201,23 +230,57 @@ export async function listProducts(studioId: string, filter: CatalogueFilter) {
       : undefined,
   );
   const page = Math.max(1, filter.page ?? 1);
-  const [rows, [{ total }]] = await Promise.all([
-    loadProductCards(where)
-      .orderBy(
-        ...(filter.sort === "price_asc"
-          ? [sql`min(${productVariants.retailCents}) asc nulls last`]
-          : filter.sort === "price_desc"
-            ? [sql`min(${productVariants.retailCents}) desc nulls last`]
-            : filter.sort === "newest"
-              ? [desc(products.createdAt)]
-              : []),
-        asc(products.name),
-      )
-      .limit(CATALOGUE_PAGE_SIZE)
-      .offset((page - 1) * CATALOGUE_PAGE_SIZE),
+  const pageSize = filter.pageSize ?? CATALOGUE_PAGE_SIZE;
+  const sort = filter.sort ?? "best";
+  const from = () => db.select({ id: products.id }).from(products).innerJoin(suppliers, eq(products.supplierId, suppliers.id)).where(where);
+  // The page of ids is found first, from the products alone, so only one page of cards is ever joined to its options.
+  const order: Record<Exclude<SortKey, "margin">, SQL[]> = {
+    best: [],
+    newest: [desc(products.createdAt)],
+    updated: [sql`${lastUpdated} desc`],
+    price_asc: [sql`${lowestRetail} asc nulls last`],
+    price_desc: [sql`${lowestRetail} desc nulls last`],
+    name: [],
+    supplier: [asc(suppliers.name)],
+  };
+  const [ids, [{ total }]] = await Promise.all([
+    sort === "margin"
+      ? idsByMargin(studioId, where, page, pageSize)
+      : from()
+          .orderBy(...order[sort], asc(products.name), asc(products.id))
+          .limit(pageSize)
+          .offset((page - 1) * pageSize)
+          .then((rows) => rows.map((r) => r.id)),
     db.select({ total: count() }).from(products).where(where),
   ]);
-  return { rows, total, page, pages: Math.max(1, Math.ceil(total / CATALOGUE_PAGE_SIZE)) };
+  const rows = ids.length ? await loadProductCards(and(eq(products.studioId, studioId), inArray(products.id, ids))) : [];
+  const position = new Map(ids.map((id, i) => [id, i]));
+  rows.sort((a, b) => position.get(a.id)! - position.get(b.id)!);
+  return { rows, total, page, pages: Math.max(1, Math.ceil(total / pageSize)) };
+}
+
+/** What the studio keeps on a product sold at its lowest retail price, in basis points, by the same rules as the cards. */
+export function marginBpsOf(p: { minRetailCents: number | null; minTradeCents: number | null; brand: string | null; category: string | null; supplierId: string; supplierDiscountBps: number }, rules: Awaited<ReturnType<typeof allRules>>) {
+  const cost = tradeCost({ retailCents: p.minRetailCents == null ? null : Number(p.minRetailCents), tradeCents: p.minTradeCents == null ? null : Number(p.minTradeCents), brand: p.brand, category: p.category, supplierDiscountBps: p.supplierDiscountBps, rules: rules.filter((r) => r.supplierId === p.supplierId) });
+  return marginAtRetail(p.minRetailCents == null ? null : Number(p.minRetailCents), cost.costCents)?.marginBps ?? null;
+}
+
+// Margin depends on the discount rules, which are worked out in code. So a few plain columns are read for every
+// matching product, the margin is worked out for each, and one page of ids is returned. Products with no price go last.
+async function idsByMargin(studioId: string, where: SQL | undefined, page: number, pageSize: number) {
+  const [light, rules] = await Promise.all([
+    db
+      .select({ id: products.id, name: products.name, brand: products.brand, category: products.category, supplierId: products.supplierId, supplierDiscountBps: suppliers.defaultDiscountBps, minRetailCents: lowestRetail, minTradeCents: lowestTrade })
+      .from(products)
+      .innerJoin(suppliers, eq(products.supplierId, suppliers.id))
+      .where(where),
+    allRules(studioId),
+  ]);
+  return light
+    .map((p) => ({ id: p.id, name: p.name, margin: marginBpsOf(p, rules) }))
+    .sort((a, b) => (a.margin == null ? (b.margin == null ? 0 : 1) : b.margin == null ? -1 : b.margin - a.margin) || a.name.localeCompare(b.name) || a.id.localeCompare(b.id))
+    .slice((page - 1) * pageSize, page * pageSize)
+    .map((p) => p.id);
 }
 
 // The product types the catalogue holds, as described from the photos, for the filter.

@@ -162,3 +162,42 @@ export async function proposingInRoom(studioId: string, roomId: string) {
   for (const r of stale) await db.update(roomSchemes).set({ status: "failed", progress: null, error: "This stopped responding. Propose again." }).where(eq(roomSchemes.id, r.id));
   return rows.length > stale.length;
 }
+
+/** What a project's Rooms tab says about one room's schemes. */
+export type RoomSchemeSummary = {
+  state: "chosen" | "proposing" | "ready" | "failed";
+  /** The schemes to picture, at most three: the chosen one first, otherwise the latest proposal. */
+  schemes: { id: string; name: string; image: string | null; sellCents: number; againstBudgetCents: number }[];
+  chosen: { id: string; name: string; sellCents: number; againstBudgetCents: number } | null;
+  /** How many schemes in the latest proposal are ready to choose between. */
+  ready: number;
+};
+
+// A scheme's picture for a small tile: its render when there is one, otherwise its first product's photo.
+const schemeImage = (s: SchemeView) => (s.render?.status === "ready" ? `/api/renders/${s.render.id}/image` : (s.pieces.find((p) => p.product?.imageSrc)?.product?.imageSrc ?? null));
+
+// Every room's schemes in brief, for the list on the Rooms tab. Rooms with no schemes are left out.
+export async function projectSchemeSummaries(studioId: string, projectId: string): Promise<Record<string, RoomSchemeSummary>> {
+  const rows = await db
+    .select()
+    .from(roomSchemes)
+    .where(and(eq(roomSchemes.studioId, studioId), eq(roomSchemes.projectId, projectId)))
+    .orderBy(desc(roomSchemes.createdAt), asc(roomSchemes.position));
+  // Rows are newest first, so the first batch seen for a room is its latest proposal.
+  const latestBatch = new Map<string, string>();
+  for (const r of rows) if (!latestBatch.has(r.roomId)) latestBatch.set(r.roomId, r.batchId);
+  const views = await build(studioId, rows.filter((r) => r.status === "chosen" || latestBatch.get(r.roomId) === r.batchId), false);
+
+  const summaries: Record<string, RoomSchemeSummary> = {};
+  for (const [roomId, batchId] of latestBatch) {
+    const mine = views.filter((v) => v.roomId === roomId);
+    const latest = mine.filter((v) => v.batchId === batchId).sort((a, b) => a.position - b.position);
+    const chosen = mine.find((v) => v.status === "chosen") ?? null;
+    const ready = latest.filter((v) => v.status === "ready");
+    const state = chosen ? "chosen" : latest.some((v) => v.status === "proposing") ? "proposing" : ready.length ? "ready" : "failed";
+    const shown = state === "chosen" ? [chosen!] : state === "ready" ? ready : latest.filter((v) => v.status !== "failed");
+    const brief = (v: SchemeView) => ({ id: v.id, name: v.name, sellCents: v.totals.sellCents, againstBudgetCents: v.totals.againstBudgetCents });
+    summaries[roomId] = { state, schemes: shown.slice(0, 3).map((v) => ({ ...brief(v), image: schemeImage(v) })), chosen: chosen ? brief(chosen) : null, ready: ready.length };
+  }
+  return summaries;
+}

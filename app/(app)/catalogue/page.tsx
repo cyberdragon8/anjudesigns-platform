@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { z } from "zod";
-import { CatalogueBrowser, PendingResults, ResultsBar } from "@/components/catalogue/browser";
+import { cookies } from "next/headers";
+import { CatalogueBrowser, Pager, PendingResults, ResultsBar } from "@/components/catalogue/browser";
 import { CatalogueFilters } from "@/components/catalogue/filters";
 import { ProductGrid } from "@/components/catalogue/product-grid";
 import { PageHeader } from "@/components/shell/page-header";
@@ -11,7 +12,8 @@ import { requirePermission } from "@/lib/auth/session";
 import { productTypeName, PRODUCT_TYPES } from "@/lib/catalogue/product-types";
 import { allRules, countWithoutSizes, listProductTypes, listProducts, listSuppliers } from "@/lib/catalogue/queries";
 import { smartSearch, type SmartSearchResult } from "@/lib/catalogue/search";
-import { describeSize, formatDimensions, hasSize, isShape, isSortKey, parseCmField, shapeLabel, type SizeLimits } from "@/lib/catalogue/search-query";
+import { productDates } from "@/lib/catalogue/dates";
+import { COST_SORTS, DEFAULT_PAGE_SIZE, describeSize, formatDimensions, hasSize, isAddedKey, isPageSize, isShape, isSortKey, parseCmField, parseView, shapeLabel, VIEW_COOKIE, type SizeLimits, type SortKey } from "@/lib/catalogue/search-query";
 import { productImageSrc } from "@/lib/catalogue/upsert";
 import { favouriteIds } from "@/lib/sourcing/queries";
 import { formatMoney, formatPercent, parseMoney } from "@/lib/pricing/money";
@@ -40,8 +42,14 @@ type Search = {
   hmax?: string;
   sort?: string;
   page?: string;
+  per?: string;
+  added?: string;
+  updated?: string;
   fav?: string;
 };
+
+// The margin a new project aims for. A card's margin stands out only when it falls below this.
+const TARGET_MARGIN_BPS = 2500;
 
 // Size fields are in centimetres in the address and millimetres in the query. A range typed backwards is swapped.
 const sizeRange = (lo: string | undefined, hi: string | undefined) => {
@@ -52,7 +60,12 @@ const sizeRange = (lo: string | undefined, hi: string | undefined) => {
 
 export default async function CataloguePage({ searchParams }: { searchParams: Promise<Search> }) {
   const ctx = await requirePermission("suppliers.manage");
-  const search = await searchParams;
+  const [search, jar] = await Promise.all([searchParams, cookies()]);
+  const actor = { platformRole: ctx.user.platformRole, role: ctx.role };
+  const showCosts = can(actor, "projects.view_costs");
+  // How this person last had the catalogue set out. The address wins when it names an order or a page size.
+  const remembered = parseView(jar.get(VIEW_COOKIE)?.value);
+  const allowed = (value: unknown): value is SortKey => isSortKey(value) && (showCosts || !COST_SORTS.includes(value));
   const supplierId = z.uuid().safeParse(search.supplier).success ? search.supplier : undefined;
   const q = search.q?.trim().slice(0, 100) ?? "";
   const filter = {
@@ -66,8 +79,12 @@ export default async function CataloguePage({ searchParams }: { searchParams: Pr
     shape: isShape(search.shape) ? search.shape : null,
     size: { width: sizeRange(search.wmin, search.wmax), depth: sizeRange(search.dmin, search.dmax), height: sizeRange(search.hmin, search.hmax) } satisfies SizeLimits,
     favouritesOnly: search.fav === "1",
-    sort: isSortKey(search.sort) ? search.sort : ("best" as const),
-    page: Number(search.page) || 1,
+    added: isAddedKey(search.added) ? search.added : null,
+    updatedRecently: search.updated === "7d",
+    // With no order named: the closest matches for a search, otherwise the remembered order, or the newest products first.
+    sort: allowed(search.sort) ? search.sort : q ? ("best" as const) : allowed(remembered.sort) ? remembered.sort : ("newest" as const),
+    page: Math.max(1, Math.floor(Number(search.page)) || 1),
+    pageSize: isPageSize(Number(search.per)) ? Number(search.per) : (remembered.per ?? DEFAULT_PAGE_SIZE),
   };
   const [suppliers, categories, rules, result, withoutSizes] = await Promise.all([
     listSuppliers(ctx.studio.id),
@@ -87,8 +104,6 @@ export default async function CataloguePage({ searchParams }: { searchParams: Pr
     return query ? `/catalogue?${query}` : "/catalogue";
   })();
   const typeOptions = PRODUCT_TYPES.filter((t) => categories.includes(t.key)).map((t) => ({ key: t.key, name: t.name }));
-  const actor = { platformRole: ctx.user.platformRole, role: ctx.role };
-  const showCosts = can(actor, "projects.view_costs");
   const parsed = q ? (result as SmartSearchResult).parsed : null;
   // Shows what was read from the words, so a designer can see why the list looks the way it does.
   const priceRead =
@@ -113,11 +128,10 @@ export default async function CataloguePage({ searchParams }: { searchParams: Pr
     : null;
   // Types the catalogue holds, offered as quick searches when nothing matches.
   const suggestions = PRODUCT_TYPES.filter((t) => categories.includes(t.key) && t.placeable).slice(0, 6);
-  const pageLink = (page: number) => {
-    const params = new URLSearchParams(Object.entries(search).filter(([, v]) => v) as [string, string][]);
-    params.set("page", String(page));
-    return `/catalogue?${params.toString()}`;
-  };
+  const now = new Date();
+  const products = `${result.total === 1 ? "1 product" : `${result.total.toLocaleString("en-AU")} products`}`;
+  const first = (result.page - 1) * filter.pageSize + 1;
+  const pager = (place: "above" | "below") => <Pager place={place} page={result.page} pages={result.pages} per={filter.pageSize} total={result.total} />;
 
   return (
     <>
@@ -158,13 +172,15 @@ export default async function CataloguePage({ searchParams }: { searchParams: Pr
               Price and Stock Alerts
             </Link>
           </nav>
-          <CatalogueFilters suppliers={suppliers.map((s) => ({ id: s.supplier.id, name: s.supplier.name }))} types={PRODUCT_TYPES.filter((t) => categories.includes(t.key)).map((t) => ({ key: t.key, name: t.name }))} />
+          <CatalogueFilters suppliers={suppliers.map((s) => ({ id: s.supplier.id, name: s.supplier.name }))} types={PRODUCT_TYPES.filter((t) => categories.includes(t.key)).map((t) => ({ key: t.key, name: t.name }))} sort={filter.sort} canSeeCosts={showCosts} />
           <ResultsBar
-            count={`${result.total === 1 ? "1 product" : `${result.total.toLocaleString("en-AU")} products`}${result.pages > 1 ? `, page ${result.page} of ${result.pages}` : ""}`}
+            count={`${products}${result.pages > 1 && result.rows.length ? `, showing ${first.toLocaleString("en-AU")} to ${(first + result.rows.length - 1).toLocaleString("en-AU")}` : ""}`}
             searchedFor={q || null}
             understood={understood.length ? understood.join(", ") : null}
             note={sizeNote}
-          />
+          >
+            {pager("above")}
+          </ResultsBar>
           <PendingResults>
             {result.rows.length === 0 ? (
               <div className="rounded-2xl border border-dashed border-border px-6 py-12 text-center sm:px-10">
@@ -192,6 +208,7 @@ export default async function CataloguePage({ searchParams }: { searchParams: Pr
                 cards={result.rows.map((p) => {
                   const cost = tradeCost({ retailCents: p.minRetailCents, tradeCents: p.minTradeCents, brand: p.brand, category: p.category, supplierDiscountBps: p.supplierDiscountBps, rules: rules.filter((r) => r.supplierId === p.supplierId) });
                   const margin = marginAtRetail(p.minRetailCents, cost.costCents);
+                  const dates = productDates(p.createdAt, p.updatedAt, now);
                   return {
                     id: p.id,
                     name: p.name,
@@ -200,29 +217,19 @@ export default async function CataloguePage({ searchParams }: { searchParams: Pr
                     size: formatDimensions(p.widthMm, p.depthMm, p.heightMm),
                     price: p.minRetailCents == null ? null : `${p.variantCount > 1 && p.maxRetailCents !== p.minRetailCents ? "From " : ""}${formatMoney(p.minRetailCents)}`,
                     cost: showCosts && cost.costCents != null ? `Costs you ${formatMoney(cost.costCents)}` : null,
-                    margin: showCosts && margin ? `Margin ${formatPercent(margin.marginBps)}` : null,
+                    margin: showCosts && margin ? `${formatPercent(margin.marginBps)} margin` : null,
+                    marginLow: Boolean(margin && margin.marginBps < TARGET_MARGIN_BPS),
+                    added: dates.added,
+                    updated: dates.updated,
+                    datesTitle: dates.title,
+                    isNew: dates.isNew,
                     favourite: starred.has(p.id),
                   };
                 })}
               />
             )}
           </PendingResults>
-          {result.pages > 1 ? (
-            <nav aria-label="Pages" className="mt-10 flex items-center justify-between border-t border-border pt-6 text-sm">
-              {result.page > 1 ? (
-                <Link href={pageLink(result.page - 1)} className="inline-flex min-h-11 items-center underline underline-offset-4">
-                  Previous Page
-                </Link>
-              ) : (
-                <span />
-              )}
-              {result.page < result.pages ? (
-                <Link href={pageLink(result.page + 1)} className="inline-flex min-h-11 items-center underline underline-offset-4">
-                  Next Page
-                </Link>
-              ) : null}
-            </nav>
-          ) : null}
+          {pager("below")}
         </CatalogueBrowser>
       )}
     </>

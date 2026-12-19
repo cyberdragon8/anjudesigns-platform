@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { combinePriceLimits, combineSizeLimits, describeSize, formatDimensions, noSize, parseCmField, parseSearchQuery, rankResults, sortResults, textScore, toMm, type RankInput } from "@/lib/catalogue/search-query";
+import { dayInWords, productDates } from "@/lib/catalogue/dates";
+import { combinePriceLimits, formatView, parseView, combineSizeLimits, describeSize, formatDimensions, noSize, parseCmField, parseSearchQuery, rankResults, sortResults, textScore, toMm, type RankInput } from "@/lib/catalogue/search-query";
 
 describe("parseSearchQuery prices", () => {
   it("reads under with a k suffix", () => {
@@ -165,6 +166,43 @@ describe("sortResults", () => {
     expect(sortResults(rows, "price_desc").map((r) => r.id)).toEqual(["a", "c", "b"]);
   });
   it("sorts newest first", () => expect(sortResults(rows, "newest").map((r) => r.id)).toEqual(["b", "c", "a"]));
+  it("sorts by name, supplier, last update and margin", () => {
+    const more = [
+      { id: "a", price: 1, createdAt: new Date("2026-01-01"), updatedAt: new Date("2026-05-01"), name: "Oak Table", supplierName: "Zed", marginBps: 2000 },
+      { id: "b", price: 1, createdAt: new Date("2026-03-01"), updatedAt: null, name: "arm Chair", supplierName: "Able", marginBps: null },
+      { id: "c", price: 1, createdAt: new Date("2026-02-01"), updatedAt: new Date("2026-04-01"), name: "Bench", supplierName: "Able", marginBps: 4000 },
+    ];
+    expect(sortResults(more, "name").map((r) => r.id)).toEqual(["b", "c", "a"]);
+    expect(sortResults(more, "supplier").map((r) => r.id)).toEqual(["b", "c", "a"]);
+    expect(sortResults(more, "updated").map((r) => r.id)).toEqual(["a", "c", "b"]);
+    expect(sortResults(more, "margin").map((r) => r.id)).toEqual(["c", "a", "b"]);
+  });
+});
+
+describe("the remembered catalogue view", () => {
+  it("reads a sort and a page size, and ignores anything else", () => {
+    expect(parseView("updated.96")).toEqual({ sort: "updated", per: 96 });
+    expect(parseView("best.50")).toEqual({ sort: null, per: null });
+    expect(parseView(undefined)).toEqual({ sort: null, per: null });
+    expect(parseView(formatView({ sort: "newest", per: null }))).toEqual({ sort: "newest", per: null });
+  });
+});
+
+describe("product dates", () => {
+  const now = new Date("2026-12-19T02:00:00Z"); // midday in Brisbane
+  it("words the last week and dates the rest", () => {
+    expect(dayInWords(new Date("2026-12-18T15:00:00Z"), now)).toBe("Today"); // 1am Brisbane the same day
+    expect(dayInWords(new Date("2026-12-18T02:00:00Z"), now)).toBe("Yesterday");
+    expect(dayInWords(new Date("2026-12-16T02:00:00Z"), now)).toBe("3 Days Ago");
+    expect(dayInWords(new Date("2026-12-05T02:00:00Z"), now)).toBe("5 Dec");
+    expect(dayInWords(new Date("2025-12-05T02:00:00Z"), now)).toBe("5 Dec 2025");
+  });
+  it("shows an update only when it came more than a day after the product was added", () => {
+    const added = new Date("2026-12-01T02:00:00Z");
+    expect(productDates(added, new Date("2026-12-01T09:00:00Z"), now)).toMatchObject({ added: "Added 1 Dec", updated: null, isNew: false });
+    expect(productDates(added, new Date("2026-12-17T02:00:00Z"), now)).toMatchObject({ updated: "Updated 2 Days Ago", title: "Added 1 Dec 2026, updated 17 Dec 2026" });
+    expect(productDates(new Date("2026-12-15T02:00:00Z"), null, now).isNew).toBe(true);
+  });
 });
 
 const range = (min: number | null, max: number | null) => ({ min, max });

@@ -95,7 +95,7 @@ export function SchemeCompare({ schemes, budgetCents, gstInclusive }: { schemes:
               label="Difference From Cheapest"
               columns={columns}
               chosenClass={chosenClass}
-              value={(_, i) => (diff[i] === 0 ? <Pill tone="sage">{cheapestCount === columns.length ? "Same" : "Cheapest"}</Pill> : <Pill tone="ochre">{formatDelta(diff[i])}</Pill>)}
+              value={(_, i) => (diff[i] === 0 ? <span className="font-medium">{cheapestCount === columns.length ? "Same" : "Cheapest"}</span> : <span className="text-muted-foreground">{formatDelta(diff[i])}</span>)}
             />
             {budgetCents != null ? (
               <TotalRow
@@ -104,7 +104,7 @@ export function SchemeCompare({ schemes, budgetCents, gstInclusive }: { schemes:
                 chosenClass={chosenClass}
                 value={(s) => {
                   const gap = s.totals.againstBudgetCents - budgetCents;
-                  return gap > 0 ? <Pill tone="warn">{formatMoney(gap)} over</Pill> : <Pill tone="sage">{formatMoney(-gap)} under</Pill>;
+                  return gap > 0 ? <span className="font-medium text-destructive">{formatMoney(gap)} over</span> : <span className="text-muted-foreground">{formatMoney(-gap)} under</span>;
                 }}
               />
             ) : null}
