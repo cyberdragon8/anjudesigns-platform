@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { z } from "zod";
+import { RoomJourneyStrip } from "@/components/projects/room-journey";
 import { liveState, SchemeCard } from "@/components/schemes/scheme-card";
 import { SchemeCompare } from "@/components/schemes/scheme-compare";
 import { ProposeSchemes, SchemeProgressProvider } from "@/components/schemes/scheme-forms";
@@ -10,6 +11,7 @@ import { EmptyState, Panel } from "@/components/ui/panel";
 import { formatTimestamp } from "@/lib/format";
 import { loadProject } from "@/lib/projects/load";
 import { getRoom } from "@/lib/projects/queries";
+import { loadRoomJourneys } from "@/lib/projects/room-journey-data";
 import { stillWorking } from "@/lib/schemes/compare";
 import { listRoomSchemes, type SchemeView } from "@/lib/schemes/queries";
 import { cn } from "@/lib/utils";
@@ -35,7 +37,8 @@ export default async function RoomSchemesPage({ params, searchParams }: { params
   const room = z.uuid().safeParse(roomId).success ? await getRoom(ctx.studio.id, project.id, roomId) : null;
   if (!room) notFound();
   const compare = (await searchParams).view === "compare";
-  const { latest, chosen, earlier } = await listRoomSchemes(ctx.studio.id, project.id, room.id);
+  const [{ latest, chosen, earlier }, journeys] = await Promise.all([listRoomSchemes(ctx.studio.id, project.id, room.id), loadRoomJourneys(ctx.studio.id, project.id)]);
+  const journey = journeys.get(room.id);
 
   // The page keeps an eye on the latest batch, and on any other scheme still being worked on.
   const everything = [...latest, ...(chosen ? [chosen] : []), ...earlier.flatMap((b) => b.schemes)];
@@ -49,11 +52,12 @@ export default async function RoomSchemesPage({ params, searchParams }: { params
   return (
     <SchemeProgressProvider projectId={project.id} schemes={watched}>
       <SectionHeader
-        back={{ href: `/projects/${project.id}/rooms`, label: "Back to Rooms" }}
+        back={{ href: `/projects/${project.id}/schemes`, label: "All Schemes" }}
         title={`${room.name} Schemes`}
         intro="Three complete ways to furnish this room, drawn from the project's inspiration and made only of products your suppliers have for sale. Choose one, then fine tune it."
         route="/projects/[projectId]/rooms/[roomId]/schemes"
       />
+      {journey ? <RoomJourneyStrip journey={journey} showName={false} className="rise -mt-2 mb-6" /> : null}
 
       {chosen ? (
         <p className="rise -mt-4 mb-8 max-w-3xl rounded-2xl bg-brand/10 px-5 py-4 text-[15px] leading-relaxed">

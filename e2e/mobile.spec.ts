@@ -104,13 +104,14 @@ test("every main screen fits and is comfortable to use by touch", async ({ page 
   await button(page, `Select Touch Sofa ${tag}`).click();
   await page.goto(`${project}/plans`);
   await page.getByLabel("Plan Name", { exact: true }).filter(shown).fill("Layout");
-  await button(page, "Or Draw the Plan Yourself").click();
+  await page.getByRole("tab", { name: "Draw It Yourself" }).filter(shown).click();
+  await button(page, "Start Drawing").click();
   await page.waitForURL(/\/plans\/[0-9a-f-]{36}$/);
   const plan = new URL(page.url()).pathname;
 
   // Schemes for the lounge, proposed from the catalogue once the sofa has been described from its photo.
   const lounge = page.getByRole("list", { name: "Room schemes" }).filter(shown).getByRole("link", { name: "Lounge" });
-  await page.goto(`${project}/rooms`);
+  await page.goto(`${project}/schemes`);
   const schemes = (await lounge.getAttribute("href"))!;
   await expect(async () => {
     await page.goto(schemes);

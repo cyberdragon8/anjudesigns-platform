@@ -2,10 +2,11 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { NewRender, RenderWatcher } from "@/components/renders/render-forms";
 import { SectionHeader } from "@/components/shell/page-header";
-import { Panel } from "@/components/ui/panel";
+import { EmptyState, Panel } from "@/components/ui/panel";
 import { formatTimestamp } from "@/lib/format";
 import { listInspiration } from "@/lib/inspiration/queries";
 import { loadProject } from "@/lib/projects/load";
+import { loadRoomJourneys } from "@/lib/projects/room-journey-data";
 import { listRenders } from "@/lib/renders/generate";
 import { RENDER_CAPTION } from "@/lib/renders/prompt";
 import { loadSchedule } from "@/lib/selection/queries";
@@ -19,13 +20,14 @@ const baseText = { photo: "From a room photo", view: "From the 3D plan", none: "
 
 export default async function RendersPage({ params, searchParams }: { params: Promise<{ projectId: string }>; searchParams: Promise<{ room?: string }> }) {
   const { ctx, project } = await loadProject(params);
-  const [renders, schedule, inspiration] = await Promise.all([listRenders(ctx.studio.id, project.id), loadSchedule(ctx.studio.id, project.id), listInspiration(ctx.studio.id, project.id)]);
+  const [renders, schedule, inspiration, journeys] = await Promise.all([listRenders(ctx.studio.id, project.id), loadSchedule(ctx.studio.id, project.id), listInspiration(ctx.studio.id, project.id), loadRoomJourneys(ctx.studio.id, project.id)]);
   const requested = (await searchParams).room;
   const rooms = schedule.rooms.map((room) => ({
     id: room.id,
     name: room.name,
     selected: room.slots.filter((s) => s.options.some((o) => o.selected && o.available && !o.discontinued)).length,
     photos: inspiration.filter((i) => i.source === "photo" && i.roomId === room.id).map((i, n) => ({ id: i.id, label: i.title ?? `Photo ${n + 1}` })),
+    journey: journeys.get(room.id) ?? null,
   }));
   const generating = renders.some((r) => r.status === "generating");
 
@@ -35,13 +37,9 @@ export default async function RendersPage({ params, searchParams }: { params: Pr
       <SectionHeader title="Renders" intro="Photoreal pictures of each room with the selected products and style." route="/projects/[projectId]/renders" />
 
       {rooms.length === 0 ? (
-        <p className="rise text-sm text-muted-foreground">
-          This project has no rooms yet.{" "}
-          <Link href={`/projects/${project.id}/rooms`} className="font-medium text-foreground underline underline-offset-4">
-            Add rooms on the Rooms tab
-          </Link>{" "}
-          first.
-        </p>
+        <EmptyState title="Add the Rooms First" action={<Link href={`/projects/${project.id}/rooms`} className="inline-flex h-11 items-center rounded-lg bg-foreground px-5 text-sm font-medium text-background hover:opacity-90">Add Rooms</Link>}>
+          A render is a picture of one room with its chosen products.
+        </EmptyState>
       ) : (
         <>
           <Panel title="Make a Render" className="rise">

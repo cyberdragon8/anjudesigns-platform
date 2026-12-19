@@ -219,6 +219,37 @@ function PageMenu({ group, isActive, current, needsFor }: { group: ProjectGroup;
   );
 }
 
+/** The pages of one area with a line about each, for the area's panel and the phone sheet. */
+function PageList({ group, isActive, current, needsFor, onPick, big }: { group: ProjectGroup; isActive: (t: ProjectTab) => boolean; current: (t: ProjectTab) => "page" | "true" | undefined; needsFor: (t: ProjectTab) => NeedsWords; onPick: () => void; big?: boolean }) {
+  return group.pages.map((tab) => {
+      const here = isActive(tab);
+      const needs = needsFor(tab);
+      return (
+        <li key={tab.key}>
+          <Link
+            href={tab.href}
+            scroll={false}
+            aria-current={current(tab)}
+            onClick={onPick}
+            className={cn("flex items-center gap-3 rounded-md px-2.5 py-1.5 transition-colors hover:bg-muted", big ? "min-h-13" : "min-h-12", focusRing, here && "bg-muted")}
+          >
+            <span aria-hidden className="flex size-8 shrink-0 items-center justify-center rounded-md bg-background ring-1 ring-border">
+              <Icon name={tab.icon} className="size-4 text-foreground/80" />
+            </span>
+            <span className="min-w-0 flex-1">
+              <span className={cn("flex flex-wrap items-baseline gap-x-2 font-medium text-foreground", big ? "text-[16px]" : "text-[14px]")}>
+                {tab.label}
+                <Needs short={needs.short} text={needs.text} />
+              </span>
+              <span className={cn("block leading-snug text-muted-foreground", big ? "text-[13px]" : "text-[12.5px]")}>{tab.description}</span>
+            </span>
+            {here ? <Check aria-hidden className="size-4 shrink-0 text-foreground/70" strokeWidth={2} /> : null}
+          </Link>
+        </li>
+      );
+    });
+}
+
 /**
  * A project's navigation, under its header. It stays at the top of the screen while scrolling.
  *
@@ -265,6 +296,7 @@ export function ProjectTabs({ base, groups }: { base: string; groups: ProjectGro
     setOpen(null);
   }, []);
   useEffect(() => () => void (timer.current && clearTimeout(timer.current)), []);
+  const closeSheet = useCallback(() => sheet.current?.close(), []);
 
   // A click anywhere else, or Escape, closes the panel. Escape hands focus back to the area's button.
   useEffect(() => {
@@ -322,35 +354,6 @@ export function ProjectTabs({ base, groups }: { base: string; groups: ProjectGro
       focusRing,
       active ? "bg-muted font-semibold text-foreground ring-1 ring-inset ring-foreground/10" : "font-medium text-muted-foreground hover:bg-muted/60 hover:text-foreground",
     );
-
-  const pageList = (group: ProjectGroup, onPick: () => void, big?: boolean) =>
-    group.pages.map((tab) => {
-      const here = isActive(tab);
-      const needs = needsFor(tab);
-      return (
-        <li key={tab.key}>
-          <Link
-            href={tab.href}
-            scroll={false}
-            aria-current={current(tab)}
-            onClick={onPick}
-            className={cn("flex items-center gap-3 rounded-md px-2.5 py-1.5 transition-colors hover:bg-muted", big ? "min-h-13" : "min-h-12", focusRing, here && "bg-muted")}
-          >
-            <span aria-hidden className="flex size-8 shrink-0 items-center justify-center rounded-md bg-background ring-1 ring-border">
-              <Icon name={tab.icon} className="size-4 text-foreground/80" />
-            </span>
-            <span className="min-w-0 flex-1">
-              <span className={cn("flex flex-wrap items-baseline gap-x-2 font-medium text-foreground", big ? "text-[16px]" : "text-[14px]")}>
-                {tab.label}
-                <Needs short={needs.short} text={needs.text} />
-              </span>
-              <span className={cn("block leading-snug text-muted-foreground", big ? "text-[13px]" : "text-[12.5px]")}>{tab.description}</span>
-            </span>
-            {here ? <Check aria-hidden className="size-4 shrink-0 text-foreground/70" strokeWidth={2} /> : null}
-          </Link>
-        </li>
-      );
-    });
 
   const activeNeeds = groupNeeds(activeGroup);
 
@@ -441,7 +444,7 @@ export function ProjectTabs({ base, groups }: { base: string; groups: ProjectGro
                   )}
                 >
                   <ul aria-label={`${group.label} pages`} className={cn("grid gap-0.5", wide && "grid-cols-2")}>
-                    {pageList(group, close)}
+                    <PageList group={group} isActive={isActive} current={current} needsFor={needsFor} onPick={close} />
                   </ul>
                 </div>
               ) : null}
@@ -481,7 +484,7 @@ export function ProjectTabs({ base, groups }: { base: string; groups: ProjectGro
                   <Icon name={group.icon} className="size-4 text-muted-foreground" />
                   {group.label}
                 </p>
-                <ul className="grid gap-0.5 sm:grid-cols-2 sm:gap-x-4">{pageList(group, () => sheet.current?.close(), true)}</ul>
+                <ul className="grid gap-0.5 sm:grid-cols-2 sm:gap-x-4"><PageList group={group} isActive={isActive} current={current} needsFor={needsFor} onPick={closeSheet} big /></ul>
               </section>
             ))}
           </div>

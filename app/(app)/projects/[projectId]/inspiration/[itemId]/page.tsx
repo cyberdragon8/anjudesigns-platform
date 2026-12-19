@@ -9,6 +9,7 @@ import { formatTimestamp } from "@/lib/format";
 import { getInspirationItem } from "@/lib/inspiration/queries";
 import { loadProject } from "@/lib/projects/load";
 import { listRooms } from "@/lib/projects/queries";
+import { loadRoomJourneys } from "@/lib/projects/room-journey-data";
 import { sourceLabels } from "@/lib/validation/inspiration";
 
 // Every screen here needs the signed-in session, so it renders on the server per request.
@@ -21,7 +22,14 @@ export default async function InspirationItemPage({ params }: { params: Promise<
   const { itemId } = await params;
   const item = z.uuid().safeParse(itemId).success ? await getInspirationItem(ctx.studio.id, itemId) : null;
   if (!item || item.projectId !== project.id) notFound();
-  const rooms = await listRooms(ctx.studio.id, project.id);
+  const [rooms, journeys] = await Promise.all([listRooms(ctx.studio.id, project.id), loadRoomJourneys(ctx.studio.id, project.id)]);
+  // Each room's next step once this image is filed under it. The image itself counts as the room's inspiration.
+  const nextByRoom = Object.fromEntries(
+    [...journeys].flatMap(([roomId, j]) => {
+      const step = j.steps.find((s) => !s.done && s.key !== "inspiration");
+      return step ? [[roomId, { action: step.action, href: step.href }]] : [];
+    }),
+  );
   const back = `/projects/${project.id}/inspiration`;
   const a = item.analysis;
   const host = item.sourceUrl ? new URL(item.sourceUrl).hostname.replace(/^www\./, "") : null;
@@ -80,7 +88,7 @@ export default async function InspirationItemPage({ params }: { params: Promise<
             ) : null}
           </Panel>
           <Panel title="Details">
-            <ItemForm projectId={project.id} itemId={item.id} rooms={rooms.map((r) => ({ id: r.id, name: r.name }))} initial={{ note: item.note ?? "", roomId: item.roomId ?? "", onMoodboard: item.onMoodboard }} backHref={back} />
+            <ItemForm projectId={project.id} itemId={item.id} rooms={rooms.map((r) => ({ id: r.id, name: r.name }))} initial={{ note: item.note ?? "", roomId: item.roomId ?? "", onMoodboard: item.onMoodboard }} backHref={back} nextByRoom={nextByRoom} />
           </Panel>
         </div>
       </div>

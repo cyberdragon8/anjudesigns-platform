@@ -1,71 +1,52 @@
-import { and, eq } from "drizzle-orm";
 import type { Metadata } from "next";
 import Link from "next/link";
+import { RoomJourneyStrip } from "@/components/projects/room-journey";
 import { SectionHeader } from "@/components/shell/page-header";
-import { emptyLine, quiet, textAction } from "@/components/projects/workspace/ui";
-import { Panel, PanelList, PanelRow } from "@/components/ui/panel";
-import { db } from "@/lib/db";
-import { roomSchemes } from "@/lib/db/schema";
+import { RoomSchemeList } from "@/components/schemes/room-scheme-list";
+import { EmptyState, Panel } from "@/components/ui/panel";
 import { loadProject } from "@/lib/projects/load";
 import { listRooms } from "@/lib/projects/queries";
+import { loadRoomJourneys } from "@/lib/projects/room-journey-data";
+import { projectSchemeSummaries } from "@/lib/schemes/queries";
 
 // Every screen here needs the signed-in session, so it renders on the server per request.
 export const instant = false;
 
 export const metadata: Metadata = { title: "Schemes" };
 
-/** Every room's schemes in one list: which room has one chosen, which has some to look at, and which has none yet. */
+/** Every room's schemes in one place: which room has one chosen, which has some to look at, and which has none yet. */
 export default async function SchemesPage({ params }: { params: Promise<{ projectId: string }> }) {
   const { ctx, project } = await loadProject(params);
-  const [rooms, schemes] = await Promise.all([
-    listRooms(ctx.studio.id, project.id),
-    db
-      .select({ roomId: roomSchemes.roomId, name: roomSchemes.name, status: roomSchemes.status })
-      .from(roomSchemes)
-      .where(and(eq(roomSchemes.studioId, ctx.studio.id), eq(roomSchemes.projectId, project.id))),
-  ]);
   const base = `/projects/${project.id}`;
-
-  const line = (roomId: string) => {
-    const mine = schemes.filter((s) => s.roomId === roomId);
-    const chosen = mine.find((s) => s.status === "chosen");
-    if (chosen) return { text: `Chosen: ${chosen.name}`, action: "Open" };
-    const ready = mine.filter((s) => s.status === "ready").length;
-    if (ready) return { text: `${ready === 1 ? "1 scheme" : `${ready} schemes`} to choose from`, action: "Choose a Scheme" };
-    if (mine.some((s) => s.status === "proposing")) return { text: "Schemes are being put together", action: "Open" };
-    return { text: "No schemes yet", action: "Propose Schemes" };
-  };
+  const [rooms, summaries, journeys] = await Promise.all([listRooms(ctx.studio.id, project.id), projectSchemeSummaries(ctx.studio.id, project.id), loadRoomJourneys(ctx.studio.id, project.id)]);
+  // The first room still waiting on a scheme, for the one next step at the top of the page.
+  const waiting = rooms.map((r) => journeys.get(r.id)).find((j) => j?.next && (j.next.key === "schemes" || j.next.key === "choose"));
 
   return (
     <>
-      <SectionHeader title="Schemes" intro="A scheme is one complete way to furnish a room, made of products your suppliers have for sale. Propose three, then choose one for each room." route="/projects/[projectId]/schemes" />
+      <SectionHeader title="Schemes" intro="A scheme is one way to furnish a room, made of products your suppliers sell. Get three for a room, then choose one." route="/projects/[projectId]/schemes" />
       {rooms.length ? (
-        <Panel className="rise" title="Rooms" flush>
-          <PanelList label="Schemes by room">
-            {rooms.map((room) => {
-              const state = line(room.id);
-              return (
-                <PanelRow key={room.id}>
-                  <span className="min-w-0">
-                    <span className="block font-medium">{room.name}</span>
-                    <span className={quiet}>{state.text}</span>
-                  </span>
-                  <Link href={`${base}/rooms/${room.id}/schemes`} className={textAction}>
-                    {state.action}
-                    <span className="sr-only"> for the {room.name}</span>
-                  </Link>
-                </PanelRow>
-              );
-            })}
-          </PanelList>
-        </Panel>
+        <>
+          {waiting ? (
+            <section aria-label="Next room" className="rise mb-6 rounded-2xl bg-card p-5 shadow-[var(--shadow-soft)] ring-1 ring-foreground/[0.06]">
+              <RoomJourneyStrip journey={waiting} />
+            </section>
+          ) : null}
+          <Panel className="rise" flush title="Rooms" description="Open a room to see its schemes, compare them and choose one.">
+            <RoomSchemeList base={base} rooms={rooms.map((r) => ({ id: r.id, name: r.name, budgetCents: r.budgetCents }))} summaries={summaries} projectBudgetCents={project.budgetCents} />
+          </Panel>
+        </>
       ) : (
-        <p className={emptyLine}>
-          Add the rooms first, then propose schemes for each one.{" "}
-          <Link href={`${base}/rooms`} className={textAction}>
-            Add Rooms
-          </Link>
-        </p>
+        <EmptyState
+          title="Add the Rooms First"
+          action={
+            <Link href={`${base}/rooms`} className="inline-flex h-11 items-center rounded-lg bg-foreground px-5 text-sm font-medium text-background hover:opacity-90">
+              Add Rooms
+            </Link>
+          }
+        >
+          Schemes are made one room at a time.
+        </EmptyState>
       )}
     </>
   );

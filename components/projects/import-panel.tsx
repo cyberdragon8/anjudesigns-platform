@@ -2,15 +2,16 @@
 
 import { zodResolver } from "@hookform/resolvers/zod";
 import { upload } from "@vercel/blob/client";
+import { ClipboardPaste, FileUp } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useId, useRef, useState } from "react";
 import { FormProvider, useForm } from "react-hook-form";
 import { createProjectForImport, getUploadPrefix, importPastedText, registerUpload } from "@/app/(app)/projects/actions";
 import { applyServerErrors, FormError, SelectField, TextAreaField } from "@/components/form/field";
+import { MethodTiles } from "@/components/projects/workspace/method-tiles";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { checkUpload, documentKinds, importTextSchema, type ImportTextInput } from "@/lib/validation/projects";
-import { cn } from "@/lib/utils";
 
 const failure = "That could not be imported. Check your connection and try again.";
 const cleanName = (name: string) => name.replace(/[^\w.\- ]+/g, "").trim().replace(/\s+/g, "-").slice(-120) || "document";
@@ -94,23 +95,18 @@ export function ImportPanel({ projectId }: { projectId: string | null }) {
           <SelectField<ImportTextInput> name="kind" label="Document Type" tip="import.kind" placeholder="Choose a type" options={documentKinds} />
         </div>
 
-        <div role="tablist" aria-label="How to add the document" className="inline-flex gap-1 justify-self-start rounded-lg bg-muted p-1">
-          {(["upload", "paste"] as const).map((m) => (
-            <button
-              key={m}
-              type="button"
-              role="tab"
-              aria-selected={mode === m}
-              className={cn("h-11 rounded-md px-4 text-sm transition-colors pointer-fine:h-9", mode === m ? "bg-card font-semibold text-foreground shadow-sm" : "text-muted-foreground hover:text-foreground")}
-              onClick={() => {
-                setMode(m);
-                setFormError(null);
-              }}
-            >
-              {m === "upload" ? "Upload a File" : "Paste Text"}
-            </button>
-          ))}
-        </div>
+        <MethodTiles
+          label="How to add the document"
+          tiles={[
+            { id: "upload", title: "Upload a File", line: "A PDF, Word or text file from your computer.", icon: FileUp },
+            { id: "paste", title: "Paste Text", line: "Copy the words from an email or document.", icon: ClipboardPaste },
+          ]}
+          value={mode}
+          onChange={(m) => {
+            setMode(m);
+            setFormError(null);
+          }}
+        />
 
         {mode === "upload" ? (
           <div className="grid gap-1.5">

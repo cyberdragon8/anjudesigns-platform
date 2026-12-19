@@ -18,7 +18,7 @@ test("renders: from a description, new versions, from the 3D plan, and privacy",
 
   // With no rooms there is nothing to render.
   await projectTab(page, "Renders").click();
-  await expect(text(page, "This project has no rooms yet.")).toBeVisible();
+  await expect(text(page, "Add the Rooms First")).toBeVisible();
   await page.goto(`${projectUrl}/rooms`);
   for (const name of ["Living Room", "Study"]) {
     await button(page, "Add a Room").click();
@@ -32,7 +32,10 @@ test("renders: from a description, new versions, from the 3D plan, and privacy",
   await button(page, "Make Render").click();
   await expect(text(page, "Choose a room")).toBeVisible();
   await field(page, "Room").selectOption({ label: "Living Room" });
-  await expect(text(page, "No products are chosen for this room yet. Propose schemes for it and choose one first.")).toBeVisible();
+  // The room's steps show instead, with one big button to the next one, and the reason under the disabled button.
+  await expect(text(page, /The Living Room has no products chosen yet/)).toBeVisible();
+  await expect(page.getByRole("link", { name: "Next: Add Inspiration" }).filter(shown)).toHaveAttribute("href", /\/inspiration\?room=/);
+  await expect(text(page, "Choose products for this room first.")).toBeVisible();
   await expect(button(page, "Make Render")).toBeDisabled();
 
   // Choose a real product for each room.
