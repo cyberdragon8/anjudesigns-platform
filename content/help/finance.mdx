@@ -9,49 +9,79 @@ The **Finance** page shows how the studio is doing: profit and loss on every pro
 
 ## Choosing a Period
 
-Along the top, choose **This Month**, **This Quarter**, **This Financial Year** or **Last Financial Year**, or enter your own **From** and **To** dates and choose **Show Period**. The period is kept in the page address, so you can bookmark it or send it to your bookkeeper.
+Under the title, choose **This Month**, **This Quarter**, **This Financial Year** or **Last Financial Year**. To pick your own dates, choose **Custom**. Two date boxes open on the same line. Fill in **From** and **To** and the page updates by itself. You can also press Enter.
+
+The line under the period shows the dates and what the changes compare with. Point at the small **i** to see what is left out. Drafts and voided invoices and bills are never counted.
+
+The period is kept in the page address. You can bookmark it or send it to your bookkeeper.
 
 The financial year runs 1 July to 30 June unless your studio has chosen another start month in [Accounting settings](/help/connecting-xero).
 
-## The Headline Figures
+## The Tabs
+
+Finance has one row of tabs. The tab you are on is underlined. On a phone, swipe the row sideways to see them all.
+
+| Tab | What It Shows |
+| --- | --- |
+| Overview | The big four figures, the last twelve months, and what needs a look |
+| Profit and Loss | Every project's figures to date |
+| Margin | Running projects planned to earn less than their target |
+| GST and BAS | GST for your BAS, by quarter or month |
+| Money In | What clients owe you, and payments in the period |
+| Money Out | Supplier bills overdue or due soon |
+| Trend | A chart of the last twelve months |
+| Cash Flow | Opens the [Cash Flow Forecast](/help/cash-flow) |
+| Reminders | Opens [Payment Reminders](/help/payment-reminders) |
+
+Old links and bookmarks to a section of this page still work. They open the right tab.
+
+At the top right, **Print Report** prints the tab you are on as a clean report. Studio admins also see a small gear. It opens Accounting Settings.
+
+## The Overview
+
+The overview answers four questions at a glance.
 
 <KeyFacts items={[
-  { label: "Revenue", value: "Invoiced" },
-  { label: "Cost of Sales", value: "Billed" },
-  { label: "Gross Profit", value: "The Difference" },
+  { label: "Money In", value: "Invoiced" },
+  { label: "Money Out", value: "Billed" },
+  { label: "Profit", value: "The Difference" },
   { label: "Owed to You", value: "As of Today" },
 ]} />
 
 | Figure | What It Means |
 | --- | --- |
-| Revenue | Client invoices dated in the period, before GST |
-| Cost of Sales | Supplier bills dated in the period, before GST |
-| Gross Profit | Revenue less cost of sales, with the margin as a percentage |
+| Money In | Client invoices dated in the period, before GST |
+| Money Out | Supplier bills dated in the period, before GST |
+| Profit | Money in less money out, with the margin as a percentage |
+| Owed to You | Everything still owing on client invoices, today. Any overdue amount shows under it |
+
+Under a figure, a short line with an arrow, such as **Up 20% on the period before**, compares it with the period of the same length just before.
+
+A row of smaller figures sits underneath:
+
+| Figure | What It Means |
+| --- | --- |
 | Cash Received | Client payments made in the period |
 | Cash Paid Out | Supplier payments made in the period |
-| Owed to You | Everything still owing on client invoices, today |
+| Gross Margin | Profit as a share of money in |
 | You Owe | Everything still owing on supplier bills, today |
 
-Drafts and voided invoices and bills are never counted. Headline figures are in whole dollars, and tables that list invoices, bills and payments show cents.
+Below that is a chart of the last twelve months. Beside it are three short lists: **Overdue to You**, **Bills Due Soon** and **Margin Watch**. Each shows the top three. Choose **See All** to open the full tab.
 
-Under a figure, a short line such as **Up 20% on the period before** compares it with the period of the same length just before the one you chose. **Gross Margin** is gross profit as a share of revenue.
+Headline figures are in whole dollars. Tables that list invoices, bills and payments show cents. Long tables show their first 10 rows. Choose **Show All** to see the rest, and **Show Fewer** to close it again.
 
-## Finding Your Way Around
+Some tabs have a **How This Is Worked Out** link under the title. Open it for the detail.
 
-A row of links under the period goes to each section: Overview, Profit and Loss by Project, Margin Watch, GST and BAS, Owed to You, Bills to Pay, Payments and Trend. On a computer it stays at the top as you scroll. **Cash Flow** and **Reminders** open the [Cash Flow Forecast](/help/cash-flow) and [Payment Reminders](/help/payment-reminders).
+## Profit and Loss
 
-Long tables show their first 10 rows. Choose **Show All** under a table to see the rest, and **Show Fewer** to close it again. **Print Report** prints the page as a clean report.
-
-## Profit and Loss by Project
-
-One row for each project that is still running, or that was invoiced or billed in the period. Each row shows the project's figures to date: its budget, what its selections plan to sell and earn, what has been invoiced and billed, the gross profit and margin so far, and what has been received and is still owing.
+The **Profit and Loss** tab has one row for each project that is still running, or that was invoiced or billed in the period. Each row shows the project's figures to date: its budget, what its selections plan to sell and earn, what has been invoiced and billed, the gross profit and margin so far, and what has been received and is still owing.
 
 <Steps>
 <Step title="Sort the Table">
-Choose **Margin**, **Gross Profit**, **Invoiced** or **Project** at the top of a column. Choose it again to sort the other way.
+Choose **Margin**, **Gross Profit**, **Invoiced** or **Project** at the top of a column. A small arrow shows the sort. Choose it again to sort the other way.
 </Step>
 <Step title="Look for Below Target">
-A project earning less than its target margin shows **Below Target**. The target is set on the project's Edit Details screen.
+A project earning less than its target margin shows its margin in red, with **Below Target** under it. The target is set on the project's Edit Details screen.
 </Step>
 <Step title="Open the Project">
 Choose a project's name to open its Invoices and Bills screen.
@@ -62,9 +92,9 @@ Choose a project's name to open its Invoices and Bills screen.
 Margin so far compares invoices with supplier bills. Early on, a deposit is invoiced before any bills arrive, so the margin looks high. It settles as the bills come in and the final invoice goes out. Compare it with the planned margin to see where the project is heading.
 </Callout>
 
-## Margin Watch
+## Margin
 
-**Margin Watch** lists running projects whose selections earn less than their target margin, furthest below first. Choose a project to open its Selections. See [Margin Guardrails](/help/margin-guardrails).
+The **Margin** tab lists running projects whose selections earn less than their target margin, furthest below first. Choose a project to open its Selections. See [Margin Guardrails](/help/margin-guardrails).
 
 ## GST and BAS
 
@@ -85,13 +115,13 @@ GST is worked out as one eleventh of each invoice and bill total, by the date on
 
 If your studio is not registered for GST, turn off **Registered for GST** in Accounting settings. No GST is then worked out, and every amount counts in full.
 
-## Owed to You and Bills to Pay
+## Money In
 
-**Owed to You** groups unpaid client invoices by how far past due they are: Current, 1 to 30 days, 31 to 60 days, 61 to 90 days and over 90 days. **Bills to Pay** lists supplier bills that are overdue or due in the next 14 days. Both are as of today, whatever period is chosen.
+**Money In** has a small switch at the top: **Owed to You** and **Payments**.
 
-## Payments
+**Owed to You** groups unpaid client invoices by how late they are: Current, 1 to 30 days, 31 to 60 days, 61 to 90 days and over 90 days. It is as of today, whatever period is chosen.
 
-Every payment in the period, newest first, with how it was made:
+**Payments** lists every payment in the period, newest first, with how it was made:
 
 <ScreenMap label="Payment methods" items={[
   { name: "Card", text: "The client paid by card from their portal.", icon: "wallet" },
@@ -101,6 +131,10 @@ Every payment in the period, newest first, with how it was made:
 
 A card payment is also recorded in Xero. It is counted once.
 
-## Last Twelve Months
+## Money Out
+
+**Money Out** lists supplier bills that are overdue or due in the next 14 days. It is as of today, whatever period is chosen.
+
+## Trend
 
 A bar chart of revenue, cost of sales and gross profit for each of the last twelve months. Hover over, tap or tab to a month for its three figures, or choose **Show as a Table**.

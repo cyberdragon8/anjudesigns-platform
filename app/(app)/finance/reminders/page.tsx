@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import Link from "next/link";
+import { FinanceTabs } from "@/components/finance/finance-tabs";
 import { ReminderPreview, ReminderSettingsForm } from "@/components/finance/reminder-controls";
 import { loadReminderRows, ReminderRows } from "@/components/finance/reminders-panel";
 import { PageHeader } from "@/components/shell/page-header";
@@ -26,11 +26,9 @@ export default async function RemindersPage() {
 
   return (
     <>
-      <PageHeader title="Payment Reminders" intro="Polite reminders for client invoices, sent for you on a schedule you control, and never on a weekend or a public holiday." route="/finance/reminders">
-        <Link href="/finance" className="inline-flex h-11 items-center rounded-md px-4 ring-1 ring-foreground/10 transition-colors hover:bg-card pointer-fine:h-10">
-          Back to Finance
-        </Link>
-      </PageHeader>
+      <PageHeader title="Payment Reminders" intro="Polite reminders for client invoices, sent for you on a schedule you control, and never on a weekend or a public holiday." route="/finance/reminders" />
+
+      <FinanceTabs current="reminders" className="-mt-6 mb-6" />
 
       <div className="grid max-w-5xl gap-6 sm:gap-8">
         <section className="rise" aria-label="What will be sent next">

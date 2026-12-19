@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { CashflowChart } from "@/components/finance/cashflow-chart";
 import { ExpectationForm, OpeningBalanceForm, ProjectPlanForm } from "@/components/finance/cashflow-forms";
+import { FinanceTabs } from "@/components/finance/finance-tabs";
 import { PageHeader } from "@/components/shell/page-header";
 import { actionButton, FigureGrid, FigureTile, figures, finTable, groupHeading, moneyCol, nameCol, num, SectionNav, TableScroll } from "@/components/finance/ui";
 import { PrintButton } from "@/components/reports/print-button";
@@ -51,14 +52,13 @@ export default async function CashFlowPage({ searchParams }: { searchParams: Pro
   return (
     <>
       <PageHeader title="Cash Flow Forecast" intro="What you expect to be paid and to pay, week by week, with a running balance and the lowest point on the way." route="/finance/cash-flow">
-        <Link href="/finance" className={actionButton}>
-          Back to Finance
-        </Link>
         <a href={`/api/finance/cash-flow${query({})}`} download className={actionButton}>
           Download CSV
         </a>
         <PrintButton className={actionButton} />
       </PageHeader>
+
+      <FinanceTabs current="cash-flow" sticky={false} className="-mt-6 mb-6" />
 
       <div className="rise flex flex-wrap items-end justify-between gap-x-6 gap-y-4 rounded-2xl bg-card p-4 shadow-[var(--shadow-soft)] ring-1 ring-foreground/[0.06] sm:p-5 print:hidden">
         <nav aria-label="Forecast view">
@@ -113,8 +113,6 @@ export default async function CashFlowPage({ searchParams }: { searchParams: Pro
           ...(forecast.leftOut.length ? [{ href: "#not-counted", label: "Not Counted" }] : []),
           ...(planned.length ? [{ href: "#not-yet-invoiced", label: "Not Yet Invoiced" }] : []),
           { href: "#opening-balance", label: "Opening Balance" },
-          { href: "/finance", label: "Finance", page: true },
-          { href: "/finance/reminders", label: "Reminders", page: true },
         ]}
       />
 

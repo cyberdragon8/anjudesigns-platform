@@ -19,16 +19,22 @@ const cents = (value: string) => {
   return (negative ? -1 : 1) * (Number(dollars) * 100 + Number(fraction.padEnd(2, "0").slice(0, 2)));
 };
 
+// A tab in the Finance tab bar.
+const financeTab = (page: Page, name: string) => page.getByRole("navigation", { name: "Finance", exact: true }).getByRole("link", { name, exact: true }).filter(shown);
+
+// The overview's figures, then the GST tab's. Each tab shows only its own section.
 async function readFigures(page: Page) {
   await page.goto("/finance?period=month");
   await expect(page.getByRole("heading", { level: 1 }).filter(shown)).toHaveText("Finance");
-  return {
-    revenue: cents(await headline(page, "Revenue").innerText()),
-    cost: cents(await headline(page, "Cost of Sales").innerText()),
+  const overview = {
+    revenue: cents(await headline(page, "Money In").innerText()),
+    cost: cents(await headline(page, "Money Out").innerText()),
     received: cents(await headline(page, "Cash Received").innerText()),
-    gstCollected: cents(await gstFigure(page, "GST Collected").innerText()),
-    gstPaid: cents(await gstFigure(page, "GST Paid").innerText()),
   };
+  await financeTab(page, "GST and BAS").click();
+  await expect(page).toHaveURL(/tab=gst/);
+  await expect(page).toHaveURL(/period=month/);
+  return { ...overview, gstCollected: cents(await gstFigure(page, "GST Collected").innerText()), gstPaid: cents(await gstFigure(page, "GST Paid").innerText()) };
 }
 
 async function xeroSays(page: Page, xeroInvoiceId: string) {
@@ -182,8 +188,14 @@ test("finance: an invoice and a bill show in profit and loss, GST and payments",
   expect(after.gstCollected - before.gstCollected).toBe(10_000);
   expect(after.gstPaid - before.gstPaid).toBe(7000);
   await expect(region(page, "GST")).toContainText("Confirm with your accountant or Xero");
+  // Only the GST tab's section shows, and its detail opens on request.
+  await expect(region(page, "Finance summary")).toHaveCount(0);
+  await region(page, "GST").getByText("How This Is Worked Out").click();
+  await expect(region(page, "GST")).toContainText("one eleventh of each invoice and bill total");
 
-  // The project's row in the profit and loss table.
+  // The project's row in the profit and loss table, on its own tab.
+  await financeTab(page, "Profit and Loss").click();
+  await expect(financeTab(page, "Profit and Loss")).toHaveAttribute("aria-current", "page");
   const row = region(page, "Profit and loss by project").locator("tr", { has: page.getByRole("link", { name: projectName }) });
   await expect(row).toContainText("Finance Test Client");
   await expect(row).toContainText("$1,000");
@@ -195,9 +207,33 @@ test("finance: an invoice and a bill show in profit and loss, GST and payments",
   // Sorting by margin keeps the page and puts the sort in the address.
   await region(page, "Profit and loss by project").getByRole("link", { name: /^Margin/ }).click();
   await expect(page).toHaveURL(/sort=margin/);
+  await expect(page).toHaveURL(/tab=profit-and-loss/);
 
   // The invoice is owed and not yet due. The bill is due in 30 days, so it is not in the next 14.
+  await financeTab(page, "Money In").click();
   await expect(region(page, "Money owed to you")).toContainText(projectName);
+  await financeTab(page, "Money Out").click();
+  await expect(region(page, "Bills to pay")).not.toContainText(projectName);
+
+  // The back button returns to the tab before.
+  await page.goBack();
+  await expect(region(page, "Money owed to you")).toBeVisible();
+
+  // Older links to a section land on its tab: an old ?tab= value, and an old #anchor.
+  await page.goto("/finance?period=month&tab=bills");
+  await expect(region(page, "Bills to pay")).toBeVisible();
+  await page.goto("/finance?period=month#owed");
+  await expect(page).toHaveURL(/tab=money-in/);
+  await expect(region(page, "Money owed to you")).toBeVisible();
+
+  // A custom period applies as soon as both dates are in, and keeps the tab.
+  await page.getByRole("button", { name: "Custom", exact: true }).filter(shown).click();
+  const period = form(page, "Period");
+  await period.getByLabel("From").fill("2026-07-01");
+  await period.getByLabel("To").fill("2026-07-31");
+  await expect(page).toHaveURL(/period=custom&from=2026-07-01&to=2026-07-31/);
+  await expect(page).toHaveURL(/tab=money-in/);
+  await expect(text(page, "1 Jul 2026 to 31 Jul 2026, compared with the 31 days before")).toBeVisible();
 
   // The GST CSV lists the invoice and the bill with their GST.
   const today = new Intl.DateTimeFormat("en-CA", { timeZone: "Australia/Brisbane" }).format(new Date());
@@ -214,6 +250,8 @@ test("finance: an invoice and a bill show in profit and loss, GST and payments",
   expect((await page.request.post("/api/xero/mock-pay", { data: { xeroInvoiceId } })).ok()).toBe(true);
   expect((await xeroSays(page, xeroInvoiceId)).status()).toBe(200);
   await expect.poll(async () => (await readFigures(page)).received - before.received, { timeout: 30_000 }).toBe(110_000);
+  await page.goto("/finance?period=month#payments");
+  await expect(page).toHaveURL(/tab=money-in&view=payments/);
   const paymentsList = region(page, "Payments");
   await expect(paymentsList).toContainText(projectName);
   await expect(paymentsList).toContainText("Received");

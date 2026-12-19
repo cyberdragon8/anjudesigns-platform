@@ -79,7 +79,7 @@ export function lastMonths(date: string, count = 12): (DateRange & { key: string
   return out;
 }
 
-const rangeLabel = (range: DateRange) => {
+export const rangeLabel = (range: DateRange) => {
   const f = parts(range.from);
   const t = parts(range.to);
   return `${f.day} ${shortMonths[f.month - 1]} ${f.year} to ${t.day} ${shortMonths[t.month - 1]} ${t.year}`;
@@ -101,11 +101,35 @@ export function resolvePeriod(params: { period?: string; from?: string; to?: str
     const last = financialYear(previousDay(current.from), startMonth);
     return { key, from: last.from, to: last.to, label: last.label };
   }
-  if (key === "custom" && isIsoDate(params.from) && isIsoDate(params.to) && params.from <= params.to) {
-    return { key, from: params.from, to: params.to, label: rangeLabel({ from: params.from, to: params.to }) };
-  }
+  const custom = key === "custom" ? parseCustomPeriod(params.from, params.to) : null;
+  if (custom) return { key: "custom", ...custom, label: rangeLabel(custom) };
   const fy = financialYear(today, startMonth);
   return { key: "fy", from: fy.from, to: fy.to, label: fy.label };
+}
+
+/** A custom From and To, when both are real dates and From is not after To. Null otherwise. */
+export function parseCustomPeriod(from: unknown, to: unknown): DateRange | null {
+  if (!isIsoDate(from) || !isIsoDate(to) || from > to) return null;
+  return { from, to };
+}
+
+/**
+ * Whether a custom range being typed is ready to show. A date field reports a date as soon as the year has one
+ * digit, such as 0002, so a range only applies once both years look like a real year.
+ */
+export function customPeriodReady(from: string, to: string): DateRange | null {
+  const range = parseCustomPeriod(from, to);
+  if (!range) return null;
+  const year = (date: string) => Number(date.slice(0, 4));
+  return year(range.from) >= 1900 && year(range.to) <= 2200 ? range : null;
+}
+
+/** The short line under the period picker: the dates, and what the changes compare with. */
+export function periodSummary(period: Period): string {
+  const against: Record<PeriodKey, string> = { month: "the month before", quarter: "the quarter before", fy: "the year before", "last-fy": "the year before", custom: "" };
+  const days = daysBetween(period.from, period.to) + 1;
+  const compared = period.key === "custom" ? `the ${days === 1 ? "day" : `${days} days`} before` : against[period.key];
+  return `${rangeLabel(period)}, compared with ${compared}`;
 }
 
 export function previousDay(date: string) {

@@ -127,10 +127,18 @@ test("cash flow, reminders and margin guardrails work together on one project", 
   await projectTab(page, "Activity").click();
   await expect(text(page, /continued past a margin warning/)).toBeVisible();
 
-  // Finance lists the project under Margin Watch.
+  // Finance lists the project under Margin Watch: on the overview, and on the Margin tab an old link still opens.
   await page.goto("/finance");
+  await expect(region(page, "Margin Watch")).toContainText(projectName);
+  await page.goto("/finance?tab=margin-watch");
   await expect(region(page, "Margin watch")).toContainText(projectName);
   await expect(region(page, "Margin watch")).toContainText("Below Target");
+
+  // The Finance tab bar is shared: Cash Flow is a tab like the others, and is the current one on its page.
+  const financeTabs = page.getByRole("navigation", { name: "Finance", exact: true });
+  await financeTabs.getByRole("link", { name: "Cash Flow", exact: true }).click();
+  await expect(page).toHaveURL(/\/finance\/cash-flow$/);
+  await expect(financeTabs.getByRole("link", { name: "Cash Flow", exact: true })).toHaveAttribute("aria-current", "page");
 
   // ----- The forecast lists the invoice as money in, for this project alone, and in the CSV.
   await page.goto("/finance/cash-flow");
@@ -156,6 +164,7 @@ test("cash flow, reminders and margin guardrails work together on one project", 
 
   // ----- Reminders are off by default. The preview sends nothing, and a misspelt merge field is refused.
   await page.goto("/finance/reminders");
+  await expect(page.getByRole("navigation", { name: "Finance", exact: true }).getByRole("link", { name: "Reminders", exact: true })).toHaveAttribute("aria-current", "page");
   await settled(page);
   const next = region(page, "What will be sent next");
   await expect(next).toContainText(clientName);
