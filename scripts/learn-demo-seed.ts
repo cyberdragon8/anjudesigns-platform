@@ -53,8 +53,69 @@ export type LearnDemo = {
     variationId: string;
     draftOrderId: string;
     inspirationItemId: string;
+    // Project Setup Wizard drafts, one saved at each step, so each step of the wizard can be pictured.
+    setupClient: string;
+    setupProject: string;
+    setupRooms: string;
+    setupBrief: string;
+    setupReview: string;
   };
 };
+
+// ----- Project Setup Wizard drafts -----
+
+const SETUP_STEPS = ["client", "project", "rooms", "brief", "review"] as const;
+
+/** Wizard answers as far as one step, for a made up new client. */
+function setupDataUpTo(step: (typeof SETUP_STEPS)[number], designerId: string) {
+  const reached = (k: (typeof SETUP_STEPS)[number]) => SETUP_STEPS.indexOf(k) < SETUP_STEPS.indexOf(step) || k === step;
+  const after = (k: (typeof SETUP_STEPS)[number]) => SETUP_STEPS.indexOf(k) < SETUP_STEPS.indexOf(step);
+  return {
+    start: "fresh",
+    leadId: null,
+    client: { existingId: null, dismissedMatch: null, name: "Ellis and Noor Fairweather", email: "ellis.fairweather@example.com", phone: "0491 570 156", suburb: "Fernhill" },
+    project: reached("project")
+      ? { name: "Fairweather Family Home", nameEdited: true, address: "8 Paperbark Close, Fernhill", type: "", timing: "", budget: "52000", gstInclusive: true, targetMargin: "25" }
+      : { name: "", nameEdited: false, address: "", type: "", timing: "", budget: "", gstInclusive: true, targetMargin: "25" },
+    rooms: reached("rooms")
+      ? [
+          { name: "Living Room", length: "6.2", width: "4.4", budget: "" },
+          { name: "Dining Room", length: "", width: "", budget: "" },
+          { name: "Kitchen", length: "", width: "", budget: "" },
+        ]
+      : [],
+    brief: reached("brief") ? { text: "A calm family home with warm timber, soft linen and room for the kids to spread out. The living room should feel open and bright.", pinterestUrl: "" } : { text: "", pinterestUrl: "" },
+    team: { assignedTo: designerId, invite: "later" },
+    next: after("brief") ? "start" : null,
+  };
+}
+
+async function seedSetups(studioId: string, adminId: string, designerId: string) {
+  const { db } = await import("../lib/db");
+  const s = await import("../lib/db/schema");
+  const out: Record<string, string> = {};
+  for (const [i, step] of SETUP_STEPS.entries()) {
+    const [row] = await db
+      .insert(s.projectSetups)
+      .values({ studioId, createdBy: adminId, step, data: setupDataUpTo(step, designerId), updatedAt: new Date(Date.now() - (SETUP_STEPS.length - i) * 60_000) })
+      .returning({ id: s.projectSetups.id });
+    out[step] = row.id;
+  }
+  return out;
+}
+
+async function setupIds(studioId: string) {
+  const { db } = await import("../lib/db");
+  const s = await import("../lib/db/schema");
+  const { eq } = await import("drizzle-orm");
+  const rows = await db.select({ id: s.projectSetups.id, step: s.projectSetups.step }).from(s.projectSetups).where(eq(s.projectSetups.studioId, studioId));
+  const find = (step: string) => {
+    const row = rows.find((r) => r.step === step);
+    if (!row) throw new Error(`The demo studio has no wizard draft at ${step}. Run the seed again.`);
+    return row.id;
+  };
+  return { setupClient: find("client"), setupProject: find("project"), setupRooms: find("rooms"), setupBrief: find("brief"), setupReview: find("review") };
+}
 
 // ----- Dates -----
 
@@ -1148,11 +1209,18 @@ export async function seedLearnDemo(): Promise<LearnDemo> {
     { studioId, name: "Bree Tanaka", company: "Paperbark Curtains and Blinds", tradeType: "Window Furnishings", email: "bree.paperbark@example.com", phone: "0491 574 632", createdBy: designerId },
   ]);
 
+  const setups = await seedSetups(studioId, adminId, designerId);
+
   return {
     studioId,
     adminEmail: DEMO_ADMIN_EMAIL,
     designerEmail: DEMO_DESIGNER_EMAIL,
     ids: {
+      setupClient: setups.client,
+      setupProject: setups.project,
+      setupRooms: setups.rooms,
+      setupBrief: setups.brief,
+      setupReview: setups.review,
       projectId: ids.hero,
       roomId: living.id,
       leadId: leadIds.castellan,
@@ -1218,6 +1286,7 @@ export async function learnDemoIds(): Promise<LearnDemo> {
     adminEmail: DEMO_ADMIN_EMAIL,
     designerEmail: DEMO_DESIGNER_EMAIL,
     ids: {
+      ...(await setupIds(studioId)),
       projectId,
       roomId,
       leadId,

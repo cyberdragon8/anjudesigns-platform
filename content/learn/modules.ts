@@ -81,12 +81,13 @@ export const modules: LessonModule[] = [
     icon: "folder-plus",
     roles: both,
     minutes: 3,
-    pendingCapture: true,
     steps: [
-      { slug: "client", title: "Choose the Client", route: "/projects/new", target: "wizard.client.choose", caption: "Pick the client, or add a new one, to start.", help: "projects", capture: still("Wizard, client step") },
-      { slug: "rooms", title: "Add the Rooms", route: "/projects/new", target: "wizard.rooms.add", caption: "Add each room you will design, with its size if you know it.", help: "projects", capture: still("Wizard, rooms step") },
-      { slug: "budget", title: "Set the Budget", route: "/projects/new", target: "wizard.budget.set", caption: "Type the client's budget so you can track spending.", help: "budgets-and-margin", capture: still("Wizard, budget step") },
-      { slug: "create", title: "Create the Project", route: "/projects/new", target: "wizard.review.create", caption: "Check the summary, then click Create Project.", help: "projects", capture: still("Wizard, review step") },
+      { slug: "start", title: "Start Here", route: "/projects/new", target: "wizard.rail", caption: "Click New Project. The wizard sets it up one short step at a time.", line: "Your answers save after each step.", help: "projects", capture: still("Wizard, first step", { scroll: "top" }) },
+      { slug: "client", title: "Choose the Client", route: "/projects/new", target: "wizard.client.form", caption: "Type the client's name, or pick a client you already have.", help: "projects", capture: still("Wizard, client step", { query: "setup=[setupClient]" }) },
+      { slug: "project", title: "Name It", route: "/projects/new", target: "wizard.project.name", markers: ["wizard.project.budget"], caption: "Give the project a name, then type the client's budget.", help: "budgets-and-margin", capture: still("Wizard, project step", { query: "setup=[setupProject]" }) },
+      { slug: "rooms", title: "Pick the Rooms", route: "/projects/new", target: "wizard.rooms.tiles", caption: "Tap each room you will design. Add sizes now or later.", help: "projects", capture: still("Wizard, rooms step", { query: "setup=[setupRooms]" }) },
+      { slug: "brief", title: "Write the Brief", route: "/projects/new", target: "wizard.brief.text", markers: ["wizard.brief.pinterest"], caption: "Write what the client wants, in their words.", line: "You can paste a Pinterest board too.", help: "projects", capture: still("Wizard, brief step", { query: "setup=[setupBrief]" }) },
+      { slug: "create", title: "Create the Project", route: "/projects/new", target: "wizard.review.create", caption: "Check the summary, then click Create Project.", help: "projects", capture: still("Wizard, review step", { query: "setup=[setupReview]" }) },
     ],
   }),
   mod({

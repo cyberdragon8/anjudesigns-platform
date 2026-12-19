@@ -22,6 +22,11 @@ export type CaptureSettings = {
   kind: "still" | "clip";
   /** Done before the still, or recorded as the clip. */
   actions?: CaptureAction[];
+  /**
+   * Extra address for the picture only, such as "setup=[setupRooms]" to open a saved wizard draft at one step.
+   * Names in brackets are filled from the demo studio's ids.
+   */
+  query?: string;
   /** Where the page is scrolled for the picture. Defaults to bringing the target into view. */
   scroll?: "top" | "target";
 };

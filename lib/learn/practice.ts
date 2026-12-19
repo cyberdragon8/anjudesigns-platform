@@ -16,25 +16,16 @@ export const LEARN_DEMO_SLUG = "learn-demo";
  * figure: reports, finance, cash flow, the inbox and the dashboard.
  */
 export function notPractice(): SQL {
-  if (!practiceColumn()) return sql`true`;
   return eq(projects.isPractice, false);
 }
 
-/**
- * Whether the projects table has its is_practice column in this build. Always true once migration 0030 is in;
- * the check lets the app run against a database from before it while the migration waits to be applied.
- */
-export const practiceColumn = () => "isPractice" in projects;
-
 /** The same, for a query that reaches projects through a project id column on another table. */
 export function notPracticeProject(projectIdColumn: SQL.Aliased | { getSQL(): SQL } | SQL): SQL {
-  if (!practiceColumn()) return sql`true`;
   return sql`not exists (select 1 from ${projects} where ${projects.id} = ${projectIdColumn} and ${projects.isPractice})`;
 }
 
 /** The studio's Practice Home, or null when it has not been set up. */
 export async function practiceProjectId(studioId: string): Promise<string | null> {
-  if (!practiceColumn()) return null;
   try {
     const [row] = await db
       .select({ id: projects.id })

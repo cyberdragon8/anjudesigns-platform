@@ -3,7 +3,6 @@ import { and, asc, desc, eq } from "drizzle-orm";
 import type { LessonStep } from "@/content/learn/types";
 import { db } from "@/lib/db";
 import { agreements, leads, presentations, projects, renders, rooms } from "@/lib/db/schema";
-import { practiceColumn } from "./practice";
 import { fillRoute, routeParams } from "./routes";
 
 // Show Me opens a lesson's real page. Pages that belong to a record need one to open, so this picks a sensible
@@ -14,7 +13,7 @@ async function practiceOrLatestProject(studioId: string): Promise<string | null>
     .select({ id: projects.id })
     .from(projects)
     .where(eq(projects.studioId, studioId))
-    .orderBy(...(practiceColumn() ? [desc(projects.isPractice)] : []), desc(projects.updatedAt))
+    .orderBy(desc(projects.isPractice), desc(projects.updatedAt))
     .limit(1);
   return row?.id ?? null;
 }

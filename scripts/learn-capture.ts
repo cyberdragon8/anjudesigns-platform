@@ -275,7 +275,9 @@ async function main() {
       .filter((s) => !only || s.id === only || s.module === only);
 
     for (const step of steps) {
-      const url = fillRoute(step.route, ids);
+      const path = fillRoute(step.route, ids);
+      const query = step.capture.query ? step.capture.query.replace(/\[([^\]]+)\]/g, (_, k: string) => encodeURIComponent(ids[k] ?? "")) : "";
+      const url = path && query ? `${path}?${query}` : path;
       if (!url) {
         problems.push(`${step.id}: the demo studio has nothing to open for ${step.route}`);
         continue;
