@@ -14,7 +14,7 @@ export function renderSignature(sig: SignatureInput, studio: { name: string; log
   const text = [lines.join("\n"), extra].filter(Boolean).join("\n\n");
   const logo = sig.showLogo && studio.logoUrl ? `<img src="${escape(studio.logoUrl)}" alt="${escape(studio.name)}" height="32" style="display:block;height:32px;width:auto;margin:0 0 10px;border:0">` : "";
   const [first, ...rest] = lines;
-  const html = `<table role="presentation" cellpadding="0" cellspacing="0" style="margin:22px 0 0;font-family:Helvetica,Arial,sans-serif;font-size:13px;line-height:1.55;color:#5f5a52"><tr><td>${logo}<strong style="color:#1a1714;font-size:14px">${escape(first ?? "")}</strong>${rest.map((l) => `<br>${escape(l)}`).join("")}${extra ? `<p style="margin:10px 0 0;white-space:pre-line">${escape(extra)}</p>` : ""}</td></tr></table>`;
+  const html = `<table role="presentation" cellpadding="0" cellspacing="0" style="margin:22px 0 0;font-family:Helvetica,Arial,sans-serif;font-size:13px;line-height:1.55;color:#5f5a52"><tr><td class="sa-muted">${logo}<strong class="sa-ink" style="color:#1a1714;font-size:14px">${escape(first ?? "")}</strong>${rest.map((l) => `<br>${escape(l)}`).join("")}${extra ? `<p style="margin:10px 0 0;white-space:pre-line">${escape(extra)}</p>` : ""}</td></tr></table>`;
   return { text, html };
 }
 

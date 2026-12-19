@@ -3,7 +3,8 @@ import { and, eq } from "drizzle-orm";
 import { headers } from "next/headers";
 import { db } from "@/lib/db";
 import { presentations, projectMembers, projects, users } from "@/lib/db/schema";
-import { button, escapeHtml, layout, note, para, quote, sendEmail } from "@/lib/email";
+import { sendEmail } from "@/lib/email";
+import { clientActivityNoticeEmail, presentationEmail } from "@/lib/email/templates";
 import { sendSms } from "@/lib/sms";
 
 // The address of the app as the current visitor reached it, so links in messages point back to the same place.
@@ -30,8 +31,6 @@ export async function notifyClients(input: { studioId: string; studioName: strin
   const link = `${input.origin}/sign-in`;
   let sent = 0;
   for (const member of members) {
-    const first = member.name.split(" ")[0];
-    const lead = input.reminder ? `A reminder that ${input.studioName} is waiting on your feedback for "${input.presentationTitle}".` : `${input.studioName} has shared "${input.presentationTitle}" with you.`;
     try {
       // The first notice is part of the service. A reminder is optional: it carries an unsubscribe link and is
       // skipped for anyone who has turned reminders off.
@@ -40,14 +39,8 @@ export async function notifyClients(input: { studioId: string; studioName: strin
         studioId: input.studioId,
         fromName: input.studioName,
         to: member.email,
-        subject: input.reminder ? `Reminder: ${input.presentationTitle} Is Waiting for Your Feedback` : `Your Presentation Is Ready: ${input.presentationTitle}`,
         project: { studioId: input.studioId, projectId: input.projectId },
-        text: `Hi ${first},\n\n${lead}\n\nSign in with this email address to view it, leave comments and approve or decline each part:\n${link}\n\nThere is no password. We will email you a one time code.`,
-        html: layout(
-          input.reminder ? "Waiting for Your Feedback" : "Your Presentation Is Ready",
-          `${para(`Hi ${escapeHtml(first)},`)}${para(escapeHtml(lead), true)}${button(link, "View Presentation")}${note("Sign in with this email address. There is no password. We will email you a one time code.")}`,
-          { eyebrow: input.studioName, preheader: lead },
-        ),
+        ...presentationEmail({ name: member.name, studioName: input.studioName, title: input.presentationTitle, link, reminder: input.reminder }),
       });
       if (result.ok) sent++;
     } catch (error) {
@@ -82,9 +75,7 @@ export async function notifyDesigner(input: { presentationId: string; viewerName
       studioId: row.studioId,
       related: { type: "presentation", id: input.presentationId },
       to: row.email,
-      subject: `${input.viewerName} ${input.what}: ${row.title}`,
-      text: `${input.viewerName} ${input.what} on "${row.title}" for ${row.projectName}.${input.detail ? `\n\n"${input.detail}"` : ""}\n\nSee all activity:\n${link}`,
-      html: layout(`${input.viewerName} ${input.what}`, `${para(`On "${escapeHtml(row.title)}" for ${escapeHtml(row.projectName)}.`, true)}${input.detail ? quote(input.detail) : ""}${button(link, "See All Activity")}`, { eyebrow: "Client Activity" }),
+      ...clientActivityNoticeEmail({ viewerName: input.viewerName, what: input.what, detail: input.detail, title: row.title, projectName: row.projectName, link }),
     });
   } catch (error) {
     console.error("Designer notice failed", error);

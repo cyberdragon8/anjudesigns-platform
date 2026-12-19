@@ -2,9 +2,9 @@ import "server-only";
 import { eq } from "drizzle-orm";
 import { db } from "@/lib/db";
 import { appOrigin } from "@/lib/presentations/notify";
-import { button, escapeHtml, layout, note, para, sendEmail } from "@/lib/email";
+import { sendEmail } from "@/lib/email";
+import { portalInviteEmail } from "@/lib/email/templates";
 import { recordConsent } from "@/lib/email/preferences";
-import { listText } from "@/lib/proposals/fees";
 import { memberships, users } from "@/lib/db/schema";
 
 // Client portal access: who a client sign in belongs to, and the email that tells someone their portal is ready.
@@ -27,13 +27,7 @@ export async function planClientUser(studioId: string, person: { name: string; e
 
 // Tells someone they can now sign in to see their project. A failed email never undoes the action that sent it.
 export async function emailPortalWelcome(input: { studioId: string; to: string; name: string; studioName: string; projectNames: string[]; origin?: string; signed?: boolean }): Promise<boolean> {
-  const first = input.name.split(" ")[0] || input.name;
   const link = `${input.origin ?? (await appOrigin())}/sign-in`;
-  const projects = listText(input.projectNames);
-  const lead = input.signed
-    ? `Thank you for signing with ${input.studioName}. Your client portal for ${projects || "your project"} is ready.`
-    : `${input.studioName} has given you access to your client portal${projects ? ` for ${projects}` : ""}.`;
-  const what = "It shows where your project is up to, presentations to review, documents to sign, invoices and messages with your designer.";
   // An invited client gets service messages, and reminders about their own project until they turn them off.
   await recordConsent({ studioId: input.studioId, address: input.to, source: "invited_client", detail: "Invited to the client portal." }).catch((error: Error) => console.error("Recording where consent came from failed", error.message));
   try {
@@ -41,13 +35,8 @@ export async function emailPortalWelcome(input: { studioId: string; to: string; 
       kind: "portal_invite",
       studioId: input.studioId,
       to: input.to,
-      subject: `Your Client Portal Is Ready: ${input.studioName}`,
       fromName: input.studioName,
-      text: `Hi ${first},\n\n${lead}\n\n${what}\n\nSign in with this email address:\n${link}\n\nThere is no password. We will email you a one time code.`,
-      html: layout("Your Client Portal Is Ready", `${para(`Hi ${escapeHtml(first)},`)}${para(escapeHtml(lead))}${para(escapeHtml(what), true)}${button(link, "Open Your Portal")}${note("Sign in with this email address. There is no password. We will email you a one time code.")}`, {
-        eyebrow: input.studioName,
-        preheader: lead,
-      }),
+      ...portalInviteEmail({ name: input.name, studioName: input.studioName, projectNames: input.projectNames, link, signed: input.signed }),
     });
     return true;
   } catch (error) {

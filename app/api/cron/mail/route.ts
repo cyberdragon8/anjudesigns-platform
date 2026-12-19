@@ -1,7 +1,8 @@
 import { and, eq, gt, isNotNull, isNull, lte, ne, or, sql } from "drizzle-orm";
 import { db } from "@/lib/db";
 import { mailMessages, mailPreferences, mailThreads, memberships, messagePreferences, projects, studios, users } from "@/lib/db/schema";
-import { escapeHtml, layout, para, sendEmail } from "@/lib/email";
+import { sendEmail } from "@/lib/email";
+import { mailDigestEmail } from "@/lib/email/templates";
 import { todayIn } from "@/lib/inbox/group";
 import { deliverMessage } from "@/lib/mail/send";
 
@@ -79,15 +80,12 @@ export async function GET(request: Request) {
         .onConflictDoUpdate({ target: [mailPreferences.studioId, mailPreferences.userId], set: { lastDigestAt: now } });
       const total = counts.reduce((sum, c) => sum + c.n, 0);
       if (!total) continue;
-      const lines = counts.map((c) => `${c.code ? `${c.code} ` : ""}${c.name ?? "Needs Sorting"}: ${c.n} new ${c.n === 1 ? "email" : "emails"}`);
       const link = `https://app.${process.env.NEXT_PUBLIC_ROOT_DOMAIN ?? "studioanju.com.au"}/mail`;
       await sendEmail({
         kind: "mail_digest",
         studioId: pref.studioId,
         to: person.email,
-        subject: `Project Mail: ${total} New ${total === 1 ? "Email" : "Emails"}`,
-        text: `Hi ${person.name.split(" ")[0]},\n\nNew project mail since your last digest:\n\n${lines.join("\n")}\n\nRead and reply in Studio Anju:\n${link}`,
-        html: layout("Your Project Mail", `${para(`New project mail since your last digest. Open Mail in ${escapeHtml(person.studioName)} to read and reply.`)}${para(lines.map(escapeHtml).join("<br>"), true)}`, { eyebrow: "Daily Digest" }),
+        ...mailDigestEmail({ name: person.name, studioName: person.studioName, projects: counts.map((c) => ({ code: c.code, name: c.name ?? "Needs Sorting", count: c.n })), link }),
       }).catch((error: Error) => console.error("Mail digest failed", error.message));
       digests++;
     }

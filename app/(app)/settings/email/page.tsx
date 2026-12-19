@@ -97,9 +97,14 @@ export default async function EmailSettingsPage() {
           description="Every email to a client, supplier or trade ends with your business name, ABN, address and a way to reach you, and one line saying why they are receiving it. Optional emails, such as reminders, also carry an unsubscribe link."
           action={
             admin ? (
-              <Link href="/settings/email/log" className="inline-flex h-10 items-center rounded-md bg-card px-5 font-medium ring-1 ring-foreground/12 hover:ring-foreground/30 pointer-coarse:h-11">
-                Open the Email Log
-              </Link>
+              <div className="flex flex-wrap gap-2">
+                <Link href="/settings/email/previews" className="inline-flex h-10 items-center rounded-md bg-card px-5 font-medium ring-1 ring-foreground/12 hover:ring-foreground/30 pointer-coarse:h-11">
+                  Preview Emails
+                </Link>
+                <Link href="/settings/email/log" className="inline-flex h-10 items-center rounded-md bg-card px-5 font-medium ring-1 ring-foreground/12 hover:ring-foreground/30 pointer-coarse:h-11">
+                  Open the Email Log
+                </Link>
+              </div>
             ) : null
           }
         >

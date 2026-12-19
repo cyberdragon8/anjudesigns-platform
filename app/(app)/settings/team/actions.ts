@@ -7,7 +7,8 @@ import { getCurrentSessionId, requirePermission, type StudioContext } from "@/li
 import { db } from "@/lib/db";
 import { audit } from "@/lib/db/audit";
 import { memberships, passkeys, sessions, users } from "@/lib/db/schema";
-import { button, escapeHtml, layout, note, para, sendEmail } from "@/lib/email";
+import { sendEmail } from "@/lib/email";
+import { teamInviteEmail } from "@/lib/email/templates";
 import { appOrigin } from "@/lib/presentations/notify";
 import { memberNameSchema, teamInviteSchema, teamRoleSchema } from "@/lib/validation/team";
 
@@ -17,20 +18,13 @@ const gone = "That person is no longer in your studio.";
 // The welcome email with a link to sign in. Returns false when it could not be sent.
 async function sendInvite(ctx: StudioContext, to: { email: string; name: string }) {
   const link = `${await appOrigin()}/sign-in`;
-  const first = to.name.split(" ")[0];
   try {
     await sendEmail({
       kind: "team_invite",
       studioId: ctx.studio.id,
       triggeredBy: ctx.user.id,
       to: to.email,
-      subject: `You Have Been Added to ${ctx.studio.name} on Studio Anju`,
-      text: `Hi ${first},\n\n${ctx.user.name} has added you to ${ctx.studio.name} on Studio Anju.\n\nSign in with this email address:\n${link}\n\nThere is no password. We will email you a one time code.`,
-      html: layout(
-        "Welcome to the Team",
-        `${para(`Hi ${escapeHtml(first)},`)}${para(`${escapeHtml(ctx.user.name)} has added you to ${escapeHtml(ctx.studio.name)} on Studio Anju, where the studio runs every project from brief to delivery.`, true)}${button(link, "Sign In")}${note("Sign in with this email address. There is no password. We will email you a one time code.")}`,
-        { eyebrow: ctx.studio.name, preheader: `${ctx.user.name} has added you to ${ctx.studio.name}.` },
-      ),
+      ...teamInviteEmail({ name: to.name, inviterName: ctx.user.name, studioName: ctx.studio.name, link }),
     });
     return true;
   } catch (error) {

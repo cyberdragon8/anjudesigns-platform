@@ -8,6 +8,7 @@ import { db } from "@/lib/db";
 import { audit } from "@/lib/db/audit";
 import { mailPreferences, mailSignatures, mailTemplates, studioMailSettings } from "@/lib/db/schema";
 import { sendEmail } from "@/lib/email";
+import { personalEmail, testEmail } from "@/lib/email/templates";
 import { setPreference } from "@/lib/email/preferences";
 import { cleanDomain } from "@/lib/mail/address";
 import { cleanPrefix } from "@/lib/mail/codes";
@@ -129,16 +130,16 @@ export async function sendTestEmail() {
   const identity = senderIdentity(settings, ctx.studio.name, ctx.user.name);
   const book = addressBook(ctx.studio, settings);
   const signature = await signatureFor(ctx.studio.id, null, ctx.user, ctx.studio.name);
-  const body = `Hi ${ctx.user.name.split(" ")[0]},\n\nThis is a test from Studio Anju. If it arrived, project mail can be sent from ${identity.from ?? "the Studio Anju address"}.${book ? `\n\nReplying to it goes to ${book.shared ? "the shared reply address" : book.domain}, which tests replies too. Your reply will show in Mail under Needs Sorting.` : ""}`;
+  const { subject, body } = testEmail({ name: ctx.user.name, fromAddress: identity.from ?? null, replyNote: book ? `Replying to it goes to ${book.shared ? "the shared reply address" : book.domain}, which tests replies too. Your reply will show in Mail under Needs Sorting.` : null });
   try {
     await sendEmail({
       kind: "test_email",
       studioId: ctx.studio.id,
       triggeredBy: ctx.user.id,
       to: ctx.user.email,
-      subject: "Test Email From Studio Anju",
+      subject,
       text: [body, signature?.text].filter(Boolean).join("\n\n"),
-      html: `<div style="font-family:Helvetica,Arial,sans-serif;font-size:15px;line-height:1.6;color:#1a1714">${textToHtml(body)}${signature?.html ?? ""}</div>`,
+      html: personalEmail({ bodyHtml: `${textToHtml(body)}${signature?.html ?? ""}`, bodyText: body, subject }),
       from: identity.from,
       fromName: identity.fromName,
       replyTo: book ? `${book.shared ? book.slug : "inbox"}@${book.domain}` : undefined,

@@ -228,7 +228,7 @@ export function textToHtml(text: string): string {
     .replace(/\r\n/g, "\n")
     .split(/\n{2,}/)
     .map((para) => {
-      const linked = escape(para).replace(/\bhttps?:\/\/[^\s<]+[^\s<.,;:!?)\]]/g, (url) => `<a href="${url}" style="color:#1a1714">${url}</a>`);
+      const linked = escape(para).replace(/\bhttps?:\/\/[^\s<]+[^\s<.,;:!?)\]]/g, (url) => `<a href="${url}" class="sa-ink" style="color:#1a1714">${url}</a>`);
       return `<p style="margin:0 0 14px">${linked.replace(/\n/g, "<br>")}</p>`;
     })
     .join("");
