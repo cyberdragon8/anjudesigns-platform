@@ -51,7 +51,7 @@ test.describe("projects", () => {
     await expect(page.getByRole("heading", { level: 1 }).filter({ visible: true })).toHaveText("Paddington Terrace");
     await expect(page.getByText("Morgan Lee").filter({ visible: true })).toBeVisible();
     // The overview has the key numbers and the dates; the full budget breakdown is on the Budget page.
-    await expect(page.getByRole("region", { name: "Key Numbers" }).filter({ visible: true })).toContainText("$110,000");
+    await expect(page.getByRole("list", { name: "Key facts" }).filter({ visible: true })).toContainText("$110,000");
     await expect(page.getByText("1 Mar 2027 to 28 May 2027").filter({ visible: true })).toBeVisible();
     await projectTab(page, "Budget").click();
     await page.waitForURL(/\/budget$/);

@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { DesignerPicker } from "@/components/projects/workspace/designer-picker";
-import { OffOverview, OnOverview, ProjectCrumbs, ProjectTabs, ProjectTitle } from "@/components/projects/workspace/project-chrome";
+import { OnOverview, ProjectCrumbs, ProjectTabs, ProjectTitle } from "@/components/projects/workspace/project-chrome";
 import { WorkspaceBody } from "@/components/projects/workspace/workspace-body";
 import { HelpIconLink } from "@/components/shell/page-header";
 import { can } from "@/lib/auth/permissions";
@@ -63,7 +63,7 @@ export default async function ProjectLayout({ children, params }: LayoutProps<"/
   return (
     // The navigation sits under the phone's top bar, and at the very top once the side menu shows instead. It is one
     // row of areas, plus a row of the current area's pages when the area has more than one.
-    <div className="[--tabs-h:3.25rem] [--tabs-top:3.75rem] has-[[data-page-row]]:[--tabs-h:6.3rem] lg:[--tabs-top:0px]">
+    <div className="[--tabs-h:6.3rem] [--tabs-top:3.75rem] lg:[--tabs-top:0px]">
       <header data-guide="project.header" className="rise -mt-2 sm:-mt-5">
         <ProjectCrumbs base={base} name={project.name} />
         <div className="flex flex-wrap items-start justify-between gap-x-8 gap-y-3">
@@ -85,8 +85,8 @@ export default async function ProjectLayout({ children, params }: LayoutProps<"/
             </OnOverview>
           </div>
         </div>
-        {/* The overview has its own key numbers, so the header only repeats them on the other pages. */}
-        <OffOverview base={base}>
+        {/* The same on every page, so the header is always the same height and nothing moves between pages. */}
+        <>
         <ul aria-label="Key facts" className="mt-3 grid grid-cols-2 gap-x-6 gap-y-2 text-sm min-[480px]:flex min-[480px]:flex-wrap min-[480px]:items-stretch min-[480px]:gap-x-7">
           <li className="col-span-2 flex flex-col justify-between gap-0.5">
             <span className="text-xs text-muted-foreground">Designer</span>
@@ -110,7 +110,7 @@ export default async function ProjectLayout({ children, params }: LayoutProps<"/
             </li>
           ) : null}
         </ul>
-        </OffOverview>
+        </>
       </header>
 
       <ProjectTabs base={base} groups={groups} />
