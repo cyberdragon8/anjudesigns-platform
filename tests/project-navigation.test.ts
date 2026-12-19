@@ -8,7 +8,7 @@ import { projectNavigation } from "@/lib/projects/navigation";
 
 const root = "app/(app)/projects/[projectId]";
 const folders = readdirSync(root).filter((name) => statSync(join(root, name)).isDirectory());
-const counts = { showCosts: true, rooms: 2, itemsToChoose: 3, unreadMessages: 1, unreadMail: 4, openAlerts: 5, openTasks: 6, documents: 7 };
+const counts = { showCosts: true, itemsToChoose: 12, unreadMessages: 1, unreadMail: 4, openAlerts: 5, overdueTasks: 6, approvalsWaiting: 3 };
 const groups = projectNavigation("/projects/p1", counts);
 const pages = groups.flatMap((g) => g.pages);
 const area = (key: string) => groups.find((g) => g.key === key)!;
@@ -16,27 +16,28 @@ const names = (key: string) => area(key).pages.map((p) => p.label);
 const page = (label: string) => pages.find((p) => p.label === label)!;
 
 describe("project navigation", () => {
-  it("has the six areas, with the money area named Budget so it never reads the same as its Money page", () => {
+  it("has the six areas, each with an icon", () => {
     expect(groups.map((g) => g.label)).toEqual(["Overview", "Design", "Client", "Delivery", "Budget", "Project"]);
-    for (const g of groups.filter((g) => g.pages.length > 1)) expect(g.pages.map((p) => p.label), g.label).not.toContain(g.label);
-    expect(names("money")).toContain("Money");
+    for (const g of groups) expect(g.icon, g.label).toBeTruthy();
   });
 
   it("puts every page in the area it belongs to", () => {
     expect(names("overview")).toEqual(["Overview"]);
-    expect(names("design")).toEqual(["Rooms", "Selections", "Inspiration", "Moodboard", "Plans", "Renders", "Finishes", "Samples", "Fit Check"]);
-    expect(names("client")).toEqual(["Presentations", "Proposal", "Variations", "Messages", "Email", "Meeting Notes"]);
-    expect(names("delivery")).toEqual(["Ordering", "Receiving", "Calendar", "Site Visits", "Price Alerts"]);
-    expect(names("money")).toEqual(["Money", "Time"]);
-    expect(names("project")).toEqual(["Tasks", "Documents", "Activity"]);
+    expect(names("design")).toEqual(["Brief", "Rooms", "Inspiration", "Moodboard", "Schemes", "Selections", "Renders", "Plans", "Finishes", "Samples", "Fit Check"]);
+    expect(names("client")).toEqual(["Presentations", "Approvals", "Portal", "Messages", "Meeting Notes"]);
+    expect(names("delivery")).toEqual(["Orders", "Deliveries", "Supplier Mail", "Site Visits", "Price Alerts"]);
+    expect(names("budget")).toEqual(["Budget", "Invoices", "Variations", "Time"]);
+    expect(names("project")).toEqual(["Details", "Tasks", "Documents", "Team", "Settings", "Activity"]);
   });
 
-  it("gives every page a unique key, name, address and a line about it", () => {
+  it("gives every page a unique key, name, address, icon and a line about it", () => {
     for (const field of ["key", "label", "href"] as const) expect(new Set(pages.map((p) => p[field])).size, field).toBe(pages.length);
     for (const p of pages) {
+      expect(p.icon, p.label).toBeTruthy();
       expect(p.description.length, p.label).toBeGreaterThan(10);
       expect(p.href.startsWith("/projects/p1"), p.label).toBe(true);
       expect(/\bAI\b/.test(`${p.label} ${p.description}`), p.label).toBe(false);
+      expect(/[–—]/.test(`${p.label} ${p.description}`), p.label).toBe(false);
     }
   });
 
@@ -47,34 +48,45 @@ describe("project navigation", () => {
     for (const name of claimed.filter(Boolean)) expect(folders, `${name} is in the navigation but has no folder`).toContain(name);
   });
 
-  it("highlights the parent for pages further in", () => {
+  it("keeps every older address working under its new page", () => {
     const owner = (folder: string) => pages.find((p) => p.match.includes(folder))?.label;
     expect(statSync(join(root, "mail", "log")).isDirectory()).toBe(true);
-    expect(owner("mail")).toBe("Email");
-    expect(statSync(join(root, "tasks", "[taskId]")).isDirectory()).toBe(true);
+    expect(owner("mail")).toBe("Supplier Mail");
     expect(owner("tasks")).toBe("Tasks");
-    expect(owner("schemes")).toBe("Rooms");
+    expect(owner("schemes")).toBe("Schemes");
     expect(owner("visit")).toBe("Site Visits");
-    expect(owner("edit")).toBe("Overview");
+    expect(owner("edit")).toBe("Details");
+    expect(owner("proposal")).toBe("Approvals");
+    expect(owner("calendar")).toBe("Deliveries");
+    expect(owner("receiving")).toBe("Deliveries");
+    expect(owner("money")).toBe("Invoices");
     expect(owner("")).toBe("Overview");
   });
 
-  it("shows a number only for what is waiting on someone, and reads every count out in words", () => {
-    expect(page("Tasks")).toMatchObject({ count: 6, countText: "6 open tasks", attention: true });
-    expect(page("Email")).toMatchObject({ count: 4, countText: "4 unread conversations", attention: true });
-    expect(page("Price Alerts")).toMatchObject({ count: 5, attention: true });
-    expect(page("Selections")).toMatchObject({ count: 3, attention: true });
-    expect(page("Rooms")).toMatchObject({ count: 2, countText: "2 rooms" });
-    expect(page("Rooms").attention).toBeUndefined();
-    expect(page("Documents").attention).toBeUndefined();
-    expect(projectNavigation("/projects/p1", { ...counts, openTasks: 1 }).flatMap((g) => g.pages).find((p) => p.key === "tasks")?.countText).toBe("1 open task");
+  it("shows what needs the studio as words, never a bare number", () => {
+    expect(page("Selections")).toMatchObject({ count: 12, countShort: "12 to choose", countText: "12 items to choose" });
+    expect(page("Approvals")).toMatchObject({ count: 3, countShort: "3 waiting" });
+    expect(page("Tasks")).toMatchObject({ count: 6, countShort: "6 overdue", countText: "6 overdue tasks" });
+    expect(page("Supplier Mail")).toMatchObject({ countShort: "4 unread", countText: "4 unread conversations" });
+    expect(page("Price Alerts")).toMatchObject({ countShort: "5 to check" });
+    expect(page("Messages")).toMatchObject({ countShort: "1 unread", countText: "1 unread message" });
+    for (const p of pages.filter((p) => p.countShort)) expect(p.countShort, p.label).toMatch(/^\d+ [a-z]/);
   });
 
-  it("keeps Ordering and Money for people who see costs", () => {
+  it("shows nothing beside a page when nothing is waiting, and plain totals never", () => {
+    const none = projectNavigation("/projects/p1", { showCosts: true, itemsToChoose: 0, unreadMessages: 0, unreadMail: 0, openAlerts: 0, overdueTasks: 0, approvalsWaiting: 0 }).flatMap((g) => g.pages);
+    for (const p of none) expect(p.count, p.label).toBeUndefined();
+    expect(page("Rooms").count).toBeUndefined();
+    expect(page("Documents").count).toBeUndefined();
+    expect(projectNavigation("/projects/p1", { ...counts, overdueTasks: 1 }).flatMap((g) => g.pages).find((p) => p.key === "tasks")?.countText).toBe("1 overdue task");
+  });
+
+  it("keeps Orders and Invoices for people who see costs", () => {
     const without = projectNavigation("/projects/p1", { ...counts, showCosts: false }).flatMap((g) => g.pages).map((p) => p.label);
-    expect(without).not.toContain("Ordering");
-    expect(without).not.toContain("Money");
+    expect(without).not.toContain("Orders");
+    expect(without).not.toContain("Invoices");
+    expect(without).toContain("Budget");
     expect(without).toContain("Time");
-    expect(without).toContain("Receiving");
+    expect(without).toContain("Deliveries");
   });
 });

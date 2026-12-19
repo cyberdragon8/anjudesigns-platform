@@ -1,12 +1,14 @@
 import "server-only";
+import { cache } from "react";
 import { and, count, eq, inArray, isNotNull, isNull } from "drizzle-orm";
 import { db } from "@/lib/db";
 import { invoices, presentationDecisions, presentationSections, presentations, renders, roomSchemes, supplierRequests } from "@/lib/db/schema";
 import { tallyApprovals, waitingSlotIds, type ApprovalItem } from "./next-step";
 import { projectSchedule } from "./workspace";
 
-// What the project page needs to suggest the next step and show spend per room.
-export async function loadProjectFlow(studioId: string, projectId: string) {
+// What the project page needs to suggest the next step and show spend per room. Read once per request, as the
+// project layout (for its approval count) and the overview both use it.
+export const loadProjectFlow = cache(async (studioId: string, projectId: string) => {
   const [schedule, chosen, [renderCount], published, [orderCount], [invoiceCount]] = await Promise.all([
     projectSchedule(studioId, projectId),
     db.selectDistinct({ roomId: roomSchemes.roomId }).from(roomSchemes).where(and(eq(roomSchemes.studioId, studioId), eq(roomSchemes.projectId, projectId), eq(roomSchemes.status, "chosen"))),
@@ -50,4 +52,4 @@ export async function loadProjectFlow(studioId: string, projectId: string) {
     ordersSent: orderCount?.n ?? 0,
     invoices: invoiceCount?.n ?? 0,
   };
-}
+});
