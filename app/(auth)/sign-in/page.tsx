@@ -21,11 +21,11 @@ async function CopyrightYear() {
 
 export default function SignInPage() {
   return (
-    <main className="grid min-h-dvh grid-rows-[auto_1fr] lg:h-dvh lg:grid-cols-[1fr_28rem] xl:grid-cols-[1fr_30rem] lg:grid-rows-1 lg:overflow-hidden">
+    <main className="grid min-h-dvh grid-rows-[auto_1fr] lg:h-dvh lg:grid-cols-[1fr_32rem] xl:grid-cols-[1fr_38rem] lg:grid-rows-1 lg:overflow-hidden">
       {/* On phones and tablets the room is a band across the top; on wide screens it fills the left side. */}
       <aside className="relative h-24 overflow-hidden bg-[#141311] text-[#f4f2ee] sm:h-[26dvh] lg:h-auto">
         {/* One of the studio's own finished projects, the same photography as the studio website. */}
-        <Image src="/brand/sign-in-waverley.jpg" alt="" fill priority sizes="(min-width: 1024px) 70vw, 100vw" className="object-cover object-[50%_40%]" />
+        <Image src="/brand/sign-in-waverley.jpg" alt="" fill priority sizes="(min-width: 1024px) 62vw, 100vw" className="object-cover object-[50%_40%]" />
         <div className="absolute inset-0 bg-[linear-gradient(180deg,rgb(20_19_17/0.55)_0%,rgb(20_19_17/0.05)_35%,rgb(20_19_17/0.15)_60%,rgb(20_19_17/0.8)_100%)]" />
         <div className="relative flex h-full flex-col justify-between p-5 sm:p-10 lg:p-12">
           <div className="self-start">
@@ -41,7 +41,7 @@ export default function SignInPage() {
         </div>
       </aside>
       <section className="flex flex-col px-6 py-3 sm:px-10 lg:min-h-0 lg:overflow-y-auto lg:px-10 lg:py-7 [@media(max-height:860px)]:lg:py-4 [@media(max-height:740px)]:lg:py-3">
-        <nav aria-label="Studio" className="mx-auto flex w-full max-w-[19rem] items-center justify-between text-[12px] text-muted-foreground">
+        <nav aria-label="Studio" className="mx-auto flex w-full max-w-[24rem] items-center justify-between text-[12px] text-muted-foreground">
           <a href="https://studioanju.com.au" className="inline-flex items-center gap-1.5 hover:text-foreground">
             <ArrowLeft aria-hidden className="size-3.5" strokeWidth={1.7} />
             studioanju.com.au
@@ -51,7 +51,7 @@ export default function SignInPage() {
           </a>
         </nav>
         <div className="flex flex-1 items-center py-6 lg:py-6 [@media(max-height:860px)]:py-4">
-          <div className="rise mx-auto w-full max-w-[19rem]">
+          <div className="rise mx-auto w-full max-w-[24rem]">
             <SignInForm />
             <div className="mt-5 grid gap-1 border-t border-border pt-4 text-[12px] [@media(max-height:860px)]:mt-4 [@media(max-height:860px)]:pt-3">
               <p className="text-muted-foreground">No account yet? Your designer will invite you.</p>
@@ -67,7 +67,7 @@ export default function SignInPage() {
             </div>
           </div>
         </div>
-        <footer className="mx-auto grid w-full max-w-[19rem] gap-0.5 border-t border-border pt-3 text-[11px] text-muted-foreground">
+        <footer className="mx-auto grid w-full max-w-[24rem] gap-0.5 border-t border-border pt-3 text-[11px] text-muted-foreground">
           <p>
             &copy; <CopyrightYear /> Studio Anju. All rights reserved.
           </p>
