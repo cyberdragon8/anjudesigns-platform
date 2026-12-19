@@ -3,7 +3,8 @@
 import { ChevronDown } from "lucide-react";
 import { Fragment, useState } from "react";
 import { runResult, type RunStatus } from "@/components/suppliers/run-result";
-import { Pill, stackBody, stackCaption, stackCell, stackHead, stackRow, stackTable } from "@/components/ui/panel";
+import { RunStatusText } from "@/components/suppliers/status-text";
+import { stackBody, stackCaption, stackCell, stackHead, stackRow, stackTable } from "@/components/ui/panel";
 import { cn } from "@/lib/utils";
 
 export type HistoryRun = {
@@ -151,7 +152,7 @@ export function ImportHistory({ runs }: { runs: HistoryRun[] }) {
                     <td className={cn(stackCell, td, "pr-6 max-sm:order-1 max-sm:justify-self-end sm:pr-8")}>
                       <span className="flex flex-wrap items-center gap-x-2 gap-y-1 max-sm:justify-end">
                         <span title={result.text}>
-                          <Pill tone={result.tone}>{result.label}</Pill>
+                          <RunStatusText status={run.status} />
                         </span>
                         {run.error ? (
                           <button

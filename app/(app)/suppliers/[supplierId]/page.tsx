@@ -9,7 +9,8 @@ import { Disclosure } from "@/components/suppliers/disclosure";
 import { ImportHistory, type HistoryRun } from "@/components/suppliers/import-history";
 import { CredentialsForm, ImportSettingsForm, RunControls } from "@/components/suppliers/import-settings";
 import { isActiveRun, runDuration, runResult } from "@/components/suppliers/run-result";
-import { Panel, Pill } from "@/components/ui/panel";
+import { Panel } from "@/components/ui/panel";
+import { ProblemText, RunStatusText, StatusTag } from "@/components/suppliers/status-text";
 import { RulesManager } from "@/components/suppliers/rules-manager";
 import { SupplierForm } from "@/components/suppliers/supplier-form";
 import { requirePermission } from "@/lib/auth/session";
@@ -95,7 +96,7 @@ export default async function SupplierPage({ params }: { params: Promise<{ suppl
             <div className="min-w-0">
               <h1 className="truncate text-4xl leading-tight">{supplier.name}</h1>
               <p className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-muted-foreground">
-                <Pill tone={supplier.active ? "sage" : "neutral"}>{supplier.active ? "In Use" : "Paused"}</Pill>
+                <StatusTag active={supplier.active} />
                 {domain ? (
                   <a href={supplier.website!} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 hover:text-foreground">
                     <Globe aria-hidden className="size-3.5" />
@@ -108,9 +109,9 @@ export default async function SupplierPage({ params }: { params: Promise<{ suppl
                     {supplier.orderEmail}
                   </span>
                 ) : (
-                  <Pill tone="warn">No Order Email</Pill>
+                  <ProblemText>Needs Order Email</ProblemText>
                 )}
-                {loginNeeded ? <Pill tone="warn">Login Needed</Pill> : null}
+                {loginNeeded ? <ProblemText>Needs Login</ProblemText> : null}
               </p>
             </div>
           </div>
@@ -188,7 +189,7 @@ export default async function SupplierPage({ params }: { params: Promise<{ suppl
                   Latest import, {formatTimestamp(latest.startedAt)} at {timeFormat.format(latest.startedAt)}
                 </p>
                 <span title={runResult[latest.status].text}>
-                  <Pill tone={runResult[latest.status].tone}>{runResult[latest.status].label}</Pill>
+                  <RunStatusText status={latest.status} />
                 </span>
               </div>
               <dl className="mt-3 grid grid-cols-2 gap-x-6 gap-y-1.5 text-sm">
