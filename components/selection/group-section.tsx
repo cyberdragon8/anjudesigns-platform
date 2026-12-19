@@ -1,6 +1,6 @@
 "use client";
 
-import { BadgeCheck, Check, CircleDashed, Clock, Lock, MoreHorizontal, Plus, Truck, TriangleAlert } from "lucide-react";
+import { BadgeCheck, Check, CircleDashed, Clock, Lock, MoreHorizontal, Plus, Search, Truck, TriangleAlert } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
 import { toast } from "sonner";
@@ -13,27 +13,31 @@ import { SaveTemplate } from "@/components/sourcing/save-template";
 import { Button } from "@/components/ui/button";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuGroup, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { formatMoney, formatPercent } from "@/lib/pricing/money";
-import { ACTIONS_WIDTH, fieldKeyOfColumn, tableMinWidth, type ColumnDef } from "@/lib/selection/columns";
+import { ACTIONS_WIDTH, columnDefs, fieldKeyOfColumn, tableMinWidth, type ColumnDef } from "@/lib/selection/columns";
 import { formatFieldValue } from "@/lib/selection/custom-fields";
 import { setRoomQuantity } from "@/lib/selection/locations";
 import { asScheduleType, categoryLabel, scheduleTypeLabels } from "@/lib/selection/schedule-types";
 import type { Group, Layout } from "@/lib/selection/views";
 import { chosenOption, itemStatus, lineFigures, parseQuantity, spentAgainstBudget, statusLabels, sumLines, type ItemStatus, type Line } from "@/lib/selection/view-model";
 import { cn } from "@/lib/utils";
-import { IconButton, quietLink, textAction, Thumb } from "./bits";
+import { IconButton, NoFigure, quietLink, smallButton, textAction, Thumb } from "./bits";
 import { ItemForm } from "./item-form";
 import { rebalanceRoom } from "./rebalance-panel";
 import { useSchedule } from "./schedule-context";
 
 const statusIcons: Record<ItemStatus, typeof Check> = { not_chosen: CircleDashed, chosen: Check, locked: Lock, approved: BadgeCheck, ordered: Truck };
+// Colour carries where an item is up to, always beside its words and icon. Approved is good news, ordered is on its way.
+const statusTones: Record<ItemStatus, string> = { not_chosen: "text-muted-foreground", chosen: "text-foreground/85", locked: "text-foreground/85", approved: "text-[var(--success)]", ordered: "text-slate" };
 const menuItem = "min-h-9 px-2.5 pointer-coarse:min-h-11";
 const leadText = (days: number | null | undefined) => (days == null ? "" : days % 7 === 0 && days >= 14 ? `${days / 7} weeks` : days === 1 ? "1 day" : `${days} days`);
+// Where the bars that stay at the top end, so a room's own heading can stick just under them.
+const stickTop = "top-[calc(var(--tabs-top,0px)+var(--tabs-h,0px)+1px+var(--schedule-bar,0px)+var(--schedule-head,0px))]";
 
 export function StatusText({ status, className }: { status: ItemStatus; className?: string }) {
   const Icon = statusIcons[status];
   return (
-    <span className={cn("inline-flex items-center gap-1.5 text-[13px] whitespace-nowrap", status === "not_chosen" ? "text-muted-foreground" : "text-foreground/85", className)}>
-      <Icon aria-hidden className="size-3.5 shrink-0" strokeWidth={1.8} />
+    <span className={cn("inline-flex items-center gap-1.5 text-[13px] font-medium whitespace-nowrap", statusTones[status], status === "not_chosen" && "font-normal", className)}>
+      <Icon aria-hidden className="size-3.5 shrink-0" strokeWidth={1.9} />
       {statusLabels[status]}
     </span>
   );
@@ -89,18 +93,19 @@ function QtyInput({ line, byRoom }: { line: Line; byRoom: boolean }) {
         if (e.key === "Enter") e.currentTarget.blur();
         if (e.key === "Escape") setDraft(String(line.quantity));
       }}
-      className="h-8 w-11 rounded-md border border-transparent bg-transparent text-center text-sm outline-none transition-colors hover:border-input focus:border-ring focus:bg-card focus:ring-3 focus:ring-ring/40 pointer-coarse:h-11 pointer-coarse:w-12 pointer-coarse:border-input"
+      className="h-8 w-11 rounded-md border border-transparent bg-transparent text-center text-sm tabular-nums outline-none transition-colors group-hover/row:border-input hover:border-input focus:border-ring focus:bg-card focus:ring-3 focus:ring-ring/40 pointer-coarse:h-11 pointer-coarse:w-12 pointer-coarse:border-input"
     />
   );
 }
 
-// Where each column sits when the table is too narrow and every item becomes a two line row.
+// Where each column sits when the table is too narrow and every item becomes a small card: the picture to the left,
+// the name and price across the top, and the quantity, status and actions underneath.
 const narrowPlace: Record<string, string> = {
-  image: "@max-[50rem]:col-start-1 @max-[50rem]:row-start-1 @max-[50rem]:self-start",
-  item: "@max-[50rem]:col-span-3 @max-[50rem]:col-start-2 @max-[50rem]:row-start-1",
-  price: "@max-[50rem]:col-start-5 @max-[50rem]:row-start-1 @max-[50rem]:self-start",
-  options: "@max-[50rem]:col-span-2 @max-[50rem]:col-start-1 @max-[50rem]:row-start-2",
-  qty: "@max-[50rem]:col-start-3 @max-[50rem]:row-start-2",
+  image: "@max-[50rem]:col-start-1 @max-[50rem]:row-span-2 @max-[50rem]:row-start-1 @max-[50rem]:self-start",
+  item: "@max-[50rem]:col-span-2 @max-[50rem]:col-start-2 @max-[50rem]:row-start-1",
+  price: "@max-[50rem]:col-start-4 @max-[50rem]:row-start-1 @max-[50rem]:self-start",
+  qty: "@max-[50rem]:col-start-2 @max-[50rem]:row-start-2",
+  status: "@max-[50rem]:col-start-3 @max-[50rem]:row-start-2",
 };
 
 function ItemRow({ line, columns, layout, byRoom }: { line: Line; columns: ColumnDef[]; layout: Layout; byRoom: boolean }) {
@@ -119,7 +124,9 @@ function ItemRow({ line, columns, layout, byRoom }: { line: Line; columns: Colum
   const multi = item.placements.length > 0;
   const money = (cents: number | null) => (cents == null ? null : formatMoney(cents));
   // Columns that have no place of their own on a narrow screen are listed under the item instead.
-  const tucked = columns.filter((c) => !narrowPlace[c.key] && !["code", "status", "notes"].includes(c.key));
+  const tucked = columns.filter((c) => !narrowPlace[c.key] && !["code", "notes", "options"].includes(c.key));
+  const optionsLabel = `${count} ${count === 1 ? "Option" : "Options"}${line.home ? "" : ` for ${item.name} in ${line.room.name}`}`;
+  const optionsText = `${count} ${count === 1 ? "option" : "options"}`;
 
   const plain = (key: string): string => {
     const fieldKey = fieldKeyOfColumn(key);
@@ -165,23 +172,38 @@ function ItemRow({ line, columns, layout, byRoom }: { line: Line; columns: Colum
     }
   };
 
+  // How many options the item has, as a small link under its name. A view that keeps the Options column shows it there on a wide table.
+  const optionsLink = (
+    <button type="button" aria-label={optionsLabel} className={cn("shrink-0 rounded-sm text-[13px] underline-offset-2 outline-none hover:text-foreground hover:underline focus-visible:ring-3 focus-visible:ring-ring/50 pointer-coarse:min-h-9", count ? "text-foreground/75" : "text-muted-foreground", hasOptions && "@[50rem]:hidden")} onClick={() => openItem(item.id)}>
+      {optionsText}
+    </button>
+  );
+
   const render = (key: string) => {
     switch (key) {
       case "image":
-        return <Thumb src={chosen?.imageUrl ?? null} />;
+        return <Thumb src={chosen?.imageUrl ?? null} item={item} className="@max-[50rem]:size-11" />;
       case "item":
         return (
           <div className="min-w-0">
-            <p className="truncate">
-              {item.docCode && !hasCode ? <span className="mr-1.5 text-xs text-muted-foreground">{item.docCode}</span> : null}
+            <p className="truncate leading-snug">
+              {item.docCode && !hasCode ? <span className="mr-1.5 text-xs text-muted-foreground tabular-nums">{item.docCode}</span> : null}
               <span className="font-medium">{item.name}</span>
               {dense && chosen ? <span className="text-[13px] text-muted-foreground @max-[50rem]:hidden">, {chosen.title}</span> : null}
             </p>
-            {chosen ? (
-              <p className={cn("line-clamp-2 text-[13px] leading-snug text-muted-foreground", dense && "@[50rem]:hidden")}>{[chosen.title, chosen.supplierName, chosen.brand && chosen.brand !== chosen.supplierName ? chosen.brand : null, chosen.locked ? "locked" : null].filter(Boolean).join(", ")}</p>
-            ) : dense ? null : (
-              <p className="text-[13px] text-muted-foreground">{count ? "Nothing chosen yet" : "No products yet"}</p>
-            )}
+            <p className={cn("flex min-w-0 items-baseline gap-1.5 text-[13px] leading-snug text-muted-foreground", dense && chosen && "@[50rem]:hidden")}>
+              {chosen ? (
+                <>
+                  <span className="min-w-0 truncate">{[chosen.title, chosen.supplierName, chosen.brand && chosen.brand !== chosen.supplierName ? chosen.brand : null, chosen.locked ? "locked" : null].filter(Boolean).join(", ")}</span>
+                  <span aria-hidden className={cn(hasOptions && "@[50rem]:hidden")}>
+                    ·
+                  </span>
+                  {optionsLink}
+                </>
+              ) : (
+                optionsLink
+              )}
+            </p>
             {!line.home ? (
               <p className="mt-0.5 text-xs text-muted-foreground">Also used here. Belongs to {view.rooms.find((r) => r.id === item.roomId)?.name ?? "another room"}.</p>
             ) : multi && byRoom ? (
@@ -192,7 +214,6 @@ function ItemRow({ line, columns, layout, byRoom }: { line: Line; columns: Colum
               <p className="mt-0.5 text-xs text-muted-foreground">Across {item.placements.length + 1} rooms</p>
             ) : null}
             {item.components.length && line.home ? <p className="mt-0.5 text-xs text-muted-foreground">Made from {item.components.length === 1 ? "1 component" : `${item.components.length} components`}</p> : null}
-            {status === "locked" || status === "approved" || status === "ordered" ? <StatusText status={status} className="mt-0.5 text-xs @[50rem]:hidden" /> : null}
             {tucked.length ? (
               <p className="mt-0.5 text-xs text-muted-foreground @[50rem]:hidden">
                 {tucked
@@ -205,13 +226,13 @@ function ItemRow({ line, columns, layout, byRoom }: { line: Line; columns: Colum
             {!hasPrice && f.totalCents != null ? <p className="mt-0.5 text-xs @[50rem]:hidden">{formatMoney(f.totalCents)}</p> : null}
             {chosen?.warning ? <p className="mt-0.5 text-xs font-medium text-destructive">{chosen.warning}</p> : null}
             {chosen?.late && !dense ? (
-              <p className="mt-0.5 flex items-start gap-1 text-xs text-muted-foreground">
+              <p className="mt-0.5 flex items-start gap-1 text-xs text-clay">
                 <Clock aria-hidden className="mt-px size-3 shrink-0" />
                 <span>Arrives after the target date. {chosen.late}</span>
               </p>
             ) : null}
             {chosen?.fit ? (
-              <p className={cn("mt-0.5 flex items-start gap-1 text-xs", chosen.fit.status === "will_not_fit" ? "text-destructive" : "text-muted-foreground")}>
+              <p className={cn("mt-0.5 flex items-start gap-1 text-xs", chosen.fit.status === "will_not_fit" ? "text-destructive" : "text-clay")}>
                 <TriangleAlert aria-hidden className="mt-px size-3 shrink-0" />
                 <span>
                   {chosen.fit.text}{" "}
@@ -225,9 +246,8 @@ function ItemRow({ line, columns, layout, byRoom }: { line: Line; columns: Colum
         );
       case "options":
         return (
-          <button type="button" aria-label={`${count} ${count === 1 ? "Option" : "Options"}${line.home ? "" : ` for ${item.name} in ${line.room.name}`}`} className={cn(textAction, "justify-center font-normal text-muted-foreground hover:text-foreground @[50rem]:min-w-8 @[50rem]:px-1")} onClick={() => openItem(item.id)}>
+          <button type="button" aria-label={optionsLabel} className={cn(textAction, "justify-center px-1 font-normal tabular-nums text-muted-foreground hover:text-foreground")} onClick={() => openItem(item.id)}>
             <span className={cn(count ? "font-medium text-foreground" : "")}>{count}</span>
-            <span className="@[50rem]:hidden">{count === 1 ? "Option" : "Options"}</span>
           </button>
         );
       case "qty":
@@ -237,7 +257,7 @@ function ItemRow({ line, columns, layout, byRoom }: { line: Line; columns: Colum
               Qty
             </span>
             {multi && !byRoom ? (
-              <button type="button" className={cn(textAction, "justify-center px-2 font-normal")} aria-label={`${item.quantity} of ${item.name} across ${item.placements.length + 1} rooms`} onClick={() => openItem(item.id, { tab: "rooms" })}>
+              <button type="button" className={cn(textAction, "justify-center px-2 font-normal tabular-nums")} aria-label={`${item.quantity} of ${item.name} across ${item.placements.length + 1} rooms`} onClick={() => openItem(item.id, { tab: "rooms" })}>
                 {item.quantity}
               </button>
             ) : (
@@ -247,7 +267,11 @@ function ItemRow({ line, columns, layout, byRoom }: { line: Line; columns: Colum
         );
       case "price":
         return f.totalCents == null ? (
-          <span className="text-muted-foreground">{chosen ? "No price" : ""}</span>
+          chosen ? (
+            <span className="text-[13px] text-muted-foreground">No price</span>
+          ) : (
+            <NoFigure />
+          )
         ) : (
           <>
             <span className="block font-medium">{formatMoney(f.totalCents)}</span>
@@ -255,16 +279,20 @@ function ItemRow({ line, columns, layout, byRoom }: { line: Line; columns: Colum
           </>
         );
       case "cost":
-        return f.costCents == null ? null : (
+        return f.costCents == null ? (
+          <NoFigure />
+        ) : (
           <>
-            <span className="block">{formatMoney(f.costCents)}</span>
+            <span className="block text-foreground/85">{formatMoney(f.costCents)}</span>
             {line.quantity > 1 && !dense && !columns.some((c) => c.key === "costEach") ? <span className="block text-xs text-muted-foreground">{formatMoney(f.costEachCents)} each</span> : null}
           </>
         );
       case "margin":
-        return f.marginCents == null ? null : (
+        return f.marginCents == null ? (
+          <NoFigure />
+        ) : (
           <>
-            <span className="block">{formatMoney(f.marginCents)}</span>
+            <span className="block text-foreground/85">{formatMoney(f.marginCents)}</span>
             {f.marginBps != null && !dense && !columns.some((c) => c.key === "marginRate") ? <span className="block text-xs text-muted-foreground">{formatPercent(f.marginBps)}</span> : null}
           </>
         );
@@ -274,6 +302,7 @@ function ItemRow({ line, columns, layout, byRoom }: { line: Line; columns: Colum
         const value = plain(key);
         const fieldKey = fieldKeyOfColumn(key);
         const field = fieldKey ? fields.find((x) => x.key === fieldKey) : null;
+        if (!value && columnDefs[key]?.align === "right") return <NoFigure />;
         if (field?.kind === "link" && value)
           return (
             <a href={value} target="_blank" rel="noreferrer" className="block truncate underline underline-offset-2">
@@ -288,30 +317,36 @@ function ItemRow({ line, columns, layout, byRoom }: { line: Line; columns: Colum
   return (
     <tr
       className={cn(
-        "border-t border-border/60 transition-colors hover:bg-foreground/[0.02] @max-[50rem]:grid @max-[50rem]:items-center @max-[50rem]:gap-x-3 @max-[50rem]:gap-y-1 @max-[50rem]:px-4 @max-[50rem]:py-3 sm:@max-[50rem]:px-5",
-        hasImage ? "@max-[50rem]:grid-cols-[2.75rem_auto_auto_minmax(0,1fr)_auto]" : "@max-[50rem]:grid-cols-[0px_auto_auto_minmax(0,1fr)_auto]",
+        "group/row border-t border-border/60 transition-colors first:border-t-0 hover:bg-foreground/[0.025] focus-within:bg-foreground/[0.025] @max-[50rem]:grid @max-[50rem]:items-center @max-[50rem]:gap-x-3 @max-[50rem]:gap-y-1.5 @max-[50rem]:px-4 @max-[50rem]:py-3.5 sm:@max-[50rem]:px-5",
+        hasImage ? "@max-[50rem]:grid-cols-[2.75rem_auto_minmax(0,1fr)_auto]" : "@max-[50rem]:grid-cols-[0px_auto_minmax(0,1fr)_auto]",
       )}
     >
       {columns.map((c, i) => (
         <td
           key={c.key}
           className={cn(
-            "px-2 align-middle @max-[50rem]:block @max-[50rem]:p-0",
-            dense ? "py-1" : "py-2",
+            "px-2.5 align-middle @max-[50rem]:block @max-[50rem]:p-0",
+            dense ? "py-1.5" : "py-2.5",
             i === 0 && "@[50rem]:pl-5",
+            c.key === "image" && "@[50rem]:pr-0",
             c.align === "right" && "text-right",
             c.align === "center" && "@[50rem]:text-center",
             narrowPlace[c.key] ?? "@max-[50rem]:hidden",
-            c.key === "item" && !hasImage && "@max-[50rem]:col-start-1 @max-[50rem]:col-span-4",
-            c.key === "qty" && !hasOptions && "@max-[50rem]:col-start-1 @max-[50rem]:col-span-2",
+            c.key === "item" && !hasImage && "@max-[50rem]:col-start-1 @max-[50rem]:col-span-3",
           )}
         >
           {render(c.key)}
         </td>
       ))}
-      <td className={cn("pl-0 text-right align-middle @[50rem]:pr-2.5 @max-[50rem]:col-span-2 @max-[50rem]:col-start-4 @max-[50rem]:row-start-2 @max-[50rem]:block @max-[50rem]:p-0", dense ? "py-0.5" : "py-2")}>
-        <span className="inline-flex items-center justify-end gap-0.5">
-          <button type="button" className={cn(textAction, "px-1.5 whitespace-nowrap")} aria-label={action.label} onClick={() => openItem(item.id, { find: action.find })}>
+      <td className={cn("pl-0 text-right align-middle @[50rem]:pr-3 @max-[50rem]:col-start-4 @max-[50rem]:row-start-2 @max-[50rem]:block @max-[50rem]:p-0", dense ? "py-1" : "py-2")}>
+        <span className="inline-flex items-center justify-end gap-1">
+          <button
+            type="button"
+            className={cn(smallButton, chosen && "@[50rem]:opacity-0 @[50rem]:group-hover/row:opacity-100 @[50rem]:group-focus-within/row:opacity-100 pointer-coarse:opacity-100")}
+            aria-label={action.label}
+            onClick={() => openItem(item.id, { find: action.find })}
+          >
+            {action.find ? <Search aria-hidden /> : null}
             {action.text}
           </button>
           <DropdownMenu>
@@ -349,6 +384,48 @@ function ItemRow({ line, columns, layout, byRoom }: { line: Line; columns: Colum
   );
 }
 
+const alignClass = (c: ColumnDef) => (c.align === "right" ? "text-right" : c.align === "center" ? "text-center" : "text-left");
+
+function Cols({ columns }: { columns: ColumnDef[] }) {
+  return (
+    <colgroup className="@max-[50rem]:hidden">
+      {columns.map((c) => (
+        <col key={c.key} style={{ width: c.width ? `${c.width}rem` : undefined }} />
+      ))}
+      <col style={{ width: `${ACTIONS_WIDTH}rem` }} />
+    </colgroup>
+  );
+}
+
+/**
+ * The one row of column names at the top of the schedule, which stays in view under the figures while every room
+ * scrolls past. Each room's own table keeps the same names for screen readers, so the columns line up exactly.
+ */
+export function ScheduleHead({ columns }: { columns: ColumnDef[] }) {
+  const minWidth = tableMinWidth(columns);
+  // The picture has no name of its own, so the Item heading starts over it.
+  const merged = columns[0]?.key === "image" && columns[1]?.key === "item";
+  return (
+    <div aria-hidden className="sticky top-[calc(var(--tabs-top,0px)+var(--tabs-h,0px)+1px+var(--schedule-bar,0px))] z-[4] overflow-hidden border-b border-border bg-card @max-[50rem]:hidden" data-sync-x>
+      <table className="w-full min-w-(--table-min) table-fixed text-xs" style={{ ["--table-min" as string]: `${minWidth}rem` }}>
+        <Cols columns={columns} />
+        <thead>
+          <tr className="h-9 text-muted-foreground">
+            {columns.map((c, i) =>
+              merged && i === 1 ? null : (
+                <th key={c.key} colSpan={merged && i === 0 ? 2 : undefined} className={cn("truncate px-2.5 font-medium whitespace-nowrap", i === 0 && "pl-5", alignClass(c))}>
+                  {merged && i === 0 ? "Item" : c.hideLabel ? null : c.label}
+                </th>
+              ),
+            )}
+            <th />
+          </tr>
+        </thead>
+      </table>
+    </div>
+  );
+}
+
 function LinesTable({ lines, columns, layout, byRoom }: { lines: Line[]; columns: ColumnDef[]; layout: Layout; byRoom: boolean }) {
   const minWidth = tableMinWidth(columns);
   const { canSeeCosts } = useSchedule();
@@ -356,40 +433,33 @@ function LinesTable({ lines, columns, layout, byRoom }: { lines: Line[]; columns
   const total = (key: string) => (key === "price" ? sums.sellCents : key === "cost" ? sums.costCents : key === "margin" ? sums.marginCents : null);
   const firstMoney = columns.findIndex((c) => c.money);
   return (
-    // A table with many columns scrolls sideways inside its own box, never the page.
-    <div className="relative @[50rem]:overflow-x-auto" data-scroll-x>
+    // A table with many columns scrolls sideways inside its own box, never the page, in step with the headings above.
+    <div className="relative @[50rem]:overflow-x-auto @[50rem]:[scrollbar-width:thin]" data-scroll-x data-sync-x>
       <table className="w-full table-fixed text-sm @max-[50rem]:block @[50rem]:min-w-(--table-min)" style={{ ["--table-min" as string]: `${minWidth}rem` }}>
-        <colgroup className="@max-[50rem]:hidden">
-          {columns.map((c) => (
-            <col key={c.key} style={{ width: c.width ? `${c.width}rem` : undefined }} />
-          ))}
-          <col style={{ width: `${ACTIONS_WIDTH}rem` }} />
-        </colgroup>
-        <thead className="@max-[50rem]:sr-only">
-          <tr className="text-[11px] font-semibold tracking-[0.08em] text-muted-foreground uppercase">
-            {columns.map((c, i) => (
-              <th key={c.key} scope="col" className={cn("px-2 pt-2.5 pb-1.5 font-semibold", i === 0 && "pl-5", c.align === "right" ? "text-right" : c.align === "center" ? "text-center" : "text-left")}>
-                {c.hideLabel ? <span className="sr-only">{c.label}</span> : c.label}
+        <Cols columns={columns} />
+        <thead className="sr-only">
+          <tr>
+            {columns.map((c) => (
+              <th key={c.key} scope="col">
+                {c.label}
               </th>
             ))}
-            <th scope="col" className="px-2">
-              <span className="sr-only">Actions</span>
-            </th>
+            <th scope="col">Actions</th>
           </tr>
         </thead>
-        <tbody className="@max-[50rem]:block">
+        <tbody className="@max-[50rem]:block @max-[50rem]:divide-y @max-[50rem]:divide-border/60">
           {lines.map((line) => (
             <ItemRow key={line.key} line={line} columns={columns} layout={layout} byRoom={byRoom} />
           ))}
         </tbody>
         {layout === "financial" && firstMoney > 0 && sums.units ? (
           <tfoot className="@max-[50rem]:hidden">
-            <tr className="border-t border-border font-medium">
-              <td colSpan={firstMoney} className="py-2 pr-2 pl-5 text-[13px]">
-                Total
+            <tr className="border-t border-border bg-foreground/[0.02] font-semibold">
+              <td colSpan={firstMoney} className="py-2.5 pr-2.5 pl-5 text-[13px]">
+                Room Total
               </td>
               {columns.slice(firstMoney).map((c) => (
-                <td key={c.key} className="px-2 py-2 text-right">
+                <td key={c.key} className="px-2.5 py-2.5 text-right">
                   {c.key === "marginRate" && canSeeCosts && sums.sellExGstCents > 0 ? formatPercent(Math.round((sums.marginCents * 10000) / sums.sellExGstCents)) : total(c.key) == null ? "" : formatMoney(total(c.key))}
                 </td>
               ))}
@@ -402,57 +472,53 @@ function LinesTable({ lines, columns, layout, byRoom }: { lines: Line[]; columns
   );
 }
 
-/** Items as large pictures, for looking over a room. Items with nothing chosen yet are listed in one line underneath. */
+/** Items as large pictures, for looking over a room. Items still to choose show their kind and the next step. */
 function LinesCards({ lines }: { lines: Line[] }) {
   const { openItem } = useSchedule();
-  const chosen = lines.filter((l) => chosenOption(l.item));
-  const waiting = lines.filter((l) => !chosenOption(l.item));
   return (
-    <div className="grid gap-4 px-4 py-4 sm:px-5">
-      {chosen.length ? (
-        <ul className="grid grid-cols-2 gap-x-4 gap-y-5 @[36rem]:grid-cols-3 @[50rem]:grid-cols-4">
-          {chosen.map((line) => {
-            const f = lineFigures(line.item, line.quantity);
-            const option = f.chosen!;
-            return (
-              <li key={line.key} className="min-w-0">
-                <button type="button" aria-label={`Open ${line.item.name}`} className="group block w-full rounded-xl text-left outline-none focus-visible:ring-3 focus-visible:ring-ring/50" onClick={() => openItem(line.item.id)}>
-                  {option.imageUrl ? (
-                    // eslint-disable-next-line @next/next/no-img-element -- supplier's own product image
-                    <img src={option.imageUrl} alt="" referrerPolicy="no-referrer" loading="lazy" className="aspect-square w-full rounded-xl bg-muted object-cover transition-opacity group-hover:opacity-90" />
-                  ) : (
-                    <span className="flex aspect-square w-full items-center justify-center rounded-xl bg-muted/70 text-xs text-muted-foreground">No picture</span>
-                  )}
-                  <span className="mt-2 block truncate text-sm">
-                    {line.item.docCode ? <span className="mr-1.5 text-xs text-muted-foreground">{line.item.docCode}</span> : null}
-                    <span className="font-medium">{line.item.name}</span>
+    <ul className="grid grid-cols-2 gap-x-4 gap-y-6 px-4 py-5 sm:px-5 @[36rem]:grid-cols-3 @[50rem]:grid-cols-4 @[72rem]:grid-cols-5">
+      {lines.map((line) => {
+        const f = lineFigures(line.item, line.quantity);
+        const option = f.chosen;
+        const status = itemStatus(line.item);
+        const action = lineAction(line);
+        const count = line.item.options.length;
+        return (
+          <li key={line.key} className="min-w-0">
+            <button
+              type="button"
+              aria-label={option ? `Open ${line.item.name}` : action.label}
+              className="group block w-full rounded-xl text-left outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
+              onClick={() => openItem(line.item.id, option ? undefined : { find: action.find })}
+            >
+              <span className="relative block overflow-hidden rounded-xl bg-muted ring-1 ring-foreground/[0.06]">
+                {option?.imageUrl ? (
+                  // eslint-disable-next-line @next/next/no-img-element -- supplier's own product image
+                  <img src={option.imageUrl} alt="" referrerPolicy="no-referrer" loading="lazy" className="aspect-square w-full object-cover transition-transform duration-300 group-hover:scale-[1.02]" />
+                ) : (
+                  <Thumb src={null} item={line.item} className="aspect-square size-auto w-full rounded-none bg-foreground/[0.03] ring-0 [&_svg]:size-9" />
+                )}
+                {option ? null : (
+                  <span className={cn(smallButton, "absolute right-2 bottom-2 left-2 opacity-95 shadow-sm")}>
+                    {action.find ? <Search aria-hidden /> : null}
+                    {action.text}
                   </span>
-                  <span className="block truncate text-[13px] text-muted-foreground">{option.title}</span>
-                  <span className="block truncate text-[13px] text-muted-foreground">{option.supplierName}</span>
-                  <span className="mt-1 flex flex-wrap items-baseline justify-between gap-x-2 text-sm">
-                    <span>{f.totalCents == null ? "No price" : line.quantity > 1 ? `${line.quantity} at ${formatMoney(f.eachCents)}` : formatMoney(f.totalCents)}</span>
-                    <StatusText status={itemStatus(line.item)} className="text-xs" />
-                  </span>
-                </button>
-              </li>
-            );
-          })}
-        </ul>
-      ) : null}
-      {waiting.length ? (
-        <p className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-muted-foreground">
-          <span>Still to choose:</span>
-          {waiting.map((line) => {
-            const action = lineAction(line);
-            return (
-              <button key={line.key} type="button" className={textAction} aria-label={action.label} onClick={() => openItem(line.item.id, { find: action.find })}>
-                {line.item.name}
-              </button>
-            );
-          })}
-        </p>
-      ) : null}
-    </div>
+                )}
+              </span>
+              <span className="mt-2.5 block truncate text-sm">
+                {line.item.docCode ? <span className="mr-1.5 text-xs text-muted-foreground tabular-nums">{line.item.docCode}</span> : null}
+                <span className="font-medium">{line.item.name}</span>
+              </span>
+              <span className="block truncate text-[13px] text-muted-foreground">{option ? [option.title, option.supplierName].filter(Boolean).join(", ") : count ? `${count} ${count === 1 ? "option" : "options"}, none chosen` : "No products yet"}</span>
+              <span className="mt-1.5 flex items-center justify-between gap-2 text-sm">
+                <StatusText status={status} className="text-xs" />
+                <span className="font-medium tabular-nums">{f.totalCents == null ? option ? <span className="text-[13px] font-normal text-muted-foreground">No price</span> : <NoFigure /> : line.quantity > 1 ? `${line.quantity} × ${formatMoney(f.eachCents)}` : formatMoney(f.totalCents)}</span>
+              </span>
+            </button>
+          </li>
+        );
+      })}
+    </ul>
   );
 }
 
@@ -463,13 +529,22 @@ type Idea = { name: string; quantity: number; searchTerms: string; on: boolean }
  * Grouped any other way it shows the group's name and what it adds up to.
  */
 export function GroupSection({ group, columns, layout, narrowed }: { group: Group; columns: ColumnDef[]; layout: Layout; /** A schedule or filter is hiding some items, so an empty group is not really empty. */ narrowed: boolean }) {
-  const { projectId, canSeeCosts, view, refresh } = useSchedule();
+  const { projectId, canSeeCosts, view, refresh, addRequest } = useSchedule();
   const room = group.room;
   const [adding, setAdding] = useState(false);
+  // An ask from the bar above the schedule to add an item here, until the form is closed again.
+  const asked = room && addRequest?.roomId === room.id ? addRequest.n : 0;
+  const [answered, setAnswered] = useState(0);
   const [suggesting, setSuggesting] = useState(false);
   const [ideas, setIdeas] = useState<Idea[] | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [template, setTemplate] = useState(false);
+  const open = adding || asked > answered;
+  const openAdd = () => setAdding(true);
+  const closeAdd = () => {
+    setAdding(false);
+    setAnswered(asked);
+  };
 
   const sums = sumLines(group.lines);
   const spent = spentAgainstBudget(sums, view.gstInclusive);
@@ -502,60 +577,53 @@ export function GroupSection({ group, columns, layout, narrowed }: { group: Grou
   }
 
   return (
-    <section id={`room-${group.key}`} aria-label={group.label} className="scroll-mt-[calc(var(--tabs-top,0px)+var(--tabs-h,0px)+var(--schedule-bar,7rem)+0.75rem)] border-t border-border first:border-t-0">
-      <header className="flex flex-wrap items-center gap-x-4 gap-y-1 bg-foreground/[0.025] py-2.5 pr-2 pl-4 sm:pl-5">
-        <h2 className="min-w-0 truncate font-heading text-[1.3rem] leading-tight">{group.label}</h2>
-        {room && empty && !adding && !ideas ? (
-          <p className="flex flex-wrap items-center gap-x-3 text-sm text-muted-foreground">
-            <span>{narrowed ? "Nothing here on this schedule." : "Nothing listed yet."}</span>
-            <button type="button" className={textAction} aria-label={`Add an item to ${room.name}`} onClick={() => setAdding(true)}>
-              Add an Item
-            </button>
-            {narrowed ? null : (
-              <button type="button" className={textAction} aria-label={`Suggest items for ${room.name}`} disabled={suggesting} onClick={suggest}>
-                {suggesting ? "Suggesting" : "Suggest Items for This Room"}
-              </button>
-            )}
-          </p>
-        ) : null}
-        <div className="ml-auto flex min-w-0 flex-wrap items-center justify-end gap-x-4 gap-y-1">
+    <section id={`room-${group.key}`} aria-label={group.label} className="scroll-mt-[calc(var(--tabs-top,0px)+var(--tabs-h,0px)+var(--schedule-bar,0px)+var(--schedule-head,0px))] border-t border-border first-of-type:border-t-0">
+      <header className={cn("sticky z-[3] flex flex-wrap items-center gap-x-5 gap-y-1.5 border-b border-border/70 bg-[color-mix(in_oklab,var(--card),var(--foreground)_3%)] py-2.5 pr-3 pl-4 sm:pl-5", stickTop)}>
+        <div className="flex min-w-0 items-baseline gap-x-3">
+          <h2 className="min-w-0 truncate font-heading text-[1.2rem] leading-tight">{group.label}</h2>
+          {empty ? null : (
+            <span className={cn("shrink-0 text-xs tabular-nums", sums.chosen === sums.items ? "text-[var(--success)]" : "text-muted-foreground")}>
+              {sums.chosen} of {sums.items} chosen
+            </span>
+          )}
+        </div>
+        <div className="ml-auto flex min-w-0 flex-wrap items-center justify-end gap-x-5 gap-y-1">
           {late ? (
-            <span className="inline-flex items-center gap-1 text-xs text-muted-foreground">
+            <span className="inline-flex items-center gap-1 text-xs text-clay">
               <Clock aria-hidden className="size-3.5" />
-              {late === 1 ? "1 item arrives after the target date" : `${late} items arrive after the target date`}
+              {late === 1 ? "1 item arrives late" : `${late} items arrive late`}
+              <span className="sr-only">, after the target date</span>
             </span>
           ) : null}
-          {canSeeCosts && sums.units ? <span className="text-xs whitespace-nowrap text-muted-foreground max-sm:hidden">Margin {formatMoney(sums.marginCents)}</span> : null}
+          {canSeeCosts && sums.units ? <span className="text-xs whitespace-nowrap text-muted-foreground tabular-nums max-sm:hidden">Margin {formatMoney(sums.marginCents)}</span> : null}
           {room ? (
             empty && room.budgetCents == null ? null : (
-              <span className="grid min-w-0 gap-1">
-                <span className={cn("truncate text-[13px]", use.over ? "font-medium text-destructive" : "text-muted-foreground")}>{empty ? `Budget ${formatMoney(room.budgetCents)}` : use.text}</span>
-                {!empty && use.share != null ? (
-                  <span aria-hidden className="block h-[3px] w-full min-w-36 overflow-hidden rounded-full bg-foreground/10">
+              <span className="grid w-44 min-w-0 gap-1.5 max-sm:w-36">
+                <span className={cn("truncate text-xs tabular-nums", use.over ? "font-medium text-destructive" : "text-muted-foreground")}>{empty ? `Budget ${formatMoney(room.budgetCents)}` : use.text}</span>
+                {use.share != null ? (
+                  <span aria-hidden className="block h-[3px] w-full overflow-hidden rounded-full bg-foreground/10">
                     <span className={cn("block h-full rounded-full transition-[width] duration-300", use.over ? "bg-destructive" : "bg-foreground/70")} style={{ width: `${use.share}%` }} />
                   </span>
                 ) : null}
               </span>
             )
           ) : (
-            <span className="text-[13px] whitespace-nowrap text-muted-foreground">
+            <span className="text-xs whitespace-nowrap text-muted-foreground tabular-nums">
               {group.lines.length === 1 ? "1 item" : `${group.lines.length} items`}, {formatMoney(spent)} selected
             </span>
           )}
           {room ? (
-            <span className="inline-flex items-center gap-0.5">
-              {empty ? null : (
-                <button type="button" className={cn(textAction, "px-1.5 whitespace-nowrap")} aria-label={`Add an item to ${room.name}`} onClick={() => setAdding(true)}>
-                  <Plus aria-hidden className="size-3.5" />
-                  Add an Item
-                </button>
-              )}
+            <span className="inline-flex items-center gap-1">
+              <button type="button" className={smallButton} aria-label={`Add an item to ${room.name}`} onClick={openAdd}>
+                <Plus aria-hidden />
+                Add Item
+              </button>
               <DropdownMenu>
                 <DropdownMenuTrigger render={<IconButton label={`${room.name} actions`} />}>
                   <MoreHorizontal aria-hidden />
                 </DropdownMenuTrigger>
                 <DropdownMenuContent align="end" className="w-60">
-                  <DropdownMenuItem className={menuItem} onClick={() => setAdding(true)}>
+                  <DropdownMenuItem className={menuItem} onClick={openAdd}>
                     Add an Item
                   </DropdownMenuItem>
                   <DropdownMenuItem className={menuItem} disabled={suggesting} onClick={suggest}>
@@ -600,14 +668,33 @@ export function GroupSection({ group, columns, layout, narrowed }: { group: Grou
         </div>
       </header>
 
-      {empty ? null : layout === "cards" ? (
+      {empty ? (
+        room && !open && !ideas ? (
+          <p className="flex flex-wrap items-center gap-x-4 gap-y-1 py-3.5 pr-4 pl-4 text-sm text-muted-foreground sm:pl-5">
+            <span>{narrowed ? "Nothing here on this schedule." : "No items yet."}</span>
+            <button type="button" className={cn(textAction, "font-normal text-foreground/85")} onClick={openAdd}>
+              Add an Item
+            </button>
+            {narrowed ? null : (
+              <>
+                <button type="button" className={cn(textAction, "font-normal text-foreground/85")} aria-label={`Suggest items for ${room.name}`} disabled={suggesting} onClick={suggest}>
+                  {suggesting ? "Suggesting" : "Suggest Items"}
+                </button>
+                <Link href="/catalogue/templates" className={cn(textAction, "font-normal text-foreground/85")}>
+                  Apply a Room Template
+                </Link>
+              </>
+            )}
+          </p>
+        ) : null
+      ) : layout === "cards" ? (
         <LinesCards lines={group.lines} />
       ) : (
         <LinesTable lines={group.lines} columns={columns} layout={layout} byRoom={Boolean(room)} />
       )}
 
-      {room && (adding || ideas || error) ? (
-        <div className="grid gap-4 border-t border-border/60 px-4 py-4 sm:px-5">
+      {room && (open || ideas || error) ? (
+        <div id={`room-add-${room.id}`} className="grid scroll-mt-[calc(var(--tabs-top,0px)+var(--tabs-h,0px)+var(--schedule-bar,0px)+var(--schedule-head,0px)+4rem)] gap-4 border-t border-border/60 bg-foreground/[0.015] px-4 py-4 sm:px-5">
           {ideas ? (
             <fieldset className="grid gap-3">
               <legend className="mb-2 flex items-center gap-2 text-sm font-semibold">
@@ -637,7 +724,7 @@ export function GroupSection({ group, columns, layout, narrowed }: { group: Grou
             </fieldset>
           ) : null}
           <FormError message={error} />
-          {adding ? <ItemForm roomId={room.id} item={null} onDone={() => setAdding(false)} /> : null}
+          {open ? <ItemForm roomId={room.id} item={null} onDone={closeAdd} /> : null}
         </div>
       ) : null}
 

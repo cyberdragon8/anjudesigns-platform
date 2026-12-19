@@ -23,6 +23,10 @@ export type ScheduleContextValue = {
   /** Opens the options drawer for an item. With find, it also looks for products that suit the room. */
   openItem: (itemId: string, how?: { find?: boolean; edit?: boolean; remove?: boolean; tab?: DrawerTab }) => void;
   refresh: () => void;
+  /** The latest ask, from the bar above the schedule, to add an item to a room. Counts up so asking again reopens it. */
+  addRequest: { roomId: string; n: number } | null;
+  /** Opens the add item form in a room and brings it into view. */
+  requestAdd: (roomId: string) => void;
 };
 
 const ScheduleContext = createContext<ScheduleContextValue | null>(null);

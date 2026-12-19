@@ -1,7 +1,7 @@
 "use client";
 
 import { zodResolver } from "@hookform/resolvers/zod";
-import { ArrowDown, ArrowUp, Bookmark, Columns3, DollarSign, LayoutGrid, List, ListFilter, Rows3, Table2 } from "lucide-react";
+import { ArrowDown, ArrowUp, Bookmark, Columns3, LayoutGrid, List, ListFilter, Rows3, Search, Table2, X } from "lucide-react";
 import { useState, type ReactNode } from "react";
 import { FormProvider, useForm } from "react-hook-form";
 import { toast } from "sonner";
@@ -10,18 +10,23 @@ import { applyServerErrors, CheckboxField, FormError, genericFailure, SelectFiel
 import { Button } from "@/components/ui/button";
 import { ConfirmInline } from "@/components/ui/confirm-inline";
 import { Popover, PopoverContent, PopoverTitle, PopoverTrigger } from "@/components/ui/popover";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { availableColumns, defaultListFields, listFieldKeys, MAX_LIST_FIELDS } from "@/lib/selection/columns";
 import { scheduleTypeLabels, scheduleTypes, type ScheduleType } from "@/lib/selection/schedule-types";
-import { filterChoices, filterCount, groupKeys, groupLabels, layouts, moveColumn, noFilters, presetColumns, sameConfig, savedViewSchema, toggleColumn, toggleListField, withLayout, withScheduleType, type Filters, type Layout, type SavedView, type SavedViewInput, type ViewConfig } from "@/lib/selection/views";
+import { filterChoices, filterCount, groupKeys, groupLabels, moveColumn, noFilters, presetColumns, sameConfig, savedViewSchema, toggleColumn, toggleListField, withLayout, withScheduleType, type Filters, type Layout, type SavedView, type SavedViewInput, type ViewConfig } from "@/lib/selection/views";
 import { cn } from "@/lib/utils";
 import { IconButton, quietLink } from "./bits";
 import { useSchedule } from "./schedule-context";
 
-const layoutIcons: Record<Layout, typeof Table2> = { schedule: Table2, cards: LayoutGrid, list: List, financial: DollarSign };
-const layoutHelp: Record<Layout, string> = { schedule: "Schedule: the full table", cards: "Cards: large pictures", list: "List: compact rows with the fields you pick", financial: "Financial: cost, margin and budget" };
+// The three ways to lay the schedule out. The Financial table is the Show Costs switch beside them.
+const switchLayouts = [
+  { layout: "schedule", label: "Table", help: "Table: the full schedule", Icon: Table2 },
+  { layout: "cards", label: "Cards", help: "Cards: large pictures", Icon: LayoutGrid },
+  { layout: "list", label: "List", help: "List: compact rows with the fields you pick", Icon: List },
+] as const satisfies readonly { layout: Layout; label: string; help: string; Icon: typeof Table2 }[];
 
 const control =
-  "inline-flex h-9 items-center gap-1.5 rounded-md px-2.5 text-sm font-medium text-foreground/85 outline-none transition-colors hover:bg-foreground/[0.05] hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50 aria-expanded:bg-foreground/[0.07] pointer-coarse:h-11 [&_svg]:size-4 [&_svg]:text-muted-foreground";
+  "inline-flex h-9 shrink-0 items-center gap-1.5 rounded-md px-2.5 text-sm font-medium text-foreground/85 outline-none transition-colors hover:bg-foreground/[0.05] hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50 aria-expanded:bg-foreground/[0.07] pointer-coarse:h-11 [&_svg]:size-4 [&_svg]:text-muted-foreground";
 const check = "flex min-h-8 cursor-pointer items-center gap-2.5 rounded-md px-2 text-sm hover:bg-muted pointer-coarse:min-h-11";
 const box = "size-4 shrink-0 accent-[var(--foreground)]";
 
@@ -40,7 +45,7 @@ function Control({ label, icon, note, children, width = "w-72" }: { label: strin
   );
 }
 
-const heading = "px-2 pt-1 text-xs font-semibold tracking-[0.08em] text-muted-foreground uppercase";
+const heading = "px-2 pt-1 text-xs font-medium text-muted-foreground";
 
 function SaveViewForm({ config, editing, onSaved }: { config: ViewConfig; editing: SavedView | null; onSaved: (id: string) => void }) {
   const { projectId, refresh } = useSchedule();
@@ -84,7 +89,30 @@ function SaveViewForm({ config, editing, onSaved }: { config: ViewConfig; editin
  * The bar above the schedule: which schedule is shown, the layout, how it is grouped and filtered, which columns show,
  * and views saved for yourself or the project team.
  */
-export function ViewControls({ config, onConfig, views, activeViewId, onActiveView, children }: { config: ViewConfig; onConfig: (config: ViewConfig) => void; views: SavedView[]; activeViewId: string | null; onActiveView: (id: string | null) => void; children?: ReactNode }) {
+export function ViewControls({
+  config,
+  onConfig,
+  views,
+  activeViewId,
+  onActiveView,
+  query,
+  onQuery,
+  primary,
+  children,
+}: {
+  config: ViewConfig;
+  onConfig: (config: ViewConfig) => void;
+  views: SavedView[];
+  activeViewId: string | null;
+  onActiveView: (id: string | null) => void;
+  /** Words to narrow the schedule to matching items. Not saved with a view. */
+  query: string;
+  onQuery: (query: string) => void;
+  /** The main action, at the right hand end of the bar. */
+  primary?: ReactNode;
+  /** More tools, in a menu beside the main action. */
+  children?: ReactNode;
+}) {
   const { projectId, canSeeCosts, fields, view, refresh } = useSchedule();
   const [saving, setSaving] = useState<"new" | "update" | null>(null);
   const columns = availableColumns({ canSeeCosts, fields });
@@ -106,39 +134,80 @@ export function ViewControls({ config, onConfig, views, activeViewId, onActiveVi
   ];
 
   return (
-    <div className="mt-4">
-      <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1">
-        <div role="group" aria-label="Schedule" className="relative -mx-1 flex min-w-0 items-center gap-0.5 overflow-x-auto px-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden" data-scroll-x>
-          {typeTabs.map((type) => {
-            const on = config.scheduleType === type;
-            const n = countByType(type);
+    <div className="mt-5">
+      <div role="group" aria-label="Schedule" className="relative flex min-w-0 items-center gap-1 overflow-x-auto border-b border-border [scrollbar-width:none] [&::-webkit-scrollbar]:hidden" data-scroll-x>
+        {typeTabs.map((type) => {
+          const on = config.scheduleType === type;
+          const n = countByType(type);
+          return (
+            <button
+              key={type}
+              type="button"
+              aria-pressed={on}
+              onClick={() => onConfig(withScheduleType(config, type))}
+              className={cn(
+                "relative inline-flex h-10 shrink-0 items-center gap-1.5 rounded-t-md px-3 text-sm whitespace-nowrap outline-none transition-colors after:absolute after:inset-x-3 after:-bottom-px after:h-0.5 after:rounded-full focus-visible:ring-3 focus-visible:ring-ring/50 pointer-coarse:h-11",
+                on ? "font-semibold text-foreground after:bg-foreground" : n ? "font-medium text-muted-foreground hover:text-foreground" : "font-normal text-muted-foreground/70 hover:text-foreground",
+              )}
+            >
+              {type === "all" ? "All Schedules" : scheduleTypeLabels[type]}
+              <span className={cn("text-xs font-normal tabular-nums", on ? "text-muted-foreground" : "text-muted-foreground/70")}>{n}</span>
+            </button>
+          );
+        })}
+      </div>
+
+      <div className="mt-3 flex flex-wrap items-center gap-x-2 gap-y-2">
+        <label className="relative flex min-w-0 flex-[1_1_12rem] items-center sm:max-w-[17rem]">
+          <span className="sr-only">Search Items</span>
+          <Search aria-hidden className="pointer-events-none absolute left-2.5 size-4 text-muted-foreground" />
+          <input
+            type="search"
+            value={query}
+            onChange={(e) => onQuery(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === "Escape") onQuery("");
+            }}
+            placeholder="Search items"
+            autoComplete="off"
+            className="h-9 w-full rounded-md border border-input bg-card pr-8 pl-8.5 text-sm outline-none placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/40 pointer-coarse:h-11 [&::-webkit-search-cancel-button]:hidden"
+          />
+          {query ? (
+            <button type="button" aria-label="Clear Search" onClick={() => onQuery("")} className="absolute right-1 inline-flex size-7 items-center justify-center rounded text-muted-foreground outline-none hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50">
+              <X aria-hidden className="size-3.5" />
+            </button>
+          ) : null}
+        </label>
+
+        <div role="group" aria-label="Layout" className="inline-flex h-9 shrink-0 items-center rounded-md bg-foreground/[0.05] p-0.5 pointer-coarse:h-11">
+          {switchLayouts.map(({ layout, label, help, Icon }) => {
+            const on = layout === "schedule" ? tableLayout : config.layout === layout;
             return (
-              <button
-                key={type}
-                type="button"
-                aria-pressed={on}
-                onClick={() => onConfig(withScheduleType(config, type))}
-                className={cn("relative inline-flex h-9 shrink-0 items-center gap-1.5 px-2.5 text-sm whitespace-nowrap outline-none transition-colors after:absolute after:inset-x-2.5 after:bottom-0 after:h-0.5 after:rounded-full focus-visible:ring-3 focus-visible:ring-ring/50 pointer-coarse:h-11", on ? "font-semibold text-foreground after:bg-foreground" : "font-medium text-muted-foreground hover:text-foreground")}
-              >
-                {type === "all" ? "All Schedules" : scheduleTypeLabels[type]}
-                <span className="text-xs font-normal text-muted-foreground">{n}</span>
-              </button>
+              <Tooltip key={layout}>
+                <TooltipTrigger
+                  render={
+                    <button
+                      type="button"
+                      aria-label={help}
+                      aria-pressed={on}
+                      onClick={() => (on ? undefined : onConfig(withLayout(config, layout)))}
+                      className={cn(
+                        "inline-flex h-full items-center gap-1.5 rounded-[5px] px-2.5 text-[13px] font-medium outline-none transition-[background-color,color,box-shadow] focus-visible:ring-3 focus-visible:ring-ring/50 [&_svg]:size-4",
+                        on ? "bg-card text-foreground shadow-[0_1px_2px_rgb(0_0_0/0.08)] ring-1 ring-foreground/[0.06]" : "text-muted-foreground hover:text-foreground",
+                      )}
+                    />
+                  }
+                >
+                  <Icon aria-hidden />
+                  <span className="max-xl:sr-only">{label}</span>
+                </TooltipTrigger>
+                <TooltipContent>{help}</TooltipContent>
+              </Tooltip>
             );
           })}
         </div>
 
-        <div className="ml-auto flex max-w-full flex-wrap items-center gap-0.5">
-          <div role="group" aria-label="Layout" className="mr-1 flex items-center gap-0.5">
-            {layouts.map((layout) => {
-              const Icon = layoutIcons[layout];
-              return (
-                <IconButton key={layout} label={layoutHelp[layout]} aria-pressed={config.layout === layout} onClick={() => onConfig(withLayout(config, layout))} className="size-9 aria-pressed:bg-foreground/[0.08] aria-pressed:text-foreground">
-                  <Icon aria-hidden />
-                </IconButton>
-              );
-            })}
-          </div>
-
+        <div className="flex flex-wrap items-center gap-0.5">
           <Control label="Group" icon={<Rows3 aria-hidden />} note={config.groupBy === "room" ? null : groupLabels[config.groupBy]} width="w-56">
             <PopoverTitle className={heading}>Group By</PopoverTitle>
             <div role="radiogroup" aria-label="Group by" className="grid">
@@ -312,7 +381,23 @@ export function ViewControls({ config, onConfig, views, activeViewId, onActiveVi
               />
             ) : null}
           </Control>
+        </div>
+
+        <div className="ml-auto flex shrink-0 items-center gap-2">
+          <button
+            type="button"
+            role="switch"
+            aria-checked={config.layout === "financial"}
+            onClick={() => onConfig(withLayout(config, config.layout === "financial" ? "schedule" : "financial"))}
+            className="group/switch inline-flex h-9 items-center gap-2 rounded-md px-2 text-sm font-medium text-foreground/85 outline-none transition-colors hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50 pointer-coarse:h-11"
+          >
+            <span aria-hidden className="relative inline-flex h-5 w-9 shrink-0 items-center rounded-full bg-foreground/15 transition-colors group-aria-checked/switch:bg-foreground">
+              <span className="absolute left-0.5 size-4 rounded-full bg-card shadow-sm transition-transform group-aria-checked/switch:translate-x-4" />
+            </span>
+            {canSeeCosts ? "Show Costs" : "Show Budget Share"}
+          </button>
           {children}
+          {primary}
         </div>
       </div>
     </div>
