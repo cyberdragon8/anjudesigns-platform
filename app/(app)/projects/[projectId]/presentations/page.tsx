@@ -1,5 +1,4 @@
 import { and, desc, eq } from "drizzle-orm";
-import { ArrowUpRight } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Clients, PresentationForm } from "@/components/presentations/builder";
@@ -25,35 +24,37 @@ export default async function PresentationsPage({ params }: { params: Promise<{ 
   return (
     <>
       <SectionHeader title="Presentations" intro="Show clients the moodboard, renders and selections, and collect their comments and approvals." route="/projects/[projectId]/presentations" />
-      {rows.length ? (
-        <ul className="rise mb-10 grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
-          {rows.map((p) => {
-            const live = p.status === "published" && p.publishedAt ? `Published ${formatTimestamp(p.publishedAt)}` : null;
-            return (
-              <li key={p.id} className="card-link group relative flex min-h-44 flex-col justify-between gap-6 overflow-hidden rounded-2xl bg-card p-6 shadow-[var(--shadow-soft)] ring-1 ring-foreground/[0.06] sm:p-7">
-                <div className="flex items-start justify-between gap-4">
-                  <Link href={`/projects/${project.id}/presentations/${p.id}`} className="min-w-0 break-words font-heading text-[1.75rem] leading-tight after:absolute after:inset-0 after:content-['']">
-                    {p.title}
-                  </Link>
-                  <span aria-hidden className="flex size-10 shrink-0 items-center justify-center rounded-full bg-background text-brand transition-colors group-hover:bg-foreground group-hover:text-background">
-                    <ArrowUpRight className="size-4" strokeWidth={1.6} />
-                  </span>
-                </div>
-                <div>
-                  <Pill tone={live ? "good" : "neutral"}>{live ?? "Draft, not visible to clients"}</Pill>
-                </div>
-              </li>
-            );
-          })}
-        </ul>
-      ) : null}
-      <div className="rise grid gap-6 xl:grid-cols-[1fr_1.1fr]" style={{ animationDelay: "60ms" }}>
-        <Panel title="New Presentation" className="self-start">
-          <PresentationForm projectId={project.id} presentationId={null} initial={{ title: "", intro: "" }} />
+      <div className="rise grid items-start gap-4 xl:grid-cols-[minmax(0,1fr)_24rem]">
+        <Panel title="All Presentations" flush={rows.length > 0}>
+          {rows.length ? (
+            <ul aria-label="Presentations" className="divide-y divide-border/70">
+              {rows.map((p) => {
+                const live = p.status === "published" && p.publishedAt ? `Published ${formatTimestamp(p.publishedAt)}` : null;
+                return (
+                  <li key={p.id} className="relative flex flex-wrap items-baseline justify-between gap-x-6 gap-y-0.5 px-5 py-3 transition-colors hover:bg-muted/40">
+                    <Link href={`/projects/${project.id}/presentations/${p.id}`} className="min-w-0 break-words text-[15px] font-medium after:absolute after:inset-0 after:content-['']">
+                      {p.title}
+                    </Link>
+                    <span className="flex items-baseline gap-x-5">
+                      <Pill tone={live ? "good" : "neutral"}>{live ?? "Draft, not visible to clients"}</Pill>
+                      <span className="hidden text-[13px] text-muted-foreground sm:inline">Made {formatTimestamp(p.createdAt)}</span>
+                    </span>
+                  </li>
+                );
+              })}
+            </ul>
+          ) : (
+            <p className="text-muted-foreground">No presentations yet. Name the first one under New Presentation.</p>
+          )}
         </Panel>
-        <Panel title="Clients on This Project" description="Invited clients sign in with an emailed code and see every published presentation for this project. They never see costs or margin." className="self-start">
-          <Clients projectId={project.id} members={members.map((m) => ({ id: m.id, name: m.name, email: m.email, phone: m.phone }))} />
-        </Panel>
+        <div className="grid gap-4">
+          <Panel title="New Presentation">
+            <PresentationForm projectId={project.id} presentationId={null} initial={{ title: "", intro: "" }} />
+          </Panel>
+          <Panel title="Clients on This Project" description="Invited clients sign in with an emailed code and see every published presentation. They never see costs or margin.">
+            <Clients projectId={project.id} members={members.map((m) => ({ id: m.id, name: m.name, email: m.email, phone: m.phone }))} />
+          </Panel>
+        </div>
       </div>
     </>
   );
