@@ -4,7 +4,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { ArrowDown, ArrowUp, ChevronDown, Plus, Sparkles, Trash2 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useDeferredValue, useId, useMemo, useRef, useState, type ReactNode } from "react";
-import { FormProvider, get, useFieldArray, useForm, useFormContext, useWatch, type Path } from "react-hook-form";
+import { FormProvider, get, useFieldArray, useForm, useFormContext, useWatch, type Path, type UseFieldArrayReturn } from "react-hook-form";
 import { toast } from "sonner";
 import { deleteAgreement, redraftAgreement, refreshStudioDetails, saveAgreement } from "@/app/(app)/proposals/actions";
 import { applyServerErrors, EmailField, FormError, genericFailure, PhoneField, SelectField, TextField } from "@/components/form/field";
@@ -13,6 +13,7 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { dangerOutline, Pill, quietButton } from "@/components/ui/panel";
 import { formatMoney, moneyInputValue, parseMoney } from "@/lib/pricing/money";
+import { applyContentChoice, contentChoices, termChoices } from "@/lib/proposals/choices";
 import { placeholderHelp } from "@/lib/proposals/defaults";
 import { feeBreakdown } from "@/lib/proposals/fees";
 import { contentFromForm, type AgreementForm } from "@/lib/proposals/form";
@@ -155,20 +156,49 @@ function ScopeSections() {
   );
 }
 
-function Clauses() {
+type ClauseArray = UseFieldArrayReturn<AgreementForm, "clauses">;
+
+// The few choices about the standard terms, for this proposal. Each switches particular terms on or off.
+function StandardTerms({ clauses }: { clauses: ClauseArray }) {
+  const { control, getValues } = useFormContext<AgreementForm>();
+  const values = useWatch({ control, name: "clauses" });
+  const answers = contentChoices((values ?? []).filter(Boolean) as AgreementForm["clauses"]);
+  return (
+    <ul aria-label="Choices about the terms" className="divide-y divide-border/70 overflow-hidden rounded-xl bg-background/60 ring-1 ring-foreground/[0.06]">
+      {termChoices.map((c) => (
+        <li key={c.key}>
+          <label className="flex min-h-11 cursor-pointer items-start justify-between gap-4 px-4 py-3">
+            <span>
+              <span className="block text-sm font-medium">{c.question}</span>
+              <span className="mt-0.5 block text-[13px] leading-snug text-muted-foreground">{c.hint}</span>
+            </span>
+            <input
+              type="checkbox"
+              role="switch"
+              checked={answers[c.key]}
+              onChange={(e) => clauses.replace(applyContentChoice(getValues("clauses"), c.key, e.target.checked))}
+              className="relative mt-0.5 h-6 w-11 shrink-0 cursor-pointer appearance-none rounded-full bg-foreground/15 transition-colors before:absolute before:left-0.5 before:top-0.5 before:size-5 before:rounded-full before:bg-white before:shadow before:transition-transform checked:bg-[var(--success)] checked:before:translate-x-5 focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
+            />
+          </label>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+function Clauses({ clauses }: { clauses: ClauseArray }) {
   const { control, register } = useFormContext<AgreementForm>();
-  const clauses = useFieldArray({ control, name: "clauses" });
   const values = useWatch({ control, name: "clauses" });
   const [open, setOpen] = useState<string | null>(null);
   const on = (values ?? []).filter((c) => c?.enabled).length;
   return (
     <>
       <p className="text-sm text-muted-foreground">
-        {on} of {clauses.fields.length} clauses included. Untick a clause to leave it out of this agreement, or open it to change the wording for this client.
+        {on} of {clauses.fields.length} terms included. Untick a term to leave it out of this proposal, or open it to change the wording for this client.
       </p>
-      <ul aria-label="Clauses" className="divide-y divide-border/70 overflow-hidden rounded-xl bg-background/60 ring-1 ring-foreground/[0.06]">
+      <ul aria-label="Terms" className="divide-y divide-border/70 overflow-hidden rounded-xl bg-background/60 ring-1 ring-foreground/[0.06]">
         {clauses.fields.map((field, i) => {
-          const heading = values?.[i]?.heading || "Untitled Clause";
+          const heading = values?.[i]?.heading || "Untitled Term";
           const enabled = values?.[i]?.enabled ?? true;
           const number = enabled ? (values ?? []).slice(0, i + 1).filter((c) => c?.enabled && c.heading?.trim() && c.body?.trim()).length : null;
           const expanded = open === field.id;
@@ -194,8 +224,8 @@ function Clauses() {
               </div>
               {expanded ? (
                 <div className="grid gap-2 pb-3 pt-2">
-                  <TextField<AgreementForm> name={`clauses.${i}.heading`} label="Clause Heading" maxLength={120} autoComplete="off" />
-                  <WordingField name={`clauses.${i}.body`} label="Clause Text" rows={7} headings={false} />
+                  <TextField<AgreementForm> name={`clauses.${i}.heading`} label="Term Heading" maxLength={120} autoComplete="off" />
+                  <WordingField name={`clauses.${i}.body`} label="Term Wording" rows={7} headings={false} />
                   <div>
                     <button
                       type="button"
@@ -205,7 +235,7 @@ function Clauses() {
                         setOpen(null);
                       }}
                     >
-                      Remove This Clause
+                      Remove This Term
                     </button>
                   </div>
                 </div>
@@ -224,7 +254,7 @@ function Clauses() {
           }}
         >
           <Plus aria-hidden className="size-4" />
-          Add a Clause
+          Add a Term
         </Button>
       </div>
     </>
@@ -308,6 +338,9 @@ export function AgreementBuilder({ agreementId, initial, base, types, suggestedF
   const [redraftNotes, setRedraftNotes] = useState("");
   const [confirmDelete, setConfirmDelete] = useState(false);
   const form = useForm<AgreementForm>({ resolver: zodResolver(agreementFormSchema), mode: "onTouched", defaultValues: { ...initial, client: { ...initial.client, phone: formatAuPhone(initial.client.phone) } } });
+  // One list of terms, shared by the quick choices and the full list, so both always agree.
+  const clauseArray = useFieldArray({ control: form.control, name: "clauses" });
+  const [customise, setCustomise] = useState(false);
   const { isDirty, isSubmitting } = form.formState;
   const type = useWatch({ control: form.control, name: "type" });
 
@@ -456,17 +489,24 @@ export function AgreementBuilder({ agreementId, initial, base, types, suggestedF
             <WordingField name="budgetText" label="Budget Wording" rows={3} headings={false} hint="Leave empty to leave the budget out" />
           </Part>
 
-          <Part id="terms" title="Terms and Conditions">
-            <div className="grid gap-x-4 sm:grid-cols-2">
-              <TextField<AgreementForm> name="hourlyRate" label="Hourly Rate for Extra Work (AUD)" inputMode="decimal" autoComplete="off" hint="Before GST. Fills {hourlyRate}" />
-              <TextField<AgreementForm> name="revisionRounds" label="Rounds of Revisions" inputMode="numeric" autoComplete="off" hint="Fills {revisionRounds}" />
-              <TextField<AgreementForm> name="paymentDays" label="Days to Pay an Invoice" inputMode="numeric" autoComplete="off" hint="Fills {paymentDays}" />
-              <TextField<AgreementForm> name="interestRate" label="Late Payment Interest (% a Year)" inputMode="decimal" autoComplete="off" hint="Fills {interestRate}" />
-              <TextField<AgreementForm> name="noticeDays" label="Notice Period (Days)" inputMode="numeric" autoComplete="off" hint="Fills {noticeDays}" />
-              <TextField<AgreementForm> name="damageReportDays" label="Business Days to Report Damage" inputMode="numeric" autoComplete="off" hint="Fills {damageDays}" />
-              <TextField<AgreementForm> name="storageDays" label="Days of Free Storage" inputMode="numeric" autoComplete="off" hint="Fills {storageDays}" />
-            </div>
-            <Clauses />
+          <Part id="terms" title="Standard Terms Included" description="Your studio's standard terms are in this proposal, with the wording from Proposal Settings. These choices apply to this proposal only.">
+            <StandardTerms clauses={clauseArray} />
+            <details className="group rounded-xl ring-1 ring-foreground/[0.08]" open={customise} onToggle={(e) => setCustomise((e.target as HTMLDetailsElement).open)}>
+              <summary className="flex min-h-11 cursor-pointer items-center px-4 text-sm font-medium underline-offset-4 hover:underline">See or Customise the Terms for This Proposal</summary>
+              <div className="grid gap-3 border-t border-border/70 p-4">
+                <p className="text-sm text-muted-foreground">The numbers used in the terms, and every term on its own.</p>
+                <div className="grid gap-x-4 sm:grid-cols-2">
+                  <TextField<AgreementForm> name="hourlyRate" label="Hourly Rate for Extra Work (AUD)" inputMode="decimal" autoComplete="off" hint="Before GST" />
+                  <TextField<AgreementForm> name="revisionRounds" label="Design Revisions Included" inputMode="numeric" autoComplete="off" />
+                  <TextField<AgreementForm> name="paymentDays" label="Days to Pay an Invoice" inputMode="numeric" autoComplete="off" />
+                  <TextField<AgreementForm> name="interestRate" label="Late Payment Interest (% a Year)" inputMode="decimal" autoComplete="off" />
+                  <TextField<AgreementForm> name="noticeDays" label="Notice Period (Days)" inputMode="numeric" autoComplete="off" />
+                  <TextField<AgreementForm> name="damageReportDays" label="Business Days to Report Damage" inputMode="numeric" autoComplete="off" />
+                  <TextField<AgreementForm> name="storageDays" label="Days of Free Storage" inputMode="numeric" autoComplete="off" />
+                </div>
+                {customise ? <Clauses clauses={clauseArray} /> : null}
+              </div>
+            </details>
           </Part>
 
           <Part id="redraft" title="Redraft With AI" description="AI rewrites the project summary, scope and deliverables from the lead's notes and these extra notes. Everything else stays.">

@@ -11,6 +11,8 @@ export const config: VercelConfig = {
     { path: "/api/cron/scrape-due", schedule: "15 * * * *" },
     // 9am Brisbane time: one reminder for presentations still waiting on a client after three days.
     { path: "/api/cron/presentation-reminders", schedule: "0 23 * * *" },
+    // 9:30am Brisbane time: one reminder for proposals still waiting to be signed before their link runs out.
+    { path: "/api/cron/signing-reminders", schedule: "30 23 * * *" },
     // 5am Brisbane time: check invoices and bills still open in Xero, in case a payment notice was missed.
     { path: "/api/cron/xero-sync", schedule: "0 19 * * *" },
     // 10am Brisbane time on the first of each month: last month's summary email to studio admins.

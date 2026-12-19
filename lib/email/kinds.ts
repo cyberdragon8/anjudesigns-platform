@@ -61,6 +61,7 @@ export const messageKinds = [
 
   // ----- Optional -----
   kind({ id: "presentation_reminder", name: "Presentation Reminder", class: "optional", audience: ["client"], sender: "studio", reason: "{studio} is waiting on your feedback for your project", description: "A reminder when a presentation has been waiting on your feedback for a few days.", consent: "inferred" }),
+  kind({ id: "signing_reminder", name: "Signing Reminder", class: "optional", audience: ["client", "enquirer"], sender: "studio", reason: "an agreement {studio} prepared for you is still waiting to be signed", description: "One reminder when an agreement is still waiting to be signed and its link is about to run out.", consent: "inferred" }),
   kind({ id: "payment_reminder", name: "Payment Reminder", class: "optional", audience: ["client"], sender: "studio", reason: "an invoice from {studio} for your project is due", description: "A reminder when an invoice is due or overdue.", consent: "inferred" }),
   kind({ id: "payment_reminder_final", name: "Final Payment Reminder", class: "optional", audience: ["client"], sender: "studio", reason: "an invoice from {studio} for your project is overdue", description: "A last reminder about an overdue invoice.", consent: "inferred" }),
   kind({ id: "follow_up_nudge", name: "Follow Up Reminder", class: "optional", audience: ["client"], sender: "studio", reason: "{studio} is waiting to hear from you about your project", description: "A nudge when your designer is waiting on a reply or a decision.", consent: "inferred" }),

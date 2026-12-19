@@ -205,14 +205,23 @@ If an order cannot be placed, or a Supplier cancels it, the Designer will refund
 Interest is not charged on an amount the Client disputes in good faith while the dispute is being resolved under the Dispute Resolution clause.`,
   }),
   clause({
+    key: "late_payment_basic",
+    group: "Fees and Payment",
+    heading: "Late Payment",
+    summary: "Used instead of the Late Payment terms with interest, for studios that do not charge interest.",
+    on: false,
+    change: NEW,
+    body: "If an invoice is not paid by its due date, the Designer may give the Client written notice. If the amount is still unpaid {noticeDays} days after that notice, the Designer may suspend the Services and the ordering of Goods under the Suspension clause until it is paid.",
+  }),
+  clause({
     key: "fit_out_costs",
     group: "Fees and Payment",
     heading: "Product Orders and Payment",
     summary: "Goods are ordered once approved and the deposit is paid, with the balance before delivery.",
     types: goods,
-    version: 2,
-    change: "Orders are now placed only after approval and the deposit, and the deposit share can be set in each quote.",
-    body: "Goods are ordered through the Designer once the Client has approved them in writing and paid the deposit shown in the Designer's quote, which is 50% of the price of the Goods unless the quote says otherwise. Progress payments may be requested where a Supplier requires them, and will be shown in the quote. The balance for each order is payable before delivery and installation. The Designer will not place an order until the deposit for it has been received.",
+    version: 3,
+    change: "Orders are now placed only after approval and the deposit. The deposit share comes from Payment and Delivery in Proposal Settings.",
+    body: "Goods are ordered through the Designer once the Client has approved them in writing and paid the deposit shown in the Designer's quote, which is {orderDeposit} of the price of the Goods unless the quote says otherwise. Progress payments may be requested where a Supplier requires them, and will be shown in the quote. The balance for each order is payable before delivery and installation. The Designer will not place an order until the deposit for it has been received.",
   }),
   clause({
     key: "additional_costs",
@@ -327,9 +336,9 @@ The Client is responsible for obtaining any necessary approvals, permits or lice
     heading: "Custom and Made to Order Items",
     summary: "Deposits for custom items, cancellation costs once production starts, and natural variation in materials.",
     types: goods,
-    version: 2,
-    change: "Adds cancellation costs once production starts, and natural variation in materials and sizes.",
-    body: "Custom and made to order items, such as upholstery, curtains, blinds, rugs and items made to the Client's sizes or finishes, require a 50% deposit when the order is placed, with the balance payable before delivery or installation. Once production has started these items generally cannot be cancelled or changed without cost, and the Client must pay any cancellation or change charge the Supplier makes. Natural materials such as timber, stone, leather, linen and wool vary in colour, grain and texture, so samples are a guide only, and made to order items may vary in size within the Supplier's stated tolerances.",
+    version: 3,
+    change: "Adds cancellation costs once production starts, natural variation in materials and sizes, and the deposit share from Payment and Delivery.",
+    body: "Custom and made to order items, such as upholstery, curtains, blinds, rugs and items made to the Client's sizes or finishes, require a {orderDeposit} deposit when the order is placed, with the balance payable before delivery or installation. Once production has started these items generally cannot be cancelled or changed without cost, and the Client must pay any cancellation or change charge the Supplier makes. Natural materials such as timber, stone, leather, linen and wool vary in colour, grain and texture, so samples are a guide only, and made to order items may vary in size within the Supplier's stated tolerances.",
   }),
   clause({
     key: "returns",
@@ -658,7 +667,7 @@ export const libraryClause = (c: DefaultClause): LibraryClause => ({
   baseVersion: c.version,
 });
 
-export const defaultTerms: TermValues = { paymentDays: 7, interestRateBps: 1000, damageReportDays: 2, storageDays: 14, noticeDays: 14 };
+export const defaultTerms: TermValues = { paymentDays: 7, interestRateBps: 1000, damageReportDays: 2, storageDays: 14, noticeDays: 14, orderDepositBps: 5000 };
 
 export const defaultProposalSettings: ProposalSettings = {
   studio: blankStudio,
@@ -669,6 +678,7 @@ export const defaultProposalSettings: ProposalSettings = {
     method: "per_room",
     perRoomCents: { furniture_styling: 1_500_00, interiors_finishes: 2_500_00, full_interior_design: 3_500_00 },
     percentBps: 1200,
+    fixedCents: 5_000_00,
     minimumCents: 3_000_00,
     roundToCents: 50_00,
   },
@@ -679,6 +689,10 @@ export const defaultProposalSettings: ProposalSettings = {
   clauseNotices: [],
   feeTextNeedsReview: false,
   terms: defaultTerms,
+  depositBps: null,
+  balanceBusinessDays: 10,
+  sending: { message: "", reminderDays: 3 },
+  setup: { fees: false, payment: false, types: false, terms: false },
   types: defaultTypes,
   saved: false,
 };
@@ -706,4 +720,5 @@ export const placeholderHelp: { key: string; meaning: string }[] = [
   { key: "damageDays", meaning: "Business days to report damage on delivery, such as two (2)" },
   { key: "storageDays", meaning: "Days of free storage, such as fourteen (14)" },
   { key: "noticeDays", meaning: "Days of written notice, such as fourteen (14)" },
+  { key: "orderDeposit", meaning: "The deposit to place orders, such as 50%" },
 ];

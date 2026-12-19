@@ -45,6 +45,7 @@ export function placeholderValues(content: AgreementContent, type: ProposalType)
     damageDays: numberWords(terms.damageReportDays),
     storageDays: numberWords(terms.storageDays),
     noticeDays: numberWords(terms.noticeDays),
+    orderDeposit: formatPercent(terms.orderDepositBps),
   };
 }
 
@@ -164,7 +165,7 @@ export function missingForSending(content: AgreementContent): string[] {
   if (!content.client.email.trim()) missing.push("the client's email");
   if (!content.siteAddress.trim()) missing.push("the site address");
   if (content.fee.exGstCents <= 0) missing.push("the design fee");
-  if (!content.studio.legalName.trim()) missing.push("your studio's legal name, in Proposal Settings");
+  if (!content.studio.legalName.trim()) missing.push("your business name, in Proposal Settings");
   if (!content.studio.address.trim()) missing.push("your studio's address, in Proposal Settings");
   return missing;
 }
@@ -180,6 +181,7 @@ export type StartFacts = {
 };
 
 // A fresh proposal for a lead or project, from the studio's settings and what is known about the client.
+// depositBps is the finance settings' share, used when Proposal Settings do not set their own.
 export function newAgreementContent(input: { settings: ProposalSettings; type: ProposalType; facts: StartFacts; gstRegistered: boolean; depositBps: number; feeCents: number }): AgreementContent {
   const { settings, type, facts } = input;
   const t = settings.types[type];
@@ -192,7 +194,7 @@ export function newAgreementContent(input: { settings: ProposalSettings; type: P
     rooms: [...facts.rooms],
     serviceName: t.serviceName,
     projectText: settings.projectText,
-    fee: { exGstCents: input.feeCents, gstRegistered: input.gstRegistered, depositBps: input.depositBps, balanceBusinessDays: 10 },
+    fee: { exGstCents: input.feeCents, gstRegistered: input.gstRegistered, depositBps: settings.depositBps ?? input.depositBps, balanceBusinessDays: settings.balanceBusinessDays },
     feeText: settings.feeText,
     scopeIntro: t.scopeIntro,
     scope: t.scope.map((s) => ({ ...s })),

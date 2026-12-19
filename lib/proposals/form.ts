@@ -132,5 +132,6 @@ export function termsFromForm(f: { paymentDays: string; interestRate: string; da
     damageReportDays: wholeNumber(f.damageReportDays, 1, 60, base.damageReportDays),
     storageDays: wholeNumber(f.storageDays, 0, 365, base.storageDays),
     noticeDays: wholeNumber(f.noticeDays, 1, 90, base.noticeDays),
+    orderDepositBps: base.orderDepositBps,
   };
 }

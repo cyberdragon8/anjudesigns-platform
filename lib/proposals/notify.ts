@@ -8,27 +8,46 @@ import type { Conversion } from "./conversion";
 
 // Emails for interior design agreements. A failed email never undoes the action that sent it.
 
-export async function emailAgreementRequest(input: { studioId: string; agreementId?: string; to: string; name: string; studioName: string; title: string; siteAddress: string; link: string; expiresAt: Date; again?: boolean }): Promise<boolean> {
+// message is the studio's own note from Proposal Settings, added under the opening line. A reminder says the
+// proposal is still waiting instead of saying it is new. A reminder is an optional message: it goes to one person,
+// carries an unsubscribe link, and is skipped when they have opted out, in which case this returns false.
+export async function emailAgreementRequest(input: {
+  studioId: string;
+  agreementId?: string;
+  to: string;
+  name: string;
+  studioName: string;
+  title: string;
+  siteAddress: string;
+  link: string;
+  expiresAt: Date;
+  again?: boolean;
+  reminder?: boolean;
+  message?: string;
+}): Promise<boolean> {
   const first = input.name.split(" ")[0] || input.name;
   const what = input.siteAddress ? `your ${input.title} for ${input.siteAddress}` : `your ${input.title}`;
-  const lead = `${input.studioName} has ${input.again ? "sent you a new link to" : "prepared"} ${what}.`;
+  const lead = input.reminder
+    ? `A reminder that ${what} from ${input.studioName} is waiting for you to read and sign. Here is a fresh link.`
+    : `${input.studioName} has ${input.again ? "sent you a new link to" : "prepared"} ${what}.`;
+  const message = input.reminder ? "" : (input.message ?? "").trim();
   const how = "Read it through on any device. When you are ready, tick to accept the terms, type your name and press Sign and Accept. You can also decline and tell us what needs to change.";
   const until = `The link works until ${formatTimestamp(input.expiresAt)}. It is meant only for you, so please do not forward it.`;
   try {
-    await sendEmail({
-      kind: "agreement_request",
+    const result = await sendEmail({
+      kind: input.reminder ? "signing_reminder" : "agreement_request",
       studioId: input.studioId,
       related: input.agreementId ? { type: "agreement", id: input.agreementId } : undefined,
       to: input.to,
-      subject: `Please Sign: ${input.title}`,
+      subject: input.reminder ? `Reminder, Please Sign: ${input.title}` : `Please Sign: ${input.title}`,
       fromName: input.studioName,
-      text: `Hi ${first},\n\n${lead}\n\n${how}\n\nOpen it here:\n${input.link}\n\n${until}`,
-      html: layout("Your Agreement Is Ready to Sign", `${para(`Hi ${escapeHtml(first)},`)}${para(escapeHtml(lead))}${para(escapeHtml(how), true)}${button(input.link, "Read and Sign")}${note(escapeHtml(until))}`, {
+      text: `Hi ${first},\n\n${lead}\n\n${message ? `${message}\n\n` : ""}${how}\n\nOpen it here:\n${input.link}\n\n${until}`,
+      html: layout("Your Agreement Is Ready to Sign", `${para(`Hi ${escapeHtml(first)},`)}${para(escapeHtml(lead))}${message ? para(escapeHtml(message).replace(/\n/g, "<br>")) : ""}${para(escapeHtml(how), true)}${button(input.link, "Read and Sign")}${note(escapeHtml(until))}`, {
         eyebrow: input.studioName,
         preheader: lead,
       }),
     });
-    return true;
+    return result.ok;
   } catch (error) {
     console.error("Agreement email failed", error);
     return false;

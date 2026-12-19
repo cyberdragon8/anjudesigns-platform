@@ -31,7 +31,7 @@ import {
 import { addressListError, composeSchema, signatureSchema, tradeSchema } from "@/lib/validation/mail";
 import { clientSchema } from "@/lib/validation/projects";
 import { inviteSchema } from "@/lib/validation/presentations";
-import { studioDetailsSchema } from "@/lib/validation/proposals";
+import { studioSectionSchema } from "@/lib/validation/proposals";
 
 // Phone numbers here are from the ranges the regulator keeps for fiction: 0491 570 xxx mobiles and 5550 xxxx landlines.
 
@@ -257,9 +257,11 @@ describe("the validators in the forms that use them", () => {
     expect(signatureSchema.parse({ name: "Dana Example", title: "", phone: "0491570156", showLogo: true, extra: "" }).phone).toBe("+61491570156");
   });
   it("studio details check the ABN and phone", () => {
-    const base = { legalName: "Example Interiors Pty Ltd", address: "", email: "", website: "", contactLines: "", signatories: "" };
-    expect(studioDetailsSchema.parse({ ...base, abn: "51 824 753 556", phone: "1300 975 707" })).toMatchObject({ abn: "51824753556", phone: "1300975707" });
-    expect(studioDetailsSchema.safeParse({ ...base, abn: "12 345 678 901", phone: "" }).error?.issues[0]).toMatchObject({ path: ["abn"], message: messages.abn });
+    const base = { legalName: "Example Interiors Pty Ltd", address: "1 Studio Lane, Brisbane QLD 4000", email: "", website: "", signatories: "Designer One" };
+    expect(studioSectionSchema.parse({ ...base, abn: "51 824 753 556", phone: "1300 975 707" })).toMatchObject({ abn: "51824753556", phone: "1300975707" });
+    expect(studioSectionSchema.safeParse({ ...base, abn: "12 345 678 901", phone: "" }).error?.issues[0]).toMatchObject({ path: ["abn"], message: messages.abn });
+    expect(studioSectionSchema.safeParse({ ...base, abn: "", phone: "5550 1234" }).error?.issues[0]).toMatchObject({ path: ["phone"], message: messages.auPhone });
+    expect(studioSectionSchema.safeParse({ ...base, abn: "", phone: "", email: "hello@example" }).error?.issues[0]).toMatchObject({ path: ["email"], message: messages.email });
   });
 });
 
