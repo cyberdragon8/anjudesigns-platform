@@ -111,20 +111,23 @@ export function PendingLine({ pending, className }: { pending: boolean; classNam
   );
 }
 
-/** Says "Updating" to people who can see it and to screen readers, without moving anything else on the page. */
-export function PendingNote({ pending, className }: { pending: boolean; className?: string }) {
+/** Says "Updating" (or another short label) to people who can see it and to screen readers, without moving anything else on the page. */
+export function PendingNote({ pending, label = "Updating", className }: { pending: boolean; label?: string; className?: string }) {
   return (
     <span aria-live="polite" className={cn("text-sm text-muted-foreground transition-opacity delay-150 duration-150", pending ? "opacity-100" : "opacity-0 delay-0", className)}>
-      {pending ? "Updating" : ""}
+      {pending ? label : ""}
     </span>
   );
 }
 
-/** Results that stay on screen, slightly faded under a thin moving line, while their replacement loads. */
-export function PendingArea({ pending, children, className }: { pending: boolean; children: ReactNode; className?: string }) {
+/**
+ * Results that stay on screen, slightly faded under a thin moving line, while their replacement loads.
+ * `working` shows the line without fading, for results that are usable now and will be refined in place.
+ */
+export function PendingArea({ pending, working = false, children, className }: { pending: boolean; working?: boolean; children: ReactNode; className?: string }) {
   return (
-    <div aria-busy={pending || undefined} className={cn("relative", className)}>
-      <PendingLine pending={pending} className="absolute inset-x-0 -top-3" />
+    <div aria-busy={pending || working || undefined} className={cn("relative", className)}>
+      <PendingLine pending={pending || working} className="absolute inset-x-0 -top-3" />
       <div className={cn("transition-opacity duration-150", pending ? "opacity-55 delay-100" : "opacity-100")}>{children}</div>
     </div>
   );

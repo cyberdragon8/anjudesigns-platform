@@ -5,6 +5,7 @@ import { z } from "zod";
 import { requirePermission } from "@/lib/auth/session";
 import { productsFromCsv } from "@/lib/catalogue/csv";
 import { getProduct, getSupplier } from "@/lib/catalogue/queries";
+import { refreshProductRollups } from "@/lib/catalogue/rollups";
 import { upsertProducts } from "@/lib/catalogue/upsert";
 import { jobs } from "@/lib/jobs/start";
 import { raiseAlertsSafely } from "@/lib/sourcing/alerts-server";
@@ -38,6 +39,7 @@ export async function saveProduct(productId: string | null, input: unknown) {
       .where(and(eq(products.studioId, ctx.studio.id), eq(products.id, productId)))
       .returning({ id: products.id });
     if (!updated[0]) return fail("That product no longer exists.");
+    await refreshProductRollups([productId]);
     await audit({ studioId: ctx.studio.id, userId: ctx.user.id, action: "product.updated", targetType: "product", targetId: productId });
     await jobs.catalogueUpkeep(ctx.studio.id, null);
     return { ok: true as const, id: productId };
@@ -76,6 +78,7 @@ export async function saveVariantPrices(productId: string, variantId: string, in
   if (retailCents === variant.retailCents && tradeCents === variant.tradeCents) return { ok: true as const };
   await db.update(productVariants).set({ retailCents, tradeCents, updatedAt: new Date() }).where(and(eq(productVariants.studioId, ctx.studio.id), eq(productVariants.id, variantId)));
   await db.insert(priceSnapshots).values({ studioId: ctx.studio.id, variantId, retailCents, tradeCents, source: "manual" });
+  await refreshProductRollups([productId]);
   await audit({ studioId: ctx.studio.id, userId: ctx.user.id, action: "product.price_changed", targetType: "product", targetId: productId, meta: { variantId, retailCents, tradeCents } });
   return { ok: true as const };
 }

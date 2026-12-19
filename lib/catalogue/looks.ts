@@ -7,6 +7,7 @@ import { db } from "@/lib/db";
 import { EMBEDDING_DIMENSIONS, products } from "@/lib/db/schema";
 import { sniffImage } from "@/lib/inspiration/image-type";
 import { readPrivateFile } from "@/lib/storage";
+import { refreshProductRollups } from "./rollups";
 
 // Part of every import: each new or changed product has its photo looked at by AI and gets a type, colours,
 // materials, style words and a look vector. Until then it is not proposed for any room.
@@ -85,5 +86,8 @@ export async function describeMissingLooks(studioId: string, supplierId: string 
       })
       .where(eq(products.id, row.id));
   }
+  // The look's words are part of what a search matches. A new type reaches the Type filter within a minute or two,
+  // when the cached list of types next refreshes (lib/catalogue/cached.ts).
+  await refreshProductRollups(done.map((r) => r.id));
   return done.length;
 }

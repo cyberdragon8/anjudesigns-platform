@@ -16,7 +16,9 @@ import { rememberView, useCatalogueBrowser } from "./browser";
 
 const control = "h-11 w-full rounded-md border border-input bg-card px-3.5 text-sm";
 const small = "text-xs font-medium text-muted-foreground";
-const TYPING_DELAY_MS = 300;
+// Words search a moment after typing stops. Number fields wait a little longer, so "1500" is not searched as "1", "15"...
+const WORDS_DELAY_MS = 150;
+const NUMBER_DELAY_MS = 300;
 
 const SIZE_FIELDS = [
   { dim: "Width (Length)", short: "Width", min: "wmin", max: "wmax" },
@@ -65,7 +67,7 @@ export function CatalogueFilters({
   const type = (field: TypedKey, text: string) => {
     const next = { ...typed, [field]: text };
     setTyped(next);
-    applySoon(forSearch(clean(next)), TYPING_DELAY_MS);
+    applySoon(forSearch(clean(next)), WORDS.includes(field) ? WORDS_DELAY_MS : NUMBER_DELAY_MS);
   };
 
   // Starting a search from no words goes back to Best Match, since any other order hides the closest results.

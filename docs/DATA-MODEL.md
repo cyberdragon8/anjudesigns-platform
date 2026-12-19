@@ -27,7 +27,7 @@ In the diagrams, a line label is the foreign key column on the child. The `studi
 | [Identity and Studios](#identity-and-studios) | `users`, `sessions`, `accounts`, `verifications`, `passkeys`, `studios`, `memberships`, `studio_branding` |
 | [Projects](#projects) | `clients`, `projects`, `rooms`, `documents`, `proposals` |
 | [Inspiration and Moodboards](#inspiration-and-moodboards) | `pinterest_boards`, `inspiration_items`, `style_profiles`, `moodboard_layouts` |
-| [Catalogue](#catalogue) | `suppliers`, `supplier_credentials`, `pricing_rules`, `products`, `product_variants`, `price_snapshots`, `scrape_configs`, `scrape_runs` |
+| [Catalogue](#catalogue) | `suppliers`, `supplier_credentials`, `pricing_rules`, `products`, `product_variants`, `price_snapshots`, `scrape_configs`, `scrape_runs`, `search_embeddings` |
 | [Selection](#selection) | `room_slots`, `slot_options` |
 | [Schemes](#schemes) | `room_schemes`, `scheme_pieces`, `scheme_piece_options` |
 | [Plans and Renders](#plans-and-renders) | `floor_plans`, `plan_versions`, `plan_placements`, `renders` |
@@ -540,10 +540,28 @@ A product in the studio's catalogue. Holds sizes, the stored picture, the AI des
 | `look_description` | text |  | Optional. |
 | `look_embedding` | vector(1536) |  | Optional. |
 | `looked_at` | timestamptz |  | Optional. |
+| `search_text` | text |  | Optional. Name, brand, colour, materials, category and look, one per line, for word search. Kept by `refreshProductRollups` (lib/catalogue/rollups.ts). |
+| `sku_text` | text |  | Optional. Every option's product code, one per line. Kept by `refreshProductRollups`. |
+| `min_retail_cents` | integer |  | Optional. Lowest retail price across the options. Kept by `refreshProductRollups`. |
+| `max_retail_cents` | integer |  | Optional. Highest retail price across the options. |
+| `min_trade_cents` | integer |  | Optional. Lowest trade price across the options. |
+| `variant_count` | integer |  | How many options the product has. |
+| `variants_updated_at` | timestamptz |  | Optional. When any option last changed. |
 | `created_at` | timestamptz |  |  |
 | `updated_at` | timestamptz |  |  |
 
-Constraints: unique on (`supplier_id`, `external_id`).
+Constraints: unique on (`supplier_id`, `external_id`). Indexes for search: trigram on `search_text`, `sku_text`, `name` and `look_description`, and a vector index (HNSW, cosine) on `look_embedding`.
+
+### search_embeddings
+
+The vector for a search's words, so the same words are never sent to the embedding model twice, on any server. Shared by every studio; it holds only the normalised words and their vector.
+
+| Column | Type | Key | Notes |
+|---|---|---|---|
+| `model` | text | Primary key, with `query` | The embedding model the vector came from. |
+| `query` | text | Primary key, with `model` | Lower case, single spaced, trimmed. |
+| `embedding` | vector(1536) |  |  |
+| `created_at` | timestamptz |  |  |
 
 ### product_variants
 

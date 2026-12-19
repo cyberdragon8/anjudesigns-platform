@@ -101,14 +101,38 @@ export type CatalogueFilter = {
 
 const like = (term: string) => `%${term.replace(/[%_\\]/g, "\\$&")}%`;
 
+// Per product figures from its options. They are stored on the product (lib/catalogue/rollups.ts), so a search reads
+// plain columns. CATALOGUE_ROLLUPS=off reads them from the options table instead, as before the columns existed:
+// for comparing the two, and as a way back if the stored figures were ever in doubt.
+export const storedRollups = () => process.env.CATALOGUE_ROLLUPS !== "off";
+
 // The lowest retail price across a product's options, which is the price the catalogue shows.
-export const lowestRetail = sql<number | null>`(select min(v.retail_cents) from ${productVariants} v where v.product_id = ${products.id})`;
+export const lowestRetail = () =>
+  storedRollups() ? sql<number | null>`${products.minRetailCents}` : sql<number | null>`(select min(v.retail_cents) from ${productVariants} v where v.product_id = ${products.id})`;
 
 // The lowest trade price given by the supplier across a product's options.
-export const lowestTrade = sql<number | null>`(select min(v.trade_cents) from ${productVariants} v where v.product_id = ${products.id})`;
+export const lowestTrade = () =>
+  storedRollups() ? sql<number | null>`${products.minTradeCents}` : sql<number | null>`(select min(v.trade_cents) from ${productVariants} v where v.product_id = ${products.id})`;
 
 // When a product last changed: its own details, or the price, stock or name of any of its options, whichever is later.
-export const lastUpdated = sql<Date>`greatest(${products.updatedAt}, coalesce((select max(v.updated_at) from ${productVariants} v where v.product_id = ${products.id}), ${products.updatedAt}))`;
+export const lastUpdated = () =>
+  storedRollups()
+    ? sql<Date>`greatest(${products.updatedAt}, coalesce(${products.variantsUpdatedAt}, ${products.updatedAt}))`
+    : sql<Date>`greatest(${products.updatedAt}, coalesce((select max(v.updated_at) from ${productVariants} v where v.product_id = ${products.id}), ${products.updatedAt}))`;
+
+// Products with a retail price on at least one option. Only these are offered by search.
+export const hasRetail = () =>
+  storedRollups() ? isNotNull(products.minRetailCents) : sql`exists (select 1 from ${productVariants} v where v.product_id = ${products.id} and v.retail_cents is not null)`;
+
+/** A product code on one of the product's options contains this text. */
+export const skuContains = (text: string) =>
+  storedRollups() ? ilike(products.skuText, like(text)) : sql`exists (select 1 from ${productVariants} v where v.product_id = ${products.id} and v.sku ilike ${like(text)})`;
+
+/** The word is in the product's name, brand, look, colour, materials or category. */
+export const wordContains = (word: string) =>
+  storedRollups()
+    ? ilike(products.searchText, like(word))
+    : or(ilike(products.name, like(word)), ilike(products.brand, like(word)), ilike(products.lookDescription, like(word)), ilike(products.colour, like(word)), ilike(products.materials, like(word)), ilike(products.category, like(word)));
 
 // Days start in Brisbane time, like every other date in the studio.
 const ADDED_SINCE: Record<AddedKey, SQL> = {
@@ -129,12 +153,12 @@ export function catalogueConditions(studioId: string, filter: Omit<CatalogueFilt
     filter.status === "discontinued" ? isNotNull(products.discontinuedAt) : isNull(products.discontinuedAt),
     colour ? ilike(products.colour, like(colour)) : undefined,
     material ? ilike(products.materials, like(material)) : undefined,
-    filter.minCents != null ? sql`${lowestRetail} >= ${filter.minCents}` : undefined,
-    filter.maxCents != null ? sql`${lowestRetail} <= ${filter.maxCents}` : undefined,
+    filter.minCents != null ? sql`${lowestRetail()} >= ${filter.minCents}` : undefined,
+    filter.maxCents != null ? sql`${lowestRetail()} <= ${filter.maxCents}` : undefined,
     filter.shape ? shapeCondition(filter.shape) : undefined,
     filter.size ? sizeConditions(filter.size) : undefined,
     filter.added ? sql`${products.createdAt} >= ${ADDED_SINCE[filter.added]}` : undefined,
-    filter.updatedRecently ? sql`(${lastUpdated} >= now() - interval '7 days' and ${lastUpdated} > ${products.createdAt} + interval '1 day')` : undefined,
+    filter.updatedRecently ? sql`(${lastUpdated()} >= now() - interval '7 days' and ${lastUpdated()} > ${products.createdAt} + interval '1 day')` : undefined,
     filter.favouritesOnly ? sql`exists (select 1 from ${productFavourites} f where f.product_id = ${products.id} and f.studio_id = ${studioId})` : undefined,
   );
 }
@@ -179,29 +203,52 @@ export async function countWithoutSizes(studioId: string, filter: Omit<Catalogue
   return Number(row?.n ?? 0);
 }
 
-// What a catalogue card shows. Products are joined to their options for the price range.
+const cardColumns = {
+  id: products.id,
+  name: products.name,
+  brand: products.brand,
+  category: products.category,
+  productType: products.productType,
+  imageUrl: products.imageUrl,
+  imageBlobPathname: products.imageBlobPathname,
+  supplierId: products.supplierId,
+  supplierName: suppliers.name,
+  supplierDiscountBps: suppliers.defaultDiscountBps,
+  discontinuedAt: products.discontinuedAt,
+  widthMm: products.widthMm,
+  depthMm: products.depthMm,
+  heightMm: products.heightMm,
+  source: products.source,
+  createdAt: products.createdAt,
+  lastSeenAt: products.lastSeenAt,
+  // Starred by the product's studio. Read with the card so the page needs no second query for the hearts.
+  favourite: sql<boolean>`exists (select 1 from ${productFavourites} f where f.product_id = ${products.id} and f.studio_id = ${products.studioId})`.mapWith(Boolean),
+};
+
+// What a catalogue card shows, with the price range read from the figures stored on each product.
 export function loadProductCards(where: SQL | undefined) {
+  if (!storedRollups()) return loadProductCardsFromOptions(where);
   return db
     .select({
-      id: products.id,
-      name: products.name,
-      brand: products.brand,
-      category: products.category,
-      productType: products.productType,
-      imageUrl: products.imageUrl,
-      imageBlobPathname: products.imageBlobPathname,
-      supplierId: products.supplierId,
-      supplierName: suppliers.name,
-      supplierDiscountBps: suppliers.defaultDiscountBps,
-      discontinuedAt: products.discontinuedAt,
-      widthMm: products.widthMm,
-      depthMm: products.depthMm,
-      heightMm: products.heightMm,
-      source: products.source,
-      createdAt: products.createdAt,
+      ...cardColumns,
       // The later of the product's own last change and the last change to any of its options.
+      updatedAt: sql<Date>`greatest(${products.updatedAt}, coalesce(${products.variantsUpdatedAt}, ${products.updatedAt}))`.mapWith(products.updatedAt),
+      minRetailCents: products.minRetailCents,
+      maxRetailCents: products.maxRetailCents,
+      minTradeCents: products.minTradeCents,
+      variantCount: products.variantCount,
+    })
+    .from(products)
+    .innerJoin(suppliers, eq(products.supplierId, suppliers.id))
+    .where(where);
+}
+
+// The same cards, with the price range worked out from the options themselves.
+function loadProductCardsFromOptions(where: SQL | undefined) {
+  return db
+    .select({
+      ...cardColumns,
       updatedAt: sql<Date>`greatest(${products.updatedAt}, coalesce(max(${productVariants.updatedAt}), ${products.updatedAt}))`.mapWith(products.updatedAt),
-      lastSeenAt: products.lastSeenAt,
       minRetailCents: min(productVariants.retailCents),
       maxRetailCents: max(productVariants.retailCents),
       minTradeCents: min(productVariants.tradeCents),
@@ -225,7 +272,7 @@ export async function listProducts(studioId: string, filter: CatalogueFilter) {
       ? or(
           ilike(products.name, like(term)),
           ilike(products.brand, like(term)),
-          sql`exists (select 1 from ${productVariants} v where v.product_id = ${products.id} and v.sku ilike ${like(term)})`,
+          skuContains(term),
         )
       : undefined,
   );
@@ -237,9 +284,9 @@ export async function listProducts(studioId: string, filter: CatalogueFilter) {
   const order: Record<Exclude<SortKey, "margin">, SQL[]> = {
     best: [],
     newest: [desc(products.createdAt)],
-    updated: [sql`${lastUpdated} desc`],
-    price_asc: [sql`${lowestRetail} asc nulls last`],
-    price_desc: [sql`${lowestRetail} desc nulls last`],
+    updated: [sql`${lastUpdated()} desc`],
+    price_asc: [sql`${lowestRetail()} asc nulls last`],
+    price_desc: [sql`${lowestRetail()} desc nulls last`],
     name: [],
     supplier: [asc(suppliers.name)],
   };
@@ -270,7 +317,7 @@ export function marginBpsOf(p: { minRetailCents: number | null; minTradeCents: n
 async function idsByMargin(studioId: string, where: SQL | undefined, page: number, pageSize: number) {
   const [light, rules] = await Promise.all([
     db
-      .select({ id: products.id, name: products.name, brand: products.brand, category: products.category, supplierId: products.supplierId, supplierDiscountBps: suppliers.defaultDiscountBps, minRetailCents: lowestRetail, minTradeCents: lowestTrade })
+      .select({ id: products.id, name: products.name, brand: products.brand, category: products.category, supplierId: products.supplierId, supplierDiscountBps: suppliers.defaultDiscountBps, minRetailCents: lowestRetail(), minTradeCents: lowestTrade() })
       .from(products)
       .innerJoin(suppliers, eq(products.supplierId, suppliers.id))
       .where(where),
@@ -342,7 +389,7 @@ export async function catalogueSuggestionData(studioId: string, query: string, o
     only
       ? none
       : db
-          .select({ id: products.id, name: products.name, imageUrl: products.imageUrl, imageBlobPathname: products.imageBlobPathname, supplierName: suppliers.name, price: lowestRetail })
+          .select({ id: products.id, name: products.name, imageUrl: products.imageUrl, imageBlobPathname: products.imageBlobPathname, supplierName: suppliers.name, price: lowestRetail() })
           .from(products)
           .innerJoin(suppliers, eq(products.supplierId, suppliers.id))
           .where(
@@ -350,7 +397,7 @@ export async function catalogueSuggestionData(studioId: string, query: string, o
               current,
               or(
                 and(...words.map((w) => ilike(products.name, like(w)))),
-                sql`exists (select 1 from ${productVariants} v where v.product_id = ${products.id} and v.sku ilike ${term})`,
+                skuContains(query),
               ),
             ),
           )
