@@ -36,9 +36,9 @@ export function buildRenderPrompt(input: { roomName: string; roomSize: string | 
     show("The room as it is now");
     say(`Create a photorealistic interior design photograph of this same room after it has been restyled. Keep the room itself exactly as it is: the same walls, windows, doors, ceiling, fixed joinery, floor area and camera position. Remove all of the existing loose furniture, rugs, lighting and decoration, and furnish it with only the pieces listed below.`);
   } else if (input.baseKind === "view") {
-    say(`Image ${next()} is a plain view from a 3D model of a ${input.roomName.toLowerCase()}. It shows the true shape of the room: where the walls, doorways and windows are, and the camera position. Any plain boxes in it mark where furniture sits and how big it is:`);
+    say(`Image ${next()} is a view from a 3D model of a ${input.roomName.toLowerCase()}. It shows the true shape of the room: where the walls, doorways and windows are, and the camera position. Its floors, walls and lighting are a rough guide to the chosen finishes. The simple furniture shapes in it mark where each piece sits and how big it is:`);
     show("View from the 3D plan");
-    say(`Create a photorealistic interior design photograph of this same room, finished and furnished. Keep the walls, doorways, windows and camera position exactly as shown. Give the room realistic floors, wall finishes, ceiling, skirting, window frames and natural daylight. Replace any plain boxes with the real pieces listed below.`);
+    say(`Create a photorealistic interior design photograph of this same room, finished and furnished. Keep the walls, doorways, windows and camera position exactly as shown. Give the room realistic floors, wall finishes, ceiling, skirting, window frames and natural daylight. Replace the simple furniture shapes with the real pieces listed below, at the same size and in the same places.`);
   } else {
     say(`Create a photorealistic interior design photograph of a ${input.roomName.toLowerCase()}, furnished with only the pieces listed below.`);
   }

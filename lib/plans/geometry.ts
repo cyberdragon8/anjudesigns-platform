@@ -133,7 +133,17 @@ export function wallPieces(wall: Wall, openings: Opening[], ceilingHeight: numbe
 let counter = 0;
 export const newId = (prefix: string) => `${prefix}${Date.now().toString(36)}${(counter++).toString(36)}`;
 
-export type FurnitureItem = { key: string; planRoomId: string; name: string; widthMm: number; depthMm: number; heightMm: number };
+export type FurnitureItem = {
+  key: string;
+  planRoomId: string;
+  name: string;
+  widthMm: number;
+  depthMm: number;
+  heightMm: number;
+  // How the piece looks in 3D, when known: its colour and the words that describe it.
+  colour?: string;
+  look?: { hint: string; colour: string | null; materials: string | null };
+};
 export type FurnitureSpot = FurnitureItem & { x: number; y: number; turned: boolean };
 
 // Where each piece of furniture sits on the plan, as the centre point of its footprint.

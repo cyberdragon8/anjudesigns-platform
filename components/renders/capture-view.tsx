@@ -8,11 +8,22 @@ import { getUploadPrefix } from "@/app/(app)/projects/actions";
 import { createRender } from "@/app/(app)/projects/render-actions";
 import { FormError } from "@/components/form/field";
 import { HelpTip } from "@/components/help-tip";
+import { CaptureProvider, useCapture } from "@/components/plans/capture-context";
 import { Button } from "@/components/ui/button";
 
-// Wraps the 3D view. Takes a picture of exactly what is on screen and uses it as the starting image for a render.
-export function CaptureView({ projectId, rooms, children }: { projectId: string; rooms: { id: string; name: string }[]; children: ReactNode }) {
+// Wraps the 3D view. Takes a picture of exactly what is on screen, drawn again at high resolution, and uses it as
+// the starting image for a render.
+export function CaptureView(props: { projectId: string; rooms: { id: string; name: string }[]; children: ReactNode }) {
+  return (
+    <CaptureProvider>
+      <CapturePanel {...props} />
+    </CaptureProvider>
+  );
+}
+
+function CapturePanel({ projectId, rooms, children }: { projectId: string; rooms: { id: string; name: string }[]; children: ReactNode }) {
   const router = useRouter();
+  const highResolution = useCapture();
   const holder = useRef<HTMLDivElement>(null);
   const roomField = useId();
   const [roomId, setRoomId] = useState(rooms.length === 1 ? rooms[0].id : "");
@@ -26,7 +37,8 @@ export function CaptureView({ projectId, rooms, children }: { projectId: string;
     if (!canvas) return setError("The 3D view is still loading. Try again in a moment.");
     try {
       setProgress("Capturing");
-      const picture = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, "image/png"));
+      const sharp = highResolution?.get();
+      const picture = sharp ? await sharp(2560) : await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, "image/png"));
       if (!picture || picture.size < 1000) return setError("The view could not be captured. Try again.");
       const target = await getUploadPrefix(projectId);
       if (!target.ok) return setError(target.formError);
