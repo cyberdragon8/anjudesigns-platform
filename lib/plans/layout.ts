@@ -1,5 +1,6 @@
 import { z } from "zod";
 import type { Wall } from "./geometry";
+import { colourWord } from "./materials";
 
 // Laying out real products on a floor plan. Pure, so it runs the same in the editor, the 3D view and tests.
 //
@@ -172,56 +173,10 @@ export function scalePlacements<T extends { x: number; y: number }>(list: T[], f
 }
 
 // A plain colour for a piece in 3D, read from the colour words recorded for the product.
-const colourWords: [string, string][] = [
-  ["white", "#f2efe8"],
-  ["ivory", "#eee6d3"],
-  ["cream", "#ece2cc"],
-  ["oatmeal", "#d9ccb4"],
-  ["linen", "#d8cfbf"],
-  ["beige", "#d6c4a5"],
-  ["sand", "#d2bf9b"],
-  ["natural", "#cdb894"],
-  ["stone", "#bdb4a6"],
-  ["marble", "#e6e2da"],
-  ["grey", "#9a9a96"],
-  ["gray", "#9a9a96"],
-  ["charcoal", "#45464a"],
-  ["black", "#2b2a28"],
-  ["brown", "#6f5440"],
-  ["walnut", "#5b4130"],
-  ["oak", "#b08a5a"],
-  ["timber", "#a47b52"],
-  ["wood", "#a47b52"],
-  ["rattan", "#c4a06c"],
-  ["cane", "#c4a06c"],
-  ["tan", "#b48a5f"],
-  ["caramel", "#a8723f"],
-  ["rust", "#a2542f"],
-  ["terracotta", "#b5603f"],
-  ["sage", "#9aa58b"],
-  ["olive", "#6f6d3f"],
-  ["green", "#6d7d5c"],
-  ["navy", "#2e3a52"],
-  ["blue", "#4f6a85"],
-  ["blush", "#e0b8ae"],
-  ["pink", "#d7a7a0"],
-  ["mustard", "#c39a3a"],
-  ["yellow", "#d8b54a"],
-  ["brass", "#b5964f"],
-  ["gold", "#b9965a"],
-  ["red", "#9b3b33"],
-];
 export const DEFAULT_PIECE_COLOUR = "#9a8c78";
 
 export function colourFor(text: string | null | undefined) {
-  if (!text) return DEFAULT_PIECE_COLOUR;
-  const lower = text.toLowerCase();
-  let best: { at: number; hex: string } | null = null;
-  for (const [word, hex] of colourWords) {
-    const at = lower.search(new RegExp(`\\b${word}\\b`));
-    if (at >= 0 && (!best || at < best.at)) best = { at, hex };
-  }
-  return best?.hex ?? DEFAULT_PIECE_COLOUR;
+  return colourWord(text)?.hex ?? DEFAULT_PIECE_COLOUR;
 }
 
 // A product that can be put on the plan: the selected option for an item in one of the project's rooms.
@@ -258,7 +213,12 @@ export type Piece = {
   imageUrl: string | null;
   walkway: boolean;
   flat: boolean;
+  // What the product is and is made of, for drawing it in 3D. Set when the piece is loaded for a 3D view.
+  look?: PieceLook;
 };
+
+// Words that describe a product: its item and product names and type, its colour words and its materials.
+export type PieceLook = { hint: string; colour: string | null; materials: string | null };
 
 export const pieceBox = (p: Pick<Piece, "id" | "x" | "y" | "rotation" | "size" | "flat">) => ({ id: p.id, x: p.x, y: p.y, rotation: p.rotation, widthMm: p.size.widthMm, depthMm: p.size.depthMm, flat: p.flat });
 

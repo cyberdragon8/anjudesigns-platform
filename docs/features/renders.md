@@ -144,7 +144,7 @@ It then inserts the row and starts `renderWorkflow` through `lib/jobs/start.ts`.
 
 | Section | Content |
 |---|---|
-| Opening | Depends on the base. For a photo: keep the walls, windows, doors, ceiling, fixed joinery and camera position, and remove the existing loose furniture. For a 3D view: keep walls, doorways, windows and camera, and replace the plain boxes. For none: a furnished room from the list alone |
+| Opening | Depends on the base. For a photo: keep the walls, windows, doors, ceiling, fixed joinery and camera position, and remove the existing loose furniture. For a 3D view: keep walls, doorways, windows and camera, and replace the simple furniture shapes with the real pieces. For none: a furnished room from the list alone |
 | Room size | The room's dimensions, with an instruction to keep furniture in true proportion |
 | Design direction | The style profile's summary, palette and things to avoid |
 | Products | One line per item with quantity, product name, materials, colour and size, followed by its picture when one was fetched. The model is told to reproduce each product faithfully and show nothing else |

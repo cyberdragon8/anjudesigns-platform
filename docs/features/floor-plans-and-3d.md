@@ -58,7 +58,12 @@ flowchart TD
 | `lib/plans/placements.ts` | `layoutForPlan`, the tray of placeable products and the pieces already placed |
 | `lib/plans/furniture.ts` | `furnitureForPlan`, selected products that can be drawn |
 | `lib/plans/scene.ts` | `buildSceneModel`, the pure 3D scene model in metres, shared by every 3D view |
-| `components/plans/plan-scene.tsx` | `PlanScene`, the scene drawn from that model, with no camera of its own, so any canvas can use it |
+| `components/plans/plan-scene.tsx` | `PlanScene`, the scene drawn from that model, with no camera of its own, so any canvas can use it. `sceneCanvasProps` gives the canvas settings it expects |
+| `lib/plans/materials.ts` | Finish to surface mapping, colour words, neutral surfaces per room |
+| `lib/plans/furniture-shapes.ts` | Furniture kinds, true size parts, piece materials |
+| `lib/plans/scene-data.ts` | `sceneFinishes`, the finishes a scene shows |
+| `components/plans/scene-materials.ts` | Textures drawn in the browser and the materials made from them |
+| `components/plans/capture-context.tsx` | High resolution capture of a 3D view |
 | `components/plans/` | `plan-editor.tsx`, `plan-viewer.tsx`, `plan-viewer-loader.tsx`, `plan-forms.tsx` |
 | `components/renders/capture-view.tsx` | Captures the 3D view and starts a render |
 | `app/api/plans/[planId]/source/route.ts` | Serves the uploaded file |
@@ -173,11 +178,41 @@ Editor tools confirmed in `components/plans/plan-editor.tsx` include drawing wal
 | Overview | Above and to one side of the plan | Drag to turn, pinch or scroll to zoom |
 | Walk through | Eye height of 1.6 metres | Drag to look around. Buttons or arrow keys walk in half metre steps |
 
-Walls are split into solid blocks around their doors and windows (`wallPieces`). Furniture is drawn as plain boxes coloured from the product's recorded colour words. Only pictures served by the platform's own routes are used on 3D blocks, because a picture from another site would stop the view being captured.
+Walls are split into solid blocks around their doors and windows (`wallPieces`). `buildSceneModel` turns the plan, the placed pieces and the project's finishes into a scene model in metres, and `PlanScene` draws it.
+
+#### Surfaces
+
+`lib/plans/materials.ts` decides what every surface is made of. Finishes come from two places, loaded by `sceneFinishes` in `lib/plans/scene-data.ts`: finishes from the studio's library added to the project (`project_finishes`), and selected products on the Finishes and Joinery schedules (the item name is read as the location).
+
+| Location words | Surface |
+|---|---|
+| ceiling | Ceiling |
+| skirting, architrave, trim, door | Skirtings and door trims |
+| bench, counter, worktop | Benchtops on placed joinery |
+| joinery, cabinet, kitchen, vanity, wardrobe, island | Joinery fronts |
+| floor, carpet | Floor |
+| wall, paint | Walls |
+| feature, splash, shower, niche | Left out, because the plan does not say which wall |
+
+When the location says nothing, a flooring finish goes on the floor and a paint or wallpaper on the walls. A room's own finish wins over a project wide one, and an approved finish over a proposed one. The kind of surface (timber, stone, tile, carpet, concrete or painted plaster) is read from the finish kind and the words in its name. The colour is the recorded colour, then a colour word in the name, then the average colour of the finish's picture from the studio's own picture route, then a neutral.
+
+Rooms with no finish get neutrals suited to the room: tile in wet areas, carpet in bedrooms, concrete in a garage, pavers outside and light oak elsewhere, with warm white walls and ceilings. Each side of a shared wall takes the colour of the room it faces.
+
+Textures are drawn in the browser (`components/plans/scene-materials.ts`), never loaded from another site, so a view can always be captured. The scene adds skirtings, window frames with glass, door architraves and a glass slider across half of a wide outside door.
+
+#### Furniture
+
+`lib/plans/furniture-shapes.ts` reads the kind of each piece from its item name, product name and product type (sofa, armchair, bed, dining table, chairs, coffee and side tables, bedsides, desk, sideboard, console, shelving, rug, pendant, floor and table lamps, wall light, mirror, artwork, cushions, bedding, vases, plants) and builds it from simple parts at the product's true size. Colours come from the product's colour words, split into a main colour and a frame colour for descriptions such as "Natural Oak and Flax", and the material from its materials text. Table lamps, vases and cushions sit on whatever piece is beneath them. Mirrors and art hang on the wall, above a console or sofa when there is one. Pendants hang from the ceiling, lower over a dining table. Bedding chosen for a room dresses its beds. No product has a 3D model file on record, so none is loaded.
+
+Pieces are drawn with instancing, one draw for each shape and material, so a dining setting of eight chairs costs the same as one chair.
+
+#### Light
+
+The Light control offers Morning, Midday and Evening. Each sets the sun's direction, colour and strength (the top of the plan is taken as north), the sky, a soft fill and the strength of the interior lights. Standing inside, an unseen roof casts the sun's shadow so daylight reaches the rooms only through doors and windows. Selected pendants, ceiling lights and lamps glow and light their rooms in the evening, and a room without a fitting gets a plain ceiling light. A few point lights follow the fittings nearest the viewer, so the number of fittings does not slow the view. Soft shadow strips where walls meet floors and ceilings, and under each piece, stand in for ambient occlusion. Colour is filmic (ACES) in sRGB.
 
 ### Capturing a View for a Render
 
-`components/renders/capture-view.tsx` captures the current 3D view, uploads it to the project's folder and calls `createRender` with a base of kind `view`. The render prompt tells the image model to keep the walls, doorways, windows and camera position exactly as shown and to replace the plain boxes with the listed products. See [Renders](renders.md).
+`components/renders/capture-view.tsx` captures the current 3D view, uploads it to the project's folder and calls `createRender` with a base of kind `view`. The view registers a capture through `components/plans/capture-context.tsx`, which draws the current camera once more at 2,560 pixels wide (within the device's limit) and reads it back straight away, so the canvas does not keep every frame in memory. The render prompt tells the image model to keep the walls, doorways, windows and camera position exactly as shown and to replace the simple furniture shapes with the listed products. See [Renders](renders.md).
 
 ## Edge Cases and Limits
 

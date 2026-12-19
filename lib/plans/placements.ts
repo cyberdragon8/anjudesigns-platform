@@ -16,7 +16,7 @@ export async function layoutForPlan(studioId: string, projectId: string, planId:
   const [schedule, rows] = await Promise.all([
     loadSchedule(studioId, projectId),
     db
-      .select({ placement: planPlacements, product: { id: products.id, name: products.name, widthMm: products.widthMm, depthMm: products.depthMm, heightMm: products.heightMm, colour: products.colour, productType: products.productType, imageBlobPathname: products.imageBlobPathname } })
+      .select({ placement: planPlacements, product: { id: products.id, name: products.name, widthMm: products.widthMm, depthMm: products.depthMm, heightMm: products.heightMm, colour: products.colour, materials: products.materials, productType: products.productType, imageBlobPathname: products.imageBlobPathname } })
       .from(planPlacements)
       .innerJoin(productVariants, eq(planPlacements.variantId, productVariants.id))
       .innerJoin(products, eq(productVariants.productId, products.id))
@@ -76,6 +76,7 @@ export async function layoutForPlan(studioId: string, projectId: string, planId:
       imageUrl: ownImage(product),
       walkway: wantsWalkway(hint),
       flat: isFlat(hint),
+      look: { hint, colour: product.colour, materials: product.materials },
     };
   });
 

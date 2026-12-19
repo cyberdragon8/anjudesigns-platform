@@ -22,8 +22,8 @@ describe("buildRenderPrompt", () => {
   it("explains a 3D view and asks for real finishes", () => {
     const { prompt, imageOrder } = buildRenderPrompt({ roomName: "Study", roomSize: null, baseKind: "view", profile: null, items: [], notes: null });
     expect(imageOrder).toEqual(["View from the 3D plan"]);
-    expect(prompt).toContain("plain view from a 3D model of a study");
-    expect(prompt).toContain("Replace any plain boxes with the real pieces listed below");
+    expect(prompt).toContain("view from a 3D model of a study");
+    expect(prompt).toContain("Replace the simple furniture shapes with the real pieces listed below");
     expect(prompt).not.toContain("Design direction");
   });
   it("works from words alone and starts product images at 1", () => {

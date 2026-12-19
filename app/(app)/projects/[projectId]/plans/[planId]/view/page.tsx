@@ -6,6 +6,7 @@ import { SectionHeader } from "@/components/shell/page-header";
 import { loadPlan } from "@/lib/plans/load";
 import { furnitureForPlan } from "@/lib/plans/furniture";
 import { layoutForPlan } from "@/lib/plans/placements";
+import { sceneFinishes } from "@/lib/plans/scene-data";
 
 // Every screen here needs the signed-in session, so it renders on the server per request.
 export const instant = false;
@@ -14,7 +15,7 @@ export const metadata: Metadata = { title: "3D View" };
 
 export default async function PlanViewPage({ params }: { params: Promise<{ projectId: string; planId: string }> }) {
   const { ctx, project, plan } = await loadPlan(params);
-  const [{ items: furniture, unsized, unlinked, rooms }, { pieces }] = await Promise.all([furnitureForPlan(ctx.studio.id, project.id, plan.geometry), layoutForPlan(ctx.studio.id, project.id, plan.id, plan.geometry)]);
+  const [{ items: furniture, unsized, unlinked, rooms }, { pieces }, finishes] = await Promise.all([furnitureForPlan(ctx.studio.id, project.id, plan.geometry), layoutForPlan(ctx.studio.id, project.id, plan.id, plan.geometry), sceneFinishes(ctx.studio.id, project.id)]);
   const standIns = pieces.filter((p) => !p.size.sized).length;
   const base = `/projects/${project.id}/plans/${plan.id}`;
 
@@ -40,7 +41,7 @@ export default async function PlanViewPage({ params }: { params: Promise<{ proje
             </p>
           ) : null}
           <CaptureView projectId={project.id} rooms={rooms}>
-            <PlanViewerLoader plan={plan.geometry} furniture={furniture} pieces={pieces} />
+            <PlanViewerLoader plan={plan.geometry} furniture={furniture} pieces={pieces} finishes={finishes} />
           </CaptureView>
           <div className="mt-4 grid max-w-3xl gap-1.5 text-[13px] leading-relaxed text-muted-foreground">
             {pieces.length ? (

@@ -6,8 +6,10 @@ import { useEffect, useId, useMemo, useRef, useState } from "react";
 import type { PerspectiveCamera } from "three";
 import type { FurnitureItem, PlanGeometry } from "@/lib/plans/geometry";
 import type { Piece } from "@/lib/plans/layout";
-import { buildSceneModel, type SceneFurniture } from "@/lib/plans/scene";
-import { PlanScene } from "./plan-scene";
+import { buildSceneModel, type SceneFinish, type SceneFurniture } from "@/lib/plans/scene";
+import { cn } from "@/lib/utils";
+import { CaptureHandle } from "./capture-context";
+import { PlanScene, sceneCanvasProps, timesOfDay, type TimeOfDay } from "./plan-scene";
 
 export type FurnitureBlock = FurnitureItem;
 
@@ -31,15 +33,16 @@ function CameraRig({ position, fov, lookAt }: { position: [number, number, numbe
 const STEP = 0.5; // metres per step when walking
 const TURN = Math.PI / 12; // 15 degrees per turn
 
-export default function PlanViewer({ plan, furniture, pieces = [] }: { plan: PlanGeometry; furniture: FurnitureBlock[]; pieces?: Piece[] }) {
+export default function PlanViewer({ plan, furniture, pieces = [], finishes = [] }: { plan: PlanGeometry; furniture: FurnitureBlock[]; pieces?: Piece[]; finishes?: SceneFinish[] }) {
   const selectId = useId();
   const [inside, setInside] = useState("");
-  const [labels, setLabels] = useState(true);
+  const [labels, setLabels] = useState(false);
+  const [time, setTime] = useState<TimeOfDay>("midday");
   // Where the viewer is standing and which way they face, when walking through.
   const [walk, setWalk] = useState<{ x: number; z: number; yaw: number } | null>(null);
   const drag = useRef<number | null>(null);
   // Pieces the designer placed on the plan win. A plan with none placed falls back to setting out the selections in rows.
-  const model = useMemo(() => buildSceneModel(plan, pieces, [], { furniture }), [plan, pieces, furniture]);
+  const model = useMemo(() => buildSceneModel(plan, pieces, finishes, { furniture }), [plan, pieces, finishes, furniture]);
   const { bounds, span } = model;
   const centre = { x: model.centre[0], z: model.centre[1] };
   const [pickedId, setPickedId] = useState<string | null>(null);
@@ -98,6 +101,18 @@ export default function PlanViewer({ plan, furniture, pieces = [] }: { plan: Pla
             ))}
           </select>
         </div>
+        <div className="grid gap-1">
+          <span className="text-sm font-medium" id={`${selectId}-time`}>
+            Light
+          </span>
+          <div role="radiogroup" aria-labelledby={`${selectId}-time`} className="inline-flex h-10 rounded-md bg-muted p-1">
+            {timesOfDay.map((t) => (
+              <button key={t.value} type="button" role="radio" aria-checked={time === t.value} onClick={() => setTime(t.value)} className={cn("rounded px-3 text-sm transition-colors", time === t.value ? "bg-background font-medium shadow-sm" : "text-muted-foreground hover:text-foreground")}>
+                {t.label}
+              </button>
+            ))}
+          </div>
+        </div>
         <label className="flex h-10 items-center gap-2 text-sm">
           <input type="checkbox" className="size-4 accent-[var(--foreground)]" checked={labels} onChange={(e) => setLabels(e.target.checked)} />
           Show Labels
@@ -120,9 +135,10 @@ export default function PlanViewer({ plan, furniture, pieces = [] }: { plan: Pla
         onPointerUp={() => (drag.current = null)}
         onPointerLeave={() => (drag.current = null)}
       >
-        <Canvas shadows camera={{ position: cameraPosition, fov: cameraFov, near: 0.05, far: 500 }} gl={{ preserveDrawingBuffer: true }}>
+        <Canvas {...sceneCanvasProps} camera={{ position: cameraPosition, fov: cameraFov, near: 0.05, far: 1000 }}>
           <CameraRig position={cameraPosition} fov={cameraFov} lookAt={lookAt} />
-          <PlanScene model={model} showLabels={labels} walking={walk !== null} pickedId={pickedId} onPick={(p: SceneFurniture) => setPickedId((current) => (current === p.id ? null : p.id))} />
+          <CaptureHandle />
+          <PlanScene model={model} timeOfDay={time} showCeiling={walk !== null} showLabels={labels} walking={walk !== null} pickedId={pickedId} onPick={(p: SceneFurniture) => setPickedId((current) => (current === p.id ? null : p.id))} />
           {walk ? null : <OrbitControls key="overview" target={[centre.x, 0.5, centre.z]} maxPolarAngle={Math.PI / 2.05} minDistance={2} maxDistance={span * 4} />}
         </Canvas>
       </div>
