@@ -146,14 +146,27 @@ test("suppliers list: rows open inline with contact, pricing, catalogue and acce
   await expect(detail.getByRole("link", { name: "Open Full Page" })).toHaveAttribute("href", `/suppliers/${supplierId}`);
   await expect(detail.getByRole("button", { name: "Import Now" })).toBeDisabled();
 
-  // The order email is set right there, and the row's health clears.
-  const addEmail = detail.getByRole("form", { name: `Add an order email for ${name}` });
-  await addEmail.getByLabel(`Order email for ${name}`).fill("orders@");
-  await addEmail.getByRole("button", { name: "Save" }).click();
-  await expect(addEmail.getByText("Enter an email address like name@example.com")).toBeVisible();
-  await addEmail.getByLabel(`Order email for ${name}`).fill("Orders@Inline.example.com");
-  await addEmail.getByRole("button", { name: "Save" }).click();
-  await expect(text(page, "Order email saved")).toBeVisible();
+  // Every value edits in place. The order email is set right there, and the row's health clears.
+  await detail.getByRole("button", { name: `Edit Order email for ${name}` }).click();
+  const emailField = detail.getByLabel(`Order email for ${name}`, { exact: true });
+  await emailField.fill("orders@");
+  await emailField.press("Enter");
+  await expect(detail.getByText("Enter an email address like name@example.com")).toBeVisible();
+  await emailField.fill("Orders@Inline.example.com");
+  await emailField.press("Enter");
+  await expect(detail.getByRole("status").filter({ hasText: "Saved" }).first()).toBeVisible();
+  await detail.getByRole("button", { name: `Edit Contact person for ${name}` }).click();
+  await detail.getByLabel(`Contact person for ${name}`, { exact: true }).fill("Sam Trade");
+  await detail.getByLabel(`Contact person for ${name}`, { exact: true }).press("Enter");
+  await expect(detail).toContainText("Sam Trade");
+  await detail.getByRole("button", { name: `Edit Freight for ${name}` }).click();
+  await detail.getByLabel(`Freight for ${name}`, { exact: true }).fill("Changed freight");
+  await detail.getByLabel(`Freight for ${name}`, { exact: true }).press("Escape");
+  await expect(detail).toContainText("Free over $500");
+  await detail.getByRole("button", { name: "Manage Rules" }).click();
+  await expect(page.getByRole("dialog", { name: "Trade Discount Rules" })).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("dialog", { name: "Trade Discount Rules" })).toBeHidden();
   await expect(detail).toContainText("orders@inline.example.com");
   await expect(row).toContainText("Ready");
   await expect(row).not.toContainText("Needs Order Email");

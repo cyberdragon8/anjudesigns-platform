@@ -55,7 +55,7 @@ export default async function SuppliersPage({ searchParams }: { searchParams: Pr
       .where(eq(scrapeRuns.studioId, studioId))
       .orderBy(scrapeRuns.supplierId, desc(scrapeRuns.startedAt)),
     db.select({ supplierId: scrapeConfigs.supplierId, schedule: scrapeConfigs.schedule, startUrls: scrapeConfigs.startUrls, tier: scrapeConfigs.tier, useProxy: scrapeConfigs.useProxy }).from(scrapeConfigs).where(eq(scrapeConfigs.studioId, studioId)),
-    db.select({ supplierId: supplierCredentials.supplierId }).from(supplierCredentials).where(eq(supplierCredentials.studioId, studioId)),
+    db.select({ supplierId: supplierCredentials.supplierId, updatedAt: supplierCredentials.updatedAt }).from(supplierCredentials).where(eq(supplierCredentials.studioId, studioId)),
     // Brand and category discounts, shown when a supplier's row is opened.
     db
       .select({ id: pricingRules.id, supplierId: pricingRules.supplierId, matchType: pricingRules.matchType, matchValue: pricingRules.matchValue, discountBps: pricingRules.discountBps })
@@ -81,8 +81,9 @@ export default async function SuppliersPage({ searchParams }: { searchParams: Pr
       contactName: supplier.contactName,
       phone: supplier.phone,
       freightNote: supplier.freightNote,
-      rules: rules.filter((r) => r.supplierId === supplier.id).map((r) => ({ id: r.id, matchType: r.matchType, matchValue: r.matchValue, discount: percent(r.discountBps) })),
+      rules: rules.filter((r) => r.supplierId === supplier.id).map((r) => ({ id: r.id, matchType: r.matchType, matchValue: r.matchValue, discount: percent(r.discountBps), discountBps: r.discountBps })),
       discount: percent(supplier.defaultDiscountBps),
+      discountBps: supplier.defaultDiscountBps,
       leadTimeDays: supplier.leadTimeDays,
       active: supplier.active,
       products: Number(productCount),
@@ -91,7 +92,16 @@ export default async function SuppliersPage({ searchParams }: { searchParams: Pr
       // Set to read a signed in trade portal, with no login saved to read it with.
       loginNeeded: config?.tier === "browser" && !withLogin.has(supplier.id),
       access: isAdmin
-        ? { loginSaved: withLogin.has(supplier.id), reads: config?.startUrls?.length ? tierLabels[config.tier] : null, proxy: config?.useProxy ? (proxyConfigured() ? "On" : "On, but no proxy account is set up") : "Off" }
+        ? (() => {
+            const login = logins.find((l) => l.supplierId === supplier.id);
+            return {
+              loginSaved: Boolean(login),
+              loginSavedOn: login ? formatTimestamp(login.updatedAt) : null,
+              reads: config?.startUrls?.length ? tierLabels[config.tier] : null,
+              useProxy: config?.useProxy ?? false,
+              proxyAvailable: proxyConfigured(),
+            };
+          })()
         : null,
       lastRun: run
         ? {

@@ -7,6 +7,9 @@ import { useRouter } from "next/navigation";
 import { useEffect, useId, useMemo, useRef, useState, useTransition, type FormEvent, type ReactNode } from "react";
 import { toast } from "sonner";
 import { saveOrderEmails, startImport, updateSupplierQuick } from "@/app/(app)/suppliers/actions";
+import { Drawer } from "@/components/selection/drawer";
+import { CredentialsForm } from "@/components/suppliers/import-settings";
+import { RulesManager } from "@/components/suppliers/rules-manager";
 import { FormError, genericFailure } from "@/components/form/field";
 import { isActiveRun, runResult, type RunStatus } from "@/components/suppliers/run-result";
 import { GoodText, ProblemText, RunStatusText, StatusTag } from "@/components/suppliers/status-text";
@@ -27,8 +30,9 @@ export type SupplierRowData = {
   contactName: string | null;
   phone: string | null;
   freightNote: string | null;
-  rules: { id: string; matchType: "category" | "brand"; matchValue: string; discount: string }[];
+  rules: { id: string; matchType: "category" | "brand"; matchValue: string; discount: string; discountBps: number }[];
   discount: string; // percentage as text, for example "20" or "12.5"
+  discountBps: number;
   leadTimeDays: number | null;
   active: boolean;
   products: number;
@@ -37,7 +41,7 @@ export type SupplierRowData = {
   loginNeeded: boolean;
   lastRun: { status: RunStatus; when: string; at: string; byHand: boolean; detail: string } | null;
   // How the import signs in and fetches. Only sent to studio admins; null for everyone else.
-  access: { loginSaved: boolean; reads: string | null; proxy: string } | null;
+  access: { loginSaved: boolean; loginSavedOn: string | null; reads: string | null; useProxy: boolean; proxyAvailable: boolean } | null;
 };
 
 type Filter = "all" | "active" | "paused" | "attention";
@@ -54,7 +58,7 @@ const problems: { label: string; why: string; test: (s: SupplierRowData) => bool
 const problemsOf = (s: SupplierRowData) => problems.filter((p) => p.test(s));
 
 // The same checks the server makes, so a wrong value is caught beside the field before anything is sent.
-const problemWith = (field: "defaultDiscount" | "leadTimeDays" | "orderEmail", value: string) => {
+const problemWith = (field: "defaultDiscount" | "leadTimeDays" | "orderEmail" | "contactName" | "phone" | "website" | "freightNote", value: string) => {
   const result = supplierSchema.shape[field].safeParse(value);
   return result.success ? null : (result.error.issues[0]?.message ?? "Check this value");
 };
@@ -67,7 +71,13 @@ function domain(url: string) {
   }
 }
 
-/** A value that turns into a small field when clicked. Enter or leaving the field saves, Escape cancels. */
+type EditKind = "number" | "email" | "text" | "url" | "tel";
+const inputModes: Record<EditKind, "decimal" | "email" | "text" | "url" | "tel"> = { number: "decimal", email: "email", text: "text", url: "url", tel: "tel" };
+
+/**
+ * A value that turns into a small field when clicked. Enter or leaving the field saves, Escape cancels. An empty
+ * value shows as a muted Add. With feedback on, a short Saved tick shows once the change is saved.
+ */
 function InlineEdit({
   label,
   display,
@@ -77,22 +87,39 @@ function InlineEdit({
   onSave,
   muted,
   kind = "number",
+  empty = "Add",
+  maxLength,
+  feedback,
+  figure,
 }: {
   label: string;
-  display: string;
+  display?: ReactNode;
   value: string;
   suffix?: string;
   check: (v: string) => string | null;
   onSave: (v: string) => Promise<boolean>;
   muted?: boolean;
-  kind?: "number" | "email";
+  kind?: EditKind;
+  empty?: string;
+  maxLength?: number;
+  feedback?: boolean;
+  /** Shows the value large, as the figure at the top of a card. */
+  figure?: boolean;
 }) {
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState(value);
   const [error, setError] = useState<string | null>(null);
+  const [saved, setSaved] = useState(false);
   const [pending, startTransition] = useTransition();
   const input = useRef<HTMLInputElement>(null);
   const errorId = useId();
+  const wide = kind !== "number";
+
+  useEffect(() => {
+    if (!saved) return;
+    const t = setTimeout(() => setSaved(false), 1800);
+    return () => clearTimeout(t);
+  }, [saved]);
 
   const save = () => {
     if (draft.trim() === value) {
@@ -104,44 +131,57 @@ function InlineEdit({
     // A wrong value stays in the field with its message. Escape puts the old value back.
     if (problem) return;
     startTransition(async () => {
-      if (await onSave(draft.trim())) setEditing(false);
-      else input.current?.focus();
+      if (await onSave(draft.trim())) {
+        setEditing(false);
+        if (feedback) setSaved(true);
+      } else input.current?.focus();
     });
   };
 
   if (!editing) {
+    const isEmpty = !value && display == null;
     return (
-      <button
-        type="button"
-        aria-label={`Edit ${label}`}
-        onClick={() => {
-          setDraft(value);
-          setError(null);
-          setEditing(true);
-          requestAnimationFrame(() => input.current?.select());
-        }}
-        className={cn(
-          "group/edit -mx-1.5 inline-flex h-8 max-w-full items-center gap-1.5 whitespace-nowrap rounded-md px-1.5 text-left transition-colors hover:bg-muted pointer-coarse:h-11",
-          muted && "text-muted-foreground",
-        )}
-      >
-        <span className={cn(kind === "email" && "truncate")}>{display}</span>
-        <Pencil aria-hidden className="size-3 shrink-0 text-muted-foreground opacity-0 transition-opacity group-hover/edit:opacity-100 group-focus-visible/edit:opacity-100 pointer-coarse:opacity-60" />
-      </button>
+      <span className="inline-flex max-w-full items-center gap-2">
+        <button
+          type="button"
+          aria-label={`Edit ${label}`}
+          onClick={() => {
+            setDraft(value);
+            setError(null);
+            setSaved(false);
+            setEditing(true);
+            requestAnimationFrame(() => input.current?.select());
+          }}
+          className={cn(
+            "group/edit -mx-1.5 inline-flex max-w-full items-center gap-1.5 whitespace-nowrap rounded-md px-1.5 text-left transition-colors hover:bg-muted pointer-coarse:min-h-11",
+            figure ? "min-h-11" : "h-8",
+            (muted || isEmpty) && "font-normal text-muted-foreground",
+          )}
+        >
+          <span className={cn(wide && "truncate", figure && "font-heading text-[2.1rem] leading-none")}>{isEmpty ? empty : (display ?? value)}</span>
+          <Pencil aria-hidden className="size-3 shrink-0 text-muted-foreground opacity-0 transition-opacity group-hover/edit:opacity-100 group-focus-visible/edit:opacity-100 pointer-coarse:opacity-60" />
+        </button>
+        {saved ? (
+          <span role="status" className="inline-flex shrink-0 items-center gap-1 text-[12.5px] font-medium text-sage">
+            <Check aria-hidden className="size-3.5" />
+            Saved
+          </span>
+        ) : null}
+      </span>
     );
   }
   return (
-    <span className="grid gap-1">
-      <span className={cn("inline-flex items-center gap-1.5 whitespace-nowrap", kind === "email" && "w-full")}>
+    <span className={cn("grid gap-1", wide && "w-full")}>
+      <span className={cn("inline-flex items-center gap-1.5 whitespace-nowrap", wide && "w-full")}>
         <input
           ref={input}
           aria-label={label}
-          type={kind === "email" ? "email" : "text"}
-          inputMode={kind === "email" ? "email" : "decimal"}
+          type={kind === "number" ? "text" : kind}
+          inputMode={inputModes[kind]}
           autoComplete="off"
           autoCapitalize="none"
           spellCheck={false}
-          maxLength={kind === "email" ? 254 : 6}
+          maxLength={maxLength ?? (kind === "number" ? 6 : 254)}
           value={draft}
           disabled={pending}
           aria-invalid={error ? true : undefined}
@@ -157,19 +197,84 @@ function InlineEdit({
               save();
             }
             if (e.key === "Escape") {
+              e.stopPropagation();
               setError(null);
               setEditing(false);
             }
           }}
-          className={cn("h-8 rounded-md border border-input bg-card px-2 text-sm aria-invalid:border-destructive pointer-coarse:h-11", kind === "email" ? "w-full min-w-0 max-w-72" : "w-16 tabular-nums")}
+          className={cn(
+            "h-8 rounded-md border border-input bg-card px-2 text-sm font-normal text-foreground aria-invalid:border-destructive pointer-coarse:h-11",
+            wide ? "w-full min-w-0 max-w-80" : "w-16 tabular-nums",
+          )}
         />
-        {suffix ? <span className="text-[13px] text-muted-foreground">{suffix}</span> : null}
+        {suffix ? <span className="text-[13px] font-normal text-muted-foreground">{suffix}</span> : null}
       </span>
       {error ? (
-        <span id={errorId} role="alert" className="block max-w-56 whitespace-normal text-[13px] font-medium text-destructive">
+        <span id={errorId} role="alert" className="block max-w-64 whitespace-normal text-[13px] font-medium text-destructive">
           {error}
         </span>
       ) : null}
+    </span>
+  );
+}
+
+/** A choice that saves as soon as it changes, with the same Saved tick. */
+function InlineSelect<T extends string>({ label, value, options, onSave }: { label: string; value: T; options: Record<T, string>; onSave: (v: T) => Promise<boolean> }) {
+  const [saved, setSaved] = useState(false);
+  const [pending, startTransition] = useTransition();
+  useEffect(() => {
+    if (!saved) return;
+    const t = setTimeout(() => setSaved(false), 1800);
+    return () => clearTimeout(t);
+  }, [saved]);
+  return (
+    <span className="inline-flex items-center gap-2">
+      <select
+        aria-label={label}
+        value={value}
+        disabled={pending}
+        onChange={(e) => {
+          const next = e.target.value as T;
+          startTransition(async () => {
+            if (await onSave(next)) setSaved(true);
+          });
+        }}
+        className="-mx-1.5 h-8 cursor-pointer rounded-md border-0 bg-transparent px-1.5 pr-6 text-[13.5px] font-medium text-foreground transition-colors hover:bg-muted focus-visible:outline-2 focus-visible:outline-ring pointer-coarse:h-11"
+      >
+        {(Object.keys(options) as T[]).map((k) => (
+          <option key={k} value={k}>
+            {options[k]}
+          </option>
+        ))}
+      </select>
+      {saved ? (
+        <span role="status" className="inline-flex items-center gap-1 text-[12.5px] font-medium text-sage">
+          <Check aria-hidden className="size-3.5" />
+          Saved
+        </span>
+      ) : null}
+    </span>
+  );
+}
+
+/** An on or off setting that saves straight away. */
+function InlineSwitch({ label, checked, disabled, onSave }: { label: string; checked: boolean; disabled?: boolean; onSave: (v: boolean) => Promise<boolean> }) {
+  const [pending, startTransition] = useTransition();
+  return (
+    <span className="inline-flex items-center gap-2.5">
+      <input
+        type="checkbox"
+        role="switch"
+        aria-label={label}
+        checked={checked}
+        disabled={disabled || pending}
+        onChange={(e) => {
+          const next = e.target.checked;
+          startTransition(async () => void (await onSave(next)));
+        }}
+        className="relative h-5 w-9 shrink-0 cursor-pointer appearance-none rounded-full bg-foreground/15 transition-colors before:absolute before:left-0.5 before:top-0.5 before:size-4 before:rounded-full before:bg-white before:shadow before:transition-transform checked:bg-sage checked:before:translate-x-4 focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-ring/50 disabled:cursor-not-allowed disabled:opacity-50 motion-reduce:transition-none motion-reduce:before:transition-none"
+      />
+      <span className={cn("text-[13.5px]", checked ? "font-medium" : "text-muted-foreground")}>{checked ? "On" : "Off"}</span>
     </span>
   );
 }
@@ -314,19 +419,35 @@ const head = "px-3 py-3 text-left text-[0.8125rem] font-medium whitespace-nowrap
 const menuItem = "min-h-9 gap-2.5 rounded-md px-2.5 text-[13.5px] pointer-coarse:min-h-11";
 const quietIcon = "size-3.5 shrink-0";
 
-type SaveFn = (s: SupplierRowData, patch: { defaultDiscount?: string; leadTimeDays?: string; active?: boolean }, optimistic: Partial<SupplierRowData>, ok: string) => Promise<boolean>;
+type QuickPatch = {
+  defaultDiscount?: string;
+  leadTimeDays?: string;
+  active?: boolean;
+  contactName?: string;
+  phone?: string;
+  website?: string;
+  orderEmail?: string;
+  freightNote?: string;
+  schedule?: SupplierRowData["schedule"];
+  useProxy?: boolean;
+};
+// Saves one change. An empty ok message saves quietly, for fields that show their own Saved tick.
+type SaveFn = (s: SupplierRowData, patch: QuickPatch, optimistic: Partial<SupplierRowData>, ok: string) => Promise<boolean>;
 
 const leadTimeText = (days: number | null) => (days == null ? "Not set" : `${days} ${days === 1 ? "day" : "days"}`);
 
 type CardTone = "clay" | "sage" | "ochre" | "slate";
 const cardTones: Record<CardTone, string> = { clay: "bg-clay/12 text-clay", sage: "bg-sage/12 text-sage", ochre: "bg-ochre/12 text-ochre", slate: "bg-slate/12 text-slate" };
 
-/** One of the cards inside an open supplier: a header with its icon, then its facts, then an optional footer. */
-function Card({ title, icon: Icon, tone, children, footer }: { title: string; icon: typeof Check; tone: CardTone; children: ReactNode; footer?: ReactNode }) {
+/**
+ * One of the cards inside an open supplier. Every card has the same parts in the same places: a header of one
+ * height, an optional large figure, label and value rows, and a footer pinned to the bottom so footers line up.
+ */
+function Card({ title, icon: Icon, tone, figure, children, footer, className }: { title: string; icon: typeof Check; tone: CardTone; figure?: ReactNode; children: ReactNode; footer?: ReactNode; className?: string }) {
   const id = useId();
   return (
-    <section aria-labelledby={id} className="flex min-w-0 flex-col rounded-xl bg-card shadow-[var(--shadow-soft)] ring-1 ring-foreground/[0.07]">
-      <header className="flex items-center gap-2.5 px-4 pb-2 pt-4">
+    <section aria-labelledby={id} className={cn("flex min-w-0 flex-col rounded-xl bg-card shadow-[var(--shadow-soft)] ring-1 ring-foreground/[0.07]", className)}>
+      <header className="flex h-14 shrink-0 items-center gap-2.5 px-5">
         <span aria-hidden className={cn("flex size-7 shrink-0 items-center justify-center rounded-md", cardTones[tone])}>
           <Icon className="size-3.5" strokeWidth={1.8} />
         </span>
@@ -334,173 +455,142 @@ function Card({ title, icon: Icon, tone, children, footer }: { title: string; ic
           {title}
         </h3>
       </header>
-      <div className="flex flex-1 flex-col px-4 pb-2">{children}</div>
-      {footer ? <div className="flex flex-wrap items-center gap-x-3 gap-y-2 border-t border-border/70 px-4 py-3">{footer}</div> : null}
+      {figure ? <div className="flex h-16 shrink-0 items-baseline gap-2 px-5 pt-1">{figure}</div> : null}
+      <div className="flex-1 px-5 pb-1">{children}</div>
+      {footer ? <div className="flex min-h-14 flex-wrap items-center gap-x-3 gap-y-2 border-t border-border/70 px-5 py-2.5">{footer}</div> : null}
     </section>
   );
 }
 
-/** Label on the left, value on the right, with a hairline between rows. */
+/** Label and value rows, each 44px, with a hairline between them. */
 function Facts({ children }: { children: ReactNode }) {
-  return <dl className="divide-y divide-border/70 text-[13.5px]">{children}</dl>;
+  return <dl className="divide-y divide-border/70 border-t border-border/70 text-[13.5px]">{children}</dl>;
 }
 
-function Fact({ label, children }: { label: string; children: ReactNode }) {
+function Fact({ label, children, labelTitle }: { label: ReactNode; children: ReactNode; labelTitle?: string }) {
   return (
-    <div className="flex min-h-10 items-center justify-between gap-4 py-1.5">
-      <dt className="shrink-0 text-muted-foreground">{label}</dt>
-      <dd className="min-w-0 flex-1 text-right font-medium [&>button]:-mr-1.5">{children}</dd>
+    <div className="grid min-h-11 grid-cols-[8.5rem_minmax(0,1fr)] items-center gap-x-3 py-1.5">
+      <dt title={labelTitle} className="truncate text-muted-foreground">
+        {label}
+      </dt>
+      <dd className="min-w-0 font-medium">{children}</dd>
     </div>
   );
 }
 
-/** A large figure at the top of a card, such as the discount or the product count. */
-function Figure({ value, unit }: { value: string; unit: ReactNode }) {
-  return (
-    <p className="flex items-baseline gap-2 pb-3 pt-1">
-      <span className="font-heading text-[2.1rem] leading-none">{value}</span>
-      <span className="text-[13px] text-muted-foreground">{unit}</span>
-    </p>
-  );
-}
+const unitText = "text-[13px] text-muted-foreground";
 
-/** The missing order email, added right where the warning is. */
-function AddOrderEmail({ s, onSaveEmail }: { s: SupplierRowData; onSaveEmail: (s: SupplierRowData, email: string) => Promise<boolean> }) {
-  const [value, setValue] = useState("");
-  const [error, setError] = useState<string | null>(null);
-  const [pending, startTransition] = useTransition();
-  const id = useId();
-  const submit = (e: FormEvent) => {
-    e.preventDefault();
-    const v = value.trim();
-    const problem = v ? problemWith("orderEmail", v) : "Enter an email address like name@example.com";
-    setError(problem);
-    if (problem) return;
-    startTransition(async () => {
-      if (await onSaveEmail(s, v)) setValue("");
-    });
-  };
-  return (
-    <form onSubmit={submit} noValidate aria-label={`Add an order email for ${s.name}`} className="mb-2 rounded-lg bg-clay/10 p-3">
-      <p className="flex items-start gap-1.5 text-[13px] font-medium leading-snug text-clay">
-        <TriangleAlert aria-hidden className={cn(quietIcon, "mt-0.5")} />
-        No order email. Stock checks and orders have nowhere to go.
-      </p>
-      <label htmlFor={id} className="sr-only">
-        Order email for {s.name}
-      </label>
-      <div className="mt-2.5 flex gap-2">
-        <Input
-          id={id}
-          type="email"
-          inputMode="email"
-          autoComplete="off"
-          autoCapitalize="none"
-          spellCheck={false}
-          maxLength={254}
-          placeholder="orders@example.com"
-          value={value}
-          disabled={pending}
-          aria-invalid={error ? true : undefined}
-          aria-describedby={error ? `${id}-error` : undefined}
-          onChange={(e) => {
-            setValue(e.target.value);
-            if (error) setError(null);
-          }}
-          className="h-8 min-w-0 flex-1 rounded-md bg-card text-[13px] pointer-coarse:h-11"
-        />
-        <Button type="submit" size="sm" disabled={pending} className="shrink-0 pointer-coarse:h-11">
-          {pending ? "Saving" : "Save"}
-        </Button>
-      </div>
-      {error ? (
-        <p id={`${id}-error`} role="alert" className="mt-1.5 text-[13px] font-medium text-destructive">
-          {error}
-        </p>
-      ) : null}
-    </form>
-  );
-}
-
-/** Everything about one supplier, opened under its row. Uses the same saves as the row itself. */
-function SupplierDetail({
-  s,
-  importing,
-  onSave,
-  onSaveEmail,
-  onImport,
-}: {
-  s: SupplierRowData;
-  importing: boolean;
-  onSave: SaveFn;
-  onSaveEmail: (s: SupplierRowData, email: string) => Promise<boolean>;
-  onImport: (s: SupplierRowData) => void;
-}) {
+/** Everything about one supplier, opened under its row. Every value saves through the same action as the row's edits. */
+function SupplierDetail({ s, importing, onSave, onImport }: { s: SupplierRowData; importing: boolean; onSave: SaveFn; onImport: (s: SupplierRowData) => void }) {
   const running = s.lastRun ? isActiveRun(s.lastRun.status) : false;
   const link = "underline decoration-foreground/25 underline-offset-4 hover:decoration-foreground";
   const muted = "font-normal text-muted-foreground";
+  const [drawer, setDrawer] = useState<"rules" | "login" | null>(null);
   const toggle = () => void onSave(s, { active: !s.active }, { active: !s.active }, s.active ? `${s.name} is paused` : `${s.name} is back in use`);
+  // A text value from the full form, edited in place. Blank clears it.
+  const text = (field: "contactName" | "phone" | "website" | "freightNote" | "orderEmail", value: string) => onSave(s, { [field]: value }, { [field]: value ? (field === "orderEmail" ? value.toLowerCase() : value) : null }, "");
+  const footButton = "pointer-coarse:h-11";
+
+  const orderEmail = (
+    <InlineEdit
+      kind="email"
+      feedback
+      label={`Order email for ${s.name}`}
+      value={s.orderEmail ?? ""}
+      empty="Add Order Email"
+      check={(v) => (v ? problemWith("orderEmail", v) : "Enter an email address like name@example.com")}
+      onSave={(v) => text("orderEmail", v)}
+    />
+  );
 
   return (
     <div className="p-4 sm:p-6">
-      <div className={cn("grid gap-4", s.access ? "@3xl:grid-cols-2 @[78rem]:grid-cols-4" : "@3xl:grid-cols-3")}>
-        <Card title="Contact" icon={Mail} tone="slate">
-          {!s.orderEmail ? <AddOrderEmail s={s} onSaveEmail={onSaveEmail} /> : null}
+      <div className={cn("grid gap-4", s.access ? "@3xl:grid-cols-2" : "@3xl:grid-cols-3")}>
+        {/* Side by side, Pricing and Catalogue share the top row so their large figures sit on one line. */}
+        <Card title="Contact" icon={Mail} tone="slate" className={s.access ? "@3xl:order-3" : undefined}>
+          {!s.orderEmail ? (
+            <div className="mb-3 rounded-lg bg-clay/10 px-3 pb-1.5 pt-2.5">
+              <p className="flex items-start gap-1.5 text-[13px] font-medium leading-snug text-clay">
+                <TriangleAlert aria-hidden className={cn(quietIcon, "mt-0.5")} />
+                No order email. Stock checks and orders have nowhere to go.
+              </p>
+              <div className="mt-1 grid min-h-11 grid-cols-[8.5rem_minmax(0,1fr)] items-center gap-x-3 text-[13.5px]">
+                <span className="text-muted-foreground">Order Email</span>
+                <span className="min-w-0 font-medium">{orderEmail}</span>
+              </div>
+            </div>
+          ) : null}
           <Facts>
-            {s.orderEmail ? (
-              <Fact label="Order Email">
-                <InlineEdit
-                  kind="email"
-                  label={`Order email for ${s.name}`}
-                  display={s.orderEmail}
-                  value={s.orderEmail}
-                  check={(v) => (v ? problemWith("orderEmail", v) : "Enter an email address like name@example.com")}
-                  onSave={(v) => onSaveEmail(s, v)}
-                />
-              </Fact>
-            ) : null}
-            <Fact label="Contact">{s.contactName ?? <span className={muted}>Not saved</span>}</Fact>
+            {s.orderEmail ? <Fact label="Order Email">{orderEmail}</Fact> : null}
+            <Fact label="Contact Person">
+              <InlineEdit kind="text" feedback maxLength={120} label={`Contact person for ${s.name}`} value={s.contactName ?? ""} check={(v) => problemWith("contactName", v)} onSave={(v) => text("contactName", v)} />
+            </Fact>
             <Fact label="Phone">
-              {s.phone ? (
-                <a href={`tel:${s.phone.replace(/[^\d+]/g, "")}`} className={link}>
-                  {s.phone}
-                </a>
-              ) : (
-                <span className={muted}>Not saved</span>
-              )}
+              <InlineEdit kind="tel" feedback maxLength={40} label={`Phone for ${s.name}`} value={s.phone ?? ""} check={(v) => problemWith("phone", v)} onSave={(v) => text("phone", v)} />
             </Fact>
             <Fact label="Website">
-              {s.website ? (
-                <a href={s.website} target="_blank" rel="noreferrer" className={cn(link, "inline-flex max-w-full items-center gap-1")}>
-                  <span className="truncate">{domain(s.website)}</span>
-                  <ArrowUpRight aria-hidden className={cn(quietIcon, "text-muted-foreground")} />
-                </a>
-              ) : (
-                <span className={muted}>Not saved</span>
-              )}
+              <span className="flex min-w-0 items-center gap-1">
+                <InlineEdit kind="url" feedback maxLength={500} label={`Website for ${s.name}`} display={s.website ? domain(s.website) : undefined} value={s.website ?? ""} check={(v) => problemWith("website", v)} onSave={(v) => text("website", v)} />
+                {s.website ? (
+                  <a href={s.website} target="_blank" rel="noreferrer" aria-label={`Visit ${domain(s.website)}`} className="inline-flex size-7 shrink-0 items-center justify-center rounded-md text-muted-foreground hover:bg-muted hover:text-foreground pointer-coarse:size-11">
+                    <ArrowUpRight aria-hidden className={quietIcon} />
+                  </a>
+                ) : null}
+              </span>
             </Fact>
           </Facts>
         </Card>
 
-        <Card title="Pricing" icon={BadgePercent} tone="ochre">
-          <Figure value={s.discount === "0" ? "0%" : `${s.discount}%`} unit={s.discount === "0" ? "No trade discount" : "off retail"} />
+        <Card
+          title="Pricing"
+          icon={BadgePercent}
+          tone="ochre"
+          className={s.access ? "@3xl:order-1" : undefined}
+          figure={
+            <>
+              <InlineEdit
+                figure
+                feedback
+                label={`Trade discount for ${s.name}`}
+                display={`${s.discount}%`}
+                value={s.discount}
+                suffix="%"
+                check={(v) => problemWith("defaultDiscount", v)}
+                onSave={(v) => onSave(s, { defaultDiscount: v }, { discount: v.replace(/\.0+$/, "") }, "")}
+              />
+              <span className={unitText}>{s.discount === "0" ? "no trade discount" : "off retail"}</span>
+            </>
+          }
+          footer={
+            <Button type="button" size="sm" variant="outline" onClick={() => setDrawer("rules")} className={footButton}>
+              <BadgePercent aria-hidden className="size-3.5" />
+              Manage Rules
+            </Button>
+          }
+        >
           <Facts>
             {s.rules.map((r) => (
-              <Fact key={r.id} label={`${r.matchValue} ${r.matchType === "brand" ? "brand" : "category"}`}>
-                {r.discount}% off
+              <Fact key={r.id} label={r.matchValue} labelTitle={r.matchValue}>
+                {r.discount}% off <span className={muted}>{r.matchType === "brand" ? "brand" : "category"}</span>
               </Fact>
             ))}
-            {s.rules.length ? null : <Fact label="Rules">None</Fact>}
-            <Fact label="Freight">{s.freightNote ? <span className="line-clamp-2">{s.freightNote}</span> : <span className={muted}>Not recorded</span>}</Fact>
+            {s.rules.length ? null : (
+              <Fact label="Rules">
+                <span className={muted}>None, every product gets {s.discount}% off</span>
+              </Fact>
+            )}
+            <Fact label="Freight">
+              <InlineEdit kind="text" feedback maxLength={300} label={`Freight for ${s.name}`} value={s.freightNote ?? ""} check={(v) => problemWith("freightNote", v)} onSave={(v) => text("freightNote", v)} />
+            </Fact>
             <Fact label="Lead Time">
               <InlineEdit
+                feedback
                 label={`Lead time for ${s.name}`}
-                display={leadTimeText(s.leadTimeDays)}
+                display={s.leadTimeDays == null ? undefined : leadTimeText(s.leadTimeDays)}
                 value={s.leadTimeDays == null ? "" : String(s.leadTimeDays)}
                 suffix="days"
-                muted={s.leadTimeDays == null}
                 check={(v) => problemWith("leadTimeDays", v)}
-                onSave={(v) => onSave(s, { leadTimeDays: v }, { leadTimeDays: v === "" ? null : Number(v) }, "Lead time saved")}
+                onSave={(v) => onSave(s, { leadTimeDays: v }, { leadTimeDays: v === "" ? null : Number(v) }, "")}
               />
             </Fact>
           </Facts>
@@ -510,9 +600,19 @@ function SupplierDetail({
           title="Catalogue"
           icon={Package}
           tone="sage"
+          className={s.access ? "@3xl:order-2" : undefined}
+          figure={
+            <>
+              <span className="inline-flex min-h-11 items-center font-heading text-[2.1rem] leading-none">{s.products.toLocaleString("en-AU")}</span>
+              <Link href={`/catalogue?supplier=${s.id}`} className={cn(unitText, link, "inline-flex items-center gap-0.5")}>
+                {s.products === 1 ? "product" : "products"}, view in catalogue
+                <ArrowUpRight aria-hidden className={quietIcon} />
+              </Link>
+            </>
+          }
           footer={
             <>
-              <Button type="button" size="sm" variant="outline" disabled={!s.canImport || running || importing} onClick={() => onImport(s)} className="pointer-coarse:h-11">
+              <Button type="button" size="sm" variant="outline" disabled={!s.canImport || running || importing} onClick={() => onImport(s)} className={footButton}>
                 <RefreshCw aria-hidden className={cn("size-3.5", (running || importing) && "animate-spin motion-reduce:animate-none")} />
                 {running || importing ? "Import Running" : "Import Now"}
               </Button>
@@ -520,43 +620,61 @@ function SupplierDetail({
             </>
           }
         >
-          <Figure
-            value={s.products.toLocaleString("en-AU")}
-            unit={
-              <Link href={`/catalogue?supplier=${s.id}`} className={cn(link, "inline-flex items-center gap-0.5")}>
-                {s.products === 1 ? "product" : "products"}, view in catalogue
-                <ArrowUpRight aria-hidden className={quietIcon} />
-              </Link>
-            }
-          />
           <Facts>
             <Fact label="Last Import">{s.lastRun ? <RunStatusText status={s.lastRun.status} when={s.lastRun.when} /> : <span className={muted}>{s.canImport ? "Not run yet" : "Manual only"}</span>}</Fact>
-            {s.lastRun ? <Fact label="Result">{s.lastRun.detail}</Fact> : null}
-            <Fact label="Schedule">{s.canImport ? scheduleText[s.schedule] : <span className={muted}>Not set up</span>}</Fact>
+            <Fact label="Result">{s.lastRun ? <span className="block truncate" title={s.lastRun.detail}>{s.lastRun.detail}</span> : <span className={muted}>None yet</span>}</Fact>
+            <Fact label="Schedule">
+              {s.canImport ? (
+                <InlineSelect label={`How often to check ${s.name} for changes`} value={s.schedule} options={scheduleText} onSave={(v) => onSave(s, { schedule: v }, { schedule: v }, "")} />
+              ) : (
+                <span className={muted}>Not set up</span>
+              )}
+            </Fact>
           </Facts>
         </Card>
 
         {s.access ? (
-          <Card title="Access" icon={KeyRound} tone="slate">
+          <Card
+            title="Access"
+            icon={KeyRound}
+            tone="slate"
+            className="@3xl:order-4"
+            footer={
+              <Button type="button" size="sm" variant="outline" onClick={() => setDrawer("login")} className={footButton}>
+                <KeyRound aria-hidden className="size-3.5" />
+                Manage Login
+              </Button>
+            }
+          >
             <Facts>
               <Fact label="Trade Login">
                 {s.access.loginSaved ? (
-                  <GoodText>Saved</GoodText>
+                  <GoodText>Saved{s.access.loginSavedOn ? ` ${s.access.loginSavedOn}` : ""}</GoodText>
                 ) : s.loginNeeded ? (
-                  <ProblemText>Needed</ProblemText>
+                  <ProblemText>Needed, none saved</ProblemText>
                 ) : (
-                  <span className={muted}>Not needed</span>
+                  <span className={muted}>None saved, not needed</span>
                 )}
               </Fact>
-              <Fact label="Reads">{s.access.reads ?? <span className={muted}>Not set up</span>}</Fact>
-              <Fact label="Proxy">{s.access.proxy}</Fact>
+              <Fact label="How It Reads">{s.access.reads ?? <span className={muted}>Not set up</span>}</Fact>
+              <Fact label="Proxy">
+                <span className="flex flex-wrap items-center gap-x-2.5 gap-y-1">
+                  <InlineSwitch
+                    label={`Use the proxy for ${s.name}`}
+                    checked={s.access.useProxy}
+                    disabled={!s.canImport || (!s.access.proxyAvailable && !s.access.useProxy)}
+                    onSave={(v) => onSave(s, { useProxy: v }, { access: { ...s.access!, useProxy: v } }, v ? "Proxy on" : "Proxy off")}
+                  />
+                  {!s.access.proxyAvailable ? <span className="text-[12.5px] font-normal text-muted-foreground">Not connected</span> : null}
+                </span>
+              </Fact>
             </Facts>
           </Card>
         ) : null}
       </div>
 
       <div className="mt-5 flex flex-wrap items-center justify-end gap-2.5">
-        <Button type="button" variant="ghost" size="sm" onClick={toggle} className="h-9 text-muted-foreground pointer-coarse:h-11">
+        <Button type="button" variant="outline" onClick={toggle} className="h-9 gap-1.5 px-4 text-sm pointer-coarse:h-11">
           {s.active ? <Pause aria-hidden className="size-3.5" /> : <Play aria-hidden className="size-3.5" />}
           {s.active ? "Pause Supplier" : "Resume Supplier"}
         </Button>
@@ -567,6 +685,15 @@ function SupplierDetail({
           </span>
         </Link>
       </div>
+
+      <Drawer open={drawer === "rules"} onClose={() => setDrawer(null)} eyebrow={s.name} title="Trade Discount Rules" description="For brands or categories this supplier discounts differently. Everything else gets the default discount.">
+        <RulesManager supplierId={s.id} defaultBps={s.discountBps} rules={s.rules.map((r) => ({ id: r.id, matchType: r.matchType, matchValue: r.matchValue, discountBps: r.discountBps }))} />
+      </Drawer>
+      {s.access ? (
+        <Drawer open={drawer === "login"} onClose={() => setDrawer(null)} eyebrow={s.name} title="Trade Portal Login" description="Only needed when trade prices sit behind a sign in. The login is encrypted, never shown again, and used only to read this supplier's prices.">
+          <CredentialsForm supplierId={s.id} savedText={s.access.loginSavedOn ? `A login was saved on ${s.access.loginSavedOn}.` : null} />
+        </Drawer>
+      ) : null}
     </div>
   );
 }
@@ -580,7 +707,6 @@ function Row({
   importing,
   onToggle,
   onSave,
-  onSaveEmail,
   onImport,
 }: {
   s: SupplierRowData;
@@ -588,7 +714,6 @@ function Row({
   importing: boolean;
   onToggle: (id: string) => void;
   onSave: SaveFn;
-  onSaveEmail: (s: SupplierRowData, email: string) => Promise<boolean>;
   onImport: (s: SupplierRowData) => void;
 }) {
   const issues = problemsOf(s);
@@ -759,7 +884,7 @@ function Row({
             inert={!open}
             className={cn("grid transition-[grid-template-rows] duration-300 ease-out motion-reduce:transition-none", open ? "grid-rows-[1fr]" : "grid-rows-[0fr]")}
           >
-            <div className="min-h-0 overflow-hidden">{built ? <SupplierDetail s={s} importing={importing} onSave={onSave} onSaveEmail={onSaveEmail} onImport={onImport} /> : null}</div>
+            <div className="min-h-0 overflow-hidden">{built ? <SupplierDetail s={s} importing={importing} onSave={onSave} onImport={onImport} /> : null}</div>
           </div>
         </td>
       </tr>
@@ -820,21 +945,7 @@ export function SupplierList({ rows, week, initialOpen = null }: { rows: Supplie
       toast.error(message ?? "That change could not be saved. Try again.");
       return false;
     }
-    toast.success(ok);
-    router.refresh();
-    return true;
-  };
-
-  // One order email, through the same save the Needs Attention form uses.
-  const saveEmail = async (s: SupplierRowData, email: string) => {
-    const result = await saveOrderEmails([{ supplierId: s.id, orderEmail: email }]).catch(() => null);
-    if (!result?.ok) {
-      const message = result && "fieldErrors" in result ? result.fieldErrors[s.id]?.[0] : result && "formError" in result ? result.formError : null;
-      toast.error(message ?? "That order email could not be saved. Try again.");
-      return false;
-    }
-    setLocal((l) => ({ ...l, [s.id]: { ...l[s.id], orderEmail: email.toLowerCase() } }));
-    toast.success("Order email saved");
+    if (ok) toast.success(ok);
     router.refresh();
     return true;
   };
@@ -951,7 +1062,7 @@ export function SupplierList({ rows, week, initialOpen = null }: { rows: Supplie
             </thead>
             <tbody className="block @4xl:table-row-group @max-4xl:[&>tr[data-detail]:not(:last-child)]:border-b @max-4xl:[&>tr[data-detail]]:border-border/70 @4xl:[&>tr:last-child>td]:border-b-0 @4xl:[&>tr:nth-last-child(2)>td]:border-b-0">
               {shown.map((s) => (
-                <Row key={s.id} s={s} open={openId === s.id} importing={importing === s.id} onToggle={toggleOpen} onSave={save} onSaveEmail={saveEmail} onImport={(r) => void runImport(r)} />
+                <Row key={s.id} s={s} open={openId === s.id} importing={importing === s.id} onToggle={toggleOpen} onSave={save} onImport={(r) => void runImport(r)} />
               ))}
             </tbody>
           </table>
