@@ -138,7 +138,7 @@ export default async function ProjectLayout({ children, params }: LayoutProps<"/
           {facts.map((fact) => (
             <li key={fact.label} className="flex flex-col justify-between gap-0.5 min-[480px]:border-l min-[480px]:border-border/70 min-[480px]:pl-7">
               <span className="text-xs text-muted-foreground">{fact.label}</span>
-              <span className="font-medium tabular-nums text-foreground">{fact.value}</span>
+              <span className="flex h-6 items-center font-medium tabular-nums text-foreground min-[480px]:pointer-coarse:h-11">{fact.value}</span>
             </li>
           ))}
         </ul>
