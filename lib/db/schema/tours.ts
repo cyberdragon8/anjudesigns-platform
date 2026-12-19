@@ -9,7 +9,7 @@ import { studios } from "./studio";
 // for the room, that a client clicks through from room to room. Hotspots in each doorway are worked out from the
 // plan whenever the tour is shown, so they are not stored.
 //
-// The tables are created by the migration written from lib/db/pending/photo-tour.sql. Until it has run, the
+// The tables are created by migration 0034_photo_tour. Until it has run, the
 // feature stays switched off (lib/tour/ready.ts).
 
 // generating: being made. ready: the picture is stored. failed: could not be made, the error says why.

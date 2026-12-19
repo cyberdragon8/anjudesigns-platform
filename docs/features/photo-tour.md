@@ -78,7 +78,7 @@ flowchart TD
 | `room_slots`, `slot_options`, `products`, `style_profiles`, `project_finishes` | Read for what each room shows |
 | `audit_log` | Tour created, plan changed, rooms started |
 
-The tables are added by `lib/db/pending/photo-tour.sql`, which also adds `tour` to `section_kind`. Until that migration has run, `photoTourReady` returns false and the menu entry, page, presentation option and portal section are all hidden.
+The tables are added by migration `0034_photo_tour`, which also adds `tour` to `section_kind`. Until that migration has run, `photoTourReady` returns false and the menu entry, page, presentation option and portal section are all hidden.
 
 ## How It Works
 

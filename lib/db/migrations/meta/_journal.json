@@ -239,6 +239,13 @@
       "when": 1797690487124,
       "tag": "0033_fast_search",
       "breakpoints": true
+    },
+    {
+      "idx": 34,
+      "version": "7",
+      "when": 1797691661710,
+      "tag": "0034_photo_tour",
+      "breakpoints": true
     }
   ]
 }

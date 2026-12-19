@@ -2,7 +2,7 @@ import "server-only";
 import { sql } from "drizzle-orm";
 import { db } from "@/lib/db";
 
-// The photo tour needs its own tables (lib/db/pending/photo-tour.sql). Until the migration has run, every part of
+// The photo tour needs its own tables (migration 0034_photo_tour). Until the migration has run, every part of
 // the feature stays hidden: the menu entry, the page, the presentation section and the client portal. Once the
 // tables are found the answer is kept for the life of the server, so this costs one query per server start.
 let known = false;

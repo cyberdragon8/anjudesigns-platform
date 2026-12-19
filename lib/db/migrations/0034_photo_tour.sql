@@ -1,7 +1,3 @@
--- Photo Tour (feat/photo-tour). Pending: not yet a numbered migration.
--- Matches lib/db/schema/tours.ts and the "tour" section kind in lib/db/schema/presentations.ts. Written with
--- drizzle-kit against a copy of the migration history, so the numbered migration it becomes should be identical.
--- Until it runs, the feature is switched off (lib/tour/ready.ts checks that both tables exist).
 CREATE TYPE "public"."panorama_status" AS ENUM('generating', 'ready', 'failed');--> statement-breakpoint
 ALTER TYPE "public"."section_kind" ADD VALUE 'tour';--> statement-breakpoint
 CREATE TABLE "photo_tour_rooms" (
