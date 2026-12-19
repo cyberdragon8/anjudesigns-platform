@@ -52,7 +52,7 @@ export function SectionHeader({
 }) {
   return (
     <header className="rise mb-5 flex flex-wrap items-start justify-between gap-x-8 gap-y-3">
-      <div className="min-w-0 max-w-3xl">
+      <div className="min-w-0 max-w-3xl flex-1 basis-64">
         {back ? (
           <Link href={back.href} className="group -ml-1 mb-1 inline-flex min-h-11 items-center gap-1.5 rounded-md px-1 text-[13px] text-muted-foreground transition-colors hover:text-foreground pointer-fine:min-h-0 pointer-fine:py-0.5">
             <ArrowLeft aria-hidden className="size-3.5 transition-transform group-hover:-translate-x-0.5" strokeWidth={1.8} />
@@ -63,7 +63,7 @@ export function SectionHeader({
         <h1 className="text-[1.5rem] leading-tight break-words sm:text-[1.625rem]">{title}</h1>
         {intro ? <p className="mt-1 max-w-2xl text-sm leading-relaxed text-muted-foreground">{intro}</p> : null}
       </div>
-      <div className="flex flex-wrap items-center gap-2 text-sm">
+      <div className="flex shrink-0 flex-wrap items-center gap-2 text-sm">
         {children}
         <HelpIconLink route={route} />
       </div>
