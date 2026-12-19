@@ -54,7 +54,7 @@ export default async function ReceivingPage({ params, searchParams }: PageProps<
       </SectionHeader>
 
       {data.lines.length === 0 ? (
-        <EmptyState icon={PackageCheck} title="Nothing Is on Order Yet" action={showCosts ? <Link href={`${base}/orders`} className="inline-flex h-11 items-center rounded-full bg-foreground px-4 text-sm font-medium text-background pointer-fine:h-9">Open Ordering</Link> : undefined}>
+        <EmptyState icon={PackageCheck} title="Nothing Is on Order Yet" action={showCosts ? <Link href={`${base}/orders`} className="inline-flex h-11 items-center rounded-md bg-foreground px-4 text-sm font-medium text-background pointer-fine:h-9">Open Ordering</Link> : undefined}>
           Once a purchase order has been sent to a supplier, its items appear here to be received.
         </EmptyState>
       ) : (

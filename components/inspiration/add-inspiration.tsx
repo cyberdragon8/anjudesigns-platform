@@ -21,7 +21,7 @@ type Props = { projectId: string; rooms: Room[]; roomId: string };
 type Result = { ok: true } | { ok: false; fieldErrors: Record<string, string[] | undefined> } | { ok: false; formError: string };
 
 const failure = "That did not work. Check your connection and try again.";
-const selectClass = "h-11 w-full rounded-xl border border-input bg-card px-3.5 text-sm";
+const selectClass = "h-11 w-full rounded-md border border-input bg-card px-3.5 text-sm";
 
 function RoomSelect({ id, rooms, value, onChange }: { id: string; rooms: Room[]; value: string; onChange: (v: string) => void }) {
   return (
@@ -180,7 +180,7 @@ function UploadTab({ projectId, rooms, roomId, onDone }: Props & { onDone: () =>
           accept="image/jpeg,image/png,image/webp,image/gif"
           aria-invalid={fileError ? true : undefined}
           aria-describedby={`${fileField}-msg`}
-          className="block w-full rounded-xl border border-dashed border-foreground/20 bg-background/60 p-3 text-sm text-muted-foreground transition-colors file:mr-4 file:h-9 file:rounded-full file:border-0 file:bg-primary file:px-5 file:text-sm file:font-medium file:text-primary-foreground hover:border-foreground/40 aria-invalid:border-destructive"
+          className="block w-full rounded-xl border border-dashed border-foreground/20 bg-background/60 p-3 text-sm text-muted-foreground transition-colors file:mr-4 file:h-9 file:rounded-md file:border-0 file:bg-primary file:px-5 file:text-sm file:font-medium file:text-primary-foreground hover:border-foreground/40 aria-invalid:border-destructive"
           onChange={(e) => {
             const chosen = [...(e.target.files ?? [])];
             setFiles(chosen);

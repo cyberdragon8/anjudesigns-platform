@@ -7,9 +7,9 @@ import { cn } from "@/lib/utils";
 
 // Small pieces every task screen shares. No state here, so they work on the server and in the browser.
 
-export const control = "h-11 w-full min-w-0 rounded-xl border border-input bg-card px-3 text-sm pointer-fine:h-10 aria-invalid:border-destructive disabled:opacity-60";
-export const smallButton = "inline-flex h-11 shrink-0 items-center justify-center gap-2 rounded-full px-4 text-sm font-medium ring-1 ring-inset ring-foreground/15 transition-colors hover:ring-foreground/35 disabled:opacity-50 pointer-fine:h-10";
-export const solidButton = "inline-flex h-11 shrink-0 items-center justify-center gap-2 rounded-full bg-foreground px-5 text-sm font-medium text-background transition-opacity hover:opacity-90 disabled:opacity-50 pointer-fine:h-10";
+export const control = "h-11 w-full min-w-0 rounded-md border border-input bg-card px-3 text-sm pointer-fine:h-10 aria-invalid:border-destructive disabled:opacity-60";
+export const smallButton = "inline-flex h-11 shrink-0 items-center justify-center gap-2 rounded-md px-4 text-sm font-medium ring-1 ring-inset ring-foreground/15 transition-colors hover:ring-foreground/35 disabled:opacity-50 pointer-fine:h-10";
+export const solidButton = "inline-flex h-11 shrink-0 items-center justify-center gap-2 rounded-md bg-foreground px-5 text-sm font-medium text-background transition-opacity hover:opacity-90 disabled:opacity-50 pointer-fine:h-10";
 export const fieldError = "text-[13px] font-medium text-destructive";
 
 /** What a server action answered, as one line to show the person. */

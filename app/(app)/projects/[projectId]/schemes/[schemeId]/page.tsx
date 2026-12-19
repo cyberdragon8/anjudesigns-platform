@@ -126,11 +126,11 @@ export default async function SchemePage({ params }: { params: Promise<{ project
                     <p className="text-sm text-muted-foreground">No supplier in the catalogue sells a good match.</p>
                   </div>
                 )}
-                <span className="absolute left-4 top-4 rounded-full bg-background/90 px-3 py-1 text-xs font-medium backdrop-blur">
+                <span className="absolute left-4 top-4 rounded-md bg-background/90 px-3 py-1 text-xs font-medium backdrop-blur">
                   {piece.quantity > 1 ? `${piece.quantity} x ` : ""}
                   {piece.name}
                 </span>
-                {piece.locked ? <span className="absolute right-4 top-4 rounded-full bg-foreground px-3 py-1 text-xs font-medium text-background">Locked</span> : null}
+                {piece.locked ? <span className="absolute right-4 top-4 rounded-md bg-foreground px-3 py-1 text-xs font-medium text-background">Locked</span> : null}
               </div>
               <div className="flex flex-1 flex-col gap-2 border-t border-border p-5">
                 <p className="eyebrow">{productTypeName(piece.productType)}</p>

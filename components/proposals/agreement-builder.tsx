@@ -36,7 +36,7 @@ type Props = {
 };
 
 const typeOptions = proposalTypes.map((t) => ({ value: t, label: proposalTypeLabels[t] }));
-const iconButton = "flex size-9 items-center justify-center rounded-lg text-muted-foreground ring-1 ring-inset ring-foreground/10 transition-colors hover:bg-muted hover:text-foreground disabled:opacity-40 pointer-coarse:size-11";
+const iconButton = "flex size-9 items-center justify-center rounded-md text-muted-foreground ring-1 ring-inset ring-foreground/10 transition-colors hover:bg-muted hover:text-foreground disabled:opacity-40 pointer-coarse:size-11";
 
 // One part of the builder, as a card with a heading.
 function Part({ id, title, description, children, action }: { id: string; title: string; description?: ReactNode; children: ReactNode; action?: ReactNode }) {
@@ -384,9 +384,9 @@ export function AgreementBuilder({ agreementId, initial, base, types, suggestedF
 
   return (
     <FormProvider {...form}>
-      <div className="mb-4 flex rounded-full bg-card p-1 shadow-[var(--shadow-soft)] ring-1 ring-foreground/[0.06] 2xl:hidden" role="tablist" aria-label="Builder view">
+      <div className="mb-4 flex rounded-lg bg-card p-1 shadow-[var(--shadow-soft)] ring-1 ring-foreground/[0.06] 2xl:hidden" role="tablist" aria-label="Builder view">
         {(["edit", "preview"] as const).map((t) => (
-          <button key={t} type="button" role="tab" aria-selected={tab === t} onClick={() => setTab(t)} className={cn("h-10 flex-1 rounded-full text-sm font-medium pointer-coarse:h-11", tab === t ? "bg-foreground text-background" : "text-foreground/70")}>
+          <button key={t} type="button" role="tab" aria-selected={tab === t} onClick={() => setTab(t)} className={cn("h-10 flex-1 rounded-md text-sm font-medium pointer-coarse:h-11", tab === t ? "bg-foreground text-background" : "text-foreground/70")}>
             {t === "edit" ? "Edit" : "Preview"}
           </button>
         ))}

@@ -12,7 +12,7 @@ import { Button } from "@/components/ui/button";
 import { invoiceKinds, newBillSchema, newInvoiceSchema, type NewBillInput, type NewInvoiceInput } from "@/lib/validation/accounting";
 
 const link = "text-sm underline underline-offset-4 disabled:text-muted-foreground disabled:no-underline";
-const chip = "inline-flex h-8 items-center rounded-full bg-foreground px-4 text-sm font-medium text-background transition-opacity hover:opacity-90 disabled:bg-muted disabled:text-muted-foreground disabled:hover:opacity-100";
+const chip = "inline-flex h-8 items-center rounded-md bg-foreground px-4 text-sm font-medium text-background transition-opacity hover:opacity-90 disabled:bg-muted disabled:text-muted-foreground disabled:hover:opacity-100";
 type ActionResult = { ok: true } | { ok: false; formError?: string; fieldErrors?: unknown };
 
 // Runs one of the row actions, shows what happened and reloads the figures.
@@ -86,7 +86,7 @@ export function InvoiceRow({ projectId, invoice, canSend }: { projectId: string;
             </button>
             {confirming ? (
               <>
-                <button type="button" className="inline-flex h-9 items-center rounded-full bg-destructive px-4 text-sm font-medium text-white transition-opacity hover:opacity-90 pointer-coarse:h-11 dark:text-[#1c1a18]" onClick={() => run("delete", () => deleteInvoice(projectId, invoice.id), "Draft deleted")}>
+                <button type="button" className="inline-flex h-9 items-center rounded-md bg-destructive px-4 text-sm font-medium text-white transition-opacity hover:opacity-90 pointer-coarse:h-11 dark:text-[#1c1a18]" onClick={() => run("delete", () => deleteInvoice(projectId, invoice.id), "Draft deleted")}>
                   Confirm Delete
                 </button>
                 <button type="button" className={link} onClick={() => setConfirming(false)}>
@@ -124,7 +124,7 @@ export function BillRow({ projectId, bill, canSend, canApprove }: { projectId: s
             </button>
             {confirming ? (
               <>
-                <button type="button" className="inline-flex h-9 items-center rounded-full bg-destructive px-4 text-sm font-medium text-white transition-opacity hover:opacity-90 pointer-coarse:h-11 dark:text-[#1c1a18]" onClick={() => run("delete", () => deleteBill(projectId, bill.id), "Draft deleted")}>
+                <button type="button" className="inline-flex h-9 items-center rounded-md bg-destructive px-4 text-sm font-medium text-white transition-opacity hover:opacity-90 pointer-coarse:h-11 dark:text-[#1c1a18]" onClick={() => run("delete", () => deleteBill(projectId, bill.id), "Draft deleted")}>
                   Confirm Delete
                 </button>
                 <button type="button" className={link} onClick={() => setConfirming(false)}>
@@ -155,7 +155,7 @@ export function RefreshMoney({ projectId }: { projectId: string }) {
   return (
     <button
       type="button"
-      className="inline-flex h-9 items-center rounded-full border border-input bg-card px-4 font-medium transition-colors hover:border-foreground disabled:text-muted-foreground pointer-coarse:h-11"
+      className="inline-flex h-9 items-center rounded-md border border-input bg-card px-4 font-medium transition-colors hover:border-foreground disabled:text-muted-foreground pointer-coarse:h-11"
       disabled={busy}
       onClick={async () => {
         setBusy(true);

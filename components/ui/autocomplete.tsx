@@ -161,7 +161,7 @@ export function Autocomplete({ value, onValueChange, onPick, onEnter, suggestion
         role="listbox"
         aria-label={listLabel}
         hidden={!open}
-        className="absolute inset-x-0 top-full z-50 mt-1.5 max-h-[min(26rem,60vh)] overflow-y-auto overscroll-contain rounded-2xl bg-popover p-1.5 text-popover-foreground shadow-[var(--shadow-lift)] ring-1 ring-foreground/10"
+        className="absolute inset-x-0 top-full z-50 mt-1.5 max-h-[min(26rem,60vh)] overflow-y-auto overscroll-contain rounded-lg bg-popover p-1.5 text-popover-foreground shadow-[var(--shadow-lift)] ring-1 ring-foreground/10"
       >
         {open
           ? groups.map(({ group, entries }, g) => (
@@ -182,7 +182,7 @@ export function Autocomplete({ value, onValueChange, onPick, onEnter, suggestion
                       onPointerDown={(e) => e.preventDefault()}
                       onPointerMove={() => i !== current && setActive(i)}
                       onClick={() => pick(s)}
-                      className={cn("flex min-h-11 cursor-pointer select-none items-center gap-3 rounded-xl px-3 py-1.5 text-sm transition-colors", i === current ? "bg-muted" : "hover:bg-muted/60")}
+                      className={cn("flex min-h-11 cursor-pointer select-none items-center gap-3 rounded-md px-3 py-1.5 text-sm transition-colors", i === current ? "bg-muted" : "hover:bg-muted/60")}
                     >
                       {s.image !== undefined ? (
                         s.image ? (
@@ -192,7 +192,7 @@ export function Autocomplete({ value, onValueChange, onPick, onEnter, suggestion
                           <span aria-hidden className="size-10 shrink-0 rounded-lg bg-muted" />
                         )
                       ) : s.icon ? (
-                        <span aria-hidden className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-background ring-1 ring-foreground/[0.06]">
+                        <span aria-hidden className="flex size-8 shrink-0 items-center justify-center rounded-md bg-background ring-1 ring-foreground/[0.06]">
                           <s.icon aria-hidden className="size-4 text-muted-foreground" strokeWidth={1.7} />
                         </span>
                       ) : null}

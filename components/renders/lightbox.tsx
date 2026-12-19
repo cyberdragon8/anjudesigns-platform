@@ -18,7 +18,7 @@ export function Lightbox({ src, label, children }: { src: string; label: string;
           type="button"
           aria-label={`Enlarge: ${label}`}
           title="Enlarge"
-          className="absolute right-2 top-2 flex size-9 cursor-zoom-in items-center justify-center rounded-lg bg-background/90 text-foreground shadow-sm ring-1 ring-foreground/10 transition-opacity hover:bg-background focus-visible:opacity-100 pointer-coarse:size-11 pointer-fine:opacity-0 pointer-fine:group-hover:opacity-100"
+          className="absolute right-2 top-2 flex size-9 cursor-zoom-in items-center justify-center rounded-md bg-background/90 text-foreground shadow-sm ring-1 ring-foreground/10 transition-opacity hover:bg-background focus-visible:opacity-100 pointer-coarse:size-11 pointer-fine:opacity-0 pointer-fine:group-hover:opacity-100"
           onClick={() => dialog.current?.showModal()}
         >
           <Maximize2 aria-hidden className="size-4" strokeWidth={1.8} />
@@ -32,7 +32,7 @@ export function Lightbox({ src, label, children }: { src: string; label: string;
           if (e.target === e.currentTarget) dialog.current?.close();
         }}
       >
-        <button type="button" className="absolute right-3 top-3 inline-flex h-11 items-center gap-2 rounded-full bg-white/10 px-4 text-sm font-medium text-white hover:bg-white/20" onClick={() => dialog.current?.close()}>
+        <button type="button" className="absolute right-3 top-3 inline-flex h-11 items-center gap-2 rounded-md bg-white/10 px-4 text-sm font-medium text-white hover:bg-white/20" onClick={() => dialog.current?.close()}>
           <X aria-hidden className="size-4" />
           Close
         </button>

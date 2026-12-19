@@ -75,7 +75,7 @@ export function TableScroll({ children, tall, label }: { children: ReactNode; ta
 }
 
 /** A quiet button for the top of a page or a panel: one height everywhere, 44px on touch screens. */
-export const actionButton = "inline-flex h-10 items-center gap-2 rounded-full px-4 text-sm font-medium ring-1 ring-inset ring-foreground/15 transition-colors hover:bg-card hover:ring-foreground/35 pointer-coarse:h-11 print:hidden";
+export const actionButton = "inline-flex h-10 items-center gap-2 rounded-md px-4 text-sm font-medium ring-1 ring-inset ring-foreground/15 transition-colors hover:bg-card hover:ring-foreground/35 pointer-coarse:h-11 print:hidden";
 
 /** The link under a table that has been cut short, and the way back. */
 export function ShowAll({ href, less, shown, total, noun }: { href: string; less: string; shown: number; total: number; noun: string }) {
@@ -100,7 +100,7 @@ export function SectionNav({ label, items }: { label: string; items: SectionLink
       <ul className="flex w-max items-center gap-1.5 text-sm">
         {items.map((item) => (
           <li key={item.href}>
-            <a href={item.href} className={cn("inline-flex h-9 items-center rounded-full px-3.5 whitespace-nowrap transition-colors hover:bg-card hover:ring-1 hover:ring-foreground/10 pointer-coarse:h-11", item.page ? "font-medium underline underline-offset-4" : "text-muted-foreground hover:text-foreground")}>
+            <a href={item.href} className={cn("inline-flex h-9 items-center rounded-md px-3.5 whitespace-nowrap transition-colors hover:bg-card hover:ring-1 hover:ring-foreground/10 pointer-coarse:h-11", item.page ? "font-medium underline underline-offset-4" : "text-muted-foreground hover:text-foreground")}>
               {item.label}
             </a>
           </li>

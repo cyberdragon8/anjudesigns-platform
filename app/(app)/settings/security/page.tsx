@@ -99,7 +99,7 @@ export default async function SecurityPage() {
           <ul className="mt-4 grid gap-2">
             {checks.map((c) => (
               <li key={c.title}>
-                <a href={c.href ?? "#"} className={cn("flex items-start gap-3 rounded-xl px-3 py-2.5 transition-colors", c.href ? "hover:bg-muted" : "pointer-events-none")}>
+                <a href={c.href ?? "#"} className={cn("flex items-start gap-3 rounded-md px-3 py-2.5 transition-colors", c.href ? "hover:bg-muted" : "pointer-events-none")}>
                   <span aria-hidden className={cn("mt-0.5 flex size-6 shrink-0 items-center justify-center rounded-full", c.ok ? "bg-sage/15 text-sage" : "bg-ochre/15 text-ochre")}>
                     {c.ok ? <Check className="size-3.5" strokeWidth={2.4} /> : <AlertTriangle className="size-3.5" strokeWidth={2} />}
                   </span>

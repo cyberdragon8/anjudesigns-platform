@@ -14,7 +14,7 @@ export function IconButton({ label, children, className, ...props }: { label: st
             type="button"
             aria-label={label}
             className={cn(
-              "inline-flex size-8 shrink-0 items-center justify-center rounded-lg text-muted-foreground transition-colors outline-none hover:bg-muted hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50 disabled:pointer-events-none disabled:opacity-40 aria-expanded:bg-muted aria-expanded:text-foreground pointer-coarse:size-11 [&_svg]:size-4",
+              "inline-flex size-8 shrink-0 items-center justify-center rounded-md text-muted-foreground transition-colors outline-none hover:bg-muted hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50 disabled:pointer-events-none disabled:opacity-40 aria-expanded:bg-muted aria-expanded:text-foreground pointer-coarse:size-11 [&_svg]:size-4",
               className,
             )}
             {...props}

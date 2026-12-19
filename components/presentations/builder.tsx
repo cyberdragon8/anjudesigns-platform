@@ -170,7 +170,7 @@ export function SectionsList({ presentationId, sections }: { presentationId: str
                   <label className="text-[13px] font-medium" htmlFor={`reply-${section.id}`}>
                     Your Reply
                   </label>
-                  <textarea id={`reply-${section.id}`} rows={2} maxLength={2000} value={reply} onChange={(e) => setReply(e.target.value)} className="w-full rounded-xl border border-input bg-card p-3 text-sm" />
+                  <textarea id={`reply-${section.id}`} rows={2} maxLength={2000} value={reply} onChange={(e) => setReply(e.target.value)} className="w-full rounded-md border border-input bg-card p-3 text-sm" />
                   <FormError message={error} />
                   <div className={formActions}>
                     <Button type="submit" variant="outline">

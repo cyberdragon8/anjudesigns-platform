@@ -118,7 +118,7 @@ export function RequestEmailForm({ requestId, projectId, initial, isOrder }: { r
             <>
               <button
                 type="button"
-                className="inline-flex h-9 items-center rounded-full bg-destructive px-4 text-sm font-medium text-white transition-opacity hover:opacity-90 pointer-coarse:h-11 dark:text-[#1c1a18]"
+                className="inline-flex h-9 items-center rounded-md bg-destructive px-4 text-sm font-medium text-white transition-opacity hover:opacity-90 pointer-coarse:h-11 dark:text-[#1c1a18]"
                 onClick={async () => {
                   const result = await deleteDraftRequest(requestId).catch(() => null);
                   if (!result?.ok) return void toast.error(genericFailure);
@@ -170,7 +170,7 @@ export function LineStatusSelect({ requestId, lineId, label, status, note, statu
         <label htmlFor={id} className="sr-only">
           Status
         </label>
-        <select id={id} value={value} onChange={(e) => setValue(e.target.value as LineStatus)} className="h-10 rounded-xl border border-input bg-card px-3 text-sm pointer-coarse:h-11">
+        <select id={id} value={value} onChange={(e) => setValue(e.target.value as LineStatus)} className="h-10 rounded-md border border-input bg-card px-3 text-sm pointer-coarse:h-11">
           {statuses.map((s) => (
             <option key={s} value={s}>
               {lineStatusLabels[s]}
@@ -182,7 +182,7 @@ export function LineStatusSelect({ requestId, lineId, label, status, note, statu
         <label htmlFor={`${id}-note`} className="sr-only">
           Note
         </label>
-        <input id={`${id}-note`} value={text} maxLength={300} onChange={(e) => setText(e.target.value)} placeholder="Note, for example 6 weeks" className="h-10 w-full rounded-xl border border-input bg-card px-3 text-sm pointer-coarse:h-11" />
+        <input id={`${id}-note`} value={text} maxLength={300} onChange={(e) => setText(e.target.value)} placeholder="Note, for example 6 weeks" className="h-10 w-full rounded-md border border-input bg-card px-3 text-sm pointer-coarse:h-11" />
       </div>
       <Button type="submit" variant="outline" disabled={busy || !dirty}>
         {busy ? "Saving" : "Save"}

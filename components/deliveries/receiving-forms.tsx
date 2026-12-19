@@ -133,9 +133,9 @@ export function ReceiveLine({ projectId, lineId, uploadPrefix, label, outstandin
               {files.length ? (
                 <ul aria-label="Photos to add" className="flex flex-wrap gap-2">
                   {files.map((file, i) => (
-                    <li key={`${file.name}-${i}`} className="inline-flex items-center gap-1 rounded-full bg-card py-1 pl-3 pr-1 text-sm ring-1 ring-foreground/10">
+                    <li key={`${file.name}-${i}`} className="inline-flex items-center gap-1 rounded-md bg-card py-1 pl-3 pr-1 text-sm ring-1 ring-foreground/10">
                       <span className="max-w-[10rem] truncate">{file.name}</span>
-                      <button type="button" className="flex size-11 items-center justify-center rounded-full hover:bg-muted pointer-fine:size-7" onClick={() => setFiles(files.filter((_, j) => j !== i))}>
+                      <button type="button" className="flex size-11 items-center justify-center rounded-md hover:bg-muted pointer-fine:size-7" onClick={() => setFiles(files.filter((_, j) => j !== i))}>
                         <X aria-hidden className="size-3.5" strokeWidth={2} />
                         <span className="sr-only">Remove {file.name}</span>
                       </button>

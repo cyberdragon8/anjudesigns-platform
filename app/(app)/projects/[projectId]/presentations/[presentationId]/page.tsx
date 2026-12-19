@@ -81,7 +81,7 @@ export default async function PresentationPage({ params }: { params: Promise<{ p
           ) : (
             <p className="px-5 py-3 text-muted-foreground">No sections yet. Add the first one below.</p>
           )}
-          <div className="rounded-b-[0.875rem] border-t border-border/70 bg-background/50 px-5 pb-4 pt-4">
+          <div className="rounded-b-xl border-t border-border/70 bg-background/50 px-5 pb-4 pt-4">
             <h3 className="mb-3 font-sans text-[15px] font-semibold tracking-normal">Add a Section</h3>
             <AddSection presentationId={presentation.id} rooms={rooms.map((r) => ({ id: r.id, name: r.name }))} renders={renders.filter((r) => r.status === "ready").map((r) => ({ id: r.id, label: `${roomName(r.roomId)}, made ${formatTimestamp(r.createdAt)}` }))} />
           </div>

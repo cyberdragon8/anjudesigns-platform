@@ -22,7 +22,7 @@ export function BeforeAfter({ before, after, alt }: { before: string; after: str
   return (
     <div
       ref={box}
-      className="relative touch-pan-y select-none overflow-hidden bg-foreground/[0.04] shadow-[var(--shadow-lift)] sm:rounded-3xl"
+      className="relative touch-pan-y select-none overflow-hidden bg-foreground/[0.04] shadow-[var(--shadow-lift)] sm:rounded-2xl"
       onTouchStart={(e) => e.stopPropagation()}
       onTouchEnd={(e) => e.stopPropagation()}
       onPointerDown={(e) => {
@@ -40,10 +40,10 @@ export function BeforeAfter({ before, after, alt }: { before: string; after: str
       <img src={after} alt={alt} draggable={false} className="block h-auto w-full" />
       {/* eslint-disable-next-line @next/next/no-img-element -- private file served by our own route */}
       <img src={before} alt="The room as it is now" draggable={false} className="absolute inset-0 h-full w-full object-cover" style={{ clipPath: `inset(0 ${100 - pos}% 0 0)` }} />
-      <span aria-hidden className="pointer-events-none absolute left-3 top-3 rounded-full bg-black/60 px-3 py-1 text-xs font-medium text-white sm:left-5 sm:top-5">
+      <span aria-hidden className="pointer-events-none absolute left-3 top-3 rounded-md bg-black/60 px-3 py-1 text-xs font-medium text-white sm:left-5 sm:top-5">
         Before
       </span>
-      <span aria-hidden className="pointer-events-none absolute right-3 top-3 rounded-full bg-black/60 px-3 py-1 text-xs font-medium text-white sm:right-5 sm:top-5">
+      <span aria-hidden className="pointer-events-none absolute right-3 top-3 rounded-md bg-black/60 px-3 py-1 text-xs font-medium text-white sm:right-5 sm:top-5">
         After
       </span>
       <div aria-hidden className="pointer-events-none absolute inset-y-0 w-0.5 -translate-x-1/2 bg-white shadow-[0_0_0_1px_rgb(0_0_0/0.15)]" style={{ left: `${pos}%` }} />

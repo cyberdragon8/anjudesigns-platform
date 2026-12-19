@@ -13,14 +13,14 @@ export const formActions = "flex flex-wrap items-center gap-2";
 /** A label above a field that is not built with the shared form fields. */
 export const fieldLabel = "mb-1 block text-[13px] font-medium";
 /** A text field, select or date field that is not built with the shared form fields. */
-export const fieldInput = "h-10 w-full rounded-xl border border-input bg-card px-3 text-sm pointer-coarse:h-11";
+export const fieldInput = "h-10 w-full rounded-md border border-input bg-card px-3 text-sm pointer-coarse:h-11";
 /** A narrow field for a number, a date or an amount. */
 export const fieldNarrow = "sm:max-w-40";
 /** Cancel, and other second actions beside a main button. */
-export const secondAction = "inline-flex h-9 items-center rounded-full px-4 text-sm font-medium ring-1 ring-inset ring-foreground/15 transition-colors hover:ring-foreground/35 pointer-coarse:h-11";
+export const secondAction = "inline-flex h-9 items-center rounded-md px-4 text-sm font-medium ring-1 ring-inset ring-foreground/15 transition-colors hover:ring-foreground/35 pointer-coarse:h-11";
 /** A row action shown as an icon. Give it a title (the tooltip) and an aria-label. */
-export const iconAction = "flex size-9 shrink-0 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-muted hover:text-foreground pointer-coarse:size-11";
-export const iconActionDanger = "flex size-9 shrink-0 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-destructive/10 hover:text-destructive pointer-coarse:size-11";
+export const iconAction = "flex size-9 shrink-0 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-muted hover:text-foreground pointer-coarse:size-11";
+export const iconActionDanger = "flex size-9 shrink-0 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-destructive/10 hover:text-destructive pointer-coarse:size-11";
 /** A row action shown as words. */
 export const textAction = "text-sm font-medium underline decoration-foreground/25 underline-offset-4 transition-colors hover:decoration-foreground";
 /** A small picture at the start of a row. */

@@ -31,7 +31,7 @@ export type TeamRow = {
   sessions: number;
 };
 
-const link = "inline-flex h-8 items-center rounded-full px-3 text-xs font-medium ring-1 ring-inset ring-foreground/15 transition-colors hover:bg-muted hover:ring-foreground/30 pointer-coarse:h-11 disabled:opacity-50";
+const link = "inline-flex h-8 items-center rounded-md px-3 text-xs font-medium ring-1 ring-inset ring-foreground/15 transition-colors hover:bg-muted hover:ring-foreground/30 pointer-coarse:h-11 disabled:opacity-50";
 const cols = "xl:grid-cols-[minmax(0,2fr)_minmax(10.5rem,1.1fr)_minmax(0,0.75fr)_minmax(0,0.9fr)_minmax(0,1.7fr)_minmax(0,0.7fr)_auto]";
 const statusTone: Record<MemberStatus, "good" | "brand" | "neutral"> = { active: "good", invited: "brand", inactive: "neutral" };
 
@@ -60,7 +60,7 @@ export function RoleSelect({ membershipId, name, role, disabled, onError }: { me
         id={id}
         value={role}
         disabled={disabled}
-        className="h-9 w-full max-w-52 rounded-full border border-input bg-card px-3.5 text-[13.5px] disabled:bg-muted/50 disabled:text-muted-foreground pointer-coarse:h-11"
+        className="h-9 w-full max-w-52 rounded-md border border-input bg-card px-3.5 text-[13.5px] disabled:bg-muted/50 disabled:text-muted-foreground pointer-coarse:h-11"
         onChange={async (e) => {
           onError(null);
           const result = await changeTeamRole(membershipId, e.target.value).catch(() => null);
@@ -157,12 +157,12 @@ function Member({ member }: { member: TeamRow }) {
 
       <Cell label="Security">
         <span className="inline-flex items-center gap-3 text-[13px]">
-          <span title={member.passkeys === 1 ? "1 passkey" : `${member.passkeys} passkeys`} className={cn("inline-flex items-center gap-1.5 rounded-full px-2 py-0.5", member.passkeys ? "bg-sage/12 text-sage" : "bg-muted text-muted-foreground")}>
+          <span title={member.passkeys === 1 ? "1 passkey" : `${member.passkeys} passkeys`} className={cn("inline-flex items-center gap-1.5 rounded-md px-2 py-0.5", member.passkeys ? "bg-sage/12 text-sage" : "bg-muted text-muted-foreground")}>
             <KeyRound aria-hidden className="size-3.5" strokeWidth={1.8} />
             {member.passkeys}
             <span className="sr-only">{member.passkeys === 1 ? " passkey" : " passkeys"}</span>
           </span>
-          <span title={member.sessions === 1 ? "1 device signed in" : `${member.sessions} devices signed in`} className="inline-flex items-center gap-1.5 rounded-full bg-muted px-2 py-0.5 text-muted-foreground">
+          <span title={member.sessions === 1 ? "1 device signed in" : `${member.sessions} devices signed in`} className="inline-flex items-center gap-1.5 rounded-md bg-muted px-2 py-0.5 text-muted-foreground">
             <MonitorSmartphone aria-hidden className="size-3.5" strokeWidth={1.8} />
             {member.sessions}
             <span className="sr-only">{member.sessions === 1 ? " device signed in" : " devices signed in"}</span>
@@ -174,7 +174,7 @@ function Member({ member }: { member: TeamRow }) {
         <Link
           href={href}
           aria-label={`Open ${member.name}`}
-          className="flex size-10 items-center justify-center rounded-xl text-muted-foreground transition-colors hover:bg-muted hover:text-foreground pointer-coarse:size-11"
+          className="flex size-10 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-muted hover:text-foreground pointer-coarse:size-11"
         >
           <ChevronRight aria-hidden className="size-5" />
         </Link>

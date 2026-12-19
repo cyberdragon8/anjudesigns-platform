@@ -16,7 +16,7 @@ export const instant = false;
 
 export const metadata: Metadata = { title: "Leads" };
 
-const primaryLink = "inline-flex h-10 items-center gap-2 rounded-full bg-primary px-5 font-medium text-primary-foreground shadow-sm transition-colors hover:bg-primary/85 pointer-coarse:h-11";
+const primaryLink = "inline-flex h-10 items-center gap-2 rounded-md bg-primary px-5 font-medium text-primary-foreground shadow-sm transition-colors hover:bg-primary/85 pointer-coarse:h-11";
 
 export default async function LeadsPage({ searchParams }: { searchParams: Promise<{ view?: string }> }) {
   const [ctx, { view }] = await Promise.all([requirePermission("projects.manage"), searchParams]);

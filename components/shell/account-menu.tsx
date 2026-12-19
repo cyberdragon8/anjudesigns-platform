@@ -17,7 +17,7 @@ type Props = { userName: string; email: string; initials: string; roleLabel: str
 export function AccountMenu({ userName, email, initials, roleLabel, studioName, collapsed }: Props) {
   const [open, setOpen] = useState(false);
   const close = () => setOpen(false);
-  const item = "flex h-10 items-center gap-3 rounded-lg px-2.5 text-[14px] text-foreground/85 transition-colors hover:bg-muted hover:text-foreground pointer-coarse:h-11";
+  const item = "flex h-10 items-center gap-3 rounded-md px-2.5 text-[14px] text-foreground/85 transition-colors hover:bg-muted hover:text-foreground pointer-coarse:h-11";
 
   return (
     <Popover open={open} onOpenChange={setOpen}>
@@ -25,7 +25,7 @@ export function AccountMenu({ userName, email, initials, roleLabel, studioName, 
         aria-label={`Account menu for ${userName}`}
         title={collapsed ? `${userName}, ${roleLabel}` : undefined}
         className={cn(
-          "group flex items-center rounded-xl text-left transition-colors hover:bg-sidebar-accent aria-expanded:bg-sidebar-accent",
+          "group flex items-center rounded-md text-left transition-colors hover:bg-sidebar-accent aria-expanded:bg-sidebar-accent",
           collapsed ? "size-11 justify-center" : "w-full gap-3 px-2 py-2",
         )}
       >
@@ -42,7 +42,7 @@ export function AccountMenu({ userName, email, initials, roleLabel, studioName, 
           </>
         )}
       </PopoverTrigger>
-      <PopoverContent side="right" align="end" sideOffset={12} className="w-72 gap-0 rounded-2xl p-1.5 shadow-lg">
+      <PopoverContent side="right" align="end" sideOffset={12} className="w-72 gap-0 rounded-lg p-1.5 shadow-lg">
         <div className="flex items-center gap-3 px-2.5 pb-3 pt-2.5">
           <span aria-hidden className="avatar flex size-10 shrink-0 items-center justify-center rounded-full font-heading text-[16px] text-white">
             {initials}

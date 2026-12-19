@@ -98,10 +98,10 @@ export function PresenterBar({ live, followers, screenText, showJoin, onToggleJo
         </span>
       </div>
       <div className="flex items-center gap-2">
-        <button type="button" onClick={onToggleJoin} aria-expanded={showJoin} className="min-h-11 rounded-full px-4 text-sm font-medium underline-offset-4 hover:underline">
+        <button type="button" onClick={onToggleJoin} aria-expanded={showJoin} className="min-h-11 rounded-md px-4 text-sm font-medium underline-offset-4 hover:underline">
           {showJoin ? "Hide Join Code" : "Show Join Code"}
         </button>
-        <button type="button" onClick={onEnd} disabled={ending} className="min-h-11 rounded-full bg-background px-5 text-sm font-medium text-foreground transition-opacity hover:opacity-90 disabled:opacity-60">
+        <button type="button" onClick={onEnd} disabled={ending} className="min-h-11 rounded-md bg-background px-5 text-sm font-medium text-foreground transition-opacity hover:opacity-90 disabled:opacity-60">
           {ending ? "Ending" : "End Session"}
         </button>
       </div>
@@ -113,7 +113,7 @@ export function PresenterBar({ live, followers, screenText, showJoin, onToggleJo
 export function JoinCard({ live, followers, onHide }: { live: LiveProps; followers: number; onHide: () => void }) {
   const headingId = useId();
   return (
-    <aside aria-labelledby={headingId} className="rise fixed bottom-24 right-4 z-30 w-[min(22rem,calc(100vw-2rem))] rounded-3xl bg-card p-6 shadow-[var(--shadow-lift)] ring-1 ring-foreground/[0.08] sm:right-8 lg:w-[26rem] lg:p-8">
+    <aside aria-labelledby={headingId} className="rise fixed bottom-24 right-4 z-30 w-[min(22rem,calc(100vw-2rem))] rounded-2xl bg-card p-6 shadow-[var(--shadow-lift)] ring-1 ring-foreground/[0.08] sm:right-8 lg:w-[26rem] lg:p-8">
       <h2 id={headingId} className="font-heading text-[1.9rem] leading-tight lg:text-[2.4rem]">
         Follow Along on Your Phone
       </h2>

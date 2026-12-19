@@ -179,7 +179,7 @@ export default async function ClientPage({ params }: { params: Promise<{ clientI
             </div>
           </div>
           <div className="flex flex-wrap items-center gap-2.5 text-sm">
-            <Link href={`/projects/new?client=${client.id}`} className="inline-flex h-10 items-center gap-2 rounded-full bg-primary px-5 font-medium text-primary-foreground pointer-coarse:h-11">
+            <Link href={`/projects/new?client=${client.id}`} className="inline-flex h-10 items-center gap-2 rounded-md bg-primary px-5 font-medium text-primary-foreground pointer-coarse:h-11">
               New Project
             </Link>
             <HelpLink route="/clients/[clientId]" />
@@ -240,7 +240,7 @@ export default async function ClientPage({ params }: { params: Promise<{ clientI
                 {proposalRows.map((r) => (
                   <PanelRow key={r.key} className="items-start">
                     <span className="flex min-w-0 items-start gap-3">
-                      <span aria-hidden className="mt-0.5 flex size-9 shrink-0 items-center justify-center rounded-xl bg-background text-brand ring-1 ring-foreground/[0.06]">
+                      <span aria-hidden className="mt-0.5 flex size-9 shrink-0 items-center justify-center rounded-md bg-background text-brand ring-1 ring-foreground/[0.06]">
                         <r.icon className="size-4" strokeWidth={1.7} />
                       </span>
                       <span className="min-w-0">

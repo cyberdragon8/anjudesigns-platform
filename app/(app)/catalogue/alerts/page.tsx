@@ -15,7 +15,7 @@ export const instant = false;
 
 export const metadata: Metadata = { title: "Price and Stock Alerts" };
 
-const chip = "inline-flex h-10 items-center rounded-full px-4 text-sm font-medium ring-1 ring-inset ring-foreground/15 transition-colors hover:ring-foreground/35 aria-[current]:bg-foreground aria-[current]:text-background aria-[current]:ring-foreground pointer-coarse:h-11";
+const chip = "inline-flex h-10 items-center rounded-md px-4 text-sm font-medium ring-1 ring-inset ring-foreground/15 transition-colors hover:ring-foreground/35 aria-[current]:bg-foreground aria-[current]:text-background aria-[current]:ring-foreground pointer-coarse:h-11";
 
 export default async function AlertsPage({ searchParams }: { searchParams: Promise<{ show?: string }> }) {
   const ctx = await requirePermission("projects.manage");

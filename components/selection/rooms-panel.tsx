@@ -74,7 +74,7 @@ export function RoomsPanel({ item }: { item: ItemView }) {
                   value={text}
                   onFocus={(e) => e.target.select()}
                   onChange={(e) => setDraft((d) => ({ ...d, [room.id]: e.target.value }))}
-                  className="h-9 w-14 rounded-lg border border-input bg-background text-center text-sm outline-none focus:border-ring focus:ring-3 focus:ring-ring/40 pointer-coarse:h-11"
+                  className="h-9 w-14 rounded-md border border-input bg-background text-center text-sm outline-none focus:border-ring focus:ring-3 focus:ring-ring/40 pointer-coarse:h-11"
                 />
               </span>
             </li>

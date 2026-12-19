@@ -16,7 +16,7 @@ import { templateSchema, type TemplateInput } from "@/lib/validation/sourcing";
 import { TemplateFields } from "./save-template";
 import { SimilarResults } from "./similar-results";
 
-const selectClass = "h-11 w-full rounded-xl border border-input bg-card px-3.5 text-sm";
+const selectClass = "h-11 w-full rounded-md border border-input bg-card px-3.5 text-sm";
 
 type Applied = { projectId: string; roomName: string; added: number; options: number; kept: number; skipped: number; skippedItems: TemplateSkip[] };
 

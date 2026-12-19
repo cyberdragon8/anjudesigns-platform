@@ -27,7 +27,7 @@ export default async function RemindersPage() {
   return (
     <>
       <PageHeader title="Payment Reminders" intro="Polite reminders for client invoices, sent for you on a schedule you control, and never on a weekend or a public holiday." route="/finance/reminders">
-        <Link href="/finance" className="inline-flex h-11 items-center rounded-full px-4 ring-1 ring-foreground/10 transition-colors hover:bg-card pointer-fine:h-10">
+        <Link href="/finance" className="inline-flex h-11 items-center rounded-md px-4 ring-1 ring-foreground/10 transition-colors hover:bg-card pointer-fine:h-10">
           Back to Finance
         </Link>
       </PageHeader>

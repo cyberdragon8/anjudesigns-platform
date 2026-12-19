@@ -44,7 +44,7 @@ export default async function RenderPage({ params }: { params: Promise<{ project
       <SectionHeader back={{ href: list, label: "Back to Renders" }} title={`${room?.name ?? "Room"} Render`} intro={`Made ${formatTimestamp(render.createdAt)}`} route="/projects/[projectId]/renders/[renderId]" />
 
       {render.status === "generating" ? (
-        <div role="status" className="rise relative mb-5 max-w-2xl overflow-hidden rounded-[0.875rem] bg-card p-5 shadow-[var(--shadow-soft)] ring-1 ring-foreground/[0.06]">
+        <div role="status" className="rise relative mb-5 max-w-2xl overflow-hidden rounded-xl bg-card p-5 shadow-[var(--shadow-soft)] ring-1 ring-foreground/[0.06]">
           <h2 className="text-xl">Making Your Render</h2>
           <p className="mt-1.5 text-sm leading-relaxed text-muted-foreground">This takes about a minute. The page updates by itself, and you can leave and come back.</p>
           <div className="mt-4 h-1.5 w-full overflow-hidden rounded-full bg-muted">
@@ -54,7 +54,7 @@ export default async function RenderPage({ params }: { params: Promise<{ project
       ) : null}
 
       {render.status === "failed" ? (
-        <div role="alert" className="rise mb-5 max-w-2xl rounded-[0.875rem] bg-card p-5 shadow-[var(--shadow-soft)] ring-1 ring-destructive/20">
+        <div role="alert" className="rise mb-5 max-w-2xl rounded-xl bg-card p-5 shadow-[var(--shadow-soft)] ring-1 ring-destructive/20">
           <h2 className="text-xl">This Render Could Not Be Made</h2>
           <p className="mt-1.5 text-sm">{render.error ?? "Something went wrong."}</p>
           <p className="mt-1 text-sm text-muted-foreground">Use Make Another Version below to try again.</p>
@@ -152,7 +152,7 @@ export default async function RenderPage({ params }: { params: Promise<{ project
             <a
               href={`/api/renders/${render.id}/image`}
               download={`${(room?.name ?? "room").replace(/\W+/g, "-")}-render.png`}
-              className="inline-flex h-10 items-center justify-center gap-2 rounded-full bg-primary px-5 text-sm font-medium text-primary-foreground pointer-coarse:h-11"
+              className="inline-flex h-10 items-center justify-center gap-2 rounded-md bg-primary px-5 text-sm font-medium text-primary-foreground pointer-coarse:h-11"
             >
               <Download aria-hidden className="size-4" />
               Download the Render

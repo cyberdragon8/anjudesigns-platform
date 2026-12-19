@@ -206,7 +206,7 @@ export function FormSummary({ title, items, note }: { title: string; items: { la
 }
 
 const lines = (value: string | undefined) => (value ?? "").split("\n").map((line) => line.trim()).filter(Boolean);
-const iconButton = "flex size-9 shrink-0 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-muted hover:text-foreground disabled:pointer-events-none disabled:opacity-35 pointer-coarse:size-11";
+const iconButton = "flex size-9 shrink-0 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-muted hover:text-foreground disabled:pointer-events-none disabled:opacity-35 pointer-coarse:size-11";
 
 /**
  * A list kept as one item per line, edited as rows that can be added, removed and put in order. The value saved

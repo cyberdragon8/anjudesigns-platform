@@ -74,7 +74,7 @@ export function InboxBell({ count: initialCount, placement, className }: { count
         aria-label={label}
         title={label}
         className={cn(
-          "relative flex shrink-0 items-center justify-center rounded-lg transition-colors",
+          "relative flex shrink-0 items-center justify-center rounded-md transition-colors",
           placement === "sidebar"
             ? "size-9 text-sidebar-foreground/55 hover:bg-sidebar-accent hover:text-sidebar-foreground aria-expanded:bg-sidebar-accent aria-expanded:text-sidebar-foreground pointer-coarse:size-11"
             : "size-11 text-sidebar-foreground/80 hover:bg-sidebar-accent",
@@ -92,7 +92,7 @@ export function InboxBell({ count: initialCount, placement, className }: { count
         side={placement === "sidebar" ? "right" : "bottom"}
         align={placement === "sidebar" ? "start" : "end"}
         sideOffset={8}
-        className="w-[min(25rem,calc(100vw-1.5rem))] gap-0 rounded-2xl p-0 shadow-lg"
+        className="w-[min(25rem,calc(100vw-1.5rem))] gap-0 rounded-lg p-0 shadow-lg"
       >
         <div className="flex items-center justify-between gap-3 border-b border-border/70 px-4 py-3">
           <PopoverTitle className="font-heading text-[1.35rem] font-normal leading-tight">Needs You</PopoverTitle>
@@ -125,14 +125,14 @@ export function InboxBell({ count: initialCount, placement, className }: { count
             type="button"
             onClick={markAll}
             disabled={marking}
-            className="inline-flex h-9 items-center rounded-full px-3.5 text-[13px] font-medium text-foreground/80 transition-colors hover:bg-muted hover:text-foreground disabled:opacity-50 pointer-coarse:h-11"
+            className="inline-flex h-9 items-center rounded-md px-3.5 text-[13px] font-medium text-foreground/80 transition-colors hover:bg-muted hover:text-foreground disabled:opacity-50 pointer-coarse:h-11"
           >
             {marking ? "Marking..." : "Mark All as Seen"}
           </button>
           <Link
             href="/inbox"
             onClick={() => setOpen(false)}
-            className="inline-flex h-9 items-center rounded-full bg-primary px-4 text-[13px] font-medium text-primary-foreground transition-colors hover:bg-primary/85 pointer-coarse:h-11"
+            className="inline-flex h-9 items-center rounded-md bg-primary px-4 text-[13px] font-medium text-primary-foreground transition-colors hover:bg-primary/85 pointer-coarse:h-11"
           >
             Open Inbox
           </Link>

@@ -76,7 +76,7 @@ export function InboxItemLink({ item, when, unread, compact, onNavigate }: { ite
       onClick={onNavigate}
       className={cn(
         "group flex min-w-0 items-start gap-3.5 transition-colors hover:bg-muted/60 focus-visible:bg-muted/60 focus-visible:outline-none",
-        compact ? "rounded-xl px-2.5 py-2.5" : "px-6 py-4 sm:px-8",
+        compact ? "rounded-md px-2.5 py-2.5" : "px-6 py-4 sm:px-8",
       )}
     >
       <span

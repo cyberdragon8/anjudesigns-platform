@@ -40,7 +40,7 @@ export function HelpSearch({ articles }: { articles: HelpArticle[] }) {
           suggestions={(q) => rankSuggestions(articles, q, (a) => [a.title, ...a.keywords], 6).map((a) => ({ id: a.slug, label: a.title, detail: a.category }))}
           listLabel="Article titles"
           placeholder="Search help, for example sign in or logo"
-          className="h-14 rounded-full bg-card pl-13 text-base shadow-[var(--shadow-soft)]"
+          className="h-14 rounded-md bg-card pl-13 text-base shadow-[var(--shadow-soft)]"
         />
       </div>
       <p role="status" className="mt-3 px-1 text-sm text-muted-foreground">

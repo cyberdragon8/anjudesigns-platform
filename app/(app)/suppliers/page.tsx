@@ -17,7 +17,7 @@ export const instant = false;
 
 export const metadata: Metadata = { title: "Suppliers" };
 
-const primaryLink = "inline-flex h-10 items-center gap-2 rounded-full bg-primary px-5 text-sm font-medium text-primary-foreground pointer-coarse:h-11";
+const primaryLink = "inline-flex h-10 items-center gap-2 rounded-md bg-primary px-5 text-sm font-medium text-primary-foreground pointer-coarse:h-11";
 
 // The start of a window of recent days, for this week's figures.
 function daysAgo(days: number) {

@@ -37,7 +37,7 @@ export default async function PreviewTermsPage({ searchParams }: { searchParams:
             key={t}
             href={`/settings/proposals/preview?type=${t}`}
             aria-current={t === type ? "page" : undefined}
-            className={cn("inline-flex h-10 items-center rounded-full px-4 text-sm font-medium ring-1 ring-inset pointer-coarse:h-11", t === type ? "bg-foreground text-background ring-foreground" : "bg-card ring-foreground/15 hover:ring-foreground/35")}
+            className={cn("inline-flex h-10 items-center rounded-md px-4 text-sm font-medium ring-1 ring-inset pointer-coarse:h-11", t === type ? "bg-foreground text-background ring-foreground" : "bg-card ring-foreground/15 hover:ring-foreground/35")}
           >
             {proposalTypeLabels[t]}
           </Link>

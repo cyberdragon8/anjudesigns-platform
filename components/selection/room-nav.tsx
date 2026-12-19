@@ -138,7 +138,7 @@ export function RoomRail({ rooms, active, collapsed, onCollapsed, label = "Rooms
                 goToRoom(room.id);
               }}
               className={cn(
-                "block rounded-lg outline-none transition-colors focus-visible:ring-3 focus-visible:ring-ring/50",
+                "block rounded-md outline-none transition-colors focus-visible:ring-3 focus-visible:ring-ring/50",
                 collapsed ? "px-1 py-1.5 pointer-coarse:flex pointer-coarse:min-h-11 pointer-coarse:flex-col pointer-coarse:justify-center" : "px-2.5 py-2",
                 current ? "bg-foreground/[0.07] text-foreground" : "text-muted-foreground hover:bg-foreground/[0.04] hover:text-foreground",
               )}
@@ -223,7 +223,7 @@ export function RoomStrip({ rooms, active, label = "Rooms", jumpLabel = "Jump to
         <select
           value={active ?? ""}
           onChange={(e) => goToRoom(e.target.value)}
-          className="h-9 max-w-[9.5rem] cursor-pointer truncate rounded-lg border border-input bg-card py-0 pr-7 pl-2.5 text-sm font-medium outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 pointer-coarse:h-11 sm:max-w-[12rem]"
+          className="h-9 max-w-[9.5rem] cursor-pointer truncate rounded-md border border-input bg-card py-0 pr-7 pl-2.5 text-sm font-medium outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 pointer-coarse:h-11 sm:max-w-[12rem]"
         >
           {rooms.map((room) => (
             <option key={room.id} value={room.id}>
@@ -250,7 +250,7 @@ export function RoomStrip({ rooms, active, label = "Rooms", jumpLabel = "Jump to
                       goToRoom(room.id);
                     }}
                     className={cn(
-                      "relative flex h-9 items-center rounded-lg px-2.5 text-sm whitespace-nowrap outline-none transition-colors focus-visible:ring-3 focus-visible:ring-ring/50 pointer-coarse:h-11",
+                      "relative flex h-9 items-center rounded-md px-2.5 text-sm whitespace-nowrap outline-none transition-colors focus-visible:ring-3 focus-visible:ring-ring/50 pointer-coarse:h-11",
                       current ? "bg-foreground/[0.07] font-semibold text-foreground" : "font-medium text-muted-foreground hover:text-foreground",
                     )}
                   >

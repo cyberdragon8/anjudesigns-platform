@@ -14,7 +14,7 @@ export const instant = false;
 
 export const metadata: Metadata = { title: "Variations" };
 
-const raise = "inline-flex h-9 items-center rounded-full bg-foreground px-4 text-sm font-medium text-background transition-opacity hover:opacity-90 pointer-coarse:h-11";
+const raise = "inline-flex h-9 items-center rounded-md bg-foreground px-4 text-sm font-medium text-background transition-opacity hover:opacity-90 pointer-coarse:h-11";
 
 export default async function VariationsPage({ params }: { params: Promise<{ projectId: string }> }) {
   const { ctx, project } = await loadProject(params);

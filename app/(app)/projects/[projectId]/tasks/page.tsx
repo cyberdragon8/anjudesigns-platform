@@ -54,9 +54,9 @@ export default async function TasksPage({ params, searchParams }: PageProps<"/pr
         route="/projects/[projectId]/tasks"
       />
 
-      <nav aria-label="Task views" className="rise mb-6 inline-flex rounded-full bg-muted p-1 text-sm">
+      <nav aria-label="Task views" className="rise mb-6 inline-flex rounded-lg bg-muted p-1 text-sm">
         {views.map((v) => (
-          <Link key={v.key} href={v.key === "list" ? base : `${base}?view=${v.key}`} aria-current={view === v.key ? "page" : undefined} className={cn("inline-flex h-11 items-center gap-2 rounded-full px-4 font-medium transition-colors pointer-fine:h-9", view === v.key ? "bg-card text-foreground shadow-[var(--shadow-soft)]" : "text-muted-foreground hover:text-foreground")}>
+          <Link key={v.key} href={v.key === "list" ? base : `${base}?view=${v.key}`} aria-current={view === v.key ? "page" : undefined} className={cn("inline-flex h-11 items-center gap-2 rounded-md px-4 font-medium transition-colors pointer-fine:h-9", view === v.key ? "bg-card text-foreground shadow-[var(--shadow-soft)]" : "text-muted-foreground hover:text-foreground")}>
             <v.icon aria-hidden className="size-4" strokeWidth={1.7} />
             {v.label}
           </Link>

@@ -19,8 +19,8 @@ import { InstallHint } from "./install-hint";
 import { RenderGallery } from "./render-gallery";
 
 const zone = "Australia/Brisbane";
-const solid = "inline-flex h-10 shrink-0 items-center rounded-full bg-foreground px-5 text-sm font-medium text-background transition-opacity hover:opacity-90 pointer-coarse:h-11";
-const quiet = "inline-flex h-10 shrink-0 items-center rounded-full px-5 text-sm font-medium ring-1 ring-inset ring-foreground/15 transition-colors hover:ring-foreground/35 pointer-coarse:h-11";
+const solid = "inline-flex h-10 shrink-0 items-center rounded-md bg-foreground px-5 text-sm font-medium text-background transition-opacity hover:opacity-90 pointer-coarse:h-11";
+const quiet = "inline-flex h-10 shrink-0 items-center rounded-md px-5 text-sm font-medium ring-1 ring-inset ring-foreground/15 transition-colors hover:ring-foreground/35 pointer-coarse:h-11";
 const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
 
 function greeting(now: Date) {
@@ -58,7 +58,7 @@ function StageTimeline({ timeline, targetDate }: { timeline: Timeline; targetDat
 
 function Hero({ name, picture }: { name: string; picture: NonNullable<Home["current"]>["hero"] }) {
   return (
-    <section aria-label="Your project" className="rise relative isolate overflow-hidden rounded-3xl bg-foreground text-background shadow-[var(--shadow-soft)]">
+    <section aria-label="Your project" className="rise relative isolate overflow-hidden rounded-2xl bg-foreground text-background shadow-[var(--shadow-soft)]">
       {picture ? (
         <>
           {/* eslint-disable-next-line @next/next/no-img-element -- served privately to people allowed to see the presentation */}
@@ -122,7 +122,7 @@ export async function ClientHome({ ctx, projectId, basePath }: { ctx: StudioCont
                   href={`${basePath}?project=${p.id}`}
                   aria-current={p.id === current.id ? "page" : undefined}
                   className={cn(
-                    "inline-flex min-h-11 items-center gap-2 rounded-full px-4 text-sm font-medium ring-1 ring-inset transition-colors",
+                    "inline-flex min-h-11 items-center gap-2 rounded-md px-4 text-sm font-medium ring-1 ring-inset transition-colors",
                     p.id === current.id ? "bg-foreground text-background ring-foreground" : "bg-card ring-foreground/15 hover:ring-foreground/35",
                   )}
                 >
@@ -216,7 +216,7 @@ export async function ClientHome({ ctx, projectId, basePath }: { ctx: StudioCont
               {current.designerName ? <p className="mt-1 text-[15px] text-muted-foreground">Your designer is {current.designerName}.</p> : null}
             </div>
             <div>
-              <a href="#messages" className="inline-flex h-10 items-center gap-2 rounded-full px-5 text-sm font-medium ring-1 ring-inset ring-foreground/15 transition-colors hover:ring-foreground/35 pointer-coarse:h-11">
+              <a href="#messages" className="inline-flex h-10 items-center gap-2 rounded-md px-5 text-sm font-medium ring-1 ring-inset ring-foreground/15 transition-colors hover:ring-foreground/35 pointer-coarse:h-11">
                 <MessageSquare aria-hidden className="size-4" strokeWidth={1.7} />
                 Message Your Designer
               </a>
@@ -233,7 +233,7 @@ export async function ClientHome({ ctx, projectId, basePath }: { ctx: StudioCont
           <ul className="grid gap-5 md:grid-cols-2">
             {current.presentations.map((p, i) => (
               <li key={p.id}>
-                <Link href={`/present/view/${p.id}`} className={`card-link group relative flex h-full min-h-56 flex-col justify-between gap-8 overflow-hidden rounded-3xl p-7 shadow-[var(--shadow-soft)] sm:p-9 ${i === 0 ? "bg-foreground text-background" : "bg-card ring-1 ring-foreground/[0.06]"}`}>
+                <Link href={`/present/view/${p.id}`} className={`card-link group relative flex h-full min-h-56 flex-col justify-between gap-8 overflow-hidden rounded-2xl p-7 shadow-[var(--shadow-soft)] sm:p-9 ${i === 0 ? "bg-foreground text-background" : "bg-card ring-1 ring-foreground/[0.06]"}`}>
                   {i === 0 ? <span aria-hidden className="pointer-events-none absolute inset-0 bg-[radial-gradient(110%_80%_at_0%_100%,rgb(176_72_43/0.5),transparent_60%)]" /> : null}
                   <span className="relative flex items-start justify-between gap-4">
                     <span className={`text-xs font-semibold uppercase tracking-[0.2em] ${i === 0 ? "text-background/75" : "text-brand"}`}>{p.waiting ? `${p.waiting} waiting for you` : p.decisions ? "All looked at" : "To look through"}</span>

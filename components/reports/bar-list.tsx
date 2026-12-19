@@ -34,7 +34,7 @@ export function BarList({ bars, label, accent = "slate", max, className }: { bar
         return (
           <li key={b.key} title={`${b.label}: ${b.display}`}>
             {b.href ? (
-              <Link href={b.href} className={cn(grid, "-mx-2 min-h-11 rounded-xl px-2 transition-colors hover:bg-muted/60")}>
+              <Link href={b.href} className={cn(grid, "-mx-2 min-h-11 rounded-md px-2 transition-colors hover:bg-muted/60")}>
                 {inner}
               </Link>
             ) : (

@@ -22,7 +22,7 @@ export const metadata: Metadata = { title: "Cash Flow Forecast" };
 
 type Search = { view?: string; project?: string; unsure?: string };
 
-const chip = (active: boolean) => cn("inline-flex h-10 items-center rounded-full px-4 text-sm font-medium transition-colors pointer-coarse:h-11", active ? "bg-foreground text-background" : "ring-1 ring-inset ring-foreground/15 hover:ring-foreground/35");
+const chip = (active: boolean) => cn("inline-flex h-10 items-center rounded-md px-4 text-sm font-medium transition-colors pointer-coarse:h-11", active ? "bg-foreground text-background" : "ring-1 ring-inset ring-foreground/15 hover:ring-foreground/35");
 
 export default async function CashFlowPage({ searchParams }: { searchParams: Promise<Search> }) {
   const ctx = await requirePermission("projects.view_costs");
@@ -85,7 +85,7 @@ export default async function CashFlowPage({ searchParams }: { searchParams: Pro
           {countUnsure ? <input type="hidden" name="unsure" value="1" /> : null}
           <label className="grid gap-1 text-sm">
             <span className="text-muted-foreground">Project</span>
-            <select name="project" defaultValue={projectId} className="h-10 max-w-[16rem] rounded-xl bg-background px-3 ring-1 ring-foreground/15 pointer-coarse:h-11">
+            <select name="project" defaultValue={projectId} className="h-10 max-w-[16rem] rounded-md bg-background px-3 ring-1 ring-foreground/15 pointer-coarse:h-11">
               <option value="">All Projects</option>
               {data.projects.map((p) => (
                 <option key={p.id} value={p.id}>

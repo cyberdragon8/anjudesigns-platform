@@ -39,7 +39,7 @@ export function InstallHint() {
       <button
         type="button"
         aria-label="Dismiss"
-        className="-mr-2 -mt-2 inline-flex size-11 shrink-0 items-center justify-center rounded-full text-muted-foreground hover:bg-muted hover:text-foreground"
+        className="-mr-2 -mt-2 inline-flex size-11 shrink-0 items-center justify-center rounded-md text-muted-foreground hover:bg-muted hover:text-foreground"
         onClick={() => {
           try {
             localStorage.setItem(KEY, "yes");

@@ -199,7 +199,7 @@ export function SelectField<T extends FieldValues>({
         // A locked choice stays readable and is still submitted, so it uses pointer and focus blocking, not the disabled attribute.
         aria-disabled={disabled || undefined}
         tabIndex={disabled ? -1 : undefined}
-        className={cn("h-11 w-full rounded-xl border border-input bg-card px-3.5 text-sm aria-invalid:border-destructive", disabled && "pointer-events-none text-muted-foreground")}
+        className={cn("h-11 w-full rounded-md border border-input bg-card px-3.5 text-sm aria-invalid:border-destructive", disabled && "pointer-events-none text-muted-foreground")}
         {...register(name)}
       >
         <option value="" disabled={!allowEmpty}>

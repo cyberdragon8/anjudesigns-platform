@@ -71,14 +71,14 @@ export default async function RoomSchemesPage({ params, searchParams }: { params
 
       {latest.length ? (
         <>
-          <nav aria-label="Show schemes as" className="rise -mt-4 mb-8 w-fit max-w-full overflow-x-auto rounded-full bg-card p-1 shadow-[var(--shadow-soft)] ring-1 ring-foreground/[0.06]">
+          <nav aria-label="Show schemes as" className="rise -mt-4 mb-8 w-fit max-w-full overflow-x-auto rounded-lg bg-card p-1 shadow-[var(--shadow-soft)] ring-1 ring-foreground/[0.06]">
             <div className="flex w-max gap-1">
               {views.map((v) => (
                 <Link
                   key={v.key}
                   href={v.href}
                   aria-current={v.active ? "page" : undefined}
-                  className={cn("inline-flex h-11 items-center whitespace-nowrap rounded-full px-5 text-sm transition-colors pointer-fine:h-10", v.active ? "bg-foreground font-medium text-background" : "text-muted-foreground hover:bg-muted hover:text-foreground")}
+                  className={cn("inline-flex h-11 items-center whitespace-nowrap rounded-md px-5 text-sm transition-colors pointer-fine:h-10", v.active ? "bg-foreground font-medium text-background" : "text-muted-foreground hover:bg-muted hover:text-foreground")}
                 >
                   {v.name}
                 </Link>

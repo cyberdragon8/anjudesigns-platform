@@ -24,7 +24,7 @@ export const instant = false;
 
 export const metadata: Metadata = { title: "Site Visit" };
 
-const card = "rise max-w-2xl rounded-[0.875rem] bg-card p-5 shadow-[var(--shadow-soft)] ring-1";
+const card = "rise max-w-2xl rounded-xl bg-card p-5 shadow-[var(--shadow-soft)] ring-1";
 
 export default async function SiteVisitPage({ params }: { params: Promise<{ projectId: string; visitId: string }> }) {
   const { ctx, project } = await loadProject(params);

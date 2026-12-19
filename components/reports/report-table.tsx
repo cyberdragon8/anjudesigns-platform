@@ -22,7 +22,7 @@ export function ReportTableView({ table, sort, sortHref, csvHref, footnote, clas
         title={table.title}
         description={table.description}
         action={
-          <a href={csvHref} download className="inline-flex h-10 items-center gap-2 rounded-full px-4 font-medium ring-1 ring-inset ring-foreground/15 transition-colors hover:ring-foreground/35 pointer-coarse:h-11 print:hidden">
+          <a href={csvHref} download className="inline-flex h-10 items-center gap-2 rounded-md px-4 font-medium ring-1 ring-inset ring-foreground/15 transition-colors hover:ring-foreground/35 pointer-coarse:h-11 print:hidden">
             <Download aria-hidden className="size-4" strokeWidth={1.7} />
             Download CSV
           </a>

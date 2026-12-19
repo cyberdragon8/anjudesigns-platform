@@ -169,7 +169,7 @@ function MarginDialog({ warning, busy, onContinue, onReview }: { warning: Margin
               aria-invalid={error ? true : undefined}
               aria-describedby={`${id}-reason-note`}
               onChange={(e) => setReason(e.target.value)}
-              className="w-full rounded-xl border border-input bg-card px-3.5 py-2.5 text-sm aria-invalid:border-destructive"
+              className="w-full rounded-md border border-input bg-card px-3.5 py-2.5 text-sm aria-invalid:border-destructive"
             />
             <p id={`${id}-reason-note`} role={error ? "alert" : undefined} className={error ? "text-[13px] font-medium text-destructive" : "text-[13px] text-muted-foreground"}>
               {error ?? "Recorded with your name and the time. Clients never see this."}
@@ -185,16 +185,16 @@ function MarginDialog({ warning, busy, onContinue, onReview }: { warning: Margin
           <Link
             href={warning.reviewHref}
             onClick={onReview}
-            className="inline-flex h-10 items-center rounded-full bg-foreground px-5 text-sm font-medium text-background transition-opacity hover:opacity-90 pointer-coarse:h-11"
+            className="inline-flex h-10 items-center rounded-md bg-foreground px-5 text-sm font-medium text-background transition-opacity hover:opacity-90 pointer-coarse:h-11"
           >
             Review Prices
           </Link>
           {warning.canContinue ? (
-            <button type="button" disabled={busy} onClick={submit} className="inline-flex h-10 items-center rounded-full px-5 text-sm font-medium ring-1 ring-inset ring-foreground/20 transition-colors hover:ring-foreground/40 disabled:opacity-50 pointer-coarse:h-11">
+            <button type="button" disabled={busy} onClick={submit} className="inline-flex h-10 items-center rounded-md px-5 text-sm font-medium ring-1 ring-inset ring-foreground/20 transition-colors hover:ring-foreground/40 disabled:opacity-50 pointer-coarse:h-11">
               {busy ? "Working" : "Continue Anyway"}
             </button>
           ) : (
-            <button type="button" onClick={onReview} className="inline-flex h-10 items-center rounded-full px-5 text-sm font-medium ring-1 ring-inset ring-foreground/20 transition-colors hover:ring-foreground/40 pointer-coarse:h-11">
+            <button type="button" onClick={onReview} className="inline-flex h-10 items-center rounded-md px-5 text-sm font-medium ring-1 ring-inset ring-foreground/20 transition-colors hover:ring-foreground/40 pointer-coarse:h-11">
               Close
             </button>
           )}

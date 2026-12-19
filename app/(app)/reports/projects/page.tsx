@@ -49,7 +49,7 @@ export default async function ProjectsReportPage({ searchParams }: { searchParam
                   href={stageHref(s.value)}
                   aria-current={active ? "page" : undefined}
                   scroll={false}
-                  className={cn("inline-flex h-10 items-center rounded-full px-4 text-sm font-medium transition-colors pointer-coarse:h-11", active ? "bg-foreground text-background" : "bg-card ring-1 ring-inset ring-foreground/15 hover:ring-foreground/35")}
+                  className={cn("inline-flex h-10 items-center rounded-md px-4 text-sm font-medium transition-colors pointer-coarse:h-11", active ? "bg-foreground text-background" : "bg-card ring-1 ring-inset ring-foreground/15 hover:ring-foreground/35")}
                 >
                   {s.label}
                 </Link>

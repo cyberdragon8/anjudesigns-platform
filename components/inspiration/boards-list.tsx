@@ -45,7 +45,7 @@ export function BoardsList({ projectId, boards }: { projectId: string; boards: B
           <div className="flex items-center gap-5 text-sm">
             {confirming === board.id ? (
               <>
-                <button type="button" className="inline-flex h-9 items-center rounded-full bg-destructive px-4 text-sm font-medium text-white transition-opacity hover:opacity-90 pointer-coarse:h-11 dark:text-[#1c1a18]" onClick={() => remove(board.id)}>
+                <button type="button" className="inline-flex h-9 items-center rounded-md bg-destructive px-4 text-sm font-medium text-white transition-opacity hover:opacity-90 pointer-coarse:h-11 dark:text-[#1c1a18]" onClick={() => remove(board.id)}>
                   Confirm Unlink
                 </button>
                 <button type="button" className="underline underline-offset-4" onClick={() => setConfirming(null)}>

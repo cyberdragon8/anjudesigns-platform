@@ -13,7 +13,7 @@ import { followUpChoices } from "@/lib/mail/labels";
 import { noteSchema } from "@/lib/validation/mail";
 import { Composer } from "./composer";
 
-const selectClass = "h-10 max-w-full min-w-0 truncate rounded-full border border-input bg-card px-3.5 text-sm pointer-coarse:h-11";
+const selectClass = "h-10 max-w-full min-w-0 truncate rounded-md border border-input bg-card px-3.5 text-sm pointer-coarse:h-11";
 
 /** Marks the conversation as read once it is open. */
 export function ReadMarker({ threadId }: { threadId: string }) {
@@ -269,7 +269,7 @@ export function SortingCard({ threadId, suggestion, projects }: { threadId: stri
           <label htmlFor={id} className="text-sm font-medium">
             File to Project
           </label>
-          <select id={id} className="h-11 w-full rounded-xl border border-input bg-card px-3.5 text-sm" value={choice} onChange={(e) => setChoice(e.target.value)}>
+          <select id={id} className="h-11 w-full rounded-md border border-input bg-card px-3.5 text-sm" value={choice} onChange={(e) => setChoice(e.target.value)}>
             <option value="">Choose a Project</option>
             {projects.map((p) => (
               <option key={p.id} value={p.id}>
@@ -296,7 +296,7 @@ export function SuggestedActions({ messageId, actions }: { messageId: string; ac
       <span className="text-xs font-semibold uppercase tracking-[0.14em] text-muted-foreground">Suggested</span>
       {actions.map((a, i) =>
         a.href ? (
-          <a key={`${a.kind}-${i}`} href={a.href} className="inline-flex h-9 items-center rounded-full bg-card px-4 text-sm font-medium ring-1 ring-foreground/12 transition-colors hover:ring-foreground/30 pointer-coarse:h-11">
+          <a key={`${a.kind}-${i}`} href={a.href} className="inline-flex h-9 items-center rounded-md bg-card px-4 text-sm font-medium ring-1 ring-foreground/12 transition-colors hover:ring-foreground/30 pointer-coarse:h-11">
             {a.label}
           </a>
         ) : (
@@ -304,7 +304,7 @@ export function SuggestedActions({ messageId, actions }: { messageId: string; ac
             key={`${a.kind}-${i}`}
             type="button"
             disabled={busy !== null}
-            className="inline-flex h-9 items-center rounded-full bg-card px-4 text-sm font-medium ring-1 ring-foreground/12 transition-colors hover:ring-foreground/30 disabled:opacity-60 pointer-coarse:h-11"
+            className="inline-flex h-9 items-center rounded-md bg-card px-4 text-sm font-medium ring-1 ring-foreground/12 transition-colors hover:ring-foreground/30 disabled:opacity-60 pointer-coarse:h-11"
             onClick={async () => {
               setBusy(i);
               const result = await runSuggestedAction(messageId, i).catch(() => null);

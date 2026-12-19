@@ -39,7 +39,7 @@ export async function generateMetadata({ params }: { params: Promise<{ agreement
 }
 
 const shortDate = new Intl.DateTimeFormat("en-AU", { day: "numeric", month: "long", year: "numeric", timeZone: "Australia/Brisbane" });
-const outline = "inline-flex h-10 items-center gap-2 rounded-full bg-card px-5 text-sm font-medium ring-1 ring-foreground/12 transition-colors hover:ring-foreground/30 pointer-coarse:h-11";
+const outline = "inline-flex h-10 items-center gap-2 rounded-md bg-card px-5 text-sm font-medium ring-1 ring-foreground/12 transition-colors hover:ring-foreground/30 pointer-coarse:h-11";
 
 export default async function ProposalPage({ params }: { params: Promise<{ agreementId: string }> }) {
   const ctx = await requirePermission("projects.manage");
@@ -167,7 +167,7 @@ export default async function ProposalPage({ params }: { params: Promise<{ agree
                   <li>The signed agreement is kept with the project&apos;s documents.</li>
                 </ul>
                 <div className="mt-5">
-                  <Link href={`/projects/${signedProject.project.id}`} className="inline-flex h-10 items-center gap-2 rounded-full bg-primary px-5 text-sm font-medium text-primary-foreground pointer-coarse:h-11">
+                  <Link href={`/projects/${signedProject.project.id}`} className="inline-flex h-10 items-center gap-2 rounded-md bg-primary px-5 text-sm font-medium text-primary-foreground pointer-coarse:h-11">
                     Open the Project
                     <ArrowUpRight aria-hidden className="size-4" />
                   </Link>

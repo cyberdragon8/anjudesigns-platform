@@ -14,7 +14,7 @@ export function PayByCard({ invoiceId, label }: { invoiceId: string; label: stri
         type="button"
         disabled={busy}
         aria-label={`Pay by Card: ${label}`}
-        className="inline-flex h-11 items-center rounded-full bg-foreground px-5 text-sm font-medium text-background transition-opacity hover:opacity-90 disabled:opacity-60"
+        className="inline-flex h-11 items-center rounded-md bg-foreground px-5 text-sm font-medium text-background transition-opacity hover:opacity-90 disabled:opacity-60"
         onClick={async () => {
           setBusy(true);
           setError(null);

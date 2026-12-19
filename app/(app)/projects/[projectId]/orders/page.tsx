@@ -155,7 +155,7 @@ export default async function OrdersPage({ params }: { params: Promise<{ project
                       </tbody>
                     </table>
                   </div>
-                  <div className="rounded-b-[0.875rem] border-t border-border/70 bg-background/40 px-5 py-4">
+                  <div className="rounded-b-xl border-t border-border/70 bg-background/40 px-5 py-4">
                     <StartRequest projectId={project.id} supplierId={group.supplierId} supplierName={group.supplierName} hasLocked={group.lines.some((l) => l.locked)} />
                   </div>
                 </Panel>

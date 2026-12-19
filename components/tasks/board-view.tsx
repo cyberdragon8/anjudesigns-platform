@@ -161,7 +161,7 @@ export function TaskBoard({ projectId, tasks, today }: { projectId: string; task
                             aria-label={`Move ${task.title}`}
                             aria-describedby={helpId}
                             aria-pressed={mine}
-                            className="-ml-1.5 inline-flex size-11 shrink-0 cursor-grab touch-none items-center justify-center rounded-lg text-muted-foreground hover:bg-muted hover:text-foreground pointer-fine:size-8"
+                            className="-ml-1.5 inline-flex size-11 shrink-0 cursor-grab touch-none items-center justify-center rounded-md text-muted-foreground hover:bg-muted hover:text-foreground pointer-fine:size-8"
                             onKeyDown={(e) => onKeys(e, task, mine ? grab!.index : place < 0 ? index : place)}
                             onPointerDown={(e) => onPointerDown(e, task, place < 0 ? index : place)}
                           >

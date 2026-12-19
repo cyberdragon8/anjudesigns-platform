@@ -39,7 +39,7 @@ function TitleCell({ task, onRename }: { task: TaskView; onRename: (title: strin
             {task.fromMeeting ? <span className="text-xs text-muted-foreground">From a Meeting</span> : null}
           </div>
         </div>
-        <button type="button" className="inline-flex size-11 shrink-0 items-center justify-center rounded-full text-muted-foreground hover:bg-muted hover:text-foreground pointer-fine:size-8" onClick={() => { setValue(task.title); setError(null); setEditing(true); }}>
+        <button type="button" className="inline-flex size-11 shrink-0 items-center justify-center rounded-md text-muted-foreground hover:bg-muted hover:text-foreground pointer-fine:size-8" onClick={() => { setValue(task.title); setError(null); setEditing(true); }}>
           <Pencil aria-hidden className="size-3.5" strokeWidth={1.8} />
           <span className="sr-only">Rename {task.title}</span>
         </button>
@@ -63,11 +63,11 @@ function TitleCell({ task, onRename }: { task: TaskView; onRename: (title: strin
           Task Title
         </label>
         <input id={id} autoFocus value={value} maxLength={200} className={control} aria-invalid={error ? true : undefined} aria-describedby={error ? `${id}-error` : undefined} onChange={(e) => { setValue(e.target.value); setError(null); }} onKeyDown={(e) => e.key === "Escape" && setEditing(false)} />
-        <button type="submit" className="inline-flex size-11 shrink-0 items-center justify-center rounded-full bg-foreground text-background pointer-fine:size-9">
+        <button type="submit" className="inline-flex size-11 shrink-0 items-center justify-center rounded-md bg-foreground text-background pointer-fine:size-9">
           <Check aria-hidden className="size-4" />
           <span className="sr-only">Save Title</span>
         </button>
-        <button type="button" className="inline-flex size-11 shrink-0 items-center justify-center rounded-full ring-1 ring-inset ring-foreground/15 pointer-fine:size-9" onClick={() => setEditing(false)}>
+        <button type="button" className="inline-flex size-11 shrink-0 items-center justify-center rounded-md ring-1 ring-inset ring-foreground/15 pointer-fine:size-9" onClick={() => setEditing(false)}>
           <X aria-hidden className="size-4" />
           <span className="sr-only">Cancel</span>
         </button>
@@ -123,9 +123,9 @@ export function TaskListView({ projectId, tasks, phases, team, today }: { projec
   return (
     <section aria-label="Task list">
       <div className="mb-5 flex flex-wrap items-end gap-x-6 gap-y-3">
-        <div role="group" aria-label="Group tasks by" className="inline-flex rounded-full bg-muted p-1 text-sm">
+        <div role="group" aria-label="Group tasks by" className="inline-flex rounded-lg bg-muted p-1 text-sm">
           {(["phase", "status"] as const).map((by) => (
-            <button key={by} type="button" aria-pressed={groupBy === by} className={cn("inline-flex h-11 items-center rounded-full px-4 font-medium transition-colors pointer-fine:h-9", groupBy === by ? "bg-card text-foreground shadow-[var(--shadow-soft)]" : "text-muted-foreground hover:text-foreground")} onClick={() => setGroupBy(by)}>
+            <button key={by} type="button" aria-pressed={groupBy === by} className={cn("inline-flex h-11 items-center rounded-md px-4 font-medium transition-colors pointer-fine:h-9", groupBy === by ? "bg-card text-foreground shadow-[var(--shadow-soft)]" : "text-muted-foreground hover:text-foreground")} onClick={() => setGroupBy(by)}>
               {by === "phase" ? "By Phase" : "By Status"}
             </button>
           ))}

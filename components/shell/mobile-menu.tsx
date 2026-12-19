@@ -55,7 +55,7 @@ export function MobileMenu({ items, userName, roleLabel, studioName }: { items: 
                             href={item.href}
                             aria-current={active ? "page" : undefined}
                             onClick={close}
-                            className={cn("flex min-h-12 items-center gap-4 rounded-xl px-3 text-[18px]", active ? "bg-sidebar-accent text-sidebar-accent-foreground" : "text-sidebar-foreground/75")}
+                            className={cn("flex min-h-12 items-center gap-4 rounded-md px-3 text-[18px]", active ? "bg-sidebar-accent text-sidebar-accent-foreground" : "text-sidebar-foreground/75")}
                           >
                             <Icon aria-hidden className={cn("size-5", active ? "text-brand-soft" : "text-sidebar-foreground/50")} strokeWidth={1.6} />
                             {item.label}

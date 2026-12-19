@@ -33,14 +33,14 @@ export default async function PlanPage({ params, searchParams }: { params: Promi
           </a>
         ) : null}
         {plan.status !== "extracting" && plan.geometry.walls.length ? (
-          <Link href={`${base}/${plan.id}/view`} className="inline-flex h-9 items-center rounded-full bg-foreground px-4 font-medium text-background transition-opacity hover:opacity-90 pointer-coarse:h-11">
+          <Link href={`${base}/${plan.id}/view`} className="inline-flex h-9 items-center rounded-md bg-foreground px-4 font-medium text-background transition-opacity hover:opacity-90 pointer-coarse:h-11">
             View in 3D
           </Link>
         ) : null}
       </SectionHeader>
 
       {plan.status === "extracting" ? (
-        <div role="status" className="rise max-w-xl rounded-[0.875rem] bg-card p-5 shadow-[var(--shadow-soft)] ring-1 ring-foreground/[0.06]">
+        <div role="status" className="rise max-w-xl rounded-xl bg-card p-5 shadow-[var(--shadow-soft)] ring-1 ring-foreground/[0.06]">
           <PlanWatcher />
           <h2 className="text-xl">Reading Your Plan</h2>
           <p className="mt-1.5 text-sm text-muted-foreground">This usually takes under a minute. The page updates by itself, and you can leave and come back.</p>
@@ -51,7 +51,7 @@ export default async function PlanPage({ params, searchParams }: { params: Promi
       ) : null}
 
       {plan.status === "failed" ? (
-        <div role="alert" className="mb-6 max-w-xl rounded-[0.875rem] bg-card p-5 shadow-[var(--shadow-soft)] ring-1 ring-destructive/20">
+        <div role="alert" className="mb-6 max-w-xl rounded-xl bg-card p-5 shadow-[var(--shadow-soft)] ring-1 ring-destructive/20">
           <h2 className="text-xl">This Plan Could Not Be Read</h2>
           <p className="mt-1.5 text-sm">{plan.error ?? "Something went wrong reading the plan."}</p>
           <p className="mt-1 text-sm text-muted-foreground">You can try again, or draw the walls yourself below.</p>

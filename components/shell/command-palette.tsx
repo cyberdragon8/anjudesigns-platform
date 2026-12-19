@@ -271,7 +271,7 @@ export function CommandPalette() {
         if (e.target === e.currentTarget) close();
       }}
       className={cn(
-        "m-0 mx-auto mt-[max(1rem,8vh)] w-[calc(100%-1.5rem)] overflow-hidden rounded-[1.5rem] bg-card p-0 text-foreground shadow-2xl ring-1 ring-foreground/10 backdrop:bg-foreground/35 backdrop:backdrop-blur-[2px] open:flex open:flex-col",
+        "m-0 mx-auto mt-[max(1rem,8vh)] w-[calc(100%-1.5rem)] overflow-hidden rounded-2xl bg-card p-0 text-foreground shadow-2xl ring-1 ring-foreground/10 backdrop:bg-foreground/35 backdrop:backdrop-blur-[2px] open:flex open:flex-col",
         // On a phone the palette fills the screen.
         "max-sm:mt-0 max-sm:h-dvh max-sm:max-h-dvh max-sm:w-full max-sm:max-w-none max-sm:rounded-none",
         asking ? "h-[min(46rem,86dvh)] max-h-[86dvh] max-w-3xl" : "h-auto max-h-[min(42rem,84dvh)] max-w-2xl",
@@ -280,7 +280,7 @@ export function CommandPalette() {
       {open ? (
         <>
           <div className="flex items-center justify-between gap-3 px-5 pt-3 max-sm:pt-[max(0.75rem,env(safe-area-inset-top))]">
-            <div role="group" aria-label="Mode" className="inline-flex rounded-full bg-muted p-1">
+            <div role="group" aria-label="Mode" className="inline-flex rounded-lg bg-muted p-1">
               {(
                 [
                   ["search", "Search", Search],
@@ -293,7 +293,7 @@ export function CommandPalette() {
                   aria-pressed={mode === value}
                   onClick={() => switchMode(value)}
                   className={cn(
-                    "inline-flex h-8 items-center gap-1.5 rounded-full px-3.5 text-sm font-medium transition-colors pointer-coarse:h-10",
+                    "inline-flex h-8 items-center gap-1.5 rounded-md px-3.5 text-sm font-medium transition-colors pointer-coarse:h-10",
                     mode === value ? "bg-card text-foreground shadow-[0_1px_2px_rgb(20_19_17/0.08)] ring-1 ring-foreground/[0.06]" : "text-muted-foreground hover:text-foreground",
                   )}
                 >
@@ -304,7 +304,7 @@ export function CommandPalette() {
             </div>
             <span className="flex items-center gap-1">
               <span className="text-xs text-muted-foreground max-sm:hidden">Tab to switch</span>
-              <button type="button" onClick={close} className="inline-flex h-10 items-center rounded-full px-3 text-sm text-muted-foreground transition-colors hover:bg-muted hover:text-foreground pointer-coarse:h-11">
+              <button type="button" onClick={close} className="inline-flex h-10 items-center rounded-md px-3 text-sm text-muted-foreground transition-colors hover:bg-muted hover:text-foreground pointer-coarse:h-11">
                 Close
               </button>
             </span>
@@ -386,7 +386,7 @@ export function CommandPalette() {
                               aria-selected={i === current}
                               onMouseMove={() => i !== current && setActive(i)}
                               onClick={() => choose(entry)}
-                              className={cn("flex min-h-12 cursor-pointer items-center gap-3 rounded-xl px-3 py-2 transition-colors", i === current ? "bg-muted" : "hover:bg-muted/60")}
+                              className={cn("flex min-h-12 cursor-pointer items-center gap-3 rounded-md px-3 py-2 transition-colors", i === current ? "bg-muted" : "hover:bg-muted/60")}
                             >
                               {entry.group === "Products" ? (
                                 entry.image ? (
@@ -398,7 +398,7 @@ export function CommandPalette() {
                                   </span>
                                 )
                               ) : entry.icon ? (
-                                <span aria-hidden className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-background ring-1 ring-foreground/[0.06]">
+                                <span aria-hidden className="flex size-9 shrink-0 items-center justify-center rounded-md bg-background ring-1 ring-foreground/[0.06]">
                                   <entry.icon className={cn("size-[18px]", entry.id === "ask-ai" ? "text-brand" : "text-muted-foreground")} strokeWidth={1.7} />
                                 </span>
                               ) : null}
@@ -445,7 +445,7 @@ export function SidebarSearchButton({ collapsed }: { collapsed: boolean }) {
       aria-label={collapsed ? "Search" : undefined}
       title={collapsed ? "Search" : undefined}
       className={cn(
-        "flex items-center rounded-xl text-[14px] text-sidebar-foreground/70 ring-1 ring-white/[0.08] transition-colors hover:bg-sidebar-accent hover:text-sidebar-foreground",
+        "flex items-center rounded-md text-[14px] text-sidebar-foreground/70 ring-1 ring-white/[0.08] transition-colors hover:bg-sidebar-accent hover:text-sidebar-foreground",
         collapsed ? "mx-auto size-11 justify-center" : "h-10 w-full gap-3 px-2.5 pointer-coarse:h-11",
       )}
     >
@@ -463,7 +463,7 @@ export function SidebarSearchButton({ collapsed }: { collapsed: boolean }) {
 /** The search icon in the phone and tablet top bar. */
 export function TopBarSearchButton() {
   return (
-    <button type="button" onClick={openPalette} aria-haspopup="dialog" aria-label="Search" className="inline-flex size-11 items-center justify-center rounded-full">
+    <button type="button" onClick={openPalette} aria-haspopup="dialog" aria-label="Search" className="inline-flex size-11 items-center justify-center rounded-md">
       <Search aria-hidden className="size-5" />
     </button>
   );

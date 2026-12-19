@@ -28,7 +28,7 @@ export default async function CalendarPage({ searchParams }: PageProps<"/calenda
   return (
     <>
       <PageHeader title="Calendar" intro="Deliveries, install days, trade bookings, the dates suppliers have given and tasks that are due, across every project." route="/calendar">
-        <Link href="/arriving" className="inline-flex h-11 items-center rounded-full bg-foreground px-5 font-medium text-background transition-opacity hover:opacity-90 pointer-fine:h-10">
+        <Link href="/arriving" className="inline-flex h-11 items-center rounded-md bg-foreground px-5 font-medium text-background transition-opacity hover:opacity-90 pointer-fine:h-10">
           What Is Arriving
         </Link>
       </PageHeader>

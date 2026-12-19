@@ -58,7 +58,7 @@ function AddFinishForm({ projectId, rooms, library, roomId, onDone }: { projectI
               id={finishFieldId}
               aria-invalid={finishError ? true : undefined}
               aria-describedby={finishError ? `${finishFieldId}-error` : undefined}
-              className="h-11 w-full rounded-xl border border-input bg-card px-3.5 text-sm aria-invalid:border-destructive"
+              className="h-11 w-full rounded-md border border-input bg-card px-3.5 text-sm aria-invalid:border-destructive"
               {...form.register("finishId")}
             >
               <option value="" disabled>
