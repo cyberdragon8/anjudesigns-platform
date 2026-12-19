@@ -1,4 +1,4 @@
-import { BellRing } from "lucide-react";
+import { BellRing, CircleCheck } from "lucide-react";
 import Link from "next/link";
 import { Panel } from "@/components/ui/panel";
 import { getContext, type StudioContext } from "@/lib/auth/session";
@@ -7,7 +7,15 @@ import { attentionCounts, attentionKinds, attentionLabels, type AttentionItem } 
 import { canUseTasks } from "@/lib/tasks/permissions";
 
 /** The list itself, for a page that has already read the items. */
-export function NeedsAttentionList({ items, max = 12, className }: { items: AttentionItem[]; max?: number; className?: string }) {
+export function NeedsAttentionList({ items, max = 12, className, onTasksPage = false }: { items: AttentionItem[]; max?: number; className?: string; onTasksPage?: boolean }) {
+  if (onTasksPage && !items.length) {
+    return (
+      <p className={`flex items-center gap-2.5 rounded-xl border border-border bg-card px-5 py-3.5 text-sm ${className ?? ""}`}>
+        <CircleCheck aria-hidden className="size-[18px] shrink-0 text-sage" strokeWidth={1.8} />
+        <span><span className="font-medium">Nothing needs attention.</span> <span className="text-muted-foreground">Nothing is overdue, due today or waiting too long.</span></span>
+      </p>
+    );
+  }
   const counts = attentionCounts(items);
   const shownItems = items.slice(0, max);
   const summary = attentionKinds.filter((k) => counts[k]).map((k) => `${counts[k]} ${attentionLabels[k].toLowerCase()}`);
@@ -17,9 +25,11 @@ export function NeedsAttentionList({ items, max = 12, className }: { items: Atte
       title="Needs Attention"
       description={items.length ? `Today: ${summary.join(", ")}.` : "Nothing is overdue, due today or waiting too long. Checked each time this page opens."}
       action={
-        <Link href="/tasks" className="inline-flex min-h-11 items-center font-medium underline underline-offset-4 pointer-fine:min-h-0">
-          Open Tasks
-        </Link>
+        onTasksPage ? undefined : (
+          <Link href="/tasks" className="inline-flex min-h-11 items-center font-medium underline underline-offset-4 pointer-fine:min-h-0">
+            Open Tasks
+          </Link>
+        )
       }
       flush={items.length > 0}
     >
@@ -27,7 +37,7 @@ export function NeedsAttentionList({ items, max = 12, className }: { items: Atte
         <>
           {attentionKinds.filter((kind) => shownItems.some((i) => i.kind === kind)).map((kind) => (
             <section key={kind} aria-label={attentionLabels[kind]} className="border-b border-border/70 last:border-b-0">
-              <h3 className="px-6 pt-4 pb-1 font-sans text-[0.68rem] font-semibold uppercase tracking-[0.14em] text-muted-foreground sm:px-8">
+              <h3 className="px-6 pt-4 pb-1 font-sans text-[0.8125rem] font-medium text-muted-foreground sm:px-8">
                 {attentionLabels[kind]}, {counts[kind]}
               </h3>
               <ul aria-label={`Needs attention: ${attentionLabels[kind]}`} className="divide-y divide-border/50">
@@ -66,7 +76,7 @@ export function NeedsAttentionList({ items, max = 12, className }: { items: Atte
  * A studio admin sees the whole studio. A designer sees their own tasks and the projects they run. A client, or
  * nobody signed in, gets nothing. A problem reading it never stops the page around it from showing.
  */
-export async function NeedsAttention({ ctx, max, className, ...options }: { ctx?: StudioContext; max?: number; className?: string } & AttentionOptions) {
+export async function NeedsAttention({ ctx, max, className, onTasksPage, ...options }: { ctx?: StudioContext; max?: number; className?: string; onTasksPage?: boolean } & AttentionOptions) {
   const who = ctx ?? (await getContext());
   if (!who || !canUseTasks({ platformRole: who.user.platformRole, role: who.role })) return null;
   const items = await needsAttention(who, options).catch((error) => {
@@ -74,5 +84,5 @@ export async function NeedsAttention({ ctx, max, className, ...options }: { ctx?
     return null;
   });
   if (!items) return null;
-  return <NeedsAttentionList items={items} max={max} className={className} />;
+  return <NeedsAttentionList items={items} max={max} className={className} onTasksPage={onTasksPage} />;
 }
