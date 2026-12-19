@@ -5,6 +5,7 @@ import { HelpTip } from "@/components/help-tip";
 import { ActivityTimeline } from "@/components/projects/activity-timeline";
 import { BudgetBar, budgetUse } from "@/components/projects/budget-bar";
 import { NextStepCard } from "@/components/projects/next-step-card";
+import { SetupChecklist } from "@/components/projects/setup-checklist";
 import { StageSelect } from "@/components/projects/stage-select";
 import { ClampedText } from "@/components/projects/workspace/clamped-text";
 import { HashRedirect } from "@/components/projects/workspace/hash-redirect";
@@ -26,6 +27,8 @@ import { loadProject } from "@/lib/projects/load";
 import { nextStep } from "@/lib/projects/next-step";
 import { listDocuments } from "@/lib/projects/queries";
 import { loadWorkspaceSummary } from "@/lib/projects/workspace";
+import { checklistFacts } from "@/lib/setup/queries";
+import { checklistState } from "@/lib/setup/wizard";
 import { documentKinds } from "@/lib/validation/projects";
 
 // Every screen here needs the signed-in session, so it renders on the server per request.
@@ -73,10 +76,13 @@ export default async function ProjectOverviewPage({ params }: { params: Promise<
     listDocuments(ctx.studio.id, project.id),
     loadWorkspaceSummary(ctx.studio.id, project.id, project.gstInclusive),
   ]);
+  // The setup checklist never stops the overview loading.
+  const setupFacts = await checklistFacts(ctx.studio.id, project).catch(() => null);
   const rooms = flow.schedule.rooms;
   const budget = summariseBudget({ budgetCents: project.budgetCents, gstInclusive: project.gstInclusive, targetMarginBps: project.targetMarginBps, roomBudgets: rooms.map((r) => r.budgetCents) });
   const base = `/projects/${project.id}`;
   const dates = project.startDate || project.targetDate ? `${formatDate(project.startDate)} to ${formatDate(project.targetDate)}` : "No dates set";
+  const checklist = setupFacts && !setupFacts.dismissed ? checklistState(setupFacts, `/projects/${project.id}`, project.clientId ? `/clients/${project.clientId}` : `/projects/${project.id}/edit`) : null;
   const step = nextStep({ projectId: project.id, hasBudget: budget.hasBudget, inspirationCount: inspiration.length, canSeeCosts: showCosts, ...flow });
   const schemesChosen = flow.rooms.filter((r) => r.hasChosenScheme).length;
   const items = rooms.reduce((n, r) => n + r.slots.length, 0);
@@ -91,6 +97,7 @@ export default async function ProjectOverviewPage({ params }: { params: Promise<
       </Panel>
 
       {step ? <NextStepCard step={step} /> : null}
+      {checklist && !checklist.allDone ? <SetupChecklist projectId={project.id} items={checklist.items} done={checklist.done} /> : null}
       <DeliverySummary studioId={ctx.studio.id} projectId={project.id} />
 
       <section aria-labelledby="budget-heading" className="rise mt-6" style={{ animationDelay: "60ms" }}>

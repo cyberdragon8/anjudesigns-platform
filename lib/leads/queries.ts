@@ -90,6 +90,7 @@ const activityWords: Record<string, string> = {
   "lead.reopened": "reopened the lead",
   "lead.marked_signed": "marked the lead as signed elsewhere",
   "lead.converted": "started the project",
+  "lead.project_set_up": "set up the project ahead of the proposal",
   "agreement.created": "started a proposal",
   "agreement.updated": "edited a proposal",
   "agreement.redrafted": "redrafted a proposal with AI",

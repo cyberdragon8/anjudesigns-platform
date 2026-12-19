@@ -302,6 +302,22 @@ A client proposal written for a project. Content is a title and a list of headed
 | `created_at` | timestamptz |  |  |
 | `updated_at` | timestamptz |  |  |
 
+### project_setups
+
+A Project Setup Wizard draft, saved after each step. Nothing else is made until Create, which fills in `completed_project_id`. The answers are shaped as `SetupData` in `lib/setup/wizard.ts`.
+
+| Column | Type | Key | Notes |
+|---|---|---|---|
+| `id` | uuid | PK | Also the base for the ids Create gives its records, so Create is safe to press twice. |
+| `studio_id` | uuid | FK to `studios.id` | On delete: cascade. |
+| `created_by` | text | FK to `users.id` | Optional. On delete: set null. |
+| `lead_id` | uuid | FK to `leads.id` | Optional. On delete: set null. |
+| `step` | text |  | The step last reached, such as `rooms`. |
+| `data` | jsonb |  | The answers so far. |
+| `completed_project_id` | uuid | FK to `projects.id` | Empty while a draft. On delete: set null. |
+| `created_at` | timestamptz |  |  |
+| `updated_at` | timestamptz |  |  |
+
 ## Inspiration and Moodboards
 
 Inspiration images, linked Pinterest boards, style profiles and the arranged moodboard.

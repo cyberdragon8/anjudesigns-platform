@@ -144,7 +144,7 @@ export default async function LeadPage({ params }: { params: Promise<{ leadId: s
             </div>
           </div>
           <div className="flex flex-wrap items-center gap-2.5 text-sm">
-            {project ? (
+            {project && (status === "signed" || !latest) ? (
               <Link href={`/projects/${project.project.id}`} className="inline-flex h-10 items-center gap-2 rounded-md bg-primary px-5 font-medium text-primary-foreground pointer-coarse:h-11">
                 Open the Project
                 <ArrowUpRight aria-hidden className="size-4" />
@@ -157,6 +157,11 @@ export default async function LeadPage({ params }: { params: Promise<{ leadId: s
               <a href="#write-proposal" className="inline-flex h-10 items-center gap-2 rounded-md bg-primary px-5 font-medium text-primary-foreground pointer-coarse:h-11">
                 Write a Proposal
               </a>
+            ) : null}
+            {!project && status !== "lost" ? (
+              <Link href={`/projects/new?lead=${lead.id}`} data-guide="wizard.shortcut.lead" className="inline-flex h-10 items-center gap-2 rounded-md px-5 font-medium ring-1 ring-inset ring-foreground/15 hover:ring-foreground/35 pointer-coarse:h-11">
+                Set Up Project
+              </Link>
             ) : null}
             <HelpLink route="/leads/[leadId]" />
           </div>
@@ -173,7 +178,7 @@ export default async function LeadPage({ params }: { params: Promise<{ leadId: s
 
       {project ? (
         <p role="status" className="rise mt-6 rounded-2xl bg-[var(--success)]/[0.07] px-5 py-4 leading-relaxed ring-1 ring-[var(--success)]/25 sm:px-6">
-          <span className="font-semibold">Signed and set up.</span> This lead is now the project{" "}
+          <span className="font-semibold">{status === "signed" ? "Signed and set up." : "Set up, waiting on the proposal."}</span> {status === "signed" ? "This lead is now the project" : "The project is ready for when they sign:"}{" "}
           <Link href={`/projects/${project.project.id}`} className="underline underline-offset-4">
             {project.project.name}
           </Link>

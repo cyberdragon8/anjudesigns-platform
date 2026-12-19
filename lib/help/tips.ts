@@ -364,6 +364,42 @@ export const tips = {
     text: "Changes one piece in this picture to the product now selected for that item, leaving the rest of the picture as it is.",
     article: "renders",
   },
+  "wizard.start": {
+    text: "Pick a lead to carry its details across, a document to have them read for you, or start fresh.",
+    article: "project-setup",
+  },
+  "wizard.client": {
+    text: "Check the name, email and mobile. If the client is already on file, use them so their projects stay together.",
+    article: "project-setup",
+  },
+  "wizard.project": {
+    text: "The name is suggested from the suburb and surname. The budget starts from the range they chose on the website.",
+    article: "project-setup",
+  },
+  "wizard.rooms": {
+    text: "Tap each room in the project. Sizes and room budgets are optional, and Split the Budget Evenly fills the budgets for you.",
+    article: "project-setup",
+  },
+  "wizard.brief": {
+    text: "Their enquiry message is the starting brief. Add a Pinterest board link or files if you have them.",
+    article: "project-setup",
+  },
+  "wizard.team": {
+    text: "Choose who runs the project. Invite the client now, or later from their page.",
+    article: "project-setup",
+  },
+  "wizard.next": {
+    text: "Most leads get a proposal first. Studio admins can start a project straight away for work agreed offline.",
+    article: "project-setup",
+  },
+  "wizard.review": {
+    text: "Nothing is made until you press Create. Pressing it twice never makes two projects.",
+    article: "project-setup",
+  },
+  "wizard.checklist": {
+    text: "Each item ticks itself when the work is on the project. The card goes once everything is done, or when you dismiss it.",
+    article: "project-setup",
+  },
 } as const;
 
 export type TipKey = keyof typeof tips;

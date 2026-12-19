@@ -109,8 +109,20 @@ export default async function InboxPage({ searchParams }: { searchParams: Promis
                     </header>
                     <ul aria-label={group.label} className="divide-y divide-border/60">
                       {foldRepeats(group.items).map(({ item, count }) => (
-                        <li key={item.id}>
-                          <InboxItemRow item={item} count={count} when={whenLabel(item.at, now)} unread={isUnread(item, feed.seenAt)} />
+                        <li key={item.id} className={item.action ? "flex items-center" : undefined}>
+                          {item.action ? (
+                            <>
+                              <div className="min-w-0 flex-1">
+                                <InboxItemRow item={item} count={count} when={whenLabel(item.at, now)} unread={isUnread(item, feed.seenAt)} />
+                              </div>
+                              <Link href={item.action.href} data-guide="wizard.shortcut.inbox" className="mr-5 inline-flex h-8 shrink-0 items-center rounded-md px-3 text-[13px] font-medium ring-1 ring-inset ring-foreground/15 hover:ring-foreground/35 sm:mr-6 pointer-coarse:h-11">
+                                {item.action.label}
+                                <span className="sr-only"> for {item.title.replace(/^New Enquiry From /, "")}</span>
+                              </Link>
+                            </>
+                          ) : (
+                            <InboxItemRow item={item} count={count} when={whenLabel(item.at, now)} unread={isUnread(item, feed.seenAt)} />
+                          )}
                         </li>
                       ))}
                     </ul>
