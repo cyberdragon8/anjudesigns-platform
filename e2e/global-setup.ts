@@ -3,7 +3,7 @@ import { rmSync, writeFileSync } from "node:fs";
 import { config } from "dotenv";
 import { eq, inArray, like } from "drizzle-orm";
 import { db } from "../lib/db";
-import { clients, memberships, projects, studios, users } from "../lib/db/schema";
+import { clients, memberships, projectMembers, projects, studios, users } from "../lib/db/schema";
 import { captureFile, smsCaptureFile } from "../playwright.config";
 import { otherStudioProjectName, people, testStudios } from "./fixtures";
 
@@ -26,10 +26,16 @@ export default async function globalSetup() {
   const [other] = await db.insert(studios).values({ name: "E2E Other Studio", slug: testStudios.other }).returning();
   const [selections] = await db.insert(studios).values({ name: "E2E Selections Studio", slug: testStudios.selections }).returning();
 
+  // Only clients on at least one project may sign in, so every test client is placed on a project in the
+  // throwaway E2E studio. It never shows in their own studio's portal.
+  const [accessClient] = await db.insert(clients).values({ studioId: main.id, name: "E2E Access Client" }).returning();
+  const [accessProject] = await db.insert(projects).values({ studioId: main.id, clientId: accessClient.id, name: "E2E Client Access", budgetCents: 1_000_00 }).returning();
+
   for (const [key, person] of Object.entries(people)) {
     const id = randomUUID();
     await db.insert(users).values({ id, email: person.email, name: person.name, emailVerified: true });
     await db.insert(memberships).values({ studioId: key === "sel" ? selections.id : key.startsWith("pm") ? main.id : anju.id, userId: id, role: person.role });
+    if (person.role === "client") await db.insert(projectMembers).values({ studioId: main.id, projectId: accessProject.id, userId: id });
   }
 
   const [otherClient] = await db.insert(clients).values({ studioId: other.id, name: "Other Studio Client" }).returning();
