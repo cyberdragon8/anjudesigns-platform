@@ -52,7 +52,7 @@ test("every main screen fits and is comfortable to use by touch", async ({ page 
   await button(page, "Menu").click();
   const menu = page.getByRole("dialog", { name: "Menu" });
   await expect(menu).toBeVisible();
-  for (const name of ["Dashboard", "Projects", "Clients", "Catalogue", "Suppliers", "Team", "Branding", "Accounting", "Security", "Help"]) await expect(menu.getByRole("link", { name, exact: true })).toBeVisible();
+  for (const name of ["Dashboard", "Projects", "Clients", "Tasks", "Catalogue", "Suppliers", "Finance", "Settings", "My Security", "Help"]) await expect(menu.getByRole("link", { name, exact: true })).toBeVisible();
   await expect(menu.getByText("Parker Manager")).toBeVisible();
   await expect(menu.getByRole("button", { name: "Sign Out" })).toBeVisible();
   if (process.env.MOBILE_SHOTS) await page.screenshot({ path: `${process.env.MOBILE_SHOTS}/${tag}-menu.png` });

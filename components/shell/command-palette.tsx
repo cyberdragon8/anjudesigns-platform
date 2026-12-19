@@ -1,6 +1,6 @@
 "use client";
 
-import { AtSign, BookOpen, Camera, CornerDownLeft, FolderKanban, GraduationCap, Inbox, Monitor, Moon, PenLine, Plus, Search, Sofa, Sparkles, Sun, Truck, UserRound, Wand2, type LucideIcon } from "lucide-react";
+import { AtSign, Bell, BookOpen, Camera, CornerDownLeft, FolderKanban, GraduationCap, Inbox, Monitor, Moon, PenLine, Plus, Search, Settings, ShieldCheck, Sofa, Sparkles, Sun, Truck, UserRound, Wand2, type LucideIcon } from "lucide-react";
 import { usePathname, useRouter } from "next/navigation";
 import { useTheme } from "next-themes";
 import { useCallback, useEffect, useId, useMemo, useRef, useState, useSyncExternalStore } from "react";
@@ -191,6 +191,10 @@ export function CommandPalette({ learnRole = null }: { learnRole?: LearnRole | n
       { id: "inbox-email", group: "Actions", label: "Open Email", detail: "In the Inbox", icon: AtSign, href: "/inbox/email" },
       { id: "new-email", group: "Actions", label: "New Email", icon: PenLine, href: "/inbox/email?compose=new" },
       { id: "inbox-activity", group: "Actions", label: "Open Inbox Activity", icon: Inbox, href: "/inbox/activity" },
+      { id: "settings", group: "Actions", label: "Open Settings", detail: "Team, templates, branding, proposals, email and accounting", icon: Settings, href: "/settings" },
+      { id: "supplier-payments", group: "Actions", label: "Supplier Payments", detail: "What falls due for suppliers", icon: Truck, href: "/finance?tab=money-out&view=supplier-payments" },
+      { id: "my-security", group: "Actions", label: "My Security", detail: "Passkeys and devices", icon: ShieldCheck, href: "/settings/security" },
+      { id: "notifications", group: "Actions", label: "My Notifications", icon: Bell, href: "/settings/notifications" },
       ...(theme !== "light" ? [{ id: "theme-light", group: "Actions", label: "Switch to Light Theme", icon: Sun, run: () => setTheme("light") }] : []),
       ...(theme !== "dark" ? [{ id: "theme-dark", group: "Actions", label: "Switch to Dark Theme", icon: Moon, run: () => setTheme("dark") }] : []),
       ...(theme !== "system" ? [{ id: "theme-system", group: "Actions", label: "Use the Device Theme", icon: Monitor, run: () => setTheme("system") }] : []),

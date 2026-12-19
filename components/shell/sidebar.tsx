@@ -6,7 +6,7 @@ import { usePathname } from "next/navigation";
 import { useState } from "react";
 import { Logo, LogoMark } from "@/components/brand/logo";
 import { cn } from "@/lib/utils";
-import { isActive, NavCount, navIcons, type NavItem } from "./nav";
+import { isActive, NavCount, navIcons, type AccountLink, type NavItem } from "./nav";
 import { InboxBell } from "./inbox-bell";
 import { GROUPS_COOKIE, RAIL_COOKIE } from "./nav-cookies";
 import { SidebarSearchButton } from "./command-palette";
@@ -23,6 +23,7 @@ function remember(name: string, value: string) {
  */
 export function Sidebar({
   items,
+  accountLinks = [],
   userName,
   initials,
   roleLabel,
@@ -34,6 +35,8 @@ export function Sidebar({
   canSearch = false,
 }: {
   items: NavItem[];
+  /** The person's own settings, for the account menu. */
+  accountLinks?: AccountLink[];
   userName: string;
   initials: string;
   roleLabel: string;
@@ -49,7 +52,9 @@ export function Sidebar({
   const pathname = usePathname();
   const [collapsed, setCollapsed] = useState(initialCollapsed);
   const [closed, setClosed] = useState<string[]>(initialClosed);
-  const groups = [...new Set(items.map((i) => i.group))];
+  // Account items (Help, and Learn when it is there) sit apart at the foot, small and always open.
+  const groups = [...new Set(items.filter((i) => i.group !== "Account").map((i) => i.group))];
+  const footItems = items.filter((i) => i.group === "Account");
 
   const toggleRail = () => {
     setCollapsed((c) => {
@@ -110,7 +115,7 @@ export function Sidebar({
       <nav aria-label="Main" data-guide="nav.menu" className={cn(canSearch ? "mt-6" : "mt-8", "-mx-1 flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-contain px-1 [@media(max-height:820px)]:mt-4", collapsed ? "gap-3" : "gap-4 [@media(max-height:820px)]:gap-2")}>
         {groups.map((group, gi) => {
           const open = collapsed || !closed.includes(group);
-          const listId = `nav-${group.toLowerCase()}`;
+          const listId = `nav-${group.toLowerCase().replace(/\s+/g, "-")}`;
           return (
             <div key={group} data-guide={group === "Planning" ? "planning.group" : undefined}>
               {collapsed ? (
@@ -128,11 +133,11 @@ export function Sidebar({
                 </button>
               )}
               <div className={cn("grid transition-[grid-template-rows] duration-300 ease-out", open ? "grid-rows-[1fr]" : "grid-rows-[0fr]")}>
-                <ul id={listId} className="flex min-h-0 flex-col gap-0.5 overflow-hidden" inert={!open}>
+                <ul id={listId} data-guide={`nav.${group.toLowerCase().replace(/\s+/g, "-")}`} className="flex min-h-0 flex-col gap-0.5 overflow-hidden" inert={!open}>
                   {items
                     .filter((i) => i.group === group)
                     .map((item) => {
-                      const active = isActive(pathname, item.href);
+                      const active = isActive(pathname, item.href, item.also);
                       const Icon = navIcons[item.icon];
                       return (
                         <li key={item.href}>
@@ -161,8 +166,31 @@ export function Sidebar({
         })}
       </nav>
 
-      <div className={cn("mt-4 shrink-0 border-t border-sidebar-border pt-3", collapsed && "flex justify-center")}>
-        <AccountMenu userName={userName} email={email} initials={initials} roleLabel={roleLabel} studioName={studioName} collapsed={collapsed} />
+      {footItems.length ? (
+        <ul aria-label="Help" data-guide="nav.foot" className={cn("mt-3 flex shrink-0 gap-0.5", collapsed ? "flex-col items-center" : "flex-col")}>
+          {footItems.map((item) => {
+            const Icon = navIcons[item.icon];
+            const active = isActive(pathname, item.href, item.also);
+            return (
+              <li key={item.href}>
+                <Link
+                  href={item.href}
+                  data-guide={`nav.${item.icon}`}
+                  aria-current={active ? "page" : undefined}
+                  title={collapsed ? item.label : undefined}
+                  className={cn("flex items-center rounded-md text-[13px] transition-colors", collapsed ? "size-10 justify-center" : "gap-2.5 px-2.5 py-1.5 pointer-coarse:min-h-11", active ? "bg-sidebar-accent text-sidebar-accent-foreground" : "text-sidebar-foreground/55 hover:bg-sidebar-accent/60 hover:text-sidebar-foreground")}
+                >
+                  <Icon aria-hidden className="size-4 shrink-0" strokeWidth={1.6} />
+                  <span className={collapsed ? "sr-only" : undefined}>{item.label}</span>
+                </Link>
+              </li>
+            );
+          })}
+        </ul>
+      ) : null}
+
+      <div className={cn("mt-3 shrink-0 border-t border-sidebar-border pt-3", collapsed && "flex justify-center")}>
+        <AccountMenu userName={userName} email={email} initials={initials} roleLabel={roleLabel} studioName={studioName} collapsed={collapsed} links={accountLinks} />
       </div>
     </aside>
   );

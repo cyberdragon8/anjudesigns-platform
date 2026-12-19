@@ -23,7 +23,8 @@ async function codeSignIn(page: Page, email: string) {
 test("team: add a designer, change role, safeguards, and removal signs them out", async ({ page, browser }) => {
   test.setTimeout(240_000);
   await signIn(page, people.pm.email);
-  await page.getByRole("link", { name: "Team", exact: true }).filter(shown).click();
+  await page.getByRole("link", { name: "Settings", exact: true }).filter(shown).click();
+  await page.getByRole("link", { name: /^Team/ }).filter(shown).click();
   const members = page.getByRole("list", { name: "Team members" }).filter(shown);
   await expect(members).toContainText("Parker Manager (You)");
   // A row opens its details under it. Your own role cannot be changed there.
@@ -61,8 +62,8 @@ test("team: add a designer, change role, safeguards, and removal signs them out"
   await open(newbie.name);
   await page.getByLabel(`Role for ${newbie.name}`).filter(shown).selectOption("studio_admin");
   await expect(text(page, "Role changed")).toBeVisible();
-  await theirs.reload();
-  await expect(theirs.getByRole("link", { name: "Team", exact: true }).filter(shown)).toBeVisible();
+  await theirs.goto("/settings");
+  await expect(theirs.getByRole("link", { name: /^Team/ }).filter(shown)).toBeVisible();
   await page.getByLabel(`Role for ${newbie.name}`).filter(shown).selectOption("designer");
   await expect(text(page, "Role changed")).toBeVisible();
 

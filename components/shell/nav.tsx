@@ -1,6 +1,6 @@
 "use client";
 
-import { AtSign, Bell, BookOpen, Building2, Calculator, CalendarDays, ChartColumn, Clock, FilePenLine, FolderKanban, GraduationCap, HandCoins, Handshake, HelpCircle, House, Inbox, Landmark, LayoutGrid, LayoutTemplate, ListChecks, LogOut, Mail, MessageSquare, PackageCheck, Palette, Presentation, Scissors, ShieldCheck, Sofa, SwatchBook, Truck, Users, type LucideIcon } from "lucide-react";
+import { AtSign, Bell, BookOpen, Building2, Calculator, CalendarDays, ChartColumn, Clock, FilePenLine, FolderKanban, GraduationCap, HandCoins, Handshake, HelpCircle, House, Inbox, Landmark, LayoutGrid, LayoutTemplate, ListChecks, LogOut, Mail, MessageSquare, PackageCheck, Palette, Presentation, Scissors, Settings, ShieldCheck, Sofa, SwatchBook, Truck, Users, type LucideIcon } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { authClient } from "@/lib/auth/client";
@@ -37,12 +37,16 @@ const icons = {
   notifications: Bell,
   clipper: Scissors,
   help: HelpCircle,
+  settings: Settings,
   guide: BookOpen,
   learn: GraduationCap,
 } satisfies Record<string, LucideIcon>;
 
+/** A person's own settings, shown in the account menu rather than the side menu. */
+export type AccountLink = { href: string; label: string };
+
 /** count: new things behind the link, such as unread mail. Shown as a number, never a dot. */
-export type NavItem = { href: string; label: string; icon: keyof typeof icons; group: "Work" | "Planning" | "Sourcing" | "Studio" | "Account" | "Your Project"; count?: number };
+export type NavItem = { href: string; label: string; icon: keyof typeof icons; group: "Work" | "Planning" | "Sourcing" | "Money" | "Studio" | "Account" | "Your Project"; count?: number; /** Other addresses that count as this item, such as the pages behind Settings. */ also?: string[] };
 
 /** The number beside a menu link, with words for screen readers. */
 export function NavCount({ count, className }: { count?: number; className?: string }) {
@@ -55,7 +59,9 @@ export function NavCount({ count, className }: { count?: number; className?: str
   );
 }
 
-const isActive = (pathname: string, href: string) => pathname === href || pathname.startsWith(`${href}/`);
+const under = (pathname: string, href: string) => pathname === href || pathname.startsWith(`${href}/`);
+/** Whether a menu item is the current page: its own address, or one it covers. Settings covers only the studio's setup pages. */
+const isActive = (pathname: string, href: string, also?: string[]) => (also ? pathname === href || also.some((a) => under(pathname, a)) : under(pathname, href));
 
 export function NavLinks({ items }: { items: NavItem[] }) {
   const pathname = usePathname();
@@ -69,7 +75,7 @@ export function NavLinks({ items }: { items: NavItem[] }) {
             {items
               .filter((i) => i.group === group)
               .map((item) => {
-                const active = isActive(pathname, item.href);
+                const active = isActive(pathname, item.href, item.also);
                 const Icon = icons[item.icon];
                 return (
                   <li key={item.href}>

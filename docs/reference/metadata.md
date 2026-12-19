@@ -109,6 +109,7 @@ All inherit `noindex, nofollow` from `app/(app)/layout.tsx`.
 | `/leads` | `Leads` | Platform default | noindex, nofollow | Platform default |
 | `/leads/[leadId]` | `{Lead Name}`, or `Lead` when there is no record | Platform default | noindex, nofollow | Platform default |
 | `/leads/new` | `New Lead` | Platform default | noindex, nofollow | Platform default |
+| `/settings` | `Settings` | Platform default | noindex, nofollow | Platform default |
 | `/projects` | `Projects` | Platform default | noindex, nofollow | Platform default |
 | `/projects/new` | `New Project` | Platform default | noindex, nofollow | Platform default |
 | `/proposals/[agreementId]` | `Proposal for {Lead or Project}`, or `Proposal` when there is no record | Platform default | noindex, nofollow | Platform default |

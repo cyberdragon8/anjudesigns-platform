@@ -83,7 +83,11 @@ test("roles control what each person can reach", async ({ browser }) => {
     const context = await browser.newContext();
     const page = await context.newPage();
     await signIn(page, people[who].email);
-    await expect(page.getByRole("link", { name: "Branding", exact: true }).filter({ visible: true })).toHaveCount(sees ? 1 : 0);
+    // Studio setup sits behind Settings. Designers may open only Email there, so Branding is for admins alone.
+    await expect(page.getByRole("link", { name: "Settings", exact: true }).filter({ visible: true })).toHaveCount(who === "client" ? 0 : 1);
+    await page.goto("/settings");
+    if (who === "client") await expect(page).toHaveURL(/\/dashboard$/);
+    else await expect(page.getByRole("list", { name: "Studio settings" }).filter({ visible: true }).getByRole("link", { name: /^Branding/ })).toHaveCount(sees ? 1 : 0);
     await page.goto("/settings/branding");
     await expect(page).toHaveURL(sees ? /\/settings\/branding$/ : /\/dashboard$/);
     if (who === "client") {

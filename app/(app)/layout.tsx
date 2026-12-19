@@ -18,6 +18,8 @@ import { hasInbox, inboxFeed } from "@/lib/inbox/feed";
 import { unreadMailCount } from "@/lib/mail/queries";
 import { NO_INDEX } from "@/lib/metadata";
 import { canSeeReports } from "@/lib/reports/catalogue";
+import { settingsFor, settingsSections } from "@/lib/settings/sections";
+import { accountSettings, allowed } from "@/lib/shell/settings";
 
 // Everything behind sign in is kept out of search engines. Shared links show only the platform, never a record.
 export const metadata: Metadata = { robots: NO_INDEX };
@@ -78,27 +80,23 @@ async function Shell({ children }: { children: ReactNode }) {
           { href: "/finishes", label: "Finishes", icon: "finishes", group: "Sourcing" } as const,
         ]
       : []),
-    ...(can(actor, "projects.view_costs") ? [{ href: "/finance", label: "Finance", icon: "finance", group: "Studio" } as const] : []),
-    ...(canSeeReports(actor) ? [{ href: "/reports", label: "Reports", icon: "reports", group: "Studio" } as const] : []),
-    ...(can(actor, "studio.manage_team") ? [{ href: "/settings/team", label: "Team", icon: "team", group: "Studio" } as const] : []),
-    ...(can(actor, "studio.manage_team") ? [{ href: "/settings/project-templates", label: "Project Templates", icon: "templates", group: "Studio" } as const] : []),
-    ...(can(actor, "studio.manage_branding") ? [{ href: "/settings/branding", label: "Branding", icon: "branding", group: "Studio" } as const] : []),
-    ...(can(actor, "studio.manage_accounting") ? [{ href: "/settings/accounting", label: "Accounting", icon: "accounting", group: "Studio" } as const] : []),
-    ...(can(actor, "studio.manage_pricing_policy") ? [{ href: "/settings/proposals", label: "Proposal Settings", icon: "proposals", group: "Studio" } as const] : []),
-    ...(can(actor, "projects.manage") ? [{ href: "/settings/email", label: "Email", icon: "email", group: "Studio" } as const] : []),
-    { href: "/settings/security", label: "Security", icon: "security", group: "Account" },
-    ...(can(actor, "projects.manage") ? [{ href: "/settings/notifications", label: "Notifications", icon: "notifications", group: "Account" } as const] : []),
-    ...(can(actor, "suppliers.manage") ? [{ href: "/settings/clipper", label: "Web Clipper", icon: "clipper", group: "Account" } as const] : []),
+    // Supplier Payments lives in Finance. Its own address still works.
+    ...(can(actor, "projects.view_costs") ? [{ href: "/finance", label: "Finance", icon: "finance", group: "Money" } as const] : []),
+    ...(canSeeReports(actor) ? [{ href: "/reports", label: "Reports", icon: "reports", group: "Money" } as const] : []),
+    // The studio's setup sits behind one Settings item, for anyone who may open at least one of its pages.
+    ...(settingsFor(actor).length ? [{ href: "/settings", label: "Settings", icon: "settings", group: "Studio", also: settingsSections.map((s) => s.href) } as const] : []),
+    // Learn and Help sit apart at the foot of the side menu.
     { href: "/learn", label: "Learn", icon: "learn", group: "Account" },
     { href: "/help", label: "Help", icon: "help", group: "Account" },
   ];
-  // Clients get a short menu of their own: their home, their messages, help and security.
+  // Clients get a short menu of their own: their home, their messages and help. Security is in the account menu.
   const clientItems: NavItem[] = [
     { href: "/portal", label: "Home", icon: "home", group: "Your Project" },
     { href: "/messages", label: "Messages", icon: "messages", group: "Your Project" },
     { href: "/help", label: "Help", icon: "help", group: "Account" },
-    { href: "/settings/security", label: "Security", icon: "security", group: "Account" },
   ];
+  // A person's own settings: in the account menu at the foot of the side menu, and under Account in the phone menu.
+  const accountLinks = allowed(accountSettings, (a) => can(actor, a)).map((l) => ({ href: l.href, label: l.label }));
   const items = ctx.role === "client" ? clientItems : studioItems;
   // The command palette is for the studio. Clients never see it.
   const canSearch = can(actor, "projects.manage");
@@ -113,6 +111,7 @@ async function Shell({ children }: { children: ReactNode }) {
     <div className="flex min-h-dvh flex-col lg:flex-row">
       <Sidebar
         items={items}
+        accountLinks={accountLinks}
         userName={ctx.user.name}
         initials={initials}
         roleLabel={roleLabels[ctx.role]}
@@ -132,7 +131,7 @@ async function Shell({ children }: { children: ReactNode }) {
         <div className="flex items-center gap-1">
           {unread !== null ? <InboxBell count={unread} placement="topbar" /> : null}
           {canSearch ? <TopBarSearchButton /> : null}
-          <MobileMenu items={items} userName={ctx.user.name} roleLabel={roleLabels[ctx.role]} studioName={ctx.studio.name} />
+          <MobileMenu items={items} accountLinks={accountLinks} userName={ctx.user.name} roleLabel={roleLabels[ctx.role]} studioName={ctx.studio.name} />
         </div>
       </header>
 

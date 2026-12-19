@@ -66,7 +66,7 @@ test("client home: the client sees their project, messages the studio, the studi
   const clientContext = await browser.newContext();
   const client = await clientContext.newPage();
   await clientSignIn(client);
-  for (const name of ["Home", "Messages", "Help", "Security"]) await expect(link(client, name)).toBeVisible();
+  for (const name of ["Home", "Messages", "Help"]) await expect(link(client, name)).toBeVisible();
   for (const name of ["Dashboard", "Presentations", "Projects", "Inbox"]) await expect(link(client, name)).toHaveCount(0);
   await expect(client.getByRole("heading", { name: "Client Home Check" }).filter(shown)).toBeVisible();
 

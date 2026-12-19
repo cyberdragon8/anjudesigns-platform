@@ -18,7 +18,11 @@ test("passkeys: add one, sign in with it, rename it, remove it, and fall back to
   await expect(text(page, "You were not signed in with a passkey. Try again, or use an email code instead.")).toBeVisible();
   await signIn(page, people.designer.email);
 
-  await page.getByRole("link", { name: "Security" }).filter(shown).click();
+  // My Security is in the account menu under the person's name, or under Account in the phone menu.
+  const account = page.getByRole("button", { name: /^Account menu for / }).filter(shown);
+  if (await account.count()) await account.first().click();
+  else await page.getByRole("button", { name: "Menu" }).filter(shown).click();
+  await page.getByRole("link", { name: "My Security" }).filter(shown).click();
   await expect(page.getByRole("heading", { level: 1 }).filter(shown)).toHaveText("My Security");
   await expect(text(page, people.designer.email).first()).toBeVisible();
   await expect(text(page, "You have not added a passkey yet.")).toBeVisible();

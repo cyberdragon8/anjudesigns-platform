@@ -69,6 +69,25 @@ test("planning: one Inbox with three tabs, old Mail links redirect, and the Plan
   for (const name of ["Tasks", "Calendar", "Arriving", "My Time"]) await expect(planning.getByRole("link", { name, exact: true })).toBeVisible();
   await expect(side.locator("#nav-work").getByRole("link", { name: "Tasks", exact: true })).toHaveCount(0);
 
+  // Money holds Finance and Reports. Studio setup is one Settings item. Help sits apart at the foot, and the
+  // person's own settings are in the account menu.
+  await expect(side.locator("#nav-money").getByRole("link", { name: "Finance", exact: true })).toBeVisible();
+  await expect(side.locator("#nav-money").getByRole("link", { name: "Reports", exact: true })).toBeVisible();
+  await expect(side.getByRole("link", { name: "Supplier Payments" })).toHaveCount(0);
+  await expect(side.locator("#nav-studio").getByRole("link", { name: "Settings", exact: true })).toBeVisible();
+  for (const name of ["Team", "Branding", "Accounting", "Proposal Settings", "Security", "Web Clipper"]) await expect(side.getByRole("link", { name, exact: true })).toHaveCount(0);
+  await expect(side.getByRole("list", { name: "Help" }).getByRole("link", { name: "Help", exact: true })).toBeVisible();
+  await side.getByRole("button", { name: /^Account menu for / }).click();
+  for (const name of ["My Security", "Notifications", "Web Clipper"]) await expect(page.getByRole("link", { name, exact: true }).filter(shown)).toBeVisible();
+  await page.keyboard.press("Escape");
+  await side.locator("#nav-studio").getByRole("link", { name: "Settings", exact: true }).click();
+  await page.waitForURL(/\/settings$/);
+  const settings = page.getByRole("list", { name: "Studio settings" }).filter(shown);
+  for (const name of ["Team", "Project Templates", "Branding", "Proposals", "Email", "Accounting"]) await expect(settings.getByRole("link", { name: new RegExp(`^${name}`) })).toBeVisible();
+  // The old Supplier Payments address still works.
+  await page.goto("/supplier-payments");
+  await expect(heading(page)).toHaveText("Supplier Payments");
+
   // The group folds away and stays folded on the next page.
   const group = side.getByRole("button", { name: "Planning", exact: true });
   await group.click();
