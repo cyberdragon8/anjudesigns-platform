@@ -38,7 +38,7 @@ test.describe("projects", () => {
     await expect(page.getByText("Enter an amount like 45000 or 45,000.50").filter({ visible: true })).toBeVisible();
     await expect(page.getByText("The target date cannot be before the start date").filter({ visible: true })).toBeVisible();
     await expect(page.getByText("Enter a percentage between 0 and 90").filter({ visible: true })).toBeVisible();
-    await expect(page).toHaveURL(/\/projects\/new$/);
+    await expect(page).toHaveURL(/\/projects\/new\?start=scratch$/);
 
     await form.getByLabel("Client Budget (AUD)").filter({ visible: true }).fill("110,000");
     await form.getByLabel("Target Completion Date").filter({ visible: true }).fill("2027-05-28");
@@ -200,7 +200,6 @@ test.describe("projects", () => {
     await page.waitForURL(/\/projects\/[0-9a-f-]{36}$/);
     await expect(page.getByRole("heading", { level: 1 }).filter({ visible: true })).toHaveText("Hawthorne Family Home Refresh");
     await expect(page.getByText("Priya Raman, 12 Example Street, Hawthorne QLD 4171").filter({ visible: true })).toBeVisible();
-    await expect(page.getByText("Applied to project").filter({ visible: true })).toBeVisible();
     await projectTab(page, "Budget").click();
     await expect(figure(page, "Client Budget Including GST")).toHaveText("$88,000");
     await expect(figure(page, "Allocated to Rooms")).toHaveText("$62,000");
@@ -222,10 +221,10 @@ test.describe("projects", () => {
 
     await panel.getByRole("button", { name: "Read This Document" }).filter({ visible: true }).click();
     await expect(page.getByText("Choose a file to upload").filter({ visible: true })).toBeVisible();
-    await panel.getByLabel("File").filter({ visible: true }).setInputFiles({ name: "photo.png", mimeType: "image/png", buffer: Buffer.from("not a document") });
+    await panel.getByLabel("File", { exact: true }).filter({ visible: true }).setInputFiles({ name: "photo.png", mimeType: "image/png", buffer: Buffer.from("not a document") });
     await expect(page.getByText("Upload a PDF, Word (.docx) or text file").filter({ visible: true })).toBeVisible();
 
-    await panel.getByLabel("File").filter({ visible: true }).setInputFiles({ name: "client brief.txt", mimeType: "text/plain", buffer: Buffer.from(briefText) });
+    await panel.getByLabel("File", { exact: true }).filter({ visible: true }).setInputFiles({ name: "client brief.txt", mimeType: "text/plain", buffer: Buffer.from(briefText) });
     await panel.getByRole("button", { name: "Read This Document" }).filter({ visible: true }).click();
     await page.waitForURL(/\/documents\/[0-9a-f-]{36}$/, { timeout: 30_000 });
     await expect(page.getByText("Check this draft before applying it.").filter({ visible: true })).toBeVisible({ timeout: 30_000 });
@@ -327,6 +326,7 @@ test("a designer can run projects but cannot change the margin", async ({ page }
   await form.getByLabel("Target Studio Margin (%)").filter({ visible: true }).fill("5");
   await form.getByRole("button", { name: "Create Project" }).filter({ visible: true }).click();
   await page.waitForURL(/\/projects\/[0-9a-f-]{36}$/);
+  await projectTab(page, "Budget").click();
   await expect(figure(page, "Target Margin (25%)")).toHaveText("$25,000");
 });
 

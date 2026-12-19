@@ -12,7 +12,7 @@ export function RoomJourneyStrip({ journey, big, showName = true, className }: {
   return (
     <div data-guide="project.room-journey" className={cn("grid gap-3", className)}>
       <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
-        {showName ? <p className="text-sm font-semibold">{journey.roomName}</p> : null}
+        {showName ? <p className="min-w-36 text-sm font-semibold">{journey.roomName}</p> : null}
         <ol aria-label={`Steps for the ${journey.roomName}`} className="flex flex-wrap items-center gap-1.5">
           {journey.steps.map((step, i) => {
             const isNext = journey.next?.key === step.key;

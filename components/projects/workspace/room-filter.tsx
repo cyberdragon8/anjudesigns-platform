@@ -3,7 +3,7 @@
 import { ChevronDown, LayoutTemplate } from "lucide-react";
 import { usePathname, useRouter } from "next/navigation";
 import { useTransition } from "react";
-import { DropdownMenu, DropdownMenuContent, DropdownMenuLabel, DropdownMenuRadioGroup, DropdownMenuRadioItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuGroup, DropdownMenuLabel, DropdownMenuRadioGroup, DropdownMenuRadioItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { cn } from "@/lib/utils";
 
 export type RoomChoice = { id: string; name: string; count?: number };
@@ -41,6 +41,7 @@ export function RoomFilter({ rooms, value, total, noun, label = "Room", allLabel
           <ChevronDown aria-hidden className="size-4 shrink-0 text-muted-foreground" strokeWidth={2} />
         </DropdownMenuTrigger>
         <DropdownMenuContent className="w-auto min-w-64 max-w-[min(22rem,calc(100vw-2rem))] p-1.5">
+          <DropdownMenuGroup>
           <DropdownMenuLabel>Show {label}</DropdownMenuLabel>
           <DropdownMenuRadioGroup value={value} onValueChange={(v) => choose(String(v))}>
             {options.map((r) => (
@@ -50,6 +51,7 @@ export function RoomFilter({ rooms, value, total, noun, label = "Room", allLabel
               </DropdownMenuRadioItem>
             ))}
           </DropdownMenuRadioGroup>
+          </DropdownMenuGroup>
         </DropdownMenuContent>
       </DropdownMenu>
       <span className="text-[13px] text-muted-foreground">{rooms.length === 1 ? "1 room" : `${rooms.length} rooms`}</span>

@@ -113,7 +113,8 @@ test("renders: from a description, new versions, from the 3D plan, and privacy",
   // From the 3D plan: draw a wall, open the 3D view, capture it.
   await page.goto(`${projectUrl}/plans`);
   await field(page, "Plan Name").fill("Ground");
-  await button(page, "Or Draw the Plan Yourself").click();
+  await page.getByRole("tab", { name: "Draw It Yourself" }).filter(shown).click();
+  await button(page, "Start Drawing").click();
   await page.waitForURL(/\/plans\/[0-9a-f-]{36}$/);
   await button(page, "Draw a Wall").click();
   const drawing = page.getByRole("group", { name: "Floor plan drawing" }).filter(shown);
