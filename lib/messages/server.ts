@@ -170,6 +170,7 @@ export async function emailClients(input: { studioId: string; studioName: string
       await sendEmail({
         to: member.email,
         subject: `New Message From ${input.studioName}`,
+        project: { studioId: input.studioId, projectId: input.projectId },
         text: `Hi ${first},\n\n${input.authorName} from ${input.studioName} sent you a message about ${input.projectName}.\n\n"${input.body}"\n\nRead it and reply:\n${link}\n\nSign in with this email address. There is no password. We will email you a one time code.`,
         html: layout(
           `New Message From ${input.studioName}`,

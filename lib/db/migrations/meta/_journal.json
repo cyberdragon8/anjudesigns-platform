@@ -183,6 +183,13 @@
       "when": 1797605446544,
       "tag": "0025_acoustic_jack_power",
       "breakpoints": true
+    },
+    {
+      "idx": 26,
+      "version": "7",
+      "when": 1797607794541,
+      "tag": "0026_smiling_doctor_spectrum",
+      "breakpoints": true
     }
   ]
 }

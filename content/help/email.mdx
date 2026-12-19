@@ -1,0 +1,136 @@
+**Mail** keeps every email about a project in one place: with clients, suppliers and trades, sent and received through the studio, and kept out of everyone's own inbox. Studio admins and designers can use it. Clients never see it.
+
+<Flow label="How project mail works" steps={[
+  { title: "Write or Receive", text: "Send from Mail, or have mail arrive at your studio address.", icon: "mail" },
+  { title: "Filed by Code", text: "Each email carries the project code, so replies find the project.", icon: "tag" },
+  { title: "AI Drafts a Reply", text: "A suggested reply waits in Drafts to Approve.", icon: "sparkles" },
+  { title: "You Approve", text: "Read it, change anything, then Approve and Send.", icon: "circle-check" },
+]} />
+
+## The Project Code
+
+Every project gets a short code, such as **AD-0042**, the first time it sends or receives mail. The letters come from your studio name and can be changed in **Settings, Email**.
+
+The code goes at the end of every subject, like **Delivery booking [AD-0042]**, and each conversation has its own reply address. When someone replies, the platform reads the reply address first, then the email it answers, then the code in the subject, then who sent it. If none of those point to one project, the email waits in **Needs Sorting**.
+
+<KeyFacts items={[
+  { label: "Project code", value: "AD-0042" },
+  { label: "Subject tag", value: "[AD-0042]" },
+  { label: "Unmatched mail", value: "Needs Sorting" },
+]} />
+
+## Reading Mail
+
+Open **Mail** in the menu. The number beside it is how many conversations have something new for you.
+
+<ScreenMap label="The views in Mail" items={[
+  { name: "Needs Reply", text: "Waiting on the studio. New mail lands here.", icon: "inbox" },
+  { name: "Waiting on Them", text: "You replied and are waiting to hear back.", icon: "clock" },
+  { name: "Drafts to Approve", text: "AI drafts and your saved drafts.", icon: "pen-line" },
+  { name: "Scheduled", text: "Emails set to send later.", icon: "calendar" },
+  { name: "Sent", text: "Everything sent, including emails the platform sent for you.", icon: "send" },
+  { name: "Needs Sorting", text: "Mail that could not be matched to a project.", icon: "shuffle" },
+  { name: "Closed", text: "Finished conversations.", icon: "circle-check" },
+  { name: "All", text: "Every conversation.", icon: "list-checks" },
+]} />
+
+Filter by project, by who it is with, or to just what is assigned to you, and search for a subject, a person or words in an email. On a phone the list and the conversation take turns.
+
+Pictures in received emails stay hidden until you choose **Show Images**, so the sender cannot tell when you opened it. Each project also has its own **Mail** page with the same screen for just that project.
+
+## Writing an Email
+
+<Steps>
+<Step title="Choose New Email">
+On a project's Mail page, the client, suppliers and trades on the project are one tap away. Start typing a name or address in **To** and choose from your clients, suppliers, trades and team.
+</Step>
+<Step title="Choose a Template If You Like">
+Fields such as the client's first name, the project address or the latest invoice fill in from the project. Anything still in braces, like **{"{booking.date}"}**, is highlighted and has to be filled in before the email can go.
+</Step>
+<Step title="Attach Files">
+Upload files, pick from the project's documents, attach the client schedule as a PDF, or insert a link to the latest presentation or invoice.
+</Step>
+<Step title="Send, Send Later or Save Draft">
+Your signature is added for you. Choose another, or none, under the message.
+</Step>
+</Steps>
+
+Each sent email shows whether it was delivered. If one bounces, the address is flagged so you can check it next time.
+
+## AI Drafts and Approval
+
+When a client or supplier email arrives, AI reads the conversation, the brief, the orders and invoices, and drafts a short reply in your studio's voice. It lands in **Drafts to Approve** and is never sent on its own.
+
+<Steps>
+<Step title="Open the Draft">
+It sits under the conversation, marked AI Draft Awaiting Approval.
+</Step>
+<Step title="Read and Edit">
+Change anything you like. Check every date, price and promise.
+</Step>
+<Step title="Choose Approve and Send">
+Or Discard Draft if you would rather write your own.
+</Step>
+</Steps>
+
+AI also gives each conversation a one paragraph summary, says what the latest email is about (a question, an approval, a quote, a delivery update, an invoice or a complaint) and suggests next steps. Some run in one tap, such as **Mark Linen Armchair as On Back Order** on a supplier's order. **Draft With AI** asks for a fresh draft at any time.
+
+<Callout type="tip" title="Set Your Studio's Voice">
+In **Settings, Email**, describe how the studio writes, such as warm, relaxed and brief. AI follows it, uses Australian spelling and never uses dashes.
+</Callout>
+
+## Logging Mail From Outlook or Gmail
+
+Mail you send from your own inbox can still be kept with the project. Each project has its own address, shown on its Mail page.
+
+- **Blind copy** the project address when you send, and the email is logged as sent.
+- **Forward** an email you received to the project address, and it is logged as the original, with who sent it and when.
+
+Files that arrive by email are also saved to the project's documents, named **From Email**.
+
+## Organising Conversations
+
+<ScreenMap label="Actions on a conversation" items={[
+  { name: "Assign", text: "Make one person responsible. It shows in their inbox.", icon: "user-plus" },
+  { name: "Change Project", text: "Move it to the right project.", icon: "folder-kanban" },
+  { name: "Follow Up", text: "Brings it back to Needs Reply after a few days if nobody answers.", icon: "clock" },
+  { name: "Snooze", text: "Hides it for a few days. New mail brings it back straight away.", icon: "bell" },
+  { name: "Internal Note", text: "A note for the team. It is never sent.", icon: "pen-line" },
+  { name: "Mark Closed", text: "When it is done. Reopen it any time.", icon: "circle-check" },
+]} />
+
+Emails the platform sends on its own, such as a presentation being ready or a document to sign, are copied onto the project's mail too, so everything sent about a project is in one place.
+
+## Templates and Signatures
+
+**Settings, Email** has the studio's templates for clients, suppliers, trades and the team. Edit them to suit, add your own, and **Reset** a built-in one to its original wording.
+
+Set **Your Signature** there too: your name, title, phone, a short note and the studio logo. A studio admin can set a **Studio Signature** for anyone who has not set their own.
+
+New project mail never goes to your own inbox. If you would like a nudge, turn on **Send Me a Daily Digest**: one email each morning with how many new emails each project has, never what they say.
+
+## Setting Up Your Studio's Addresses
+
+A studio admin does this once in **Settings, Email**, with whoever looks after your domain.
+
+<Steps>
+<Step title="Choose Your Addresses">
+Enter a **Send From** address on your domain, such as projects@yourstudio.com.au, and a **Reply Domain**, a subdomain such as reply.yourstudio.com.au.
+</Step>
+<Step title="Add Both Domains in Resend">
+Add the sending domain and the reply domain in Resend, and switch on Receiving for the reply domain.
+</Step>
+<Step title="Add the DNS Records">
+Settings, Email lists each record with a copy button. Copy the exact values Resend shows, which differ by region.
+</Step>
+<Step title="Connect the Webhook">
+Point Resend's webhook at the address shown, for received mail and delivery updates.
+</Step>
+<Step title="Forward projects@">
+Forward your projects@ mailbox to your studio inbox address, then choose **Send a Test Email** and reply to it.
+</Step>
+</Steps>
+
+<Callout type="note" title="Until Your Domain Is Set Up">
+Mail is sent from the Studio Anju address with your studio's name, and replies come back through a shared Studio Anju address. Everything still files by project.
+</Callout>

@@ -1,3 +1,7 @@
+"use client"
+
+// A client component because it handles the mouse press itself (see below), so a page rendered on the server
+// can still use it. Without this, a server page that renders a Button fails to load.
 import { Button as ButtonPrimitive } from "@base-ui/react/button"
 import { cva, type VariantProps } from "class-variance-authority"
 import { cn } from "cn"

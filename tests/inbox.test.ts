@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { countUnread, filterItems, groupByWhen, isFilterKey, isUnread, oneLine, overdueFrom, schemeBatchItems, sortNewestFirst, todayIn, whenLabel, type InboxItem, type SchemeRow } from "@/lib/inbox/group";
+import { countUnread, everyKindHasAFilter, filterItems, groupByWhen, inboxFilters, isFilterKey, isUnread, oneLine, overdueFrom, schemeBatchItems, sortNewestFirst, todayIn, whenLabel, type InboxItem, type SchemeRow } from "@/lib/inbox/group";
 
 const item = (id: string, at: string, kind: InboxItem["kind"] = "comment"): InboxItem => ({ id, kind, title: id, detail: "", projectName: "Sample Project", at, href: "/inbox" });
 
@@ -145,5 +145,19 @@ describe("foldRepeats", () => {
       ["Render Finished for Lounge", "Coastal Home", 1],
       ["Render Finished for Lounge", "City Flat", 1],
     ]);
+  });
+});
+
+describe("inbox filters", () => {
+  it("puts each kind under exactly one filter", () => {
+    const kinds = inboxFilters.flatMap((f) => [...f.kinds]);
+    expect(new Set(kinds).size).toBe(kinds.length);
+    expect(everyKindHasAFilter).toBe(true);
+    for (const kind of ["mail", "signature", "price_alert", "sample"]) expect(kinds, kind).toContain(kind);
+  });
+
+  it("has no two filters with the same key or label", () => {
+    expect(new Set(inboxFilters.map((f) => f.key)).size).toBe(inboxFilters.length);
+    expect(new Set(inboxFilters.map((f) => f.label)).size).toBe(inboxFilters.length);
   });
 });

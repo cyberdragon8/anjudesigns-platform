@@ -1,5 +1,5 @@
 import "server-only";
-import { and, desc, eq, inArray, or, sql } from "drizzle-orm";
+import { and, desc, eq, gte, inArray, lt, or, sql } from "drizzle-orm";
 import { db } from "@/lib/db";
 import { auditLog, bills, documents, invoices, presentations, proposals, rooms, supplierRequests, suppliers, users } from "@/lib/db/schema";
 import { describeActivity, type ActivityEntry, type ActivityItem } from "./activity-text";
@@ -8,7 +8,7 @@ import { describeActivity, type ActivityEntry, type ActivityItem } from "./activ
 // Entries belong to a project in one of three ways, depending on how each action records itself:
 // the project is the target, the project id is in the entry's details, or the target is something
 // that belongs to the project (a presentation, document, proposal, supplier request, invoice or bill).
-export async function loadProjectActivity(studioId: string, projectId: string, opts: { limit: number; canSeeCosts: boolean }): Promise<{ items: ActivityItem[]; more: boolean }> {
+export async function loadProjectActivity(studioId: string, projectId: string, opts: { limit: number; canSeeCosts: boolean; from?: Date; to?: Date }): Promise<{ items: ActivityItem[]; more: boolean }> {
   const [roomRows, presentationRows, documentRows, proposalRows, requestRows, invoiceRows, billRows] = await Promise.all([
     db.select({ id: rooms.id, name: rooms.name }).from(rooms).where(and(eq(rooms.studioId, studioId), eq(rooms.projectId, projectId))),
     db.select({ id: presentations.id, title: presentations.title }).from(presentations).where(and(eq(presentations.studioId, studioId), eq(presentations.projectId, projectId))),
@@ -44,6 +44,9 @@ export async function loadProjectActivity(studioId: string, projectId: string, o
     .where(
       and(
         eq(auditLog.studioId, studioId),
+        // An optional window, for the weekly summary. The end is not included.
+        opts.from ? gte(auditLog.createdAt, opts.from) : undefined,
+        opts.to ? lt(auditLog.createdAt, opts.to) : undefined,
         or(
           and(eq(auditLog.targetType, "project"), eq(auditLog.targetId, projectId)),
           sql`${auditLog.meta}->>'projectId' = ${projectId}`,

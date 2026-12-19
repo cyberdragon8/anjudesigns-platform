@@ -18,10 +18,11 @@ import { storeSignedPdf } from "@/lib/proposals/pdf";
 import { getAgreement } from "@/lib/proposals/queries";
 import { allowRequest } from "@/lib/security/rate-limit";
 import { buildDocument } from "@/lib/signatures/build";
-import { agreedTextFor, documentHash, firstIp, requestState, type SignatureKind } from "@/lib/signatures/document";
+import { agreedTextFor, documentHash, firstIp, isSignatureKind, requestState } from "@/lib/signatures/document";
 import { notifyStudioOfResponse } from "@/lib/signatures/notify";
 import { accessBySession, accessByToken, recordRequestView, type SignatureRequest, type SigningAccess } from "@/lib/signatures/queries";
 import { declineSchema, signSchema } from "@/lib/validation/signatures";
+import { variationApproved, variationDeclined } from "@/lib/variations/workflow";
 
 const fail = (formError: string) => ({ ok: false as const, formError });
 const unavailable = fail("This document is no longer available to sign. Ask your designer to send it again.");
@@ -114,7 +115,8 @@ export async function signDocument(ref: unknown, input: unknown) {
   if (state === "signed") return fail("This document has already been signed.");
   if (state === "expired") return fail("This link has expired. Ask your designer to send you a new one.");
   if (state !== "sent") return unavailable;
-  const kind = request.kind as SignatureKind;
+  if (!isSignatureKind(request.kind)) return unavailable;
+  const kind = request.kind;
 
   // What is signed must still be exactly what was sent. If the studio has changed it, it has to be sent again.
   const built = await buildDocument(request.studioId, request.projectId, kind, request.targetId);
@@ -156,8 +158,10 @@ export async function signDocument(ref: unknown, input: unknown) {
     await completeAgreement(request, { name: viewer.name, email: viewer.email });
     return { ok: true as const };
   }
-  // A signed proposal starts the design work. Signed final selections mean the project is approved.
-  if (request.projectId) {
+  // A signed variation is approved, and the schedule is changed to match it. A signed proposal starts the design
+  // work. Signed final selections mean the project is approved.
+  if (kind === "variation") await variationApproved(request.studioId, request.targetId, `Signed online by ${viewer.name}.`);
+  else if (request.projectId) {
     if (kind === "proposal") await advanceStage(request.studioId, request.projectId, "concept", { reason: "proposal_signed" });
     else await advanceStage(request.studioId, request.projectId, "approved", { reason: "selections_signed" });
   }
@@ -179,6 +183,7 @@ export async function declineDocument(ref: unknown, input: unknown) {
     .where(and(eq(signatureRequests.id, request.id), eq(signatureRequests.status, "sent")))
     .returning({ id: signatureRequests.id });
   if (!done.length) return unavailable;
+  if (request.kind === "variation") await variationDeclined(request.studioId, request.targetId, parsed.data.reason ? `Declined by ${viewer.name}: ${parsed.data.reason}`.slice(0, 400) : `Declined by ${viewer.name}.`);
   await audit({ studioId: request.studioId, userId: viewer.kind === "client" ? viewer.userId : null, action: "signature.declined", targetType: request.kind, targetId: request.targetId, meta: { requestId: request.id, signer: viewer.name } });
   if (request.kind === "agreement") {
     await moveLead(request, "proposal_declined");

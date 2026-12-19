@@ -22,7 +22,7 @@ export type RequestRow = {
   note: string | null;
 };
 
-export function SendForSignature({ projectId, kind, targetId, recipients }: { projectId: string; kind: "proposal" | "presentation"; targetId: string; recipients: { email: string; name: string }[] }) {
+export function SendForSignature({ projectId, kind, targetId, recipients }: { projectId: string; kind: "proposal" | "presentation" | "variation"; targetId: string; recipients: { email: string; name: string }[] }) {
   const router = useRouter();
   const [formError, setFormError] = useState<string | null>(null);
   const form = useForm<SendForSignatureInput>({ resolver: zodResolver(sendForSignatureSchema), defaultValues: { recipient: recipients.length === 1 ? recipients[0].email : "", days: "14" } });

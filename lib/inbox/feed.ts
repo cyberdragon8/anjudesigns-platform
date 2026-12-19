@@ -12,6 +12,8 @@ import {
   floorPlans,
   invoices,
   leads,
+  mailMessages,
+  mailThreads,
   memberships,
   presentationComments,
   presentationDecisions,
@@ -29,6 +31,8 @@ import {
 } from "@/lib/db/schema";
 import { lineStatusLabels } from "@/lib/orders/compose";
 import { formatMoney } from "@/lib/pricing/money";
+import { signableHref } from "@/lib/signatures/document";
+import { sourcingInboxItems } from "@/lib/sourcing/inbox";
 import { countUnread, oneLine, overdueFrom, schemeBatchItems, sortNewestFirst, todayIn, type InboxItem } from "./group";
 
 // The "Needs You" feed: things across the studio's projects that are waiting on someone in the studio.
@@ -77,7 +81,8 @@ export async function inboxFeed(ctx: StudioContext, options: { limit?: number; n
   const reply = alias(presentationComments, "reply");
   const answer = alias(projectMessages, "answer");
 
-  const [seenAt, messages, comments, decisions, replies, lines, renderRows, schemeRows, planRows, documentRows, invoiceRows, billRows, signatureRows] = await Promise.all([
+  const isAdmin = can(actor, "studio.manage_team");
+  const [seenAt, messages, comments, decisions, replies, lines, renderRows, schemeRows, planRows, documentRows, invoiceRows, billRows, signatureRows, mailRows] = await Promise.all([
     seenAtFor(ctx),
 
     // Client messages the studio has not answered yet in the project's thread.
@@ -322,6 +327,37 @@ export async function inboxFeed(ctx: StudioContext, options: { limit?: number; n
       )
       .orderBy(desc(signatureRequests.respondedAt))
       .limit(per),
+
+    // Project mail still waiting on a reply: the newest email in each conversation, for whoever it is assigned to,
+    // or when nobody is, for the people running the project. Replies to supplier requests are covered above.
+    db
+      .selectDistinctOn([mailThreads.id], {
+        threadId: mailThreads.id,
+        projectId: mailThreads.projectId,
+        needsSorting: mailThreads.needsSorting,
+        subject: mailThreads.subject,
+        fromName: mailMessages.fromName,
+        fromAddress: mailMessages.fromAddress,
+        body: mailMessages.bodyText,
+        at: mailMessages.createdAt,
+        projectName: projects.name,
+      })
+      .from(mailMessages)
+      .innerJoin(mailThreads, eq(mailMessages.threadId, mailThreads.id))
+      .leftJoin(projects, and(eq(mailThreads.projectId, projects.id), eq(projects.studioId, studioId)))
+      .where(
+        and(
+          eq(mailMessages.studioId, studioId),
+          eq(mailMessages.direction, "in"),
+          eq(mailThreads.status, "needs_reply"),
+          isNull(mailThreads.supplierRequestId),
+          gte(mailMessages.createdAt, recent),
+          or(isNull(mailThreads.snoozedUntil), lt(mailThreads.snoozedUntil, now)),
+          or(eq(mailThreads.assignedTo, ctx.user.id), and(isNull(mailThreads.assignedTo), isAdmin ? sql`true` : or(isNull(mailThreads.projectId), sql`coalesce(${projects.assignedTo}, ${projects.createdBy}) = ${ctx.user.id}`, and(isNull(projects.assignedTo), isNull(projects.createdBy))))),
+        ),
+      )
+      .orderBy(mailThreads.id, desc(mailMessages.createdAt))
+      .limit(per),
   ]);
 
   const items: InboxItem[] = [
@@ -423,8 +459,17 @@ export async function inboxFeed(ctx: StudioContext, options: { limit?: number; n
       detail: r.status === "declined" && r.reason ? `${r.title}: "${oneLine(r.reason, 110)}"` : r.title,
       projectName: r.projectName ?? r.leadName ?? "",
       at: (r.at ?? now).toISOString(),
-      href: r.kind === "agreement" ? `/proposals/${r.targetId}` : r.kind === "proposal" ? `/projects/${r.projectId}/proposal` : `/projects/${r.projectId}/presentations/${r.targetId}`,
+      href: signableHref(r.kind, r.projectId, r.targetId),
       problem: r.status === "declined",
+    })),
+    ...mailRows.map((m) => ({
+      id: `mail:${m.threadId}`,
+      kind: "mail" as const,
+      title: `Email From ${m.fromName || m.fromAddress}`,
+      detail: `${m.subject}: "${oneLine(m.body, 100)}"`,
+      projectName: m.projectName ?? (m.needsSorting ? "Needs Sorting" : "No Project"),
+      at: m.at.toISOString(),
+      href: m.projectId ? `/projects/${m.projectId}/mail?thread=${m.threadId}` : `/mail?view=${m.needsSorting ? "sorting" : "all"}&thread=${m.threadId}`,
     })),
     ...billRows.map((b) => ({
       id: `bill:${b.id}`,
@@ -436,6 +481,9 @@ export async function inboxFeed(ctx: StudioContext, options: { limit?: number; n
       href: `/projects/${b.projectId}/money`,
     })),
   ];
+
+  // Price and stock alerts and overdue samples, from lib/sourcing.
+  items.push(...(await sourcingInboxItems(studioId, per, now)));
 
   const sorted = sortNewestFirst(items);
   return { items: sorted.slice(0, limit), unreadCount: countUnread(sorted, seenAt), seenAt: seenAt?.toISOString() ?? null };

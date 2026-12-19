@@ -1,8 +1,14 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { StartRequest } from "@/components/orders/order-forms";
+import { depositTone } from "@/components/deliveries/order-panels";
 import { SectionHeader } from "@/components/shell/page-header";
-import { Panel, PanelList, PanelRow } from "@/components/ui/panel";
+import { Panel, PanelList, PanelRow, Pill } from "@/components/ui/panel";
+import { loadReceiving, rollUpByOrder, rollUpLines } from "@/lib/deliveries/queries";
+import { rollUpText } from "@/lib/deliveries/receiving";
+import { depositPosition, depositStateLabels } from "@/lib/orders/deposits";
+import { loadOrdersForPayments } from "@/lib/orders/supplier-payments";
+import { todayInBrisbane } from "@/lib/xero/drafts";
 import { formatTimestamp } from "@/lib/format";
 import { lineStatusLabels, orderTotal, requestStatusLabels } from "@/lib/orders/compose";
 import { loadProjectForOrders } from "@/lib/orders/load";
@@ -17,6 +23,11 @@ export const metadata: Metadata = { title: "Ordering" };
 export default async function OrdersPage({ params }: { params: Promise<{ projectId: string }> }) {
   const { ctx, project } = await loadProjectForOrders(params);
   const [groups, requests] = await Promise.all([selectedBySupplier(ctx.studio.id, project.id), listRequests(ctx.studio.id, project.id)]);
+  // What has arrived, and where each order stands with its supplier's deposit.
+  const today = todayInBrisbane();
+  const [receiving, payments] = await Promise.all([loadReceiving(ctx.studio.id, today, project.id), loadOrdersForPayments(ctx.studio.id, { projectId: project.id })]);
+  const received = rollUpLines(receiving);
+  const receivedByOrder = rollUpByOrder(receiving);
   const [linesByRequest, suppliers] = await Promise.all([
     listRequestLines(ctx.studio.id, requests.map((r) => r.request.id)),
     listSuppliersById(ctx.studio.id, groups.map((g) => g.supplierId)),
@@ -27,12 +38,27 @@ export default async function OrdersPage({ params }: { params: Promise<{ project
       <SectionHeader title="Ordering" intro="Check stock with each supplier, then send purchase orders and track them through to delivery." route="/projects/[projectId]/orders" />
 
       {requests.length ? (
-        <Panel className="rise mb-14" title="Requests and Orders" flush>
+        <Panel
+          className="rise mb-14"
+          title="Requests and Orders"
+          description={received.total ? `${rollUpText(received)}.` : undefined}
+          action={
+            received.total ? (
+              <Link href={`/projects/${project.id}/receiving`} className="inline-flex min-h-11 items-center font-medium underline underline-offset-4 pointer-fine:min-h-0">
+                Receive Goods
+              </Link>
+            ) : undefined
+          }
+          flush
+        >
           <PanelList>
             {requests.map(({ request, supplierName }) => {
               const lines = linesByRequest.get(request.id) ?? [];
               const counts = new Map<string, number>();
               for (const l of lines) counts.set(l.status, (counts.get(l.status) ?? 0) + 1);
+              const arrived = receivedByOrder.get(request.id);
+              const paying = payments.find((p) => p.requestId === request.id);
+              const position = paying ? depositPosition({ totalCents: paying.totalCents, terms: paying.terms, billPaidCents: paying.billPaidCents, balanceDue: paying.balanceDue, today }) : null;
               return (
                 <PanelRow key={request.id} className="items-baseline transition-colors hover:bg-background/40">
                   <span>
@@ -43,6 +69,12 @@ export default async function OrdersPage({ params }: { params: Promise<{ project
                       {requestStatusLabels[request.status]}
                       {request.sentAt ? `, sent ${formatTimestamp(request.sentAt)}` : ""}
                     </span>
+                    {arrived?.total || position ? (
+                      <span className="mt-1.5 flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
+                        {arrived?.total ? <span>{rollUpText(arrived)}</span> : null}
+                        {position ? <Pill tone={depositTone[position.state]}>{depositStateLabels[position.state]}</Pill> : null}
+                      </span>
+                    ) : null}
                   </span>
                   <span className="text-sm text-muted-foreground">
                     {[...counts.entries()].map(([status, n]) => `${n} ${lineStatusLabels[status as keyof typeof lineStatusLabels].toLowerCase()}`).join(", ")}

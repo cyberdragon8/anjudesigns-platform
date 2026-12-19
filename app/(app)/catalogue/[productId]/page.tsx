@@ -5,15 +5,18 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { z } from "zod";
 import { ProductForm, VariantPriceForm } from "@/components/catalogue/product-form";
+import { ProductSource } from "@/components/clipper/product-source";
 import { RequestSampleButton } from "@/components/finishes/sample-request-form";
 import { HelpTip } from "@/components/help-tip";
 import { PageHeader } from "@/components/shell/page-header";
+import { CollectionPicker, FavouriteButton } from "@/components/sourcing/favourite-button";
 import { Panel, stackBody, stackCaption, stackCell, stackHead, stackRow, stackTable } from "@/components/ui/panel";
 import { requirePermission } from "@/lib/auth/session";
 import { productTypeName } from "@/lib/catalogue/product-types";
 import { getProduct, listRules } from "@/lib/catalogue/queries";
 import { moreLikeThis } from "@/lib/catalogue/search";
 import { listProjectsForPicker } from "@/lib/finishes/queries";
+import { collectionsOf, isFavourite, listCollections } from "@/lib/sourcing/queries";
 import { productImageSrc } from "@/lib/catalogue/upsert";
 import { formatTimestamp } from "@/lib/format";
 import { formatMoney, formatPercent, moneyInputValue } from "@/lib/pricing/money";
@@ -33,7 +36,14 @@ export default async function ProductPage({ params }: { params: Promise<{ produc
   const found = z.uuid().safeParse(productId).success ? await getProduct(ctx.studio.id, productId) : null;
   if (!found) notFound();
   const { product, supplier, variants, history } = found;
-  const [rules, similar, projects] = await Promise.all([listRules(ctx.studio.id, supplier.id), moreLikeThis(ctx.studio.id, product.id, 8), listProjectsForPicker(ctx.studio.id)]);
+  const [rules, similar, projects, starred, collections, memberOf] = await Promise.all([
+    listRules(ctx.studio.id, supplier.id),
+    moreLikeThis(ctx.studio.id, product.id, 8),
+    listProjectsForPicker(ctx.studio.id),
+    isFavourite(ctx.studio.id, product.id),
+    listCollections(ctx.studio.id),
+    collectionsOf(ctx.studio.id, product.id),
+  ]);
   const variantName = (id: string) => variants.find((v) => v.id === id)?.name ?? "";
 
   return (
@@ -41,6 +51,10 @@ export default async function ProductPage({ params }: { params: Promise<{ produc
       <Breadcrumbs items={[{ label: "Catalogue", href: "/catalogue" }, { label: product.name }]} />
       <div>
         <PageHeader title={product.name} intro={[supplier.name, product.brand, product.category].filter(Boolean).join(", ")} route="/catalogue/[productId]">
+          <FavouriteButton productId={product.id} name={product.name} on={starred} variant="button" />
+          <Link href={`/catalogue/similar?product=${product.id}`} className="inline-flex h-10 items-center rounded-full border border-input bg-card px-5 font-medium transition-colors hover:bg-muted pointer-coarse:h-11">
+            Find Similar
+          </Link>
           <RequestSampleButton source={{ productId: product.id }} description="Fabric or finish sample" title={product.name} projects={projects} />
           {product.url ? (
             <a href={product.url} target="_blank" rel="noreferrer" className="inline-flex h-10 items-center gap-1.5 rounded-full border border-input bg-card px-5 font-medium transition-colors hover:bg-muted">
@@ -50,6 +64,12 @@ export default async function ProductPage({ params }: { params: Promise<{ produc
           ) : null}
         </PageHeader>
       </div>
+
+      {collections.length ? (
+        <div className="rise -mt-6 mb-8">
+          <CollectionPicker productId={product.id} collections={collections.map((c) => ({ id: c.id, name: c.name }))} memberOf={[...memberOf]} />
+        </div>
+      ) : null}
 
       {product.discontinuedAt ? (
         <p role="alert" className="rise mb-8 rounded-2xl bg-destructive/10 px-6 py-4 font-medium text-destructive">
@@ -118,9 +138,20 @@ export default async function ProductPage({ params }: { params: Promise<{ produc
         </Panel>
       </div>
 
+      <ProductSource studioId={ctx.studio.id} productId={product.id} productName={product.name} url={product.url} />
+
       <div className="mt-6 grid gap-6 sm:mt-8 sm:gap-8">
         {similar.length ? (
-          <Panel className="rise" title="More Like This" description="The closest looks in your catalogue, matched from the product photos.">
+          <Panel
+            className="rise"
+            title="More Like This"
+            description="The closest looks in your catalogue, matched from the product photos."
+            action={
+              <Link href={`/catalogue/similar?product=${product.id}`} className="inline-flex min-h-11 items-center underline underline-offset-4">
+                See All and Filter
+              </Link>
+            }
+          >
             <ul aria-label="More Like This" className="grid grid-cols-2 gap-x-4 gap-y-6 sm:grid-cols-4">
               {similar.map((p) => (
                 <li key={p.id}>

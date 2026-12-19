@@ -3,6 +3,7 @@ import { inArray } from "drizzle-orm";
 import { brisbaneDate, type DateRange } from "@/lib/finance/periods";
 import { renders, roomSchemes, siteVisits } from "@/lib/db/schema";
 import { roleLabels } from "@/lib/auth/permissions";
+import { projectOwner } from "@/lib/projects/owner";
 import { auditIn, countBy, projectsWorkedOn, studioProjects, teamMembers } from "./data";
 import { countByMonth, delta } from "./figures";
 import { trendMonths } from "./periods";
@@ -34,7 +35,7 @@ export async function teamReport(input: ReportInput) {
 
   const running = new Set(projects.filter((p) => p.stage !== "complete").map((p) => p.id));
   const rows = people.map((person) => {
-    const mine = new Set([...projects.filter((p) => p.createdBy === person.userId && running.has(p.id)).map((p) => p.id), ...worked.filter((w) => w.userId === person.userId && running.has(w.projectId)).map((w) => w.projectId)]);
+    const mine = new Set([...projects.filter((p) => projectOwner(p) === person.userId && running.has(p.id)).map((p) => p.id), ...worked.filter((w) => w.userId === person.userId && running.has(w.projectId)).map((w) => w.projectId)]);
     const did = (action: string) => actions.filter((a) => a.userId === person.userId && a.action === action).length;
     return {
       person,

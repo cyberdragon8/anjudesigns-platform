@@ -1,7 +1,7 @@
 import { createHmac } from "node:crypto";
 import { expect, test, type Page } from "@playwright/test";
 import { webhookSecret } from "../playwright.config";
-import { mailTo, people, projectTab, signIn } from "./fixtures";
+import { allowOrderBeforePayment, mailTo, people, projectTab, signIn } from "./fixtures";
 
 const shown = { visible: true } as const;
 const form = (page: Page, name: string) => page.getByRole("form", { name }).filter(shown);
@@ -93,7 +93,8 @@ test("ordering: stock check, supplier reply by webhook, purchase order and track
   await expect(text(page, /Sent, waiting for a reply/)).toBeVisible();
 
   const sent = mailTo(supplierEmail).at(-1)!;
-  expect(sent.subject).toBe("Stock Check: Order Check");
+  // Like all project mail, the subject carries the project code so a reply finds its way back.
+  expect(sent.subject).toMatch(/^Stock Check: Order Check \[[A-Z]{1,5}-\d{4,}\]$/);
   expect(sent.text).toContain("Order Test Chair (code OTC-1), quantity 2");
   expect(sent.text).toContain("T-1042");
   // A stock check never shows what we pay, and no supplier email mentions retail or margin.
@@ -126,7 +127,8 @@ test("ordering: stock check, supplier reply by webhook, purchase order and track
   await expect(messages).toContainText("From Jordan Lee <jordan@e2e-supplier.studioanju.test>");
   await expect(messages).toContainText("Both chairs are in stock, about 3 weeks.");
   await expect(messages).not.toContainText("wrote:");
-  await expect.poll(() => mailTo(people.pm.email).filter((m) => m.subject === "Supplier Reply: Stock Check: Order Check").length, { timeout: 15_000 }).toBe(1);
+  // The reply is filed in Mail and the inbox, never copied to the designer's own inbox.
+  expect(mailTo(people.pm.email).filter((m) => m.subject.startsWith("Supplier Reply")).length).toBe(0);
 
   // Record the answer, then prepare the order.
   await expect(button(page, "Prepare an Order for In Stock Items")).toHaveCount(0);
@@ -142,6 +144,8 @@ test("ordering: stock check, supplier reply by webhook, purchase order and track
   const poNumber = (await page.getByRole("heading", { level: 1 }).filter(shown).innerText()).replace("Order ", "");
   await expect(form(page, "Email to supplier").getByLabel("Message")).toHaveValue(/quantity 2, \$1,980 each/);
   await expect(form(page, "Email to supplier").getByLabel("Send To")).toHaveValue(supplierEmail);
+  // The client has paid nothing yet, so the order needs a recorded reason before it can go.
+  await allowOrderBeforePayment(page);
   await button(page, "Send Order to Supplier").click();
   await expect(text(page, "Sent to the supplier")).toBeVisible();
 

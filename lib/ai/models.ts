@@ -6,6 +6,9 @@ export const models = {
   writing: "anthropic/claude-sonnet-5.5",
   // Looking at inspiration images and room photos.
   vision: "anthropic/claude-sonnet-5.5",
+  // Reading each incoming project email: its intent, suggested actions and which project it belongs to. Runs on
+  // every email, so a fast low cost model. Replies themselves are drafted with the writing model.
+  mailTriage: "anthropic/claude-haiku-5.5",
   // Describing every catalogue product's photo. Run on thousands of products, so a fast low cost model.
   productLook: "anthropic/claude-haiku-5.5",
   // Concept images from a written description.
@@ -16,6 +19,13 @@ export const models = {
   transcription: "openai/gpt-4o-transcribe",
   // Photoreal room renders from a starting image plus product reference images.
   render: "google/gemini-3-pro-image",
+  // Turning a meeting's transcript and notes into a summary, decisions, proposed brief changes and tasks.
+  // The recording itself is transcribed with the transcription model above, one part at a time.
+  meetingNotes: "anthropic/claude-sonnet-5.5",
+  // Wording for the weekly project summary and the one line reason beside a budget swap. Both only reword
+  // facts they are given, on many projects or products at once, so a fast low cost model.
+  weeklySummary: "anthropic/claude-haiku-5.5",
+  swapReason: "anthropic/claude-haiku-5.5",
 } as const;
 
 // Tests and local work without AI access set AI_MOCK=1. Never honoured in production.

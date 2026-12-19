@@ -10,11 +10,12 @@ import { getSupplier } from "@/lib/catalogue/queries";
 import { db } from "@/lib/db";
 import { audit } from "@/lib/db/audit";
 import { emailMessages, supplierRequestLines, supplierRequests } from "@/lib/db/schema";
-import { escapeHtml, sendEmail } from "@/lib/email";
 import { formatTimestamp } from "@/lib/format";
-import { nextPoNumber, replyAddress, standardDraft, stripQuotedReply, type DraftLine } from "@/lib/orders/compose";
+import { recordPastedSupplierReply, sendSupplierRequestEmail } from "@/lib/mail/supplier";
+import { nextPoNumber, standardDraft, stripQuotedReply, type DraftLine } from "@/lib/orders/compose";
 import { renderPurchaseOrder } from "@/lib/orders/po-pdf";
 import { getRequest, selectedBySupplier } from "@/lib/orders/queries";
+import { orderPaymentProblem } from "@/lib/orders/supplier-payments";
 import { getProject } from "@/lib/projects/queries";
 import { advanceStage } from "@/lib/projects/stage";
 import { lineStatusSchema, pastedReplySchema, requestEmailSchema, startRequestSchema } from "@/lib/validation/orders";
@@ -105,27 +106,30 @@ export async function sendRequest(requestId: string, input: unknown) {
   if (!s) return missing;
   const { ctx, request, supplier, lines } = s;
   if (request.status !== "draft") return fail("This request has already been sent.");
+  // The client pays their share before their items are ordered, unless someone has recorded why this order can go ahead.
+  const unpaid = await orderPaymentProblem(ctx.studio.id, request, lines);
+  if (unpaid) return fail(unpaid);
   const email = { ...parsed.data, toEmail: parsed.data.toEmail.toLowerCase() };
-  const replyTo = replyAddress(request.replyToken, process.env.INBOUND_EMAIL_DOMAIN, ctx.user.email);
 
   const attachments = [];
   if (request.kind === "order" && request.poNumber) {
     const project = await getProject(ctx.studio.id, request.projectId);
-    attachments.push({ filename: `${request.poNumber}.pdf`, content: await renderPurchaseOrder({ poNumber: request.poNumber, dateText: formatTimestamp(new Date()), studioName: ctx.studio.name, supplierName: supplier.name, accountNumber: supplier.accountNumber, projectName: project?.project.name ?? "", deliverTo: project?.project.siteAddress ?? null, lines }) });
+    attachments.push({ filename: `${request.poNumber}.pdf`, contentType: "application/pdf", content: await renderPurchaseOrder({ poNumber: request.poNumber, dateText: formatTimestamp(new Date()), studioName: ctx.studio.name, supplierName: supplier.name, accountNumber: supplier.accountNumber, projectName: project?.project.name ?? "", deliverTo: project?.project.siteAddress ?? null, lines }) });
   }
+  // Sent like all project mail, and kept on the project's mail thread as well as with the request.
+  let repliesTracked = false;
   try {
-    await sendEmail({ to: email.toEmail, subject: email.subject, text: email.body, html: `<div style="font-family:Helvetica,Arial,sans-serif;font-size:15px;line-height:1.6;color:#1a1714;white-space:pre-line">${escapeHtml(email.body)}</div>`, replyTo, fromName: ctx.studio.name, attachments });
+    ({ repliesTracked } = await sendSupplierRequestEmail({ studio: ctx.studio, user: ctx.user, request, to: email.toEmail, subject: email.subject, body: email.body, attachments }));
   } catch (error) {
-    console.error("Supplier request email failed", error);
+    console.error("Supplier request email failed", (error as Error).message);
     return fail("The email could not be sent. Nothing has changed. Try again, or contact support if it keeps happening.");
   }
 
   await db.update(supplierRequests).set({ ...email, status: "sent", sentAt: new Date(), updatedAt: new Date() }).where(eq(supplierRequests.id, requestId));
-  await db.insert(emailMessages).values({ studioId: ctx.studio.id, requestId, direction: "out", fromAddress: ctx.user.email, toAddress: email.toEmail, subject: email.subject, bodyText: email.body });
   if (request.kind === "order") await db.update(supplierRequestLines).set({ status: "ordered" }).where(and(eq(supplierRequestLines.studioId, ctx.studio.id), eq(supplierRequestLines.requestId, requestId)));
   await log(ctx, "order.request_sent", requestId, { kind: request.kind, to: email.toEmail });
   if (request.kind === "order") await advanceStage(ctx.studio.id, request.projectId, "ordering", { userId: ctx.user.id, reason: "order_sent" });
-  return { ok: true as const, repliesTracked: Boolean(process.env.INBOUND_EMAIL_DOMAIN) };
+  return { ok: true as const, repliesTracked };
 }
 
 export async function setLineStatus(requestId: string, lineId: string, input: unknown) {
@@ -153,6 +157,7 @@ export async function addPastedReply(requestId: string, input: unknown) {
   if (!s) return missing;
   if (s.request.status === "draft") return fail("Send the request first.");
   await db.insert(emailMessages).values({ studioId: s.ctx.studio.id, requestId, direction: "in", fromAddress: s.supplier.name, toAddress: s.ctx.user.email, subject: `Reply recorded by ${s.ctx.user.name}`, bodyText: stripQuotedReply(parsed.data.text) });
+  await recordPastedSupplierReply({ studioId: s.ctx.studio.id, projectId: s.request.projectId, requestId, token: s.request.replyToken, userId: s.ctx.user.id, supplierName: s.supplier.name, subject: `Reply recorded by ${s.ctx.user.name}`, text: stripQuotedReply(parsed.data.text) });
   if (s.request.status === "sent") await db.update(supplierRequests).set({ status: "replied", updatedAt: new Date() }).where(eq(supplierRequests.id, requestId));
   return { ok: true as const };
 }

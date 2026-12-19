@@ -54,7 +54,7 @@ export async function accessByToken(token: string): Promise<SigningAccess | null
   return withDetails(request, { kind: "link", name: request.recipientName, email: request.recipientEmail });
 }
 
-// Every request for one proposal or presentation, newest first, with its signature where there is one.
+// Every request for one document, newest first, with its signature where there is one.
 export async function requestsFor(studioId: string, kind: SignatureKind, targetId: string) {
   const rows = await db
     .select({ request: signatureRequests, signature: signatures })

@@ -1,0 +1,77 @@
+The **Calendar** shows every delivery, install day, trade booking and site access, with the dates suppliers have given for what is on order. There is one for the whole studio, in the side menu, and one on each project's **Calendar** tab.
+
+<Flow label="From supplier date to install day" steps={[
+  { title: "Add the Supplier's Date", text: "Ship and expected delivery dates on each item.", icon: "truck" },
+  { title: "Book the Delivery", text: "A date, a time window and where it is going.", icon: "calendar" },
+  { title: "Book Trades and Install", text: "Add events and email the booking.", icon: "users" },
+  { title: "Tell the Client", text: "Send a notice with a calendar file.", icon: "mail" },
+]} />
+
+## Dates on Items You Have Ordered
+
+Open the project's **Receiving** tab. Under each item, open **Delivery Dates** and fill in what you know.
+
+<ScreenMap label="The dates on an order item" items={[
+  { name: "Expected Ship Date", text: "When the supplier plans to send it.", icon: "send" },
+  { name: "Expected Delivery Date", text: "The date the supplier has given. Change it whenever they update you.", icon: "clock" },
+  { name: "Deliver To", text: "Site, Studio, Warehouse or Receiver, with the address.", icon: "pin" },
+  { name: "Booked Delivery Date", text: "The slot agreed with the carrier, with a time window.", icon: "calendar" },
+]} />
+
+Tick **Use These Dates for Every Item on This Order** to set a whole order at once.
+
+<Callout type="tip" title="Every Change Is Kept">
+When the expected delivery date moves, you can say why. The old date, the new date, who changed it and the reason are listed under **Expected Delivery Date History**.
+</Callout>
+
+## Late Items
+
+An item is late when its expected delivery date has passed and it has not been received. Late items are marked **Late** on the calendar and listed under **Running Late** on the studio calendar and the **Arriving** page.
+
+## Adding an Event
+
+<Steps>
+<Step title="Choose the Kind">
+**Delivery**, **Install Day**, **Trade Booking**, **Site Access** or **Other**. Each kind has its own colour, and its name is always written beside it.
+</Step>
+<Step title="Add the Date and Times">
+Leave the times empty for an all day event.
+</Step>
+<Step title="Say Who Is Responsible">
+Choose someone from your studio, and set the status: **Planned**, **Confirmed**, **Done** or **Cancelled**.
+</Step>
+<Step title="Choose Add Event">
+For a trade booking, add the trade's name, company, email and phone first.
+</Step>
+</Steps>
+
+Notes on an event are for the studio only. They are never shown to the client or put in an email.
+
+## Emailing a Booking or a Notice
+
+Open an event from the calendar to edit it. Under the form you can send an email with a calendar file attached, which adds the booking to the other person's calendar with one tap.
+
+<Compare
+  left={{ title: "Trade Booking", points: ["Goes to the trade's email", "Date, time and address", "Asks them to reply to confirm"] }}
+  right={{ title: "Delivery or Install Day", points: ["Goes to the client", "Date, time and address", "Never a price or a supplier"] }}
+/>
+
+## Month and Agenda
+
+On a wide screen, switch between **Month** and **Agenda**. On a phone the calendar is always the agenda list. Filter by **Project** and **Type**, then choose **Apply Filters**.
+
+## Subscribing From Google or Outlook
+
+On the studio calendar, choose **Create My Calendar Link** under **Subscribe From Your Own Calendar**. Copy the link and add it to Google Calendar, Outlook or Apple Calendar as a calendar from a web address.
+
+<Callout type="warning" title="Keep Your Link Private">
+Anyone with the link can see the studio's dates. It never includes prices. Choose **Replace With a New Link** if it has been shared by mistake, and the old link stops working.
+</Callout>
+
+## Balance Before Delivery
+
+Your agreement asks for the final balance before delivery and installation. If a delivery or install is booked while the client still owes money, the project's Calendar and Receiving pages say so, with the amount.
+
+## What the Client Sees
+
+Clients see **What Is Arriving and When** on their home page: delivery and install days, and each ordered piece with when it is expected. They never see costs, suppliers, trade bookings, claims or your notes.

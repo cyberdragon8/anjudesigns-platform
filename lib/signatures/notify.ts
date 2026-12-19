@@ -4,11 +4,13 @@ import { db } from "@/lib/db";
 import { users } from "@/lib/db/schema";
 import { button, escapeHtml, layout, note, para, quote, sendEmail } from "@/lib/email";
 import { formatTimestamp } from "@/lib/format";
+import { signableHref } from "./document";
 import type { SignatureRequest } from "./queries";
 
 // Emails for e-signatures. A failed email never undoes the action that sent it.
 
-export async function emailSigningRequest(input: { to: string; name: string; studioName: string; title: string; link: string; expiresAt: Date; again?: boolean }): Promise<boolean> {
+// project: keeps a copy on the project's mail timeline, with the private signing link taken out.
+export async function emailSigningRequest(input: { to: string; name: string; studioName: string; title: string; link: string; expiresAt: Date; again?: boolean; project?: { studioId: string; projectId: string } }): Promise<boolean> {
   const first = input.name.split(" ")[0] || input.name;
   const lead = `${input.studioName} has ${input.again ? "sent again" : "sent you"} "${input.title}" to read and sign.`;
   try {
@@ -16,6 +18,7 @@ export async function emailSigningRequest(input: { to: string; name: string; stu
       to: input.to,
       subject: `Please Sign: ${input.title}`,
       fromName: input.studioName,
+      project: input.project,
       text: `Hi ${first},\n\n${lead}\n\nOpen it here to read it and sign:\n${input.link}\n\nThe link works until ${formatTimestamp(input.expiresAt)}. It is meant only for you, so please do not forward it.`,
       html: layout(
         "A Document to Sign",
@@ -36,13 +39,7 @@ export async function notifyStudioOfResponse(input: { request: SignatureRequest;
     if (!input.request.sentBy) return;
     const [sender] = await db.select({ email: users.email }).from(users).where(eq(users.id, input.request.sentBy)).limit(1);
     if (!sender) return;
-    const where =
-      input.request.kind === "agreement"
-        ? `/proposals/${input.request.targetId}`
-        : input.request.kind === "proposal"
-          ? `/projects/${input.request.projectId}/proposal`
-          : `/projects/${input.request.projectId}/presentations/${input.request.targetId}`;
-    const link = `${input.origin}${where}`;
+    const link = `${input.origin}${signableHref(input.request.kind, input.request.projectId, input.request.targetId)}`;
     const what = input.outcome === "signed" ? "Signed" : "Declined";
     await sendEmail({
       to: sender.email,

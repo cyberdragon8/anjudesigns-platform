@@ -1,38 +1,78 @@
 import "server-only";
+import { randomUUID } from "node:crypto";
 import { appendFileSync } from "node:fs";
 import { Resend } from "resend";
 
-type Email = { to: string; subject: string; html: string; text: string; replyTo?: string; fromName?: string; attachments?: { filename: string; content: Buffer }[] };
+type Email = {
+  to: string | string[];
+  cc?: string[];
+  bcc?: string[];
+  subject: string;
+  html: string;
+  text: string;
+  replyTo?: string;
+  fromName?: string;
+  /** A whole from address on the studio's own verified domain, such as "Dana at Harbour <projects@harbour.com.au>". */
+  from?: string;
+  headers?: Record<string, string>;
+  attachments?: { filename: string; content: Buffer }[];
+  /**
+   * The project this email is about. A read only copy is kept on the project's mail timeline, so everything sent
+   * about a project is in one place. Recording it never stops or undoes the email.
+   */
+  project?: { studioId: string; projectId: string };
+};
 
 const from = process.env.EMAIL_FROM ?? "Studio Anju <no-reply@studioanju.com.au>";
 
-export async function sendEmail(email: Email): Promise<void> {
+/** Sends one email and returns the mail provider's id for it, used to match delivery updates. */
+export async function sendEmail(email: Email): Promise<{ id: string | null }> {
+  const id = await deliver(email);
+  if (email.project) {
+    // Loaded on demand: project mail itself sends through this file.
+    await import("@/lib/mail/platform-log")
+      .then(({ logPlatformEmail }) => logPlatformEmail({ ...email.project!, to: Array.isArray(email.to) ? email.to : [email.to], subject: email.subject, text: email.text, providerId: id }))
+      .catch((error: Error) => console.error("Recording a project email failed", error.message));
+  }
+  return { id };
+}
+
+async function deliver(email: Email): Promise<string | null> {
+  const to = Array.isArray(email.to) ? email.to : [email.to];
   // End to end tests capture outgoing mail to a file instead of sending it. Never active in production.
   const capture = process.env.EMAIL_CAPTURE_FILE;
   if (capture && process.env.NODE_ENV !== "production") {
-    appendFileSync(capture, `${JSON.stringify({ to: email.to, subject: email.subject, text: email.text, replyTo: email.replyTo ?? null, attachments: (email.attachments ?? []).map((a) => a.filename) })}\n`);
-    return;
+    const id = `capture-${randomUUID()}`;
+    appendFileSync(
+      capture,
+      `${JSON.stringify({ id, to: to.join(", "), cc: email.cc ?? [], bcc: email.bcc ?? [], from: email.from ?? null, subject: email.subject, text: email.text, replyTo: email.replyTo ?? null, attachments: (email.attachments ?? []).map((a) => a.filename) })}\n`,
+    );
+    return id;
   }
 
   const key = process.env.RESEND_API_KEY;
   if (!key) {
     if (process.env.NODE_ENV === "production") throw new Error("RESEND_API_KEY is not set");
     // Local development without a mail key: print the message so sign-in codes are usable.
-    console.log(`\n[email not sent, no RESEND_API_KEY]\nTo: ${email.to}\nSubject: ${email.subject}\n${email.text}\n`);
-    return;
+    console.log(`\n[email not sent, no RESEND_API_KEY]\nTo: ${to.join(", ")}\nSubject: ${email.subject}\n${email.text}\n`);
+    return null;
   }
-  // A supplier sees the studio's name, sent from the platform's verified address.
+  // A supplier sees the studio's name, sent from the platform's verified address, unless the studio has its own.
   const address = from.match(/<([^>]+)>/)?.[1] ?? from;
-  const { error } = await new Resend(key).emails.send({
-    from: email.fromName ? `${email.fromName.replace(/[<>"]/g, "")} <${address}>` : from,
-    to: email.to,
+  const { data, error } = await new Resend(key).emails.send({
+    from: email.from ?? (email.fromName ? `${email.fromName.replace(/[<>"]/g, "")} <${address}>` : from),
+    to,
+    cc: email.cc?.length ? email.cc : undefined,
+    bcc: email.bcc?.length ? email.bcc : undefined,
     subject: email.subject,
     html: email.html,
     text: email.text,
     replyTo: email.replyTo,
+    headers: email.headers,
     attachments: email.attachments?.map((a) => ({ filename: a.filename, content: a.content })),
   });
   if (error) throw new Error(`Email failed: ${error.message}`);
+  return data?.id ?? null;
 }
 
 export function escapeHtml(value: string) {
@@ -40,7 +80,7 @@ export function escapeHtml(value: string) {
 }
 
 // Images in mail must load from a public address. The production domain always serves them.
-const assetOrigin = process.env.VERCEL_PROJECT_PRODUCTION_URL ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}` : "https://anjudesigns-platform.vercel.app";
+const assetOrigin = process.env.VERCEL_PROJECT_PRODUCTION_URL ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}` : "https://app.studioanju.com.au";
 
 const ink = "#141311";
 const paper = "#f4f2ee";

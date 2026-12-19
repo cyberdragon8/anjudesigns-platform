@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { canonicalJson, describeDevice, documentHash, firstIp, groupedHash, isDrawnSignature, locksDocument, maskIp, requestState, signingExpiry, type SignedDocument } from "@/lib/signatures/document";
+import { projectOwner } from "@/lib/projects/owner";
+import { ACCEPT_TERMS_TEXT, AGREEMENT_TEXT, agreedTextFor, canonicalJson, describeDevice, documentHash, firstIp, groupedHash, isDrawnSignature, isSignatureKind, locksDocument, maskIp, projectSignatureKinds, requestState, signableHref, signatureKinds, signingExpiry, type SignedDocument } from "@/lib/signatures/document";
 import { signSchema } from "@/lib/validation/signatures";
 
 const proposal: SignedDocument = { kind: "proposal", title: "Living Room Refresh", sections: [{ heading: "Scope", body: "- New sofa\n- Lighting plan" }, { heading: "Fee", body: "A fixed design fee of $4,400 including GST." }] };
@@ -94,5 +95,51 @@ describe("signing rules", () => {
     expect(isDrawnSignature("data:image/png;base64,iVBORw0KGgo=")).toBe(true);
     expect(isDrawnSignature("data:image/svg+xml;base64,PHN2Zz4=")).toBe(false);
     expect(isDrawnSignature(`data:image/png;base64,${"A".repeat(200_001)}`)).toBe(false);
+  });
+});
+
+describe("signature kinds", () => {
+  const project = "11111111-1111-4111-8111-111111111111";
+  const target = "22222222-2222-4222-8222-222222222222";
+
+  it("covers proposals, presentations, agreements and variations in one list", () => {
+    expect([...signatureKinds]).toEqual(["proposal", "presentation", "agreement", "variation"]);
+    for (const kind of signatureKinds) expect(isSignatureKind(kind)).toBe(true);
+    expect(isSignatureKind("invoice")).toBe(false);
+  });
+
+  it("sends agreements from Proposals and the rest from inside a project", () => {
+    expect([...projectSignatureKinds]).toEqual(["proposal", "presentation", "variation"]);
+  });
+
+  it("links each kind to where the studio works on it", () => {
+    expect(signableHref("proposal", project, target)).toBe(`/projects/${project}/proposal`);
+    expect(signableHref("presentation", project, target)).toBe(`/projects/${project}/presentations/${target}`);
+    expect(signableHref("variation", project, target)).toBe(`/projects/${project}/variations/${target}`);
+    expect(signableHref("agreement", project, target)).toBe(`/proposals/${target}`);
+  });
+
+  it("links an agreement for a lead, which has no project yet", () => {
+    expect(signableHref("agreement", null, target)).toBe(`/proposals/${target}`);
+    expect(signableHref("proposal", null, target)).toBe("/projects");
+  });
+
+  it("uses the agreement wording only for agreements", () => {
+    expect(agreedTextFor("agreement")).toBe(ACCEPT_TERMS_TEXT);
+    for (const kind of projectSignatureKinds) expect(agreedTextFor(kind)).toBe(AGREEMENT_TEXT);
+  });
+
+  it("fingerprints a variation the same on every device", () => {
+    const variation: SignedDocument = { kind: "variation", title: "Variation 1", reason: "Swap the stool\nas discussed", lines: [{ label: "Kitchen", description: "Bar stool", detail: null, amountCents: -5000 }], subtotalExGstCents: -4545, gstCents: -455, totalCents: -5000, gstRegistered: true, terms: ["Prices include GST."] };
+    expect(documentHash({ ...variation, reason: "Swap the stool\r\nas discussed" })).toBe(documentHash(variation));
+    expect(documentHash({ ...variation, totalCents: -5001 })).not.toBe(documentHash(variation));
+  });
+});
+
+describe("who runs a project", () => {
+  it("is the assigned designer, or the person who made it when nobody is assigned", () => {
+    expect(projectOwner({ assignedTo: "dana", createdBy: "parker" })).toBe("dana");
+    expect(projectOwner({ assignedTo: null, createdBy: "parker" })).toBe("parker");
+    expect(projectOwner({ assignedTo: null, createdBy: null })).toBeNull();
   });
 });

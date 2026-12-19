@@ -1,0 +1,80 @@
+Log the time your studio spends on each project, see how much of the fixed design fee it has used, and invoice the work that falls outside the fee. Time is for the studio only. Clients never see it.
+
+<Flow label="How time turns into an invoice" steps={[
+  { title: "Set What the Fee Covers", text: "Fee, hours allowed, hourly rate.", icon: "calculator" },
+  { title: "Log Time", text: "With the timer or by hand.", icon: "clock" },
+  { title: "Watch the Fee Burn", text: "Hours used and rate earned.", icon: "list-checks" },
+  { title: "Invoice Extra Hours", text: "A draft invoice at the hourly rate.", icon: "receipt" },
+]} />
+
+## What the Fee Covers
+
+Open a project and choose the **Time** tab. At the bottom, **What the Fee Covers** holds the figures from your agreement with the client.
+
+<KeyFacts items={[
+  { label: "Design Fee Before GST", value: "The fixed fee" },
+  { label: "Hours Allowed for the Fee", value: "Optional" },
+  { label: "Hourly Rate for Extra Work", value: "$200 unless you change it" },
+  { label: "Revision Rounds Included", value: "2 unless you change it" },
+]} />
+
+A studio admin sets the starting hourly rate and revision rounds for every new project under **Accounting**, in **Hourly Rate and Revisions**.
+
+## Logging Time
+
+<Steps>
+<Step title="Use the Timer">
+Choose the kind of work and press **Start Timer**. The timer is kept on our side, not in your browser, so it carries on if you change page, close the tab or pick up your phone. Press **Stop Timer** and the time is logged to the minute. You can have one timer running at a time.
+</Step>
+<Step title="Or Add Time by Hand">
+In **Time Log**, enter the date, the time spent, the kind of work and a note. Type time as hours such as 1.5, as 1:30, or as 90m.
+</Step>
+<Step title="Tick Billable Outside Scope When It Applies">
+Tick it for work the design fee does not cover, such as an extra revision round or time finding a substitute. That time is charged at the hourly rate and is left out of the fee burn.
+</Step>
+</Steps>
+
+The kinds of work are Design, Sourcing, Client Meeting, Site Visit, Admin, Revision and Additional Work.
+
+You can edit and delete your own entries. Studio admins can change anyone's, and can log time for another person. Time that is on an invoice is locked until that draft invoice is deleted.
+
+## Fee Burn
+
+The four figures at the top of the Time tab show where the project stands.
+
+<KeyFacts items={[
+  { label: "Hours Used on the Fee", value: "Against the hours allowed" },
+  { label: "Hourly Rate Earned on the Fee", value: "Fee divided by hours worked" },
+  { label: "Outside Scope, Not Invoiced", value: "Hours and their value" },
+  { label: "All Time Logged", value: "Inside and outside the fee" },
+]} />
+
+Below them a bar shows hours used against hours allowed, and two lists split the time by person and by kind of work. When the rate earned on the fee drops below your hourly rate, the figure turns red.
+
+<Callout type="tip" title="When the Hours Run Out">
+Once the fee's hours are used, more work on the fee earns nothing. Log further work as billable outside scope, or raise a variation so the client approves the extra cost first.
+</Callout>
+
+## Revision Rounds
+
+The design plan can be revised a set number of times within the fee. The Time tab counts the rounds for you.
+
+- The first presentation you publish is the design plan itself.
+- Every presentation published after it counts as one revision round.
+- Use **Record a Revision Round** for a round that did not have its own presentation.
+
+The label reads, for example, **Round 2 of 2**. When every included round has been used, a warning says the next round is billable at the hourly rate. Tell the client before you start it.
+
+## Invoicing Extra Hours
+
+**Invoice Extra Hours** creates a draft invoice for all the outside scope time that has not been invoiced. It has one line for each kind of work, at the hourly rate plus GST, and that time is marked as invoiced. Check the draft on the **Money** tab, then send it to Xero like any other invoice.
+
+If you delete the draft invoice, the time goes back to not invoiced and can be invoiced again.
+
+<Callout type="note" title="Extra Hours and the Selections">
+An invoice for extra hours is charged on top of the furniture and finishes. It does not reduce what is left to invoice for the client's selections.
+</Callout>
+
+## My Time
+
+**My Time** in the menu shows your own week across every project, day by day, with the week's total. Start a timer or add time for any project from there, and use **Previous Week** to look back.

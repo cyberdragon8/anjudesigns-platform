@@ -24,6 +24,15 @@ export function projectTab(page: Page, name: string) {
     .getByRole("link", { name: new RegExp(`^${name}\\b`) });
 }
 
+/**
+ * A product's card on a catalogue page: the link that opens the product. The card also carries a "Find similar to
+ * {name}" link, which a search by the product's name alone would match as well.
+ */
+export function productCard(page: Page, name: string) {
+  const escaped = name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  return page.getByRole("link", { name: new RegExp(`^(?!Find similar to ).*${escaped}`) }).filter({ visible: true });
+}
+
 /** Opens one of the project sections kept in the More menu at the end of the tab bar, such as Site Visits. */
 export async function openProjectMore(page: Page, name: string) {
   await page.getByRole("navigation", { name: "Project sections" }).filter({ visible: true }).getByRole("button", { name: "More", exact: true }).click();
@@ -73,4 +82,18 @@ export async function accountingFromDisconnected(page: Page) {
     await page.getByRole("button", { name: "Confirm Disconnect" }).filter({ visible: true }).click();
     await expect(page.getByText(/Not connected\./).filter({ visible: true })).toBeVisible();
   }
+}
+
+/**
+ * A purchase order cannot be sent until the client has paid their share, or someone records why it can go ahead.
+ * On a draft order's page this records that reason when the page asks for one, and does nothing when the client has paid.
+ */
+export async function allowOrderBeforePayment(page: Page, reason = "Payment is on its way, agreed with the client") {
+  await settled(page);
+  await expect(page.getByRole("region", { name: "Client payment" }).filter({ visible: true })).toBeVisible();
+  const override = page.getByRole("form", { name: "Order before payment" }).filter({ visible: true });
+  if (!(await override.count())) return;
+  await override.getByLabel("Reason for Ordering Before Payment").fill(reason);
+  await override.getByRole("button", { name: "Record Override" }).click();
+  await expect(page.getByText("Ordering before payment was allowed").filter({ visible: true })).toBeVisible();
 }

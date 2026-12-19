@@ -14,6 +14,7 @@ import type { Timeline } from "@/lib/portal/timeline";
 import { formatMoney } from "@/lib/pricing/money";
 import { accentSolid, accentText, stageAccent } from "@/lib/ui/accents";
 import { cn } from "@/lib/utils";
+import { ClientArriving } from "./arriving";
 import { InstallHint } from "./install-hint";
 import { RenderGallery } from "./render-gallery";
 
@@ -265,6 +266,8 @@ export async function ClientHome({ ctx, projectId, basePath }: { ctx: StudioCont
         </section>
       ) : null}
 
+      <ClientArriving studioId={ctx.studio.id} projectId={current.id} />
+
       <Panel
         id="messages"
         className="mt-14 scroll-mt-24"
@@ -309,7 +312,7 @@ export async function ClientHome({ ctx, projectId, basePath }: { ctx: StudioCont
 
       {home.signatures.length ? (
         <section aria-label="Documents to sign" className="mt-6">
-          <Panel as="div" title="Documents to Sign" description="Proposals and sign-offs your studio has sent you." flush>
+          <Panel as="div" title="Documents to Sign" description="Proposals, sign-offs and variations your studio has sent you." flush>
             <PanelList>
               {home.signatures.map((d) => (
                 <PanelRow key={d.id}>

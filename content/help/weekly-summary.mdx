@@ -1,0 +1,65 @@
+Every Monday morning Studio Anju writes a short summary of each active project: what moved last week, what is stuck and for how long, and three things to chase next. It is shown on the project Overview and sent to you in one email.
+
+<KeyFacts items={[
+  { label: "When", value: "Monday, 7 am" },
+  { label: "For", value: "Active Projects" },
+  { label: "Covers", value: "Monday to Sunday" },
+  { label: "Chase Next", value: "Three Actions" },
+]} />
+
+## What a Summary Says
+
+<ScreenMap label="Parts of a weekly summary" items={[
+  { name: "What Moved", text: "Messages, client approvals, supplier requests and replies, invoices, payments, meetings and finished tasks during the week.", icon: "history" },
+  { name: "What Is Stuck", text: "Things waiting on someone, with how many days they have waited.", icon: "clock" },
+  { name: "Chase Next", text: "Three actions, each with a link to the place to do it.", icon: "send" },
+]} />
+
+### What Counts as Stuck
+
+<Compare
+  left={{ title: "Waiting on the Client", points: ["An invoice past its due date, with what is outstanding.", "Items in a published presentation with no decision after two days."] }}
+  right={{ title: "Waiting on the Studio or a Supplier", points: ["Client messages with no reply after a day.", "An order past the supplier's lead time with items not marked delivered.", "Items a supplier has on back order or cannot supply.", "Tasks past their due date."] }}
+/>
+
+**Chase Next** takes the longest waiting item of each kind, money owed first. When fewer than three things are stuck, it is filled with the plain next steps for the project, such as items that still need a product selected.
+
+## Where to Find It
+
+Open a project. The **Weekly Summary** card is on the **Overview**, with the latest week in full. Choose **Earlier Weeks** on the card to read the weeks before.
+
+<UiMock title="Weekly Summary" caption="The card on a project's Overview, with Summarise This Week in its corner.">
+  <MockRow end>
+    <MockButton highlight>Summarise This Week</MockButton>
+  </MockRow>
+  <MockField label="What Moved" value="The client approved 4 items and 1 invoice was raised." />
+  <MockField label="What Is Stuck" value="Deposit Invoice is 9 days overdue." />
+  <MockField label="Chase Next" value="Chase payment of Deposit Invoice." />
+</UiMock>
+
+## Summarise This Week
+
+You do not have to wait for Monday. Choose **Summarise This Week** on the card to write up the current week so far. It replaces any summary already made for this week, and you can run it as often as you like.
+
+## The Monday Email
+
+The summaries are collected into one email, with projects that have something stuck listed first.
+
+<Compare
+  left={{ title: "Studio Admins", points: ["Every active project in the studio."] }}
+  right={{ title: "Designers", points: ["The active projects they created."] }}
+/>
+
+Projects at the Complete stage are left out.
+
+### Turning the Email Off
+
+Open **Notifications** in the menu and switch **Weekly Project Summary** off. The setting is yours alone. Summaries are still written and shown on each project when the email is off.
+
+## Where the Figures Come From
+
+<Callout type="note" title="Figures From Your Records, Wording by AI">
+Every count, amount and number of days is read straight from the project's records. AI is only asked to put those facts into readable sentences, and is not given anything to work out. If a sentence comes back containing a figure that is not in the facts, it is thrown away and the standard wording is used instead. The links under Chase Next always come from the records, never from AI.
+</Callout>
+
+Weekly summaries are for your studio only. Clients never see them.

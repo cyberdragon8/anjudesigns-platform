@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { people, signIn } from "./fixtures";
+import { people, productCard, signIn } from "./fixtures";
 
 const shown = { visible: true } as const;
 const form = (page: Page, name: string) => page.getByRole("form", { name }).filter(shown);
@@ -100,7 +100,7 @@ test("search: Cmd K finds a project and a product, and Quick View adds a product
   await page.goto(`/catalogue?q=${encodeURIComponent(`armchair ${tag} 90cm wide`)}`);
   await expect(page.getByRole("status").filter(shown).first()).toHaveText("1 product");
   await expect(text(page, /width 85\.5 to 94\.5 cm/)).toBeVisible();
-  await expect(page.getByRole("link", { name: new RegExp(productName) }).filter(shown)).toContainText("W 90 x D 85 x H 78 cm");
+  await expect(productCard(page, productName)).toContainText("W 90 x D 85 x H 78 cm");
   await page.goto(`/catalogue?q=${encodeURIComponent(`armchair ${tag} under 80 wide`)}`);
   await expect(page.getByRole("status").filter(shown).first()).toHaveText("0 products");
 
@@ -175,7 +175,7 @@ test("search: Cmd K finds a project and a product, and Quick View adds a product
 
   // The product detail link still opens the product page.
   await page.goto(`/catalogue?q=${encodeURIComponent(productName)}`);
-  await page.getByRole("link", { name: new RegExp(productName) }).filter(shown).click();
+  await productCard(page, productName).click();
   await page.waitForURL(`**${productUrl}`);
 });
 

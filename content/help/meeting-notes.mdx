@@ -1,0 +1,94 @@
+Meeting Notes turns a client call or a conversation on site into a written record: a short summary, the decisions made, changes to the brief, tasks with an owner and a due date, and questions to follow up. AI writes the draft. You accept what is right.
+
+<Flow label="From a meeting to the project" steps={[
+  { title: "Capture", text: "Record, upload audio or type notes.", icon: "message-square" },
+  { title: "Write Up", text: "Audio is turned into text, then summarised.", icon: "scan-eye" },
+  { title: "Check", text: "Accept or reject each change and task.", icon: "circle-check" },
+  { title: "Done", text: "The brief and the task list are updated.", icon: "list-checks" },
+]} />
+
+## Starting a Meeting
+
+In the project, open **More** at the end of the tabs, then **Meeting Notes**. Give the meeting a title, choose the kind of meeting, then pick one of three ways to capture it.
+
+<ScreenMap label="Ways to capture a meeting" items={[
+  { name: "Record a Meeting", text: "Records in your browser on a phone, iPad or laptop. Use Pause and Resume as you need, then Stop and Summarise.", icon: "smartphone" },
+  { name: "Upload Audio", text: "An MP3, M4A, WAV, WebM or OGG file up to 25 MB and about 20 minutes, such as a voice memo from your phone.", icon: "upload" },
+  { name: "Type or Paste Notes", text: "Your own notes, or a transcript from a video call. Nothing is recorded.", icon: "pen-line" },
+]} />
+
+<Callout type="warning" title="Tell Everyone They Are Being Recorded">
+Ask before you start, every time. The screen reminds you. If someone would rather not be recorded, take notes and use **Type or Paste Notes** instead.
+</Callout>
+
+## Recording
+
+<Steps>
+<Step title="Start Recording">
+Allow the microphone when your browser asks. The screen shows **Recording** and a running time for as long as it is recording.
+</Step>
+<Step title="Pause When You Need To">
+**Pause** stops recording until you choose **Resume**. The screen shows **Paused**. Nothing said while paused is kept.
+</Step>
+<Step title="Stop and Summarise">
+The recording is saved and sent to be written up. Add anything worth noting in **Your Own Notes** first, such as a decision made after you stopped recording.
+</Step>
+</Steps>
+
+<Callout type="tip" title="Long Meetings Are Fine">
+A recording is saved in parts of five minutes as you go, so a long meeting never has to upload in one piece. Keep the page open while you record. While it is written up, the meeting page shows how many parts have been turned into text, and you can leave and come back. Recording stops by itself after three hours.
+</Callout>
+
+## Checking the Draft
+
+When the write up is ready the meeting shows five sections.
+
+<ScreenMap label="Parts of the draft" items={[
+  { name: "Summary", text: "A few sentences on what was covered. Edit it and choose Save Summary.", icon: "file-text" },
+  { name: "Decisions Made", text: "What was firmly agreed.", icon: "thumbs-up" },
+  { name: "Changes to the Brief", text: "Proposed edits to the design brief, scope, constraints and room notes.", icon: "square-pen" },
+  { name: "Tasks", text: "Follow up actions with an owner and a due date.", icon: "list-checks" },
+  { name: "Questions to Follow Up", text: "Things left open that are worth asking the client.", icon: "message-square" },
+]} />
+
+### Changes to the Brief
+
+Each change shows the text **Before** and **After**, and says whether it adds to what is there or replaces existing words. You can edit the new words first. Then choose **Accept Change** or **Reject Change**, one change at a time.
+
+<UiMock title="Changes to the Brief" caption="One proposed change: the text before and after, then Accept Change or Reject Change.">
+  <MockField label="Before" value="A calm family home." />
+  <MockField label="After" value="A calm family home. More storage in the living areas." highlight />
+  <MockRow>
+    <MockButton variant="primary" highlight>Accept Change</MockButton>
+    <MockButton>Reject Change</MockButton>
+  </MockRow>
+</UiMock>
+
+Accepting updates the project straight away and adds an entry to the project's Activity. A change for one room updates that room's notes.
+
+<Callout type="note" title="Nothing Changes Until You Accept">
+The draft is written by AI and can be wrong, especially names and figures in a recording. Until you accept a change or a task, it does nothing to the project. A change is checked against the brief as it is now, so an edit someone made since the meeting is not overwritten.
+</Callout>
+
+### Tasks
+
+Check the task, the owner and the due date, then choose **Add to Tasks**, or **Reject Task**. Accepted tasks appear on the project's **Tasks** page, under **More** in the tabs, and on the project Overview.
+
+## The Tasks Page
+
+**Tasks** lists what needs doing on the project. Tick a task when it is done. You can also add a task by hand with **Add Task**. A task past its due date shows **Overdue**, and is picked up by the [Weekly Project Summary](/help/weekly-summary).
+
+## If a Meeting Could Not Be Summarised
+
+If a recording could not be turned into text, the meeting says so. Type or paste your notes on the meeting page and choose **Try Again**. If you left the page while recording, the parts saved up to then are kept: open the meeting and choose **Summarise Now**.
+
+## Recordings, Transcripts and Privacy
+
+The recording and its transcript stay on the meeting, where only your studio can open them. Under **Recording, Transcript and Notes** you can play the recording, read the transcript, and remove them.
+
+<Compare
+  left={{ title: "What You Can Delete", points: ["Delete Audio removes the recording for good.", "Delete Transcript removes the transcript for good.", "Delete Meeting removes the meeting and everything on it."] }}
+  right={{ title: "What Stays", points: ["Brief changes you accepted stay in the brief.", "Tasks you accepted stay on the Tasks page.", "The summary stays unless you delete the meeting."] }}
+/>
+
+To write up a meeting, the recording is sent to an AI service that turns speech into text, and the transcript and your notes are sent to an AI service that drafts the summary. They receive only what is needed for that task. Clients never see meeting notes, recordings or transcripts.

@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { DeliverySummary } from "@/components/deliveries/overview-summary";
 import { HelpTip } from "@/components/help-tip";
 import { ActivityTimeline } from "@/components/projects/activity-timeline";
 import { BudgetBar, budgetUse } from "@/components/projects/budget-bar";
@@ -8,6 +9,7 @@ import { StageSelect } from "@/components/projects/stage-select";
 import { ClampedText } from "@/components/projects/workspace/clamped-text";
 import { HashRedirect } from "@/components/projects/workspace/hash-redirect";
 import { EmptyState, Panel, PanelList, PanelRow, Pill, Stat, StatGrid } from "@/components/ui/panel";
+import { OpenTasksPanel, WeeklySummaryCard } from "@/components/weekly/weekly-summary-card";
 import { can } from "@/lib/auth/permissions";
 import { formatDate, formatTimestamp } from "@/lib/format";
 import { listInspiration } from "@/lib/inspiration/queries";
@@ -83,6 +85,7 @@ export default async function ProjectOverviewPage({ params }: { params: Promise<
       </Panel>
 
       {step ? <NextStepCard step={step} /> : null}
+      <DeliverySummary studioId={ctx.studio.id} projectId={project.id} />
 
       <section aria-labelledby="budget-heading" className="rise mt-10" style={{ animationDelay: "60ms" }}>
         <h2 id="budget-heading" className="mb-4 text-[1.75rem] leading-tight">
@@ -179,6 +182,9 @@ export default async function ProjectOverviewPage({ params }: { params: Promise<
         </div>
 
         <div className="grid min-w-0 gap-6">
+          <WeeklySummaryCard studioId={ctx.studio.id} projectId={project.id} />
+          <OpenTasksPanel studioId={ctx.studio.id} projectId={project.id} />
+
           <Panel
             id="recent-messages"
             title="Messages"

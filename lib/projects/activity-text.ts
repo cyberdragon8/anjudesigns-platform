@@ -334,6 +334,44 @@ export function describeActivity(entry: ActivityEntry, ctx: ActivityContext): Ac
       link = costLink(`${base}/money`, "View Bills");
       break;
     }
+    case "schedule.rebalanced": {
+      const swaps = num(meta.swaps);
+      text = `${who} rebalanced the budget${swaps ? `, swapping ${plural(swaps, "product", "products")}` : ""}`;
+      to(`${base}/schedule`, "View Selections");
+      break;
+    }
+    case "meeting.created":
+      text = meta.source === "notes" ? `${who} wrote up a meeting` : meta.source === "upload" ? `${who} uploaded a meeting recording` : `${who} recorded a meeting`;
+      to(`${base}/meetings${str(meta.meetingId) ? `/${str(meta.meetingId)}` : ""}`, "View Meeting");
+      break;
+    case "meeting.brief_change_accepted": {
+      const room = str(meta.room);
+      const part = meta.target === "scope" ? "the scope of work" : meta.target === "constraints" ? "the constraints" : meta.target === "room" && room ? `the notes for ${theRoom(room)}` : "the design brief";
+      text = `${who} updated ${part} from a meeting`;
+      to(`${base}/meetings${str(meta.meetingId) ? `/${str(meta.meetingId)}` : ""}`, "View Meeting");
+      break;
+    }
+    case "meeting.task_accepted":
+      text = `${who} added a task from a meeting${str(meta.title) ? `: ${str(meta.title)}` : ""}`;
+      to(`${base}/tasks`, "View Tasks");
+      break;
+    case "meeting.audio_deleted":
+      text = `${who} deleted a meeting recording`;
+      break;
+    case "meeting.transcript_deleted":
+      text = `${who} deleted a meeting transcript`;
+      break;
+    case "meeting.deleted":
+      text = `${who} deleted a meeting${str(meta.title) ? `: ${str(meta.title)}` : ""}`;
+      break;
+    case "task.added":
+      text = `${who} added a task${str(meta.title) ? `: ${str(meta.title)}` : ""}`;
+      to(`${base}/tasks`, "View Tasks");
+      break;
+    case "task.done":
+      text = `${who} finished a task${str(meta.title) ? `: ${str(meta.title)}` : ""}`;
+      to(`${base}/tasks`, "View Tasks");
+      break;
     default:
       text = `${who} made a change: ${humanise(entry.action)}`;
   }

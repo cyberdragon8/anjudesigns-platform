@@ -1,0 +1,98 @@
+The Web Clipper is a small extension for Chrome and Edge. While you look at a product on any website, click it to save the product into your catalogue, or onto a project item, without leaving the page.
+
+<Flow label="Clipping a product" steps={[
+  { title: "Open a Product Page", text: "On any supplier's website.", icon: "globe" },
+  { title: "Click the Web Clipper", text: "It shows what it found on the page.", icon: "scan-eye" },
+  { title: "Check and Choose", text: "Tick pictures, fix details, pick the supplier.", icon: "list-checks" },
+  { title: "Send", text: "To the catalogue, and to a project item if you like.", icon: "send" },
+]} />
+
+## Installing It
+
+The Web Clipper will be listed in the Chrome and Edge stores. Until then it is loaded by hand, which takes about two minutes. Everything you need is under **Web Clipper** in the side menu.
+
+<Steps>
+<Step title="Download and Unzip">
+Choose **Download the Web Clipper** and unzip the file. Keep the folder somewhere it will stay, such as Documents.
+</Step>
+<Step title="Open the Extensions Page">
+In Chrome, type `chrome://extensions` in the address bar. In Edge, type `edge://extensions`.
+</Step>
+<Step title="Turn On Developer Mode">
+Chrome has the switch at the top right. Edge has it in the left side menu.
+</Step>
+<Step title="Choose Load Unpacked">
+Pick the unzipped folder. **Studio Anju Web Clipper** appears in the list. Pin it to the toolbar so it is easy to reach.
+</Step>
+</Steps>
+
+## Connecting It
+
+The Web Clipper signs in as you with a personal token.
+
+<Steps>
+<Step title="Create a Token">
+Under **Web Clipper**, give the token a name, such as Work Laptop, and choose **Create Token**.
+</Step>
+<Step title="Copy It Straight Away">
+The token is shown once. Choose **Copy Token**.
+</Step>
+<Step title="Paste It Into the Web Clipper">
+Click the Web Clipper in your browser, check the Studio Anju address, paste the token and choose **Connect**.
+</Step>
+</Steps>
+
+<Callout type="note" title="What a Token Can Do">
+A token can only clip products into your catalogue and onto your projects' items. It cannot read prices, clients, documents or anything else. Studio Anju keeps only a scrambled copy, so nobody can read it back, including us. If a computer is lost or you no longer use it, choose **Revoke** beside the token and it stops working straight away.
+</Callout>
+
+## Clipping a Product
+
+Open the product's page and click the Web Clipper. It reads the page you have open and shows:
+
+<ScreenMap label="What the Web Clipper shows" items={[
+  { name: "Pictures", text: "Tick up to six. The first one ticked is the main picture.", icon: "images" },
+  { name: "Details", text: "Name, brand, price, product code, sizes, materials, colour, finish, lead time and description. All can be edited.", icon: "square-pen" },
+  { name: "Specification Files", text: "Links to PDF files on the page, attached to the product when ticked.", icon: "file-text" },
+  { name: "Supplier", text: "Matched from the website when you already have that supplier. Otherwise pick one or name a new one.", icon: "truck" },
+  { name: "Send To", text: "The catalogue, and a project item as well if you tick it.", icon: "send" },
+]} />
+
+To send it to a project, tick **A Project Item, as an Option**, then choose the project, the room and the item. The product is saved to the catalogue and added to that item's options on the schedule. See [Choosing Products for Each Room](/help/selections).
+
+## Using Highlighted Text
+
+Some details are only written in the page's wording. Highlight the words, then either:
+
+- right click and choose **Studio Anju Web Clipper**, then **Use as Finish**, **Lead Time**, **Dimensions**, **Material** or **Product Code**. A number on the toolbar button shows how many details are waiting, and they are filled in when you next open the Web Clipper on that page.
+- or open the Web Clipper while the words are still highlighted and choose the field under **Highlighted on the Page**.
+
+Dimensions written with labels, such as W160 x D90 x H76cm, are read into width, depth and height. Anything else is kept in the description so nothing is lost.
+
+## What Happens After You Send
+
+The product appears in the catalogue at once, marked **Added With the Web Clipper** with your name and the page it came from. Its pictures and specification files are copied into your studio's library in the background, and its look is described so it can be matched to rooms.
+
+If the page is already in your catalogue, nothing is changed. It can still be added to a project item.
+
+## How It Treats Websites
+
+<Compare
+  left={{ title: "What It Does", points: ["Reads only the page you have open, when you click it.", "Sends only what you approve, when you choose Send.", "Works on pages you are signed in to, because it sees what you see."] }}
+  right={{ title: "What It Never Does", points: ["Browse or read pages on its own.", "Send your browsing history, passwords or cookies.", "Reach any website before you click it."] }}
+/>
+
+<Callout type="warning" title="Check Your Trade Agreement">
+Before saving a supplier's trade-only prices or files, check your trade agreement allows it.
+</Callout>
+
+## If Something Goes Wrong
+
+| What You See | What to Do |
+| --- | --- |
+| This Page Cannot Be Clipped | Browser pages and PDF viewers cannot be read. Open the product's own web page. |
+| That token is not valid | The token was revoked or mistyped. Create a new one under **Web Clipper** and connect again. |
+| Studio Anju could not be reached | Check your connection and the address you connected with. |
+| No pictures were found | Tick none and send. Add an image link on the product afterwards. |
+
+No extension to hand? [Adding a Product From a Link](/help/add-from-a-link) does the same job from inside Studio Anju for pages that are open to everyone.

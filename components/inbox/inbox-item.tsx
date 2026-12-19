@@ -1,4 +1,4 @@
-import { Camera, FileText, HandCoins, Mail, MessageSquare, PenLine, Receipt, Ruler, Sparkles, ThumbsUp, Truck, type LucideIcon } from "lucide-react";
+import { AtSign, Camera, FileText, HandCoins, Mail, MessageSquare, PenLine, Receipt, Ruler, Sparkles, SwatchBook, Tag, ThumbsUp, Truck, type LucideIcon } from "lucide-react";
 import Link from "next/link";
 import { Pill } from "@/components/ui/panel";
 import type { InboxItem, InboxKind } from "@/lib/inbox/group";
@@ -7,6 +7,7 @@ import { cn } from "@/lib/utils";
 
 export const inboxIcons: Record<InboxKind, LucideIcon> = {
   message: Mail,
+  mail: AtSign,
   comment: MessageSquare,
   decision: ThumbsUp,
   signature: PenLine,
@@ -17,11 +18,14 @@ export const inboxIcons: Record<InboxKind, LucideIcon> = {
   document: FileText,
   invoice: Receipt,
   bill: HandCoins,
+  price_alert: Tag,
+  sample: SwatchBook,
 };
 
 /** Each kind keeps one colour, so the feed can be scanned by colour as well as by icon. */
 export const inboxAccents: Record<InboxKind, Accent> = {
   message: "slate",
+  mail: "sage",
   comment: "plum",
   decision: "olive",
   signature: "plum",
@@ -32,11 +36,14 @@ export const inboxAccents: Record<InboxKind, Accent> = {
   document: "slate",
   invoice: "olive",
   bill: "clay",
+  price_alert: "ochre",
+  sample: "sage",
 };
 
 /** What kind of thing an item is, read out before its title. */
 export const inboxKindLabels: Record<InboxKind, string> = {
   message: "Message",
+  mail: "Email",
   comment: "Comment",
   decision: "Decision",
   signature: "Signature",
@@ -47,6 +54,8 @@ export const inboxKindLabels: Record<InboxKind, string> = {
   document: "Document",
   invoice: "Invoice",
   bill: "Bill",
+  price_alert: "Price or Stock Alert",
+  sample: "Sample",
 };
 
 /**

@@ -5,11 +5,13 @@ import { OnOverview, ProjectCrumbs, ProjectTabs, ProjectTitle, type ProjectTab }
 import { HelpLink } from "@/components/shell/page-header";
 import { can } from "@/lib/auth/permissions";
 import { formatDate } from "@/lib/format";
+import { unreadProjectMailCount } from "@/lib/mail/queries";
 import { unreadText } from "@/lib/messages/unread";
 import { formatMoney } from "@/lib/pricing/money";
 import { listDesigners } from "@/lib/projects/designers";
 import { loadProject } from "@/lib/projects/load";
 import { loadWorkspaceSummary } from "@/lib/projects/workspace";
+import { countOpenAlerts } from "@/lib/sourcing/alerts-server";
 import { accentSolid, stageAccent } from "@/lib/ui/accents";
 import { cn } from "@/lib/utils";
 import { stageLabel } from "@/lib/validation/projects";
@@ -26,7 +28,13 @@ const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one :
 export default async function ProjectLayout({ children, params }: LayoutProps<"/projects/[projectId]">) {
   const { ctx, project, client } = await loadProject(params);
   const showCosts = can({ platformRole: ctx.user.platformRole, role: ctx.role }, "projects.view_costs");
-  const [summary, designers] = await Promise.all([loadWorkspaceSummary(ctx.studio.id, project.id, project.gstInclusive), listDesigners(ctx.studio.id)]);
+  // The counts on the Email and Price Alerts tabs are extras: a problem reading one never stops the project showing.
+  const [summary, designers, openAlerts, unreadMail] = await Promise.all([
+    loadWorkspaceSummary(ctx.studio.id, project.id, project.gstInclusive),
+    listDesigners(ctx.studio.id),
+    countOpenAlerts(ctx.studio.id, project.id).catch(() => 0),
+    unreadProjectMailCount(ctx.studio.id, ctx.user.id, project.id).catch(() => 0),
+  ]);
   const base = `/projects/${project.id}`;
 
   // Trade cost and margin are only for people allowed to see costs. Clients never reach project pages at all.
@@ -37,6 +45,7 @@ export default async function ProjectLayout({ children, params }: LayoutProps<"/
     { label: "Target Date", value: project.targetDate ? formatDate(project.targetDate) : "Not set" },
   ];
 
+  // Ordering and Money show trade cost, so they are only for people allowed to see costs.
   const tabs: ProjectTab[] = [
     { key: "overview", label: "Overview", href: base, match: ["", "edit"] },
     { key: "rooms", label: "Rooms", href: `${base}/rooms`, match: ["rooms", "schemes"], count: summary.rooms, countText: plural(summary.rooms, "room", "rooms") },
@@ -46,18 +55,25 @@ export default async function ProjectLayout({ children, params }: LayoutProps<"/
     { key: "renders", label: "Renders", href: `${base}/renders`, match: ["renders"] },
     { key: "presentations", label: "Presentations", href: `${base}/presentations`, match: ["presentations"] },
     { key: "proposal", label: "Proposal", href: `${base}/proposal`, match: ["proposal"] },
-    ...(showCosts
-      ? [
-          { key: "ordering", label: "Ordering", href: `${base}/orders`, match: ["orders"] },
-          { key: "money", label: "Money", href: `${base}/money`, match: ["money"] },
-        ]
-      : []),
+    ...(showCosts ? [{ key: "ordering", label: "Ordering", href: `${base}/orders`, match: ["orders"] }] : []),
+    { key: "receiving", label: "Receiving", href: `${base}/receiving`, match: ["receiving"] },
+    ...(showCosts ? [{ key: "money", label: "Money", href: `${base}/money`, match: ["money"] }] : []),
+    { key: "time", label: "Time", href: `${base}/time`, match: ["time"] },
+    { key: "variations", label: "Variations", href: `${base}/variations`, match: ["variations"] },
+    { key: "email", label: "Email", href: `${base}/mail`, match: ["mail"], count: unreadMail, countText: plural(unreadMail, "unread conversation", "unread conversations"), tone: "brand" },
     { key: "messages", label: "Messages", href: `${base}/messages`, match: ["messages"], count: summary.unreadMessages, countText: unreadText(summary.unreadMessages), tone: "brand" },
     { key: "activity", label: "Activity", href: `${base}/activity`, match: ["activity"] },
   ];
+  // Less used parts: dates and meetings first, then sourcing, then the project's files.
   const more: ProjectTab[] = [
+    { key: "calendar", label: "Calendar", href: `${base}/calendar`, match: ["calendar"] },
     { key: "visits", label: "Site Visits", href: `${base}/visits`, match: ["visits", "visit"] },
+    { key: "meetings", label: "Meeting Notes", href: `${base}/meetings`, match: ["meetings"] },
+    { key: "tasks", label: "Tasks", href: `${base}/tasks`, match: ["tasks"] },
     { key: "finishes", label: "Finishes", href: `${base}/finishes`, match: ["finishes"] },
+    { key: "samples", label: "Samples", href: `${base}/samples`, match: ["samples"] },
+    { key: "fit", label: "Fit Check", href: `${base}/fit`, match: ["fit"] },
+    { key: "alerts", label: "Price Alerts", href: `${base}/alerts`, match: ["alerts"], count: openAlerts, countText: plural(openAlerts, "open alert", "open alerts"), tone: "brand" },
     { key: "documents", label: "Documents", href: `${base}/documents`, match: ["documents"], count: summary.documents, countText: plural(summary.documents, "document", "documents") },
   ];
 

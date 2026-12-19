@@ -1,49 +1,86 @@
 # Status
 
-Where the build stands as of 14 December 2026. This page goes out of date fastest. Update it when a pull request merges or something here is proven.
+What is built, what is being built, what is not built, and what has not yet been proven against real services.
+
+This page goes out of date fastest. Update it when a pull request merges or something here is proven. Last reviewed against the code on 19 December 2026, at migration `0023`.
 
 ## In One Paragraph
 
-Every phase of [the plan](PLAN.md) is built except the public marketing site, which is on hold, and the privacy and terms pages, which need legal input. Nothing is merged or live. The work is a stack of twenty pull requests. Several outside services have not yet been proven against the real thing, and a code review for bugs was started and paused.
+The platform covers the whole path from brief to delivered furniture: projects and rooms, AI room schemes, a supplier catalogue with website imports, selections with trade cost and client price, floor plans and 3D, AI renders, presentations with client approvals, e-signature, supplier ordering by email, Xero invoicing and bills, card payments, finance, a client portal and a help centre. The earlier stack of pull requests has been merged into `main`, as the Git history shows. Several outside services were recorded as not yet proven against the real thing, and this page cannot confirm from code whether that has changed.
 
-## Pull Requests
+## Built
 
-Each is based on the one before. Merge in number order. All database migrations (0000 to 0015) are already applied to the shared database.
+Each area has a guide. The list is in [Features](FEATURES.md).
 
-| # | Branch | What it adds |
-|---|---|---|
-| 1 | `phase-0-foundation` | Sign in, roles, the app shell, help centre, branding, forms |
-| 2 | `phase-1-projects` | Clients, projects, rooms, budget, reading proposals, writing proposals |
-| 3 | `phase-2-inspiration` | Links, uploads, Pinterest boards, image analysis, style profiles, moodboard |
-| 4 | `phase-3-catalogue` | Suppliers, discount rules, catalogue, price lists, website imports |
-| 5 | `phase-4-selection` | Items per room, product options, budget and margin, best margin within budget |
-| 6 | `phase-5-plans` | Plan upload and redraw, plan editor, 3D view |
-| 7 | `phase-6-renders` | AI room renders |
-| 8 | `phase-7-presentations` | Client presentations, one time links, comments, approvals, notices |
-| 9 | `phase-8-ordering` | Stock checks, purchase orders, tracking, supplier replies |
-| 10 | `gaps-1-team-pricing` | Team management, logo upload, client price options |
-| 11 | `gaps-2-jobs-images-portals` | Background jobs, stored product pictures, trade portal sign in |
-| 12 | `gaps-3-plans-renders` | L shaped rooms and angled walls, tracing, furniture placement, walking in 3D, version restore, changing one item in a render |
-| 13 | `gaps-4-import-speed` | Faster first imports |
-| 14 | `gaps-5-import-coverage` | Imports work on more kinds of supplier site |
-| 15 | `phase-10-hardening` | Request limits, bot check, security headers, error pages, launch runbook |
-| 16 | `phase-9-xero` | Xero: invoices, bills, payments |
-| 17 | `mobile-sweep` | Phone and tablet menu, touch sizes, device audit |
-| 18 | `passkeys` | Passkey sign in |
-| 19 | `documentation` | This documentation |
-| 20 | `import-pictures` | Imports read product sizes, and pictures in more of the shapes shops use |
+| Area | Guide |
+|---|---|
+| Projects, rooms, budget, stages | [Projects and Rooms](features/projects-and-rooms.md) |
+| Clients | [Clients](features/clients.md) |
+| Reading a document into a brief | [Documents and Brief Import](features/documents-and-brief-import.md) |
+| Proposals | [Proposals](features/proposals.md) |
+| Site visits | [Site Visits](features/site-visits.md) |
+| Inspiration, style profiles, moodboards | [Inspiration and Moodboard](features/inspiration-and-moodboard.md) |
+| Suppliers and website imports | [Suppliers](features/suppliers.md) |
+| Catalogue and price lists | [Catalogue](features/catalogue.md) |
+| Finishes and samples | [Finishes and Samples](features/finishes-and-samples.md) |
+| AI room schemes | [Room Schemes](features/room-schemes.md) |
+| Selections, budget and margin | [Selections and Budget](features/selections-and-budget.md) |
+| Floor plans and 3D | [Floor Plans and 3D](features/floor-plans-and-3d.md) |
+| AI renders | [Renders](features/renders.md) |
+| Presentations and approvals | [Presentations and Approvals](features/presentations-and-approvals.md) |
+| Live presenting | [Live Presenting](features/live-presenting.md) |
+| E-signature | [E-Signature](features/e-signature.md) |
+| Ordering | [Ordering](features/ordering.md) |
+| Invoices and bills through Xero | [Invoices and Bills](features/invoices-and-bills.md) |
+| Card payments | [Card Payments](features/card-payments.md) |
+| Finance | [Finance](features/finance.md) |
+| Client portal | [Client Portal](features/client-portal.md) |
+| Messages | [Messages](features/messages.md) |
+| Dashboard and inbox | [Dashboard and Inbox](features/dashboard-and-inbox.md) |
+| Ask AI and search | [Ask AI and Search](features/ask-ai-and-search.md) |
+| Team, branding, security | [Team, Branding and Security](features/team-branding-and-security.md) |
+| Help centre and support | [Help Centre](features/help-centre.md) |
+| Privacy policy and terms of use pages | `app/privacy/page.tsx`, `app/terms/page.tsx`. Whether they have had a legal review is not confirmed in code |
+
+## In Development
+
+These features are being built on other branches. **They are not in this branch and are not documented as existing anywhere in these documents.** When each merges, add a guide under `docs/features/` using the template in [Contributing](CONTRIBUTING.md), then move it to the Built table above.
+
+| Feature | Guide To Add When It Merges |
+|---|---|
+| Leads | `docs/features/leads.md` |
+| A proposal engine with e-sign | Extend `docs/features/proposals.md` and `docs/features/e-signature.md`, or add `docs/features/proposal-engine.md` |
+| A Reports section | `docs/features/reports.md` |
+| A new dashboard | Update `docs/features/dashboard-and-inbox.md` |
+| A project email system with project codes | `docs/features/project-email.md`, and update `docs/architecture/email-and-sms.md` |
+| Time tracking | `docs/features/time-tracking.md` |
+| Variations | `docs/features/variations.md` |
+| A delivery calendar with receiving and supplier deposits | `docs/features/delivery-calendar.md`, and update `docs/features/ordering.md` |
+| Sourcing tools: Find Similar, fit check, room templates, price alerts, sample library | `docs/features/sourcing-tools.md`, or one page each |
+| AI meeting notes | `docs/features/meeting-notes.md`, and update `docs/architecture/ai.md` |
+| Weekly summaries | `docs/features/weekly-summaries.md` |
+| A budget rebalancer | `docs/features/budget-rebalancer.md`, and update `docs/architecture/pricing-engine.md` |
+
+For each one, a later pass should also update [Routes](reference/routes.md), [Server Actions](reference/server-actions.md), [Data Model](DATA-MODEL.md), [Environment Variables](ENVIRONMENT.md), [Background Work](architecture/background-work.md), [AI](architecture/ai.md) where it applies, and the feature list in the root README.
 
 ## Last Test Results
 
-On the `passkeys` branch: types clean, lint clean, 158 unit tests pass, production build succeeds, 49 browser tests pass across desktop, iPad and iPhone.
+On this branch on 19 December 2026:
+
+| Check | Result |
+|---|---|
+| Unit tests (`pnpm test`) | 36 files, 521 tests, all pass |
+| Browser tests | Not run for this documentation change. There are 30 spec files |
+| Typecheck, lint, build | Not run for this documentation change, which touches no code |
 
 ## Built but Not Proven Against the Real Thing
 
-These work in tests against stand ins. Each needs a check before it is relied on. The checks are listed in [LAUNCH.md](LAUNCH.md).
+This table is carried over from the earlier version of this page, written on 14 December 2026. Each item worked in tests against a stand in and needed a check against the real service. Whether each has since been checked is not confirmed in code. Card payments have been added to the list because they are tested against a pretend checkout.
 
-| Area | What has not been proven |
+| Area | What Had Not Been Proven |
 |---|---|
 | Xero | Everything. Built against Xero's published API and a pretend Xero |
+| Card payments | The real payment provider. Tested against a pretend checkout and signed test webhooks |
 | Resend | Sending real email, and the shape of inbound reply deliveries |
 | MessageMedia | Sending a real text message |
 | Oxylabs | Importing through the proxy |
@@ -53,65 +90,46 @@ These work in tests against stand ins. Each needs a check before it is relied on
 | Plan reading | Real architectural drawings. Tested on a drawn sample |
 | Phones and tablets | Real devices. Tested in browser emulation |
 
+The checks to run are in [Launch Runbook](LAUNCH.md).
+
 ## Not Built
 
-| Item | Why |
+| Item | Note |
 |---|---|
-| Public marketing site on `www.` | On hold. A holding page with a sign in link is in place |
-| Privacy policy and terms of use pages | Need the business's legal details and a legal review |
-| Attaching the supplier's own invoice file to a Xero bill | Left out of the first Xero build |
+| Public marketing site on `www.` | A holding page with a sign in link is in place |
+| Attaching the supplier's own invoice file to a Xero bill | Not in the Xero build |
 | Keeping Xero contact details in step after the first match | Contacts are matched or created once, by name |
 | Curved walls on plans | Not supported by the plan format |
 | Tracing over a plan uploaded as a PDF | Works for image uploads only |
-| A headless browser for trade portals | Portals are signed in to through their login form. Add only if a real portal needs it |
+| A headless browser for trade portals | Portals are signed in to through their login form |
+| A studio switcher | A person works in one studio |
+| A screen for reading saved support requests | Requests are saved and emailed. No screen lists them |
+| Alerting, uptime checks and error tracking | Not defined in the repository |
 
-## Paused
+## Known Oddities Found While Documenting
 
-**A full code review for bugs.** Five independent passes (access and security, money and Xero, imports and jobs, plans and renders, forms and screens) were started and stopped before any reported. Nothing has been found or fixed by it. It should be finished before real client use.
+Found by reading the code for this documentation. None has been fixed here, because this change touches documentation only.
 
-## The First Real Job
+| Oddity | Where | Effect |
+|---|---|---|
+| Purchase order numbers have no uniqueness constraint | `supplier_requests.po_number`, numbered by reading existing numbers | Two orders drafted at the same moment could share a number |
+| A stalled supplier import is only closed by a manual import | The hourly cron route skips a supplier with a queued or running import and does not close old ones | A stalled run blocks scheduled imports for that supplier until someone starts one by hand |
+| The logo tooltip suggests a vector file | `lib/help/tips.ts`, against `/api/branding/logo` which refuses vector files | The tip contradicts the upload |
+| The Help Centre home has no help link of its own | `/help` passes a route that is not in `routeHelp` | No link is drawn there |
+| An expired signing request can still be cancelled or resent | Expiry is worked out when read, not stored | Minor. The two actions check only the stored status |
+| A person can belong to only one studio in practice | `getContext` takes the first membership, and team invitations refuse an address from another studio | The schema allows more than the application supports |
 
-The studio's first real project and its twelve trade suppliers are loaded into the shared database under the Studio Anju studio. No client details are kept in this repository. Nobody can sign in to see it until the studio's admins are seeded (`pnpm db:seed`).
+## Paused Work Recorded Earlier
 
-### Supplier Imports
+The earlier version of this page recorded a full code review for bugs, in five passes, that was started and paused before any pass reported. Whether it has been finished is not confirmed in code.
 
-A full import was run for each supplier on 14 and 15 December 2026 using the importer's own functions. Counts are from the database on 15 December.
+## Supplier Catalogue
 
-| Supplier | How it is read | Products | Options | With prices | Pictures stored | With sizes |
-|---|---|---|---|---|---|---|
-| RJ Living | Sitemap (the product feed is closed to crawlers), product blocks | 4,071 | 46,279 | All | 4,031 | 3,050 |
-| GlobeWest | Product sitemap, product blocks | 3,010 | 3,880 | All | All | 1,652 |
-| Satara Living | Top level pages from a compressed sitemap, product blocks | 1,557 | 1,557 | All | All | 1,533 |
-| Coco Republic | Product sitemap, product blocks | 1,392 | 1,392 | All | All | 5 |
-| Castlery | Country sitemap named in `robots.txt`, product blocks | 1,302 | 1,302 | All | All | 1,253 |
-| Zenn Design | Product feed | 721 | 3,398 | All | All | 59 |
-| Cosh Living | Product feed | 607 | 607 | All | All | 433 |
-| Casa Blanco | Sitemap, product blocks | 323 | 786 | All | 322 | 0 |
-| MCM House | Product feed, pages read for sizes | 247 | 4,166 | All | All | 236 |
-| Rachel Donath | Product feed, pages read for sizes | 142 | 198 | All | All | 105 |
-| Grazia and Co | Product sitemap, link preview tags | 111 | 111 | **None** | 96 | 89 |
-| Nomi | Sitemap, link preview tags | 87 | 87 | **None** | 87 | 24 |
-| **Total** | | **13,570** | **63,763** | 13,372 | 13,514 | 8,439 |
+The earlier version of this page recorded a first import of twelve trade suppliers, giving about 13,570 products and 63,763 variants as counted on 15 December 2026. Two suppliers published no prices and several published few sizes, so those needed a price list or manual entry. These figures are from the database at that time and have not been checked again. Supplier names are left out of this document.
 
-What still needs a person:
+## Related
 
-- **Grazia and Co and Nomi publish no prices.** They need a price list or manual prices.
-- **Coco Republic, Casa Blanco and Zenn Design mostly publish no sizes.** Every page was read. Sizes need a price list or manual entry.
-- **GlobeWest** publishes sizes on about half its range.
-- **RJ Living** does publish sizes. Its site challenged automated requests after the first 4,000 page import and let the importer back in some hours later. Read it gently, and stop if it objects.
-
-All imports are set to run on request only. Turn on a schedule per supplier on its screen once the results have been looked over. Each scheduled import also reads the pages of up to 120 products that still have no sizes.
-
-## Needed to Go Live
-
-1. Review and merge the pull requests in order.
-2. Resend key and a verified sending domain, plus an inbound domain for supplier replies.
-3. Seed the studio's admins.
-4. Attach the domains and set `BETTER_AUTH_URL`.
-5. MessageMedia keys.
-6. A Xero developer app, tested against a demo company.
-7. Move the database to a paid plan and give previews their own branch.
-8. Finish the bug review.
-9. Privacy policy and terms.
-
-The full checklist with the reasons is [LAUNCH.md](LAUNCH.md).
+- [Features](FEATURES.md)
+- [Launch Runbook](LAUNCH.md)
+- [Security](SECURITY.md)
+- [Original Build Plan](PLAN.md)

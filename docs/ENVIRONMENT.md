@@ -1,88 +1,125 @@
-# Settings
+# Environment Variables
 
-Every environment variable the app reads. Set them in Vercel for Production and Preview, and pull them locally with `vercel env pull .env.local`. Never commit `.env.local`.
+Every environment variable the code reads: its name, whether it is required, what it does and where it is used.
 
-"Without it" says what happens when the variable is missing, so you can tell what is safe to leave until later.
+This page lists names only. Values are never written in the repository or in these documents. Set them in Vercel for Production and Preview, and pull them locally with `vercel env pull .env.local`. Never commit `.env.local`. `.env.example` lists the names a new developer needs.
+
+"Without it" says what happens when a variable is missing, so you can tell what is safe to leave until later.
 
 ## Required
 
-| Variable | What it is | Without it |
-|---|---|---|
-| `DATABASE_URL` | Neon Postgres connection (pooled). Added by the Neon integration | The app cannot start |
-| `DATABASE_URL_UNPOOLED` | Direct connection, used by migrations | Migrations fall back to `DATABASE_URL` |
-| `BETTER_AUTH_SECRET` | Signs sessions and the Xero connect state | Sign in does not work |
-| `BLOB_READ_WRITE_TOKEN` | Private file store. Added by the Blob integration | Uploads and stored pictures fail |
-| `CREDENTIALS_KEY` | 32 random bytes, base64. Encrypts supplier logins and Xero tokens | Saving a supplier login or connecting Xero fails. **If this key is lost, supplier logins must be re-entered and Xero reconnected** |
-| `CRON_SECRET` | Vercel sends it with scheduled jobs | Scheduled jobs answer 401 and do nothing |
-| `NEXT_PUBLIC_ROOT_DOMAIN` | The domain, such as `studioanju.com.au`. `app.` and `www.` are derived from it | Defaults to `studioanju.com.au` |
+| Variable | What It Does | Used In | Without It |
+|---|---|---|---|
+| `DATABASE_URL` | Postgres connection string, pooled. Added by the Neon integration | `lib/db/index.ts`, `drizzle.config.ts` | The first database call throws "DATABASE_URL is not set" |
+| `BETTER_AUTH_SECRET` | Signs sessions, and signs the state cookie used while connecting Xero | `lib/auth/index.ts`, `lib/xero/oauth.ts` | Sign in does not work |
+| `BLOB_READ_WRITE_TOKEN` | Access to the private file store. Added by the Vercel Blob integration | Read by the `@vercel/blob` package, not by name in the code | Uploads and stored pictures fail |
+| `CREDENTIALS_KEY` | 32 random bytes, base64 encoded. Encrypts supplier trade logins, trade portal sessions and Xero tokens | `lib/crypto/secret-box.ts` | Saving a supplier login or connecting Xero fails. If this key is lost, supplier logins must be entered again and Xero reconnected |
+| `CRON_SECRET` | Vercel sends it as a bearer token with scheduled jobs | The four routes under `app/api/cron/` | Scheduled jobs answer 401 and do nothing |
+| `RESEND_API_KEY` | Sends all email | `lib/email/index.ts` | Required in production, where sending throws without it, so nobody can sign in. Optional locally, where emails print to the terminal |
 
-AI calls authenticate to the Vercel AI Gateway automatically on Vercel. Locally, `vercel env pull` provides the token.
+AI calls go through the Vercel AI Gateway. On Vercel the deployment is authenticated automatically, and locally `vercel env pull` provides the credential. The AI SDK reads it. No AI credential is read by name in the code.
 
-## Sign In Address
+## Optional With a Default
 
-| Variable | What it is | Without it |
-|---|---|---|
-| `BETTER_AUTH_URL` | The address people use, such as `https://app.studioanju.com.au` | Worked out from Vercel's own variables, which is right for previews. **Set it for production before anyone adds a passkey** |
-| `PASSKEY_RP_ID` | The site name passkeys are tied to | The host in `BETTER_AUTH_URL` |
-| `BOTID_ENFORCE` | `1` to block sign in code requests judged automated | They are logged, not blocked |
+| Variable | What It Does | Used In | Default |
+|---|---|---|---|
+| `DATABASE_URL_UNPOOLED` | Direct database connection for migrations | `drizzle.config.ts` | Falls back to `DATABASE_URL` |
+| `NEXT_PUBLIC_ROOT_DOMAIN` | The root domain. The `app.` and `www.` hosts are derived from it | `proxy.ts`, `lib/auth/index.ts`, `app/api/cron/presentation-reminders/route.ts`, `app/api/webhooks/resend-inbound/route.ts` | `studioanju.com.au` |
+| `EMAIL_FROM` | The From line on outgoing email | `lib/email/index.ts` | A no-reply address on the root domain |
+| `NEXT_PUBLIC_APP_URL` | Address used by the Sign In link on the public holding page | `app/page.tsx` | Empty, so the link is relative. Leave unset unless the public site is served from a different address to the app |
 
-## Email and Text Messages
+## Sign In
 
-| Variable | What it is | Without it |
-|---|---|---|
-| `RESEND_API_KEY` | Sends all email | Locally, emails print to the terminal. **In production, sending throws, so nobody can sign in** |
-| `EMAIL_FROM` | The From line | `Studio Anju <no-reply@studioanju.com.au>` |
-| `SUPPORT_EMAIL` | Where support requests are sent | Requests are saved but nobody is emailed |
-| `INBOUND_EMAIL_DOMAIN` | Domain for supplier reply addresses (`orders+token@...`) | Replies go to the designer's own inbox and are not filed on the order |
-| `RESEND_WEBHOOK_SECRET` | Checks inbound reply webhooks | Inbound replies are refused |
-| `MESSAGEMEDIA_API_KEY`, `MESSAGEMEDIA_API_SECRET` | Text messages | Text messages are skipped. Email still goes |
-| `MESSAGEMEDIA_SENDER` | Sender name or number | MessageMedia's default |
+| Variable | Required | What It Does | Used In | Without It |
+|---|---|---|---|---|
+| `BETTER_AUTH_URL` | Recommended in production | The address people use to reach the app | `lib/auth/index.ts` | Worked out from Vercel's own variables, which suits previews. Set it for production before anyone adds a passkey |
+| `PASSKEY_RP_ID` | Optional | The site name passkeys are tied to | `lib/auth/index.ts` | The host in the base address |
+| `BOTID_ENFORCE` | Optional | Set to `1` to block sign in code requests judged automated | `app/api/auth/[...all]/route.ts` | They are logged, not blocked |
+
+## Email and SMS
+
+| Variable | Required | What It Does | Used In | Without It |
+|---|---|---|---|---|
+| `SUPPORT_EMAIL` | Optional | Where support requests are emailed | `app/(app)/help/support/actions.ts` | Requests are saved but nobody is emailed |
+| `INBOUND_EMAIL_DOMAIN` | Optional | Domain for supplier reply addresses | `app/(app)/projects/order-actions.ts` | Replies go to the designer's own inbox and are not filed on the request |
+| `RESEND_WEBHOOK_SECRET` | Optional | Checks inbound reply webhooks | `app/api/webhooks/resend-inbound/route.ts` | Inbound replies are refused |
+| `MESSAGEMEDIA_API_KEY` | Optional | SMS provider key | `lib/sms/index.ts` | Text messages are skipped. Email still goes |
+| `MESSAGEMEDIA_API_SECRET` | Optional | SMS provider secret | `lib/sms/index.ts` | Text messages are skipped. Email still goes |
+| `MESSAGEMEDIA_SENDER` | Optional | Sender name shown on texts | `lib/sms/index.ts` | The provider's default sender |
 
 ## Card Payments
 
-| Variable | What it is | Without it |
-|---|---|---|
-| `STRIPE_SECRET_KEY` | Stripe secret key (`sk_test_` or `sk_live_`). Turns on Pay by Card in the client portal | Card payments are off and the button is hidden |
-| `STRIPE_WEBHOOK_SECRET` | Signing secret of the webhook to `/api/webhooks/stripe`, sending `checkout.session.completed`, `checkout.session.async_payment_succeeded` and `checkout.session.expired` | Payments are taken but never confirmed here. The settings screen warns |
-| `STRIPE_MOCK` | `1` outside production uses a pretend checkout, for local work and browser tests | |
+| Variable | Required | What It Does | Used In | Without It |
+|---|---|---|---|---|
+| `STRIPE_SECRET_KEY` | Optional | Turns on Pay by Card in the client portal. A test mode key takes no real money | `lib/payments/stripe.ts` | Card payments are off and the button is hidden |
+| `STRIPE_WEBHOOK_SECRET` | Needed when card payments are on | Signing secret for the webhook at `/api/webhooks/stripe` | `app/api/webhooks/stripe/route.ts`, `lib/payments/stripe.ts` | Payments are taken but never confirmed here. The settings screen warns |
 
 ## Xero
 
-| Variable | What it is | Without it |
-|---|---|---|
-| `XERO_CLIENT_ID`, `XERO_CLIENT_SECRET` | The Xero app | The Accounting screen says Xero is not set up |
-| `XERO_WEBHOOK_KEY` | Checks Xero's webhooks | Payments show after the daily check or the button, not within minutes |
-| `XERO_SCOPES` | Replaces the list of permissions asked for | The default list in `lib/xero/config.ts` |
+| Variable | Required | What It Does | Used In | Without It |
+|---|---|---|---|---|
+| `XERO_CLIENT_ID` | Optional | The Xero app's client id | `lib/xero/config.ts` | The Accounting screen says Xero is not set up |
+| `XERO_CLIENT_SECRET` | Optional | The Xero app's client secret | `lib/xero/config.ts` | The Accounting screen says Xero is not set up |
+| `XERO_WEBHOOK_KEY` | Optional | Checks Xero's webhooks | `app/api/webhooks/xero/route.ts` | Payments show after the daily check or the refresh button, not within minutes |
+| `XERO_SCOPES` | Optional | Replaces the list of permissions asked of Xero | `lib/xero/config.ts` | The default list in `lib/xero/config.ts` |
 
 ## Supplier Imports
 
-| Variable | What it is | Without it |
-|---|---|---|
-| `OXYLABS_USERNAME`, `OXYLABS_PASSWORD` | Proxy for supplier sites that block direct requests | Imports go direct, even for suppliers with the proxy switched on |
-| `OXYLABS_ENDPOINT` | Proxy address | `pr.oxylabs.io:7777` |
+| Variable | Required | What It Does | Used In | Without It |
+|---|---|---|---|---|
+| `OXYLABS_USERNAME` | Optional | Proxy account for supplier sites that block direct requests | `lib/scraping/supplier-fetch.ts` | Imports go direct, even for suppliers with the proxy switched on |
+| `OXYLABS_PASSWORD` | Optional | Proxy account password | `lib/scraping/supplier-fetch.ts` | As above |
+| `OXYLABS_ENDPOINT` | Optional | Proxy address | `lib/scraping/supplier-fetch.ts` | A default set in the code |
 
 ## Seeding
 
-| Variable | What it is |
-|---|---|
-| `SEED_ADMIN_EMAILS` | Comma separated emails made studio admins by `pnpm db:seed` |
+| Variable | What It Does | Used In |
+|---|---|---|
+| `SEED_ADMIN_EMAILS` | Comma separated email addresses made studio admins by `pnpm db:seed` | `scripts/seed.ts` |
 
 ## Test and Local Only
 
-None of these have any effect in production.
+Each of these is ignored when `NODE_ENV` is `production`. That includes Vercel preview deployments, which are production builds.
 
-| Variable | What it does |
-|---|---|
-| `AI_MOCK=1` | AI jobs return fixed results |
-| `XERO_MOCK=1` | A pretend Xero answers instead of the real one |
-| `RATE_LIMITS=off` | Turns off the app's own request limits |
-| `EMAIL_CAPTURE_FILE`, `SMS_CAPTURE_FILE` | Emails and texts are written to a file instead of sent, for tests to read |
-| `MOBILE_SHOTS` | A folder. The device audit saves a picture of every screen there |
+| Variable | What It Does | Used In |
+|---|---|---|
+| `AI_MOCK` | Set to `1`: AI tasks return fixed results | `lib/ai/models.ts` |
+| `XERO_MOCK` | Set to `1`: a pretend Xero answers instead of the real one | `lib/xero/config.ts` |
+| `STRIPE_MOCK` | Set to `1`: a pretend checkout stands in for the payment provider | `lib/payments/stripe.ts` |
+| `RATE_LIMITS` | Set to `off`: turns off the app's own request limits | `lib/security/rate-limit.ts` |
+| `EMAIL_CAPTURE_FILE` | A file path. Emails are written there instead of sent | `lib/email/index.ts` |
+| `SMS_CAPTURE_FILE` | A file path. Texts are written there instead of sent | `lib/sms/index.ts` |
+| `MOBILE_SHOTS` | A folder. The device audit saves a picture of every screen there | `e2e/mobile.spec.ts` |
 
-## Set by Vercel
+The browser tests set most of these for the server they start. See `playwright.config.ts` and [Testing](operations/testing.md).
 
-`VERCEL`, `VERCEL_ENV`, `VERCEL_URL`, `VERCEL_BRANCH_URL`, `VERCEL_PROJECT_PRODUCTION_URL` and `NODE_ENV` are read but never set by hand.
+## Set by the Platform
 
-## Not Used
+Read but never set by hand.
 
-`NEXT_PUBLIC_APP_URL` is read only by the holding page for its Sign In link. Leave it unset unless the public site is served from a different address to the app.
+| Variable | Used For | Used In |
+|---|---|---|
+| `NODE_ENV` | Deciding whether mock switches, capture files and Better Auth rate limits apply | Several files under `lib/`, `next.config.ts` |
+| `VERCEL` | Whether to run the bot check | `app/api/auth/[...all]/route.ts` |
+| `VERCEL_ENV` | Working out the base address | `lib/auth/index.ts` |
+| `VERCEL_URL` | Base address and trusted origin on a deployment | `lib/auth/index.ts` |
+| `VERCEL_BRANCH_URL` | Trusted origin for a branch address | `lib/auth/index.ts` |
+| `VERCEL_PROJECT_PRODUCTION_URL` | Base address in production, and the address email images load from | `lib/auth/index.ts`, `lib/email/index.ts` |
+| `VERCEL_GIT_COMMIT_SHA` | Shown in the footer | `components/shell/app-footer.tsx` |
+
+## Checking This Page
+
+To list every variable the code reads:
+
+```bash
+grep -rhoE 'process\.env\.[A-Z0-9_]+' app lib components workflows scripts e2e proxy.ts next.config.ts drizzle.config.ts | sort -u
+```
+
+A name that appears there and not on this page means this page is out of date.
+
+## Related
+
+- [Development Guide](DEVELOPMENT.md)
+- [Integrations](INTEGRATIONS.md)
+- [Deployment and Environments](architecture/deployment.md)
+- [Launch Runbook](LAUNCH.md)

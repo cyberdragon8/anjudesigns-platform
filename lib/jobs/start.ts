@@ -2,6 +2,7 @@ import "server-only";
 import { after } from "next/server";
 import { start } from "workflow/api";
 import type { PieceNeed } from "@/lib/schemes/propose";
+import { meetingNotesWorkflow, weeklySummariesWorkflow } from "@/workflows/assistants";
 import { analyseImagesWorkflow, catalogueUpkeepWorkflow, proposeSchemesWorkflow, readDocumentWorkflow, readPlanWorkflow, renderWorkflow, repickSchemeWorkflow, siteVisitWorkflow } from "@/workflows/jobs";
 
 // Starts a durable background job. If the job system cannot be reached, the same work is run straight
@@ -23,5 +24,7 @@ export const jobs = {
   catalogueUpkeep: (studioId: string, supplierId: string | null) => launch(catalogueUpkeepWorkflow, [studioId, supplierId]),
   proposeSchemes: (studioId: string, batchId: string) => launch(proposeSchemesWorkflow, [studioId, batchId]),
   processSiteVisit: (studioId: string, visitId: string) => launch(siteVisitWorkflow, [studioId, visitId]),
+  processMeeting: (studioId: string, meetingId: string) => launch(meetingNotesWorkflow, [studioId, meetingId]),
+  weeklySummaries: (weekStart: string) => launch(weeklySummariesWorkflow, [weekStart]),
   repickScheme: (studioId: string, schemeId: string, needs: PieceNeed[], steer: string | null) => launch(repickSchemeWorkflow, [studioId, schemeId, needs, steer]),
 };

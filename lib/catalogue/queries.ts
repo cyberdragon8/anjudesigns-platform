@@ -2,7 +2,7 @@ import "server-only";
 import { and, asc, count, desc, eq, gte, ilike, inArray, isNotNull, isNull, lte, max, min, or, sql, type SQL } from "drizzle-orm";
 import { db } from "@/lib/db";
 import { hasSize, shapeWords, type Shape, type SizeLimits, type SortKey } from "./search-query";
-import { priceSnapshots, pricingRules, products, productVariants, scrapeConfigs, scrapeRuns, supplierCredentials, suppliers } from "@/lib/db/schema";
+import { priceSnapshots, pricingRules, productFavourites, products, productVariants, scrapeConfigs, scrapeRuns, supplierCredentials, suppliers } from "@/lib/db/schema";
 
 // Every query takes the studio id and filters on it.
 
@@ -86,6 +86,8 @@ export type CatalogueFilter = {
   shape?: Shape | null;
   /** Size limits in millimetres. Products with no size on file are left out when any is set. */
   size?: SizeLimits | null;
+  /** Only products the studio has starred. */
+  favouritesOnly?: boolean;
   sort?: SortKey;
   page?: number;
 };
@@ -109,6 +111,7 @@ export function catalogueConditions(studioId: string, filter: Omit<CatalogueFilt
     filter.maxCents != null ? sql`${lowestRetail} <= ${filter.maxCents}` : undefined,
     filter.shape ? shapeCondition(filter.shape) : undefined,
     filter.size ? sizeConditions(filter.size) : undefined,
+    filter.favouritesOnly ? sql`exists (select 1 from ${productFavourites} f where f.product_id = ${products.id} and f.studio_id = ${studioId})` : undefined,
   );
 }
 

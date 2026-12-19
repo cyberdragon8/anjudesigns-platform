@@ -4,7 +4,7 @@ import { db } from "../lib/db";
 import { supplierCredentials, suppliers } from "../lib/db/schema";
 import { eq } from "drizzle-orm";
 import { config } from "dotenv";
-import { people, signIn } from "./fixtures";
+import { people, productCard, signIn } from "./fixtures";
 
 config({ path: ".env.local" });
 
@@ -183,7 +183,7 @@ test("catalogue: manual products, trade cost precedence, price list import and i
   await page.waitForURL(/\/catalogue\?supplier=/);
   await expect(page.getByRole("status").filter(shown).first()).toHaveText("3 products");
   // Supplier discount of 10% on the sofa's lowest price, where no trade price or rule applies to the cheapest option.
-  await expect(page.getByRole("link", { name: /Linen Sofa/ }).filter(shown)).toContainText("From $2,899 retail");
+  await expect(productCard(page, "Linen Sofa")).toContainText("From $2,899 retail");
 
   await page.goto(`/catalogue/import?supplier=${supplierId}`);
   await page.getByLabel("Price List File").filter(shown).setInputFiles({ name: "prices.csv", mimeType: "text/csv", buffer: Buffer.from(csv.replace("2899", "2999")) });
@@ -198,7 +198,7 @@ test("catalogue: manual products, trade cost precedence, price list import and i
   // Enter with no suggestion highlighted searches straight away. Suggestions may cover the Search button on a phone.
   await search.getByLabel("Search", { exact: true }).press("Enter");
   await expect(page.getByRole("status").filter(shown).first()).toHaveText("1 product");
-  await page.getByRole("link", { name: /Linen Sofa/ }).filter(shown).click();
+  await productCard(page, "Linen Sofa").click();
   await expect(text(page, "Seater, code LS-2")).toBeVisible();
   await expect(text(page, "$2,999").first()).toBeVisible();
   await expect(text(page, /Cost based on: Supplier discount, 10% off retail/)).toBeVisible();

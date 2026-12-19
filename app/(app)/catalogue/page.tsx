@@ -5,6 +5,7 @@ import { CatalogueBrowser, PendingResults, ResultsBar } from "@/components/catal
 import { CatalogueFilters } from "@/components/catalogue/filters";
 import { ProductGrid } from "@/components/catalogue/product-grid";
 import { PageHeader } from "@/components/shell/page-header";
+import { PhotoSearch } from "@/components/sourcing/photo-search";
 import { can } from "@/lib/auth/permissions";
 import { requirePermission } from "@/lib/auth/session";
 import { productTypeName, PRODUCT_TYPES } from "@/lib/catalogue/product-types";
@@ -12,6 +13,7 @@ import { allRules, countWithoutSizes, listProductTypes, listProducts, listSuppli
 import { smartSearch, type SmartSearchResult } from "@/lib/catalogue/search";
 import { describeSize, formatDimensions, hasSize, isShape, isSortKey, parseCmField, shapeLabel, type SizeLimits } from "@/lib/catalogue/search-query";
 import { productImageSrc } from "@/lib/catalogue/upsert";
+import { favouriteIds } from "@/lib/sourcing/queries";
 import { formatMoney, formatPercent, parseMoney } from "@/lib/pricing/money";
 import { marginAtRetail, tradeCost } from "@/lib/pricing/trade";
 
@@ -38,6 +40,7 @@ type Search = {
   hmax?: string;
   sort?: string;
   page?: string;
+  fav?: string;
 };
 
 // Size fields are in centimetres in the address and millimetres in the query. A range typed backwards is swapped.
@@ -62,6 +65,7 @@ export default async function CataloguePage({ searchParams }: { searchParams: Pr
     maxCents: parseMoney(search.max?.slice(0, 12)),
     shape: isShape(search.shape) ? search.shape : null,
     size: { width: sizeRange(search.wmin, search.wmax), depth: sizeRange(search.dmin, search.dmax), height: sizeRange(search.hmin, search.hmax) } satisfies SizeLimits,
+    favouritesOnly: search.fav === "1",
     sort: isSortKey(search.sort) ? search.sort : ("best" as const),
     page: Number(search.page) || 1,
   };
@@ -74,6 +78,15 @@ export default async function CataloguePage({ searchParams }: { searchParams: Pr
     // How many products a size field leaves out for having no size on file. Only without words, where it is exact.
     !q && hasSize(filter.size) ? countWithoutSizes(ctx.studio.id, filter) : Promise.resolve(0),
   ]);
+  const starred = await favouriteIds(ctx.studio.id, result.rows.map((p) => p.id)).catch(() => new Set<string>());
+  // The same address with Favourites Only switched the other way, back on the first page.
+  const favLink = (() => {
+    const params = new URLSearchParams(Object.entries(search).filter(([key, v]) => v && key !== "page" && key !== "fav") as [string, string][]);
+    if (!filter.favouritesOnly) params.set("fav", "1");
+    const query = params.toString();
+    return query ? `/catalogue?${query}` : "/catalogue";
+  })();
+  const typeOptions = PRODUCT_TYPES.filter((t) => categories.includes(t.key)).map((t) => ({ key: t.key, name: t.name }));
   const actor = { platformRole: ctx.user.platformRole, role: ctx.role };
   const showCosts = can(actor, "projects.view_costs");
   const parsed = q ? (result as SmartSearchResult).parsed : null;
@@ -109,8 +122,12 @@ export default async function CataloguePage({ searchParams }: { searchParams: Pr
   return (
     <>
       <PageHeader title="Catalogue" intro="Every product from your suppliers, with what it costs you and what you keep." route="/catalogue">
+        {suppliers.length ? <PhotoSearch types={typeOptions} suppliers={suppliers.map((s) => ({ id: s.supplier.id, name: s.supplier.name }))} /> : null}
         <Link href="/catalogue/import" className="underline underline-offset-4">
           Import a Price List
+        </Link>
+        <Link href="/catalogue/add-from-link" className="underline underline-offset-4">
+          Add From a Link
         </Link>
         <Link href="/catalogue/new" className="bg-primary px-4 py-2 text-primary-foreground">
           Add Product
@@ -127,6 +144,20 @@ export default async function CataloguePage({ searchParams }: { searchParams: Pr
         </div>
       ) : (
         <CatalogueBrowser>
+          <nav aria-label="Sourcing tools" className="rise mb-6 flex flex-wrap items-center gap-2 text-sm">
+            <Link href={favLink} aria-current={filter.favouritesOnly ? "true" : undefined} className="inline-flex h-10 items-center rounded-full px-4 font-medium ring-1 ring-inset ring-foreground/15 transition-colors hover:ring-foreground/35 aria-[current]:bg-foreground aria-[current]:text-background pointer-coarse:h-11">
+              {filter.favouritesOnly ? "Showing Favourites Only" : "Favourites Only"}
+            </Link>
+            <Link href="/catalogue/favourites" className="inline-flex h-10 items-center rounded-full px-4 underline-offset-4 hover:underline pointer-coarse:h-11">
+              Favourites and Collections
+            </Link>
+            <Link href="/catalogue/templates" className="inline-flex h-10 items-center rounded-full px-4 underline-offset-4 hover:underline pointer-coarse:h-11">
+              Room Templates
+            </Link>
+            <Link href="/catalogue/alerts" className="inline-flex h-10 items-center rounded-full px-4 underline-offset-4 hover:underline pointer-coarse:h-11">
+              Price and Stock Alerts
+            </Link>
+          </nav>
           <CatalogueFilters suppliers={suppliers.map((s) => ({ id: s.supplier.id, name: s.supplier.name }))} types={PRODUCT_TYPES.filter((t) => categories.includes(t.key)).map((t) => ({ key: t.key, name: t.name }))} />
           <ResultsBar
             count={`${result.total === 1 ? "1 product" : `${result.total.toLocaleString("en-AU")} products`}${result.pages > 1 ? `, page ${result.page} of ${result.pages}` : ""}`}
@@ -170,6 +201,7 @@ export default async function CataloguePage({ searchParams }: { searchParams: Pr
                     price: p.minRetailCents == null ? null : `${p.variantCount > 1 && p.maxRetailCents !== p.minRetailCents ? "From " : ""}${formatMoney(p.minRetailCents)}`,
                     cost: showCosts && cost.costCents != null ? `Costs you ${formatMoney(cost.costCents)}` : null,
                     margin: showCosts && margin ? `Margin ${formatPercent(margin.marginBps)}` : null,
+                    favourite: starred.has(p.id),
                   };
                 })}
               />
