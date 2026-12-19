@@ -129,7 +129,11 @@ export async function setPreference(input: { studioId: string; channel?: Channel
   );
 }
 
-/** Notes where consent came from, the first time it is known. A later, weaker source never replaces it. */
+/**
+ * Notes where consent came from, the first time it is known. A later, weaker source never replaces it. Only
+ * enquiry_form, the tick asking for news and offers, replaces what is there, because it is the one the person
+ * gave for more than they had before.
+ */
 export async function recordConsent(input: { studioId: string; channel?: Channel; address: string; source: ConsentSource; detail?: string | null; recordedBy?: string | null }) {
   const values = { studioId: input.studioId, channel: input.channel ?? "email", address: cleanAddress(input.address), source: input.source, detail: input.detail ?? null, recordedBy: input.recordedBy ?? null };
   if (input.source === "enquiry_form") {

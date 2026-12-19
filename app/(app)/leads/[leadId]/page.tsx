@@ -138,6 +138,7 @@ export default async function LeadPage({ params }: { params: Promise<{ leadId: s
                   {lead.source !== "website" ? <span>Heard about the studio through {leadSourceLabel(lead.source)}</span> : null}
                   {origin.referrer ? <span>Arrived from {origin.referrer}</span> : null}
                   {origin.campaign ? <span>Campaign: {origin.campaign}</span> : null}
+                  <span>{origin.marketingConsent ? "Agreed to be contacted about this enquiry, and asked for news and offers" : "Agreed to be contacted about this enquiry only. Did not ask for news and offers"}</span>
                 </p>
               ) : null}
             </div>

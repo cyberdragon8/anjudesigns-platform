@@ -128,6 +128,9 @@ test("enquiry: a signed website enquiry becomes one lead, with emails, an inbox 
   await expect(origin).toContainText("From the Website Enquiry Form");
   await expect(origin.getByRole("link", { name: "www.studioanju.test/contact" })).toHaveAttribute("href", "https://www.studioanju.test/contact?utm_source=instagram");
   await expect(origin).toContainText("Heard about the studio through Instagram");
+  // The required tick is contact about this enquiry only. It is not consent to news and offers.
+  await expect(origin).toContainText("Agreed to be contacted about this enquiry only. Did not ask for news and offers");
+  await expect(text(page, /Asked for News and Offers: No/)).toBeVisible();
   await expect(page.getByRole("link", { name: enquirer.email }).filter(shown)).toBeVisible();
   await expect(page.getByRole("link", { name: "+61400000000" }).filter(shown)).toBeVisible();
   await expect(text(page, message)).toBeVisible();
@@ -145,4 +148,31 @@ test("enquiry: a signed website enquiry becomes one lead, with emails, an inbox 
   await expect(text(page, "From the Website Enquiry Form")).toHaveCount(0);
   await page.goto("/leads");
   await expect(text(page, enquirer.name)).toHaveCount(0);
+});
+
+test("enquiry: the separate news and offers tick is optional, must be exactly true, and is shown on the lead", async ({ page, request }) => {
+  test.setTimeout(180_000);
+  const tag = randomUUID().slice(0, 8);
+  const enquirer = { name: `Marlo Enquirer ${tag}`, email: `e2e-enquirer-news-${tag}@studioanju.test` };
+  const enquiry = { enquiryId: randomUUID(), fullName: enquirer.name, email: enquirer.email, message: `A hallway to furnish. Reference ${tag}.`, consent: true };
+
+  // Anything but a real true or false is refused, so a form cannot tick it by accident.
+  const wrong = JSON.stringify({ ...enquiry, marketingConsent: "yes" });
+  const refused = await post(request, wrong, signed(wrong));
+  expect(refused.status()).toBe(422);
+  expect((await refused.json()).fieldErrors.marketingConsent).toEqual(["Send true only when the box for news and offers was ticked"]);
+
+  const body = JSON.stringify({ ...enquiry, marketingConsent: true });
+  expect((await post(request, body, signed(body))).status()).toBe(201);
+
+  const notices = () => mailTo(people.pm.email).filter((m) => m.subject === `New Enquiry From ${enquirer.name}`);
+  await expect.poll(() => notices().length, { timeout: 20_000 }).toBe(1);
+  const leadPath = notices()[0].text.match(/\/leads\/[0-9a-f-]{36}/)?.[0];
+  expect(leadPath).toBeTruthy();
+
+  await signIn(page, people.pm.email);
+  await page.goto(leadPath!);
+  await expect(page.getByRole("heading", { level: 1 }).filter(shown)).toHaveText(enquirer.name);
+  await expect(page.getByLabel("Where this lead came from").filter(shown)).toContainText("Agreed to be contacted about this enquiry, and asked for news and offers");
+  await expect(text(page, /Asked for News and Offers: Yes/)).toBeVisible();
 });

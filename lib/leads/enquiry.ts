@@ -75,6 +75,7 @@ export function enquiryNote(enquiry: Enquiry, receivedAt: Date): string {
     enquiry.timing ? `Timing: ${timingLabel(enquiry.timing)}` : null,
     enquiry.heardFrom ? `Heard About the Studio: ${heardFromLabel(enquiry.heardFrom)}` : null,
     "Agreed to Be Contacted: Yes",
+    `Asked for News and Offers: ${enquiry.marketingConsent ? "Yes" : "No"}`,
   ].filter(Boolean);
   return [`Website enquiry, received ${formatTimestamp(receivedAt)}.`, enquiry.message, answers.join("\n")].join("\n\n");
 }
@@ -102,12 +103,13 @@ export function enquiryLeadValues(studioId: string, enquiry: Enquiry, receivedAt
 export function enquiryMeta(enquiry: Enquiry): Record<string, unknown> {
   const c: NonNullable<Enquiry["context"]> | Record<string, undefined> = enquiry.context ?? {};
   const meta: Record<string, unknown> = { enquiryId: enquiry.enquiryId, name: enquiry.fullName };
-  const extras = { pageUrl: c.pageUrl, referrer: c.referrer, utmSource: c.utmSource, utmMedium: c.utmMedium, utmCampaign: c.utmCampaign, utmTerm: c.utmTerm, utmContent: c.utmContent, budgetRange: enquiry.budgetRange, timing: enquiry.timing, heardFrom: enquiry.heardFrom };
+  const extras = { pageUrl: c.pageUrl, referrer: c.referrer, utmSource: c.utmSource, utmMedium: c.utmMedium, utmCampaign: c.utmCampaign, utmTerm: c.utmTerm, utmContent: c.utmContent, budgetRange: enquiry.budgetRange, timing: enquiry.timing, heardFrom: enquiry.heardFrom, marketingConsent: enquiry.marketingConsent };
   for (const [key, value] of Object.entries(extras)) if (value) meta[key] = value;
   return meta;
 }
 
-export type EnquiryOrigin = { receivedAt: Date; pageUrl: string | null; pageLabel: string | null; referrer: string | null; campaign: string | null };
+/** marketingConsent is true only when the person ticked the separate box for news and offers. */
+export type EnquiryOrigin = { receivedAt: Date; pageUrl: string | null; pageLabel: string | null; referrer: string | null; campaign: string | null; marketingConsent: boolean };
 
 const webAddress = (value: unknown): URL | null => {
   if (typeof value !== "string") return null;
@@ -131,5 +133,6 @@ export function enquiryOriginFrom(meta: Record<string, unknown> | null | undefin
     pageLabel: page ? `${page.host}${page.pathname === "/" ? "" : page.pathname}` : null,
     referrer: referrer ? referrer.host : null,
     campaign: campaign || null,
+    marketingConsent: m.marketingConsent === true,
   };
 }

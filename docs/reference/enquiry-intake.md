@@ -39,7 +39,8 @@ Sign the exact bytes that are sent. Build the JSON string once, sign that string
 | `timing` | No | `asap`, `within_3_months`, `3_to_6_months`, `6_to_12_months`, `over_12_months` or `flexible` |
 | `heardFrom` | No | `google`, `instagram`, `facebook`, `pinterest`, `referral`, `past_client` or `other` |
 | `message` | Yes | Up to 4,000 characters. Line breaks are kept |
-| `consent` | Yes | Must be `true` |
+| `consent` | Yes | Must be `true`. The required tick, shown as "I agree to be contacted about my enquiry." It allows messages about this enquiry only and is never consent to marketing |
+| `marketingConsent` | No | `true` only when the visitor ticked the separate, optional box, shown as "I would also like to receive news and offers by email. I can unsubscribe at any time." Left out, `null` or `false` mean no. Any other value is an error. The box must never be ticked for the visitor |
 | `context` | No | `pageUrl`, `referrer`, `utmSource`, `utmMedium`, `utmCampaign`, `utmTerm`, `utmContent`. Addresses must start with `http` or `https` and be under 500 characters. Anything unusable here is dropped without an error |
 
 An optional field can be left out, or sent as `null` or `""`. Unknown fields are ignored. HTML tags and control characters are removed from every text field before it is saved.
@@ -55,6 +56,17 @@ An optional field can be left out, or sent as `null` or `""`. Unknown fields are
 | `heardFrom` | Source. `google` is Website, `instagram` is Instagram, `referral` is Referral, `past_client` is Repeat Client, the rest are Other. Left out, the source is Website |
 | `message`, `suburb`, `timing` and the labels of the lists above | Notes |
 | `context` | Kept with the lead's activity and shown on the lead page as "From the Website Enquiry Form" |
+
+### Consent
+
+The form has two boxes. Their wording is exported from `lib/validation/enquiry.ts` as `contactConsentLabel` and `marketingConsentLabel`, so the website shows the same words the platform records.
+
+| Box | Field | Recorded as | What it allows |
+|---|---|---|---|
+| Required: "I agree to be contacted about my enquiry." | `consent` | `enquiry_contact` | Messages about that enquiry: the thank you email and the studio's replies. No news and offers |
+| Optional, never pre-ticked: "I would also like to receive news and offers by email. I can unsubscribe at any time." | `marketingConsent` | `enquiry_form` | The same, plus News and Offers, until the person unsubscribes |
+
+The wording ticked is kept with the record. Both are shown on the lead ("Agreed to be contacted about this enquiry only. Did not ask for news and offers", or "... and asked for news and offers"), in the lead's notes, and on the client's Messages and Consent panel.
 
 The lead is added at the New stage. Studio admins are emailed, with replies going to the person who enquired, and see "New Enquiry From ..." in their inbox. The person who enquired gets a short thank you email.
 
@@ -82,7 +94,7 @@ Limits: 30 requests a minute from one address, and 120 correctly signed requests
 ```ts
 import { createHmac, randomUUID } from "node:crypto";
 
-export async function sendEnquiry(form: { fullName: string; email: string; message: string; mobile?: string }) {
+export async function sendEnquiry(form: { fullName: string; email: string; message: string; mobile?: string; wantsNews?: boolean }) {
   const body = JSON.stringify({
     enquiryId: randomUUID(), // Keep this and reuse it if the post is retried.
     fullName: form.fullName,
@@ -94,7 +106,8 @@ export async function sendEnquiry(form: { fullName: string; email: string; messa
     timing: "within_3_months",
     heardFrom: "instagram",
     message: form.message,
-    consent: true,
+    consent: true, // The required box.
+    marketingConsent: form.wantsNews === true, // The optional box. Never ticked for the visitor.
     context: { pageUrl: "https://www.studioanju.com.au/contact", utmSource: "instagram" },
   });
 

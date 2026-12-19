@@ -6,7 +6,7 @@ import { audit } from "@/lib/db/audit";
 import { auditLog, leads, memberships, studioProposalSettings, studios, users } from "@/lib/db/schema";
 import { sendEnquiryAcknowledgement, sendEnquiryNotice } from "@/lib/email/enquiry";
 import { recordConsent } from "@/lib/email/preferences";
-import type { Enquiry } from "@/lib/validation/enquiry";
+import { contactConsentLabel, marketingConsentLabel, type Enquiry } from "@/lib/validation/enquiry";
 import { ENQUIRY_ACTION, enquiryLeadValues, enquiryMeta, enquiryOriginFrom, pickEnquiryStudio, type EnquiryOrigin } from "./enquiry";
 
 // The database side of the website enquiry intake. Every statement names the studio.
@@ -49,16 +49,21 @@ export async function saveEnquiry(studio: EnquiryStudio, enquiry: Enquiry, recei
   return { created, leadId: values.id };
 }
 
-/** The words the enquirer agreed to on the form, kept with where their consent came from. */
-export const ENQUIRY_CONSENT_DETAIL = "Agreed to be contacted about their enquiry on the website enquiry form.";
+/** What is kept with the consent: the exact words beside the box or boxes the person ticked. */
+export function enquiryConsent(enquiry: Pick<Enquiry, "marketingConsent">): { source: "enquiry_contact" | "enquiry_form"; detail: string } {
+  const contact = `Ticked on the website enquiry form: "${contactConsentLabel}"`;
+  if (!enquiry.marketingConsent) return { source: "enquiry_contact", detail: `${contact} The box for news and offers was not ticked.` };
+  return { source: "enquiry_form", detail: `${contact} Also ticked: "${marketingConsentLabel}"` };
+}
 
 /**
- * Notes that the person ticked the box on the enquiry form, against their email address. The form cannot be sent
- * without it, so every saved enquiry has it. Never throws: a missed note must not stop the lead or its emails.
+ * Notes what the person agreed to on the enquiry form, against their email address. Every enquiry agrees to be
+ * contacted about it, which is not consent to marketing. Only the separate tick for news and offers records the
+ * source that lets News and Offers be sent. Never throws: a missed note must not stop the lead or its emails.
  */
-export async function recordEnquiryConsent(studioId: string, enquiry: Pick<Enquiry, "email" | "consent">): Promise<void> {
+export async function recordEnquiryConsent(studioId: string, enquiry: Pick<Enquiry, "email" | "consent" | "marketingConsent">): Promise<void> {
   if (enquiry.consent !== true) return;
-  await recordConsent({ studioId, address: enquiry.email, source: "enquiry_form", detail: ENQUIRY_CONSENT_DETAIL }).catch((error: Error) => console.error("Recording where consent came from failed", error.message));
+  await recordConsent({ studioId, address: enquiry.email, ...enquiryConsent(enquiry) }).catch((error: Error) => console.error("Recording where consent came from failed", error.message));
 }
 
 /** Notes the enquirer's consent, emails every studio admin about the new lead, and thanks the person who enquired. Never throws. */

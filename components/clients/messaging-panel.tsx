@@ -20,7 +20,7 @@ export async function MessagingPanel({ studioId, clientId }: { studioId: string;
             const everything = m.choices.find((c) => c.channel === a.channel && c.kind === "*");
             const stopped = everything ? !everything.subscribed : false;
             const off = m.choices.filter((c) => c.channel === a.channel && c.kind !== "*" && !c.subscribed);
-            const consent = m.consent ? { ...consentLabels[m.consent.source], at: m.consent.recordedAt } : { ...consentLabels.added_by_studio, at: a.addedAt };
+            const consent = m.consent ? { ...consentLabels[m.consent.source], at: m.consent.recordedAt, recorded: m.consent.detail } : { ...consentLabels.added_by_studio, at: a.addedAt, recorded: null };
             const how = (method: string) => methodLabels[method as PreferenceMethod] ?? method;
             return (
               <PanelRow key={`${a.channel}:${a.address}`} className="items-start">
@@ -34,6 +34,7 @@ export async function MessagingPanel({ studioId, clientId }: { studioId: string;
                   {a.channel === "email" ? (
                     <span className="text-muted-foreground">
                       Consent: {consent.name}, {formatTimestamp(consent.at)}. {consent.detail}
+                      {m.consent?.source === "enquiry_contact" || m.consent?.source === "enquiry_form" ? <span className="block">{consent.recorded}</span> : null}
                     </span>
                   ) : (
                     <span className="text-muted-foreground">Texts are sent only with an email, about this person&apos;s own project.</span>

@@ -44,7 +44,7 @@ export const messageConsents = pgTable(
       .references(() => studios.id, { onDelete: "cascade" }),
     channel: text("channel").notNull().default("email"),
     address: text("address").notNull(),
-    // invited_client, enquiry_form or added_by_studio.
+    // invited_client, enquiry_contact, enquiry_form (asked for news and offers) or added_by_studio.
     source: text("source").notNull(),
     detail: text("detail"),
     recordedBy: text("recorded_by").references(() => users.id, { onDelete: "set null" }),

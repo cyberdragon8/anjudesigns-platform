@@ -20,7 +20,8 @@ vi.mock("@/lib/email/index", async () => {
 
 import { sendEnquiryAcknowledgement, sendEnquiryNotice } from "@/lib/email/enquiry";
 import { getKind } from "@/lib/email/kinds";
-import { ENQUIRY_CONSENT_DETAIL, recordEnquiryConsent } from "@/lib/leads/enquiry-intake";
+import { enquiryConsent, recordEnquiryConsent } from "@/lib/leads/enquiry-intake";
+import { decide, noState } from "@/lib/email/rules";
 
 const enquiry = enquirySchema.parse({ enquiryId: "3f1c2a9e-5b7d-4c1a-9e2f-0a1b2c3d4e5f", fullName: "Rowan Example", email: "Rowan@Example.com", message: "We would love help with the living areas.", consent: true });
 const studioId = "11111111-1111-4111-8111-111111111111";
@@ -65,9 +66,27 @@ describe("enquiry emails", () => {
 });
 
 describe("enquiry consent", () => {
-  it("records the tick on the form against the enquirer's address", async () => {
+  const withTick = enquirySchema.parse({ enquiryId: "3f1c2a9e-5b7d-4c1a-9e2f-0a1b2c3d4e5f", fullName: "Rowan Example", email: "rowan@example.com", message: "Hello there.", consent: true, marketingConsent: true });
+  const marketing = getKind("marketing")!;
+
+  it("records an enquiry without the news and offers tick as contact only, which cannot receive marketing", async () => {
     await recordEnquiryConsent(studioId, enquiry);
-    expect(mocks.recordConsent).toHaveBeenCalledWith({ studioId, address: "rowan@example.com", source: "enquiry_form", detail: ENQUIRY_CONSENT_DETAIL });
+    const recorded = mocks.recordConsent.mock.calls[0][0];
+    expect(recorded).toEqual({ studioId, address: "rowan@example.com", source: "enquiry_contact", detail: 'Ticked on the website enquiry form: "I agree to be contacted about my enquiry." The box for news and offers was not ticked.' });
+    expect(decide(marketing, { ...noState, consent: enquiryConsent(enquiry).source })).toEqual({ send: false, reason: "no_consent" });
+  });
+
+  it("records the news and offers tick with its wording, and only then may marketing be sent", async () => {
+    await recordEnquiryConsent(studioId, withTick);
+    const recorded = mocks.recordConsent.mock.calls[0][0];
+    expect(recorded).toEqual({ studioId, address: "rowan@example.com", source: "enquiry_form", detail: 'Ticked on the website enquiry form: "I agree to be contacted about my enquiry." Also ticked: "I would also like to receive news and offers by email. I can unsubscribe at any time."' });
+    expect(decide(marketing, { ...noState, consent: enquiryConsent(withTick).source })).toEqual({ send: true });
+    // They can still stop it afterwards.
+    expect(decide(marketing, { ...noState, consent: "enquiry_form", choice: false })).toEqual({ send: false, reason: "unsubscribed" });
+  });
+
+  it("still sends the service messages about the enquiry either way", () => {
+    for (const consent of ["enquiry_contact", "enquiry_form"] as const) expect(decide(getKind("enquiry_acknowledgement")!, { ...noState, consent })).toEqual({ send: true });
   });
 
   it("never throws when the record cannot be written", async () => {

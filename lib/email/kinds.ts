@@ -112,12 +112,17 @@ export function reasonLine(k: MessageKind, studioName: string): string {
 export const audienceLabels: Record<Audience, string> = { studio_user: "Studio User", client: "Client", supplier: "Supplier", trade: "Trade", enquirer: "Enquirer", operator: "Platform Support" };
 export const classLabels: Record<MessageClass, string> = { service: "Service", optional: "Optional" };
 
-// Where consent to optional messages came from, shown on the contact.
-export type ConsentSource = "invited_client" | "enquiry_form" | "added_by_studio";
-export const consentSources: ConsentSource[] = ["invited_client", "enquiry_form", "added_by_studio"];
+// Where consent came from, shown on the contact. Only enquiry_form allows the marketing kind (News and Offers):
+// the person ticked the separate, optional box for it. enquiry_contact is the tick every enquiry carries, to be
+// contacted about that enquiry. It allows service messages about the enquiry and nothing of the marketing kind.
+export type ConsentSource = "invited_client" | "enquiry_contact" | "enquiry_form" | "added_by_studio";
+export const consentSources: ConsentSource[] = ["invited_client", "enquiry_contact", "enquiry_form", "added_by_studio"];
+/** The one source that counts as asking for marketing. */
+export const MARKETING_CONSENT: ConsentSource = "enquiry_form";
 export const consentLabels: Record<ConsentSource, { name: string; detail: string }> = {
   invited_client: { name: "Invited Client", detail: "Invited to the client portal. Gets service messages and reminders about their own project." },
-  enquiry_form: { name: "Enquiry Form Tick Box", detail: "Ticked the box on an enquiry form to hear from the studio." },
+  enquiry_contact: { name: "Enquiry, Contact Only", detail: "Asked to be contacted about an enquiry. Gets messages about that enquiry. Has not asked for news and offers, so none are sent." },
+  enquiry_form: { name: "Enquiry, News and Offers", detail: "Asked to be contacted about an enquiry, and ticked the separate box to receive news and offers." },
   added_by_studio: { name: "Added by the Studio", detail: "Added by the studio. Gets service messages and reminders about their own project." },
 };
 export function isConsentSource(value: unknown): value is ConsentSource {

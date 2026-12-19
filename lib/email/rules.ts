@@ -1,5 +1,5 @@
 import { redactPrivateLinks } from "@/lib/mail/codes";
-import { defaultSubscribed, type ConsentSource, type MessageKind } from "./kinds";
+import { defaultSubscribed, MARKETING_CONSENT, type ConsentSource, type MessageKind } from "./kinds";
 
 // The rules for whether a message may go, what is kept of it, and how its status moves. Pure and unit tested.
 
@@ -44,7 +44,8 @@ export function decide(kind: MessageKind, state: RecipientState): Decision {
   const choice = state.choice ?? state.legacy;
   if (choice === false) return { send: false, reason: "unsubscribed" };
   if (choice === true) return { send: true };
-  if (kind.consent === "express") return state.consent === "enquiry_form" ? { send: true } : { send: false, reason: "no_consent" };
+  // Marketing needs the person to have asked for it. Asking to be contacted about an enquiry is not that.
+  if (kind.consent === "express") return state.consent === MARKETING_CONSENT ? { send: true } : { send: false, reason: "no_consent" };
   return defaultSubscribed(kind) ? { send: true } : { send: false, reason: "not_opted_in" };
 }
 

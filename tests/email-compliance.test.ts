@@ -260,6 +260,8 @@ describe("whether a message may be sent", () => {
     expect(decide(kind("marketing"), noState)).toEqual({ send: false, reason: "no_consent" });
     expect(decide(kind("marketing"), { ...noState, consent: "invited_client" })).toEqual({ send: false, reason: "no_consent" });
     expect(decide(kind("marketing"), { ...noState, consent: "added_by_studio" })).toEqual({ send: false, reason: "no_consent" });
+    // Asking to be contacted about an enquiry is not asking for news and offers.
+    expect(decide(kind("marketing"), { ...noState, consent: "enquiry_contact" })).toEqual({ send: false, reason: "no_consent" });
     expect(decide(kind("marketing"), { ...noState, consent: "enquiry_form" })).toEqual({ send: true });
     expect(decide(kind("marketing"), { ...noState, consent: "enquiry_form", choice: false })).toEqual({ send: false, reason: "unsubscribed" });
   });

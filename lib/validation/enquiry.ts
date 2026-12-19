@@ -91,6 +91,13 @@ export function normaliseMobile(value: string): string | null {
   return found ? `+61${found[1]}` : null;
 }
 
+// ----- Consent: the two tick boxes, with the exact words shown beside each -----
+
+/** Beside the required box. The form cannot be sent without it. It is not consent to marketing. */
+export const contactConsentLabel = "I agree to be contacted about my enquiry.";
+/** Beside the separate, optional box. Never ticked for the visitor. Only this one allows news and offers. */
+export const marketingConsentLabel = "I would also like to receive news and offers by email. I can unsubscribe at any time.";
+
 // ----- Field builders -----
 
 const optionalLine = (max: number) =>
@@ -188,7 +195,13 @@ export const enquirySchema = z.object({
     .string("Tell us a little about your project")
     .transform(cleanText)
     .pipe(z.string().min(1, "Tell us a little about your project").max(4000, "Keep your message under 4,000 characters")),
+  /** The required tick: contactConsentLabel. Allows messages about this enquiry only. */
   consent: z.literal(true, "Please agree to be contacted about your enquiry"),
+  /** The optional tick: marketingConsentLabel. Left out, null or false all mean no. Only true means yes. */
+  marketingConsent: z
+    .boolean("Send true only when the box for news and offers was ticked")
+    .nullish()
+    .transform((v) => v === true),
   context: contextSchema.optional().catch(undefined),
 });
 

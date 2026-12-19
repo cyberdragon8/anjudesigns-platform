@@ -6,7 +6,7 @@ import { filterItems, inboxFilters, type InboxItem } from "@/lib/inbox/group";
 import { checkEnquirySignature, enquiryLeadId, enquiryLeadValues, enquiryMeta, enquiryNote, enquiryOriginFrom, enquirySecret, pickEnquiryStudio, signEnquiry } from "@/lib/leads/enquiry";
 import { leadSources } from "@/lib/leads/pipeline";
 import { proposalTypes } from "@/lib/proposals/types";
-import { budgetEstimateCents, cleanLine, cleanText, enquiryBudgetRanges, enquiryHeardFrom, enquiryProjectTypes, enquirySchema, leadSourceFor, mobileMessage, normaliseMobile, type EnquiryPayload } from "@/lib/validation/enquiry";
+import { budgetEstimateCents, cleanLine, contactConsentLabel, marketingConsentLabel, cleanText, enquiryBudgetRanges, enquiryHeardFrom, enquiryProjectTypes, enquirySchema, leadSourceFor, mobileMessage, normaliseMobile, type EnquiryPayload } from "@/lib/validation/enquiry";
 import { email as sharedEmail, normaliseAuMobile, optionalAuMobile } from "@/lib/validation/common";
 import { leadSchema } from "@/lib/validation/leads";
 
@@ -305,12 +305,14 @@ describe("enquiry as a lead", () => {
         "Timing: Within 3 Months",
         "Heard About the Studio: Instagram",
         "Agreed to Be Contacted: Yes",
+        "Asked for News and Offers: No",
       ].join("\n"),
     );
   });
 
   it("leaves out answers that were not given", () => {
-    expect(enquiryNote(good(), at)).toBe(["Website enquiry, received 19 Dec 2026.", "", base.message, "", "Project Type: Not Sure Yet", "Agreed to Be Contacted: Yes"].join("\n"));
+    expect(enquiryNote(good(), at)).toBe(["Website enquiry, received 19 Dec 2026.", "", base.message, "", "Project Type: Not Sure Yet", "Agreed to Be Contacted: Yes", "Asked for News and Offers: No"].join("\n"));
+    expect(enquiryNote(good({ marketingConsent: true }), at)).toContain("Agreed to Be Contacted: Yes\nAsked for News and Offers: Yes");
   });
 
   it("has no dashes or HTML, and always fits the lead form's notes field", () => {
@@ -339,12 +341,16 @@ describe("enquiry as a lead", () => {
   it("keeps where it came from with the lead's activity, and reads it back for the lead page", () => {
     const meta = enquiryMeta(full);
     expect(meta).toEqual({ enquiryId: base.enquiryId, name: "Rowan Example", pageUrl: "https://studio.example/contact", referrer: "https://www.instagram.com/", utmSource: "instagram", utmMedium: "social", utmCampaign: "summer", budgetRange: "50k_to_100k", timing: "within_3_months", heardFrom: "instagram" });
-    expect(enquiryOriginFrom(meta, at)).toEqual({ receivedAt: at, pageUrl: "https://studio.example/contact", pageLabel: "studio.example/contact", referrer: "www.instagram.com", campaign: "instagram, social, summer" });
+    expect(enquiryOriginFrom(meta, at)).toEqual({ receivedAt: at, pageUrl: "https://studio.example/contact", pageLabel: "studio.example/contact", referrer: "www.instagram.com", campaign: "instagram, social, summer", marketingConsent: false });
     expect(enquiryMeta(good())).toEqual({ enquiryId: base.enquiryId, name: "Rowan Example" });
+    // The tick for news and offers is kept with the lead, and only a real true reads back as yes.
+    expect(enquiryMeta(good({ marketingConsent: true }))).toEqual({ enquiryId: base.enquiryId, name: "Rowan Example", marketingConsent: true });
+    expect(enquiryOriginFrom(enquiryMeta(good({ marketingConsent: true })), at).marketingConsent).toBe(true);
+    expect(enquiryOriginFrom({ marketingConsent: "true" }, at).marketingConsent).toBe(false);
   });
 
   it("never offers a saved address as a link unless it is a web address", () => {
-    expect(enquiryOriginFrom({ pageUrl: "javascript:alert(1)", referrer: 42 }, at)).toEqual({ receivedAt: at, pageUrl: null, pageLabel: null, referrer: null, campaign: null });
+    expect(enquiryOriginFrom({ pageUrl: "javascript:alert(1)", referrer: 42 }, at)).toEqual({ receivedAt: at, pageUrl: null, pageLabel: null, referrer: null, campaign: null, marketingConsent: false });
     expect(enquiryOriginFrom(null, at).pageUrl).toBeNull();
     expect(enquiryOriginFrom({ pageUrl: "https://studio.example/" }, at).pageLabel).toBe("studio.example");
   });
@@ -453,5 +459,23 @@ describe("enquiry rules agree with the shared validators", () => {
     const enquiry = parse({ email: given });
     expect(enquiry.success).toBe(shared.success);
     if (enquiry.success && shared.success) expect(enquiry.data.email).toBe(shared.data);
+  });
+});
+
+describe("the two ticks on the enquiry form", () => {
+  it("needs the tick to be contacted, which is never consent to marketing", () => {
+    expect(errorsFor({ consent: false }).consent).toEqual(["Please agree to be contacted about your enquiry"]);
+    expect(good().marketingConsent).toBe(false);
+  });
+
+  it("treats the news and offers tick as off unless it is exactly true", () => {
+    for (const off of [undefined, null, false]) expect(good({ marketingConsent: off }).marketingConsent, String(off)).toBe(false);
+    expect(good({ marketingConsent: true }).marketingConsent).toBe(true);
+    for (const wrong of ["true", "on", "yes", 1]) expect(errorsFor({ marketingConsent: wrong }).marketingConsent, String(wrong)).toEqual(["Send true only when the box for news and offers was ticked"]);
+  });
+
+  it("gives the website the words to show beside each box", () => {
+    expect(contactConsentLabel).toBe("I agree to be contacted about my enquiry.");
+    expect(marketingConsentLabel).toBe("I would also like to receive news and offers by email. I can unsubscribe at any time.");
   });
 });
