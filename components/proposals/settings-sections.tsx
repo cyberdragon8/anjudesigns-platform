@@ -174,7 +174,7 @@ export function StudioSection({ initial, logoUrl, next }: { initial: StudioSecti
         <PhoneField<StudioSectionInput> name="phone" label="Phone" size="sm" autoComplete="tel" placeholder="07 3123 4567" />
         <TextField<StudioSectionInput> name="address" label="Studio Address" size="lg" maxLength={300} autoComplete="street-address" />
         <EmailField<StudioSectionInput> name="email" label="Email" size="md" autoComplete="email" />
-        <TextField<StudioSectionInput> name="website" label="Website" size="lg" inputMode="url" autoComplete="url" placeholder="yourstudio.com.au" hint="Shown at the foot of every page" />
+        <TextField<StudioSectionInput> name="website" label="Website" size="md" inputMode="url" autoComplete="url" placeholder="yourstudio.com.au" hint="Shown at the foot of every page" />
         <TextField<StudioSectionInput> name="signatories" label="Who Signs for the Studio" size="lg" maxLength={600} autoComplete="off" hint="One or more names, separated by commas" />
         <StudioReadsAs />
       </Group>

@@ -40,18 +40,18 @@ export function SupplierForm({ supplierId, initial }: { supplierId: string | nul
 
   return (
     <FormPage form={form} onSubmit={onSubmit} onCancel={supplierId ? undefined : () => router.push("/suppliers")} label="Supplier details" embedded layout="settings">
-      <FormSection title="Supplier" description="Who they are and if you use them.">
+      <FormSection title="Supplier" description="Name, website and status.">
         <TextField<SupplierInput> name="name" label="Supplier Name" size="md" maxLength={120} autoComplete="off" />
-        <TextField<SupplierInput> name="website" label="Website" type="url" inputMode="url" placeholder="maker.com.au" autoComplete="off" />
+        <TextField<SupplierInput> name="website" label="Website" size="md" type="url" inputMode="url" placeholder="maker.com.au" autoComplete="off" />
         <SwitchField<SupplierInput> name="active" label="Use This Supplier" tip="supplier.active" description="Off pauses suggestions and imports." />
       </FormSection>
-      <FormSection title="Terms" description="What you pay and how long things take. Used to price every product from this supplier.">
+      <FormSection title="Terms" description="Discount, lead time, freight.">
         {/* The unit in brackets is read to screen readers only, as the field already shows it. */}
         <TextField<SupplierInput> name="defaultDiscount" label="Trade Discount (%)" tip="supplier.discount" size="xs" inputMode="decimal" after="%" hint="Off retail" />
         <TextField<SupplierInput> name="leadTimeDays" label="Usual Lead Time (Days)" tip="supplier.leadTime" size="xs" inputMode="numeric" after="days" />
         <TextField<SupplierInput> name="freightNote" label="Freight and Delivery" size="lg" maxLength={300} placeholder="Free delivery over $2,000 in Brisbane metro" autoComplete="off" />
       </FormSection>
-      <FormSection title="Contact" description="Where stock checks and orders go.">
+      <FormSection title="Contact" description="Where orders are sent.">
         <FieldPair>
           <TextField<SupplierInput> name="contactName" label="Contact Name" size="md" maxLength={120} autoComplete="off" />
           <EmailField<SupplierInput> name="orderEmail" label="Email for Orders" tip="supplier.orderEmail" size="md" />

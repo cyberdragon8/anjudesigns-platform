@@ -162,7 +162,7 @@ export function ProjectForm({
 
         <div id="details-budget" className={anchor}>
         <FormSection title="Budget and Pricing" data-guide="pricing.policy">
-          <div className="grid content-start gap-1 pb-4">
+          <div className="grid content-start gap-2">
             <TextField<ProjectInput> name="budget" label="Client Budget (AUD)" tip="project.budget" inputMode="decimal" before="$" format="dollars" placeholder="85000" hint={budgetHint} />
             <CheckboxField<ProjectInput> name="gstInclusive" label="This Budget Includes GST" tip="project.gst" />
           </div>
@@ -196,7 +196,7 @@ export function ProjectForm({
         <div id="details-dates" className={anchor}>
         <FormSection title="Dates">
           <DateField<ProjectInput> name="startDate" label="Start Date" />
-          <div className="grid content-start gap-1">
+          <div data-span="1" className="grid content-start gap-1">
             <DateField<ProjectInput> name="targetDate" label="Target Completion Date" />
             {isDay(startDate) ? (
               <button type="button" onClick={setTypicalEnd} className="justify-self-start text-[13px] font-medium underline decoration-foreground/25 underline-offset-4 hover:decoration-foreground">

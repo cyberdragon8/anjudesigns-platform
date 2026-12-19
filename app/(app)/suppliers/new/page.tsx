@@ -14,7 +14,7 @@ export default async function NewSupplierPage() {
   return (
     <>
       <PageHeader title="Add Supplier" intro="Start with the name and trade discount. Everything else can be added later." route="/suppliers/new" />
-      <Panel className="rise max-w-4xl">
+      <Panel className="rise max-w-[60rem]">
         <SupplierForm supplierId={null} initial={{ name: "", website: "", contactName: "", orderEmail: "", phone: "", accountNumber: "", defaultDiscount: "0", leadTimeDays: "", freightNote: "", notes: "", active: true }} />
       </Panel>
     </>

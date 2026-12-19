@@ -123,7 +123,8 @@ export function SettingSwitch({ on, onChange, label, disabled }: { on: boolean; 
  * The save bar at the foot of a settings form. It stays in view while the form scrolls, and says whether there is
  * anything to save: No Changes, Unsaved Changes, or Saved just after a save.
  */
-export function SaveBar({ label, error, valid = true }: { label: string; error?: string | null; valid?: boolean }) {
+// `valid` is kept so callers need no change. Save is never held back for it: saving an invalid form shows what to fix.
+export function SaveBar({ label, error }: { label: string; error?: string | null; valid?: boolean }) {
   const { isDirty, isSubmitting } = useFormState();
   // Saved shows once a save finishes and leaves nothing changed, until the next change. Worked out while rendering,
   // from the last render's state, rather than in an effect.
@@ -148,9 +149,13 @@ export function SaveBar({ label, error, valid = true }: { label: string; error?:
           {status}
         </p>
       </div>
-      <Button type="submit" disabled={isSubmitting || !isDirty || !valid}>
-        {isSubmitting ? "Saving" : label}
-      </Button>
+      {/* Nothing to save: the words on the left say so, and there is no greyed out button that looks broken. A change
+          that is not valid yet can still be saved, which shows what needs fixing. */}
+      {isDirty || isSubmitting ? (
+        <Button type="submit" disabled={isSubmitting} aria-busy={isSubmitting || undefined}>
+          {isSubmitting ? "Saving" : label}
+        </Button>
+      ) : null}
     </div>
   );
 }

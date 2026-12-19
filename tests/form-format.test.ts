@@ -2,7 +2,7 @@ import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { z } from "zod";
-import { tidyAbn, tidyDollars, tidyEmail, tidyMoney, tidyPercent, tidyPostcode, tidyUrl, tidyWhole } from "@/lib/forms/format";
+import { tidyAbn, tidyDollars, tidyEmail, tidyMoney, tidyNumber, tidyPercent, tidyPostcode, tidyUrl, tidyWhole } from "@/lib/forms/format";
 import { abn, email, money, optionalPercent, optionalUrl, postcode } from "@/lib/validation/common";
 
 describe("fields are tidied when they are left", () => {
@@ -62,6 +62,14 @@ describe("fields are tidied when they are left", () => {
     expect(tidyPercent("12.5%")).toBe("12.5");
     expect(tidyPercent(" 40 % ")).toBe("40");
     expect(tidyPercent("lots")).toBe("lots");
+    expect(tidyPercent("0140")).toBe("140");
+    expect(tidyPercent("012.50")).toBe("12.5");
+  });
+
+  it("measurements lose spaces, commas and leading zeros", () => {
+    expect(tidyNumber("04.20")).toBe("4.2");
+    expect(tidyNumber("2,200")).toBe("2200");
+    expect(tidyNumber("wide")).toBe("wide");
     expect(optionalPercent().safeParse(tidyPercent("25%")).success).toBe(true);
   });
 });
