@@ -1,5 +1,6 @@
 "use server";
 
+import { reindexSoon } from "@/lib/knowledge/sync";
 import { and, desc, eq } from "drizzle-orm";
 import { z } from "zod";
 import { extractLead } from "@/lib/ai/extract-lead";
@@ -52,10 +53,12 @@ export async function createLead(input: unknown) {
     .values({ studioId: ctx.studio.id, createdBy: ctx.user.id, ...values(parsed.data) })
     .returning({ id: leads.id });
   await log(ctx, "lead.created", row.id, { source: parsed.data.source });
+  reindexSoon({ type: "lead", id: row.id });
   return { ok: true as const, id: row.id };
 }
 
 export async function updateLead(leadId: string, input: unknown) {
+  reindexSoon({ type: "lead", id: leadId });
   const parsed = leadSchema.safeParse(input);
   if (!parsed.success) return invalid(parsed.error);
   const s = await scope(leadId);
@@ -78,6 +81,7 @@ export async function readEnquiry(input: unknown) {
 }
 
 export async function markLeadLost(leadId: string, input: unknown) {
+  reindexSoon({ type: "lead", id: leadId });
   const parsed = lostSchema.safeParse(input);
   if (!parsed.success) return invalid(parsed.error);
   const s = await scope(leadId);
@@ -94,6 +98,7 @@ export async function markLeadLost(leadId: string, input: unknown) {
 }
 
 export async function reopenLead(leadId: string) {
+  reindexSoon({ type: "lead", id: leadId });
   const s = await scope(leadId);
   if (!s) return gone;
   if (!canReopen(leadStatusOf(s.lead))) return fail("Only a lost lead can be reopened.");
@@ -108,6 +113,7 @@ export async function reopenLead(leadId: string) {
 
 // For a lead that signed on paper or by email. Anything still out for signature is withdrawn.
 export async function markLeadSigned(leadId: string) {
+  reindexSoon({ type: "lead", id: leadId });
   const s = await scope(leadId);
   if (!s) return gone;
   if (!canMarkSigned(leadStatusOf(s.lead))) return fail("This lead is already signed.");
@@ -135,6 +141,7 @@ async function withdrawOpenRequests(ctx: StudioContext, leadId: string) {
 
 // Turns a signed lead into a client and a project. Safe to press twice: the second press finds the project.
 export async function startProjectFromLead(leadId: string, input: unknown) {
+  reindexSoon({ type: "lead", id: leadId });
   const parsed = startProjectSchema.safeParse(input);
   if (!parsed.success) return invalid(parsed.error);
   const s = await scope(leadId);
@@ -165,6 +172,7 @@ export async function startProjectFromLead(leadId: string, input: unknown) {
 
 // A lead that never went anywhere can be deleted. Its proposals go with it. A lead that became a project is kept.
 export async function deleteLead(leadId: string) {
+  reindexSoon({ type: "lead", id: leadId });
   const s = await scope(leadId);
   if (!s) return gone;
   if (s.lead.projectId) return fail("This lead became a project, so it is kept as the record of how the project started.");

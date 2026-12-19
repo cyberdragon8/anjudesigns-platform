@@ -1,20 +1,51 @@
 "use client";
 
-import { AtSign, Bell, BookOpen, Camera, CornerDownLeft, FolderKanban, GraduationCap, Inbox, Monitor, Moon, PenLine, Plus, Search, Settings, ShieldCheck, Sofa, Sparkles, Sun, Truck, UserRound, Wand2, type LucideIcon } from "lucide-react";
+import {
+  ArrowRight,
+  AtSign,
+  Bell,
+  BookOpen,
+  Camera,
+  CircleCheck,
+  CornerDownLeft,
+  FileText,
+  FolderKanban,
+  GraduationCap,
+  History,
+  Inbox,
+  Mail,
+  MessageSquareText,
+  Monitor,
+  Moon,
+  PenLine,
+  Plus,
+  Search,
+  Settings,
+  ShieldCheck,
+  Sofa,
+  Sun,
+  Truck,
+  UserPlus,
+  UserRound,
+  Wand2,
+  type LucideIcon,
+} from "lucide-react";
 import { usePathname, useRouter } from "next/navigation";
 import { useTheme } from "next-themes";
 import { useCallback, useEffect, useId, useMemo, useRef, useState, useSyncExternalStore } from "react";
-import { paletteProjectName, paletteSearch, type PaletteResults } from "@/app/(app)/palette-actions";
-import { looksLikeQuestion, pageKind, starterQuestions } from "@/lib/ask/question";
-import { Button } from "@/components/ui/button";
-import { lessonMatches } from "@/lib/learn/search";
+import { paletteConversation, paletteProjectName, paletteRecent, paletteSearch, type PaletteRecent, type PaletteResults } from "@/app/(app)/palette-actions";
+import { exampleQuestions, looksLikeQuestion, pageKind } from "@/lib/ask/question";
+import type { AskUIMessage } from "@/lib/ask/types";
 import type { LearnRole } from "@/content/learn/types";
+import { lessonMatches } from "@/lib/learn/search";
 import { cn } from "@/lib/utils";
-import { AskConversation, AskFooter, useAsk } from "./ask-panel";
+import { AskConversation, useAsk } from "./ask-panel";
 
-// The command palette: one search box for projects, rooms, clients, suppliers, help and products, plus quick
-// actions. Opens with Cmd K or Ctrl K anywhere, with "/" when not typing in a field, or from the Search buttons.
-// Its second mode, Ask AI, answers questions about the studio's own data. Tab switches between the two.
+// The assistant panel: one box to find anything and to ask anything. Opens with Cmd K or Ctrl K anywhere, with "/"
+// when not typing in a field, from the Search box in the side menu and from the Ask button at the top of the page.
+// As the person types, matching records, pages and actions show under the box. Enter opens the highlighted one.
+// The last row always asks the assistant, and is highlighted when the text reads like a question. The conversation
+// then carries on in the same panel. Closing the panel starts afresh next time; recent chats can be reopened.
 
 export const OPEN_PALETTE_EVENT = "studioanju:open-palette";
 export const openPalette = () => window.dispatchEvent(new Event(OPEN_PALETTE_EVENT));
@@ -42,11 +73,13 @@ type Entry = {
   meta?: string | null;
   href?: string;
   run?: () => void;
-  // A question to send to Ask AI. The palette stays open and switches mode.
+  // A question for the assistant.
   ask?: string;
+  // A saved conversation to reopen.
+  reopen?: string;
 };
 
-type Mode = "search" | "ask";
+export type PalettePage = { href: string; label: string };
 
 const typing = (el: EventTarget | null) => el instanceof HTMLElement && (el.isContentEditable || ["INPUT", "TEXTAREA", "SELECT"].includes(el.tagName));
 const matches = (label: string, q: string) => {
@@ -58,7 +91,15 @@ const matches = (label: string, q: string) => {
     .every((w) => text.includes(w));
 };
 
-export function CommandPalette({ learnRole = null }: { learnRole?: LearnRole | null }) {
+function greeting(name: string) {
+  const hour = new Date().getHours();
+  const part = hour < 12 ? "Good morning" : hour < 18 ? "Good afternoon" : "Good evening";
+  return name ? `${part}, ${name}` : part;
+}
+
+const ASK_ID = "ask-assistant";
+
+export function CommandPalette({ pages = [], firstName = "", finance = false, learnRole = null }: { pages?: PalettePage[]; firstName?: string; finance?: boolean; learnRole?: LearnRole | null }) {
   const router = useRouter();
   const pathname = usePathname();
   const { theme, setTheme } = useTheme();
@@ -68,18 +109,21 @@ export function CommandPalette({ learnRole = null }: { learnRole?: LearnRole | n
   const [open, setOpen] = useState(false);
   const [q, setQ] = useState("");
   const [results, setResults] = useState<{ q: string; data: PaletteResults } | null>(null);
-  const [active, setActive] = useState(0);
-  const [mode, setMode] = useState<Mode>("search");
+  const [recent, setRecent] = useState<PaletteRecent | null>(null);
+  // Null means the natural choice: the ask row for a question, otherwise the first row.
+  const [active, setActive] = useState<number | null>(null);
   const [projectName, setProjectName] = useState<{ id: string; name: string | null } | null>(null);
-  const ids = { list: useId(), label: useId(), askLabel: useId() };
+  const ids = { list: useId(), label: useId() };
   const chat = useAsk();
-  const { reset: resetChat, ask } = chat;
+  const { reset: resetChat, ask, reopen } = chat;
+  const talking = chat.messages.length > 0;
+
+  const focusInput = () => requestAnimationFrame(() => input.current?.focus());
 
   const show = useCallback(() => {
     setQ("");
     setResults(null);
-    setActive(0);
-    setMode("search");
+    setActive(null);
     setOpen(true);
     // Open straight away as well: the dialog's close event can arrive after a quick reopen and must not win.
     const el = dialog.current;
@@ -89,13 +133,12 @@ export function CommandPalette({ learnRole = null }: { learnRole?: LearnRole | n
     }
   }, []);
 
-  // Closing the palette ends the conversation.
+  // Closing the panel ends the conversation. It is saved, so it can be reopened from Recent Chats.
   const close = useCallback(() => {
     setOpen(false);
     resetChat();
   }, [resetChat]);
 
-  // Open and close the native dialog to match, so focus is held inside it and Escape closes it.
   useEffect(() => {
     const el = dialog.current;
     if (!el) return;
@@ -125,9 +168,21 @@ export function CommandPalette({ learnRole = null }: { learnRole?: LearnRole | n
     };
   }, [show, close]);
 
+  // Recent projects and chats for the empty panel, fetched each time it opens.
+  useEffect(() => {
+    if (!open) return;
+    let live = true;
+    paletteRecent()
+      .then((r) => live && setRecent(r))
+      .catch(() => {});
+    return () => {
+      live = false;
+    };
+  }, [open]);
+
   // Searches a moment after typing stops. Answers to older searches are dropped.
   useEffect(() => {
-    if (!open || mode !== "search") return;
+    if (!open || talking) return;
     const term = q.trim();
     if (term.length < 2) return;
     const id = ++request.current;
@@ -137,15 +192,15 @@ export function CommandPalette({ learnRole = null }: { learnRole?: LearnRole | n
           if (id === request.current) setResults({ q: term, data });
         })
         .catch(() => {});
-    }, 200);
+    }, 180);
     return () => clearTimeout(timer);
-  }, [q, open, mode]);
+  }, [q, open, talking]);
 
   const projectId = pathname.match(/^\/projects\/([0-9a-f-]{36})/)?.[1] ?? null;
 
-  // On a project page, the starter questions name the project.
+  // On a project page, the example questions name the project.
   useEffect(() => {
-    if (!open || mode !== "ask" || !projectId || projectName?.id === projectId) return;
+    if (!open || !projectId || projectName?.id === projectId) return;
     let live = true;
     paletteProjectName(projectId)
       .then((name) => live && setProjectName({ id: projectId, name }))
@@ -153,23 +208,17 @@ export function CommandPalette({ learnRole = null }: { learnRole?: LearnRole | n
     return () => {
       live = false;
     };
-  }, [open, mode, projectId, projectName?.id]);
+  }, [open, projectId, projectName?.id]);
 
   const kind = pageKind(pathname);
   const knownName = projectName?.id === projectId ? projectName?.name : null;
-  const starters = starterQuestions(kind === "project" ? (knownName ? { kind: "project", projectName: knownName } : { kind: "other" }) : { kind });
+  const examples = useMemo(() => exampleQuestions(kind === "project" ? (knownName ? { kind: "project", projectName: knownName } : { kind: "other" }) : { kind }, { finance }), [kind, knownName, finance]);
 
-  const switchMode = useCallback((next: Mode) => {
-    setMode(next);
-    setActive(0);
-    requestAnimationFrame(() => input.current?.focus());
-  }, []);
-
-  const askNow = useCallback(
+  const send = useCallback(
     (question: string) => {
-      setMode("ask");
       if (ask(question)) setQ("");
-      requestAnimationFrame(() => input.current?.focus());
+      setActive(null);
+      focusInput();
     },
     [ask],
   );
@@ -177,11 +226,19 @@ export function CommandPalette({ learnRole = null }: { learnRole?: LearnRole | n
   const term = q.trim();
   const data = term.length >= 2 && results ? results.data : null;
   const searching = term.length >= 2 && results?.q !== term;
-
   const question = looksLikeQuestion(term);
+
   const entries = useMemo(() => {
     const list: Entry[] = [];
-    if (question) list.push({ id: "ask-ai", group: "Ask AI", label: `Ask AI: ${term}`, icon: Sparkles, ask: term });
+    if (talking) return list;
+    if (!term) {
+      for (const e of examples) list.push({ id: `example-${e}`, group: "Try Asking", label: e, icon: MessageSquareText, ask: e });
+      for (const c of recent?.conversations ?? []) list.push({ id: `chat-${c.id}`, group: "Recent Chats", label: c.title, icon: History, reopen: c.id });
+      for (const p of recent?.projects ?? []) list.push({ id: `recent-${p.id}`, group: "Recent Projects", label: p.name, detail: p.detail, icon: FolderKanban, href: `/projects/${p.id}` });
+      return list;
+    }
+
+    for (const p of pages.filter((p) => matches(p.label, term)).slice(0, 4)) list.push({ id: `page-${p.href}`, group: "Pages", label: p.label, icon: ArrowRight, href: p.href });
     const actions: Entry[] = [
       { id: "new-project", group: "Actions", label: "New Project", icon: Plus, href: "/projects/new" },
       projectId
@@ -191,7 +248,7 @@ export function CommandPalette({ learnRole = null }: { learnRole?: LearnRole | n
       { id: "inbox-email", group: "Actions", label: "Open Email", detail: "In the Inbox", icon: AtSign, href: "/inbox/email" },
       { id: "new-email", group: "Actions", label: "New Email", icon: PenLine, href: "/inbox/email?compose=new" },
       { id: "inbox-activity", group: "Actions", label: "Open Inbox Activity", icon: Inbox, href: "/inbox/activity" },
-      { id: "settings", group: "Actions", label: "Open Settings", detail: "Team, templates, branding, proposals, email and accounting", icon: Settings, href: "/settings" },
+      { id: "settings", group: "Actions", label: "Open Settings", detail: "Team, templates, branding, proposals, email, accounting and the assistant", icon: Settings, href: "/settings" },
       { id: "supplier-payments", group: "Actions", label: "Supplier Payments", detail: "What falls due for suppliers", icon: Truck, href: "/finance?tab=money-out&view=supplier-payments" },
       { id: "my-security", group: "Actions", label: "My Security", detail: "Passkeys and devices", icon: ShieldCheck, href: "/settings/security" },
       { id: "notifications", group: "Actions", label: "My Notifications", icon: Bell, href: "/settings/notifications" },
@@ -199,30 +256,46 @@ export function CommandPalette({ learnRole = null }: { learnRole?: LearnRole | n
       ...(theme !== "dark" ? [{ id: "theme-dark", group: "Actions", label: "Switch to Dark Theme", icon: Moon, run: () => setTheme("dark") }] : []),
       ...(theme !== "system" ? [{ id: "theme-system", group: "Actions", label: "Use the Device Theme", icon: Monitor, run: () => setTheme("system") }] : []),
     ];
-    list.push(...actions.filter((a) => !term || matches(`${a.label} ${a.detail ?? ""}`, term)));
+    list.push(...actions.filter((a) => matches(`${a.label} ${a.detail ?? ""}`, term)));
     // Lessons answer "How do I..." straight away, before the search results arrive.
     for (const s of lessonMatches(term, learnRole)) list.push({ id: `lesson-${s.id}`, group: "Lessons", label: s.title, detail: s.caption, icon: GraduationCap, href: `/learn/${s.module}/${s.slug}` });
-    if (!data) return list;
 
-    for (const r of data.rooms.slice(0, 3)) list.push({ id: `schemes-${r.id}`, group: "Actions", label: `Propose Schemes for ${r.name}`, detail: r.projectName, icon: Wand2, href: `/projects/${r.projectId}/rooms/${r.id}/schemes` });
-    for (const p of data.projects.slice(0, 3)) list.push({ id: `selections-${p.id}`, group: "Actions", label: `Open Selections for ${p.name}`, icon: Sofa, href: `/projects/${p.id}/schedule` });
-    if (!projectId) for (const p of data.projects.slice(0, 2)) list.push({ id: `render-${p.id}`, group: "Actions", label: `New Render for ${p.name}`, icon: Camera, href: `/projects/${p.id}/renders` });
+    if (data) {
+      for (const r of data.rooms.slice(0, 3)) list.push({ id: `schemes-${r.id}`, group: "Actions", label: `Propose Schemes for ${r.name}`, detail: r.projectName, icon: Wand2, href: `/projects/${r.projectId}/rooms/${r.id}/schemes` });
+      for (const p of data.projects.slice(0, 3)) list.push({ id: `selections-${p.id}`, group: "Actions", label: `Open Selections for ${p.name}`, icon: Sofa, href: `/projects/${p.id}/schedule` });
+      if (!projectId) for (const p of data.projects.slice(0, 2)) list.push({ id: `render-${p.id}`, group: "Actions", label: `New Render for ${p.name}`, icon: Camera, href: `/projects/${p.id}/renders` });
 
-    for (const p of data.projects) list.push({ id: `project-${p.id}`, group: "Projects", label: p.name, detail: p.detail, icon: FolderKanban, href: `/projects/${p.id}` });
-    for (const r of data.rooms) list.push({ id: `room-${r.id}`, group: "Rooms", label: r.name, detail: r.projectName, icon: Sofa, href: `/projects/${r.projectId}/schedule` });
-    for (const p of data.products) list.push({ id: `product-${p.id}`, group: "Products", label: p.name, detail: p.detail, image: p.image, meta: p.price, href: `/catalogue/${p.id}` });
-    for (const c of data.clients) list.push({ id: `client-${c.id}`, group: "Clients", label: c.name, icon: UserRound, href: `/clients/${c.id}` });
-    for (const s of data.suppliers) list.push({ id: `supplier-${s.id}`, group: "Suppliers", label: s.name, icon: Truck, href: `/suppliers/${s.id}` });
-    for (const h of data.help) list.push({ id: `help-${h.slug}`, group: "Help", label: h.title, detail: h.summary, icon: BookOpen, href: `/help/${h.slug}` });
+      for (const p of data.projects) list.push({ id: `project-${p.id}`, group: "Projects", label: p.name, detail: p.detail, icon: FolderKanban, href: `/projects/${p.id}` });
+      for (const c of data.clients) list.push({ id: `client-${c.id}`, group: "Clients", label: c.name, icon: UserRound, href: `/clients/${c.id}` });
+      for (const l of data.leads) list.push({ id: `lead-${l.id}`, group: "Leads", label: l.name, detail: l.detail, icon: UserPlus, href: `/leads/${l.id}` });
+      for (const r of data.rooms) list.push({ id: `room-${r.id}`, group: "Rooms", label: r.name, detail: r.projectName, icon: Sofa, href: `/projects/${r.projectId}/schedule` });
+      for (const t of data.tasks) list.push({ id: `task-${t.id}`, group: "Tasks", label: t.title, detail: t.done ? `${t.projectName}, done` : t.projectName, icon: CircleCheck, href: `/projects/${t.projectId}/tasks/${t.id}` });
+      for (const m of data.emails) list.push({ id: `email-${m.id}`, group: "Emails", label: m.subject, detail: m.projectName, icon: Mail, href: m.projectId ? `/projects/${m.projectId}/mail?thread=${m.id}` : `/inbox/email?view=all&thread=${m.id}` });
+      for (const d of data.documents) list.push({ id: `document-${d.id}`, group: "Documents", label: d.name, detail: d.projectName, icon: FileText, href: `/projects/${d.projectId}/documents/${d.id}` });
+      for (const p of data.products) list.push({ id: `product-${p.id}`, group: "Products", label: p.name, detail: p.detail, image: p.image, meta: p.price, href: `/catalogue/${p.id}` });
+      for (const s of data.suppliers) list.push({ id: `supplier-${s.id}`, group: "Suppliers", label: s.name, icon: Truck, href: `/suppliers/${s.id}` });
+      for (const h of data.help) list.push({ id: `help-${h.slug}`, group: "Help", label: h.title, detail: h.summary, icon: BookOpen, href: `/help/${h.slug}` });
+    }
+    // Always last: ask the assistant.
+    list.push({ id: ASK_ID, group: "Assistant", label: `Ask the Assistant: ${term}`, icon: MessageSquareText, ask: term });
     return list;
-  }, [data, projectId, question, setTheme, term, theme, learnRole]);
+  }, [data, examples, pages, projectId, recent, setTheme, talking, term, theme, learnRole]);
 
-  const current = Math.min(active, Math.max(0, entries.length - 1));
+  const fallback = question && entries.length ? entries.length - 1 : 0;
+  const current = Math.min(active ?? fallback, Math.max(0, entries.length - 1));
   const optionId = (i: number) => `${ids.list}-${i}`;
 
   const choose = (entry: Entry | undefined) => {
     if (!entry) return;
-    if (entry.ask) return askNow(entry.ask);
+    if (entry.ask) return send(entry.ask);
+    if (entry.reopen) {
+      const id = entry.reopen;
+      void paletteConversation(id).then((saved) => {
+        if (saved) reopen(saved.id, saved.messages as AskUIMessage[]);
+        focusInput();
+      });
+      return;
+    }
     close();
     if (entry.run) entry.run();
     else if (entry.href) router.push(entry.href);
@@ -235,31 +308,27 @@ export function CommandPalette({ learnRole = null }: { learnRole?: LearnRole | n
   }, [current, open, listId]);
 
   const onKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
-    // Tab switches between Search and Ask AI. Shift Tab moves focus as usual.
-    if (e.key === "Tab" && !e.shiftKey && !e.altKey && !e.metaKey && !e.ctrlKey) {
-      e.preventDefault();
-      switchMode(mode === "search" ? "ask" : "search");
-      return;
-    }
-    if (mode === "ask") {
-      if (e.key === "Enter" && !e.nativeEvent.isComposing) {
+    if (e.nativeEvent.isComposing) return;
+    if (talking) {
+      if (e.key === "Enter") {
         e.preventDefault();
-        if (term) askNow(term);
+        if (term) send(term);
       }
       return;
     }
+    const n = entries.length;
     if (e.key === "ArrowDown") {
       e.preventDefault();
-      setActive(entries.length ? (current + 1) % entries.length : 0);
+      setActive(n ? (current + 1) % n : 0);
     } else if (e.key === "ArrowUp") {
       e.preventDefault();
-      setActive(entries.length ? (current - 1 + entries.length) % entries.length : 0);
-    } else if (e.key === "Home") {
+      setActive(n ? (current - 1 + n) % n : 0);
+    } else if (e.key === "Home" && !term) {
       e.preventDefault();
       setActive(0);
-    } else if (e.key === "End") {
+    } else if (e.key === "End" && !term) {
       e.preventDefault();
-      setActive(Math.max(0, entries.length - 1));
+      setActive(Math.max(0, n - 1));
     } else if (e.key === "Enter") {
       e.preventDefault();
       choose(entries[current]);
@@ -267,14 +336,11 @@ export function CommandPalette({ learnRole = null }: { learnRole?: LearnRole | n
   };
 
   const groups = [...new Set(entries.map((e) => e.group))];
-  const noMatches = term.length >= 2 && !searching && data && entries.length === 0;
-
-  const asking = mode === "ask";
 
   return (
     <dialog
       ref={dialog}
-      aria-label="Search"
+      aria-label="Assistant"
       onClose={() => {
         if (!dialog.current?.open) close();
       }}
@@ -282,57 +348,23 @@ export function CommandPalette({ learnRole = null }: { learnRole?: LearnRole | n
         if (e.target === e.currentTarget) close();
       }}
       className={cn(
-        "m-0 mx-auto mt-[max(1rem,8vh)] w-[calc(100%-1.5rem)] overflow-hidden rounded-2xl bg-card p-0 text-foreground shadow-2xl ring-1 ring-foreground/10 backdrop:bg-foreground/35 backdrop:backdrop-blur-[2px] open:flex open:flex-col",
-        // On a phone the palette fills the screen.
+        "m-0 mx-auto mt-[max(1rem,7vh)] w-[calc(100%-1.5rem)] max-w-2xl overflow-hidden rounded-xl bg-card p-0 text-foreground shadow-2xl ring-1 ring-border backdrop:bg-foreground/35 backdrop:backdrop-blur-[2px] open:flex open:flex-col",
+        // On a phone the panel fills the screen.
         "max-sm:mt-0 max-sm:h-dvh max-sm:max-h-dvh max-sm:w-full max-sm:max-w-none max-sm:rounded-none",
-        asking ? "h-[min(46rem,86dvh)] max-h-[86dvh] max-w-3xl" : "h-auto max-h-[min(42rem,84dvh)] max-w-2xl",
+        talking ? "h-[min(48rem,86dvh)] max-h-[86dvh]" : "h-auto max-h-[min(44rem,86dvh)]",
       )}
     >
       {open ? (
         <>
-          <div className="flex items-center justify-between gap-3 px-5 pt-3 max-sm:pt-[max(0.75rem,env(safe-area-inset-top))]">
-            <div role="group" aria-label="Mode" className="inline-flex rounded-lg bg-muted p-1">
-              {(
-                [
-                  ["search", "Search", Search],
-                  ["ask", "Ask AI", Sparkles],
-                ] as const
-              ).map(([value, label, Icon]) => (
-                <button
-                  key={value}
-                  type="button"
-                  aria-pressed={mode === value}
-                  onClick={() => switchMode(value)}
-                  className={cn(
-                    "inline-flex h-8 items-center gap-1.5 rounded-md px-3.5 text-sm font-medium transition-colors pointer-coarse:h-10",
-                    mode === value ? "bg-card text-foreground shadow-[0_1px_2px_rgb(20_19_17/0.08)] ring-1 ring-foreground/[0.06]" : "text-muted-foreground hover:text-foreground",
-                  )}
-                >
-                  <Icon aria-hidden className={cn("size-4", value === "ask" && mode === value && "text-brand")} strokeWidth={1.8} />
-                  {label}
-                </button>
-              ))}
-            </div>
-            <span className="flex items-center gap-1">
-              <span className="text-xs text-muted-foreground max-sm:hidden">Tab to switch</span>
-              <button type="button" onClick={close} className="inline-flex h-10 items-center rounded-md px-3 text-sm text-muted-foreground transition-colors hover:bg-muted hover:text-foreground pointer-coarse:h-11">
-                Close
-              </button>
-            </span>
-          </div>
-
-          <div className="flex items-center gap-3 border-b border-border px-5">
-            {asking ? <Sparkles aria-hidden className="size-5 shrink-0 text-brand" strokeWidth={1.7} /> : <Search aria-hidden className="size-5 shrink-0 text-muted-foreground" />}
+          <div className="flex items-center gap-3 border-b border-border pl-5 pr-2.5 max-sm:pt-[env(safe-area-inset-top)]">
+            {talking ? <MessageSquareText aria-hidden className="size-5 shrink-0 text-muted-foreground" strokeWidth={1.7} /> : <Search aria-hidden className="size-5 shrink-0 text-muted-foreground" />}
             <label id={ids.label} className="sr-only">
-              Search projects, rooms, clients, products and help
-            </label>
-            <label id={ids.askLabel} className="sr-only">
-              Ask AI a question
+              {talking ? "Ask a follow up question" : "Search or ask a question"}
             </label>
             <input
               ref={input}
-              {...(asking
-                ? { "aria-labelledby": ids.askLabel }
+              {...(talking
+                ? { "aria-labelledby": ids.label }
                 : {
                     role: "combobox",
                     "aria-expanded": true,
@@ -343,51 +375,65 @@ export function CommandPalette({ learnRole = null }: { learnRole?: LearnRole | n
                   })}
               autoComplete="off"
               autoCorrect="off"
-              spellCheck={asking}
-              maxLength={asking ? 1000 : 100}
-              enterKeyHint={asking ? "send" : "go"}
+              spellCheck={talking || question}
+              maxLength={1000}
+              enterKeyHint={talking || question ? "send" : "go"}
               value={q}
               onChange={(e) => {
                 setQ(e.target.value);
-                setActive(0);
+                setActive(null);
               }}
               onKeyDown={onKeyDown}
-              placeholder={asking ? (chat.messages.length ? "Ask a follow up question" : "Ask about projects, products, suppliers or help") : "Search or type a command"}
+              placeholder={talking ? "Ask a follow up question" : "Search, or ask anything about your studio"}
               className="h-14 min-w-0 flex-1 bg-transparent text-[17px] outline-none placeholder:text-muted-foreground"
             />
-            {asking ? (
-              <Button type="button" size="sm" disabled={!term || chat.busy} onClick={() => askNow(term)} className="pointer-coarse:h-11">
-                Ask
-              </Button>
+            {talking ? (
+              chat.busy ? (
+                <button type="button" onClick={() => void chat.stop()} className="inline-flex h-9 shrink-0 items-center rounded-md px-3 text-sm text-muted-foreground transition-colors hover:bg-muted hover:text-foreground pointer-coarse:h-11">
+                  Stop
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => {
+                    resetChat();
+                    setQ("");
+                    setActive(null);
+                    focusInput();
+                  }}
+                  className="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-md px-3 text-sm font-medium transition-colors hover:bg-muted pointer-coarse:h-11"
+                >
+                  <Plus aria-hidden className="size-4" />
+                  New Chat
+                </button>
+              )
             ) : null}
+            <button type="button" onClick={close} className="inline-flex h-9 shrink-0 items-center rounded-md px-3 text-sm text-muted-foreground transition-colors hover:bg-muted hover:text-foreground pointer-coarse:h-11">
+              Close
+            </button>
           </div>
 
-          {asking ? (
-            <>
-              <AskConversation chat={chat} starters={starters} onNavigate={close} />
-              <AskFooter
-                chat={chat}
-                onNewQuestion={() => {
-                  resetChat();
-                  setQ("");
-                  input.current?.focus();
-                }}
-              />
-            </>
+          {talking ? (
+            <AskConversation chat={chat} onNavigate={close} />
           ) : (
             <>
               <p role="status" aria-live="polite" className="sr-only">
-                {searching ? "Searching" : data ? `${entries.length} ${entries.length === 1 ? "result" : "results"}` : ""}
+                {searching ? "Searching" : data ? `${entries.length - 1} ${entries.length - 1 === 1 ? "result" : "results"}` : ""}
               </p>
-
-              <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-2.5 py-2.5">
+              <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-2.5 pb-2.5">
+                {!term ? (
+                  <div className="px-3 pb-1 pt-5">
+                    <h2 className="font-heading text-2xl leading-tight">{greeting(firstName)}</h2>
+                    <p className="mt-1 text-sm text-muted-foreground">Find any project, client, email or product, or ask a question about your studio.</p>
+                  </div>
+                ) : null}
                 <div id={ids.list} role="listbox" aria-labelledby={ids.label} className="grid gap-1">
                   {groups.map((group, g) => (
                     <div key={group} role="presentation">
-                      <div id={`${ids.list}-g${g}`} aria-hidden className="px-3 pb-1 pt-3 text-[0.68rem] font-semibold uppercase tracking-[0.16em] text-muted-foreground">
+                      <div id={`${ids.list}-g${g}`} aria-hidden className="px-3 pb-1 pt-4 text-xs font-medium text-muted-foreground">
                         {group}
                       </div>
-                      <div role="group" aria-labelledby={`${ids.list}-g${g}`} className="grid gap-0.5">
+                      <div role="group" aria-labelledby={`${ids.list}-g${g}`} className="grid gap-px">
                         {entries.map((entry, i) =>
                           entry.group !== group ? null : (
                             <div
@@ -395,26 +441,34 @@ export function CommandPalette({ learnRole = null }: { learnRole?: LearnRole | n
                               id={optionId(i)}
                               role="option"
                               aria-selected={i === current}
+                              aria-label={entry.id === ASK_ID ? entry.label : undefined}
                               onMouseMove={() => i !== current && setActive(i)}
                               onClick={() => choose(entry)}
-                              className={cn("flex min-h-12 cursor-pointer items-center gap-3 rounded-md px-3 py-2 transition-colors", i === current ? "bg-muted" : "hover:bg-muted/60")}
+                              className={cn("flex min-h-11 cursor-pointer items-center gap-3 rounded-md px-3 py-1.5 transition-colors", i === current ? "bg-muted" : "hover:bg-muted/60")}
                             >
                               {entry.group === "Products" ? (
                                 entry.image ? (
                                   // eslint-disable-next-line @next/next/no-img-element -- supplier's own product image
-                                  <img src={entry.image} alt="" referrerPolicy="no-referrer" loading="lazy" className="size-11 shrink-0 rounded-lg bg-white object-contain p-1 ring-1 ring-foreground/[0.06]" />
+                                  <img src={entry.image} alt="" referrerPolicy="no-referrer" loading="lazy" className="size-10 shrink-0 rounded-sm bg-white object-contain p-1 ring-1 ring-border" />
                                 ) : (
-                                  <span aria-hidden className="flex size-11 shrink-0 items-center justify-center rounded-lg bg-muted">
+                                  <span aria-hidden className="flex size-10 shrink-0 items-center justify-center rounded-sm bg-muted">
                                     <Sofa className="size-4 text-muted-foreground" />
                                   </span>
                                 )
                               ) : entry.icon ? (
-                                <span aria-hidden className="flex size-9 shrink-0 items-center justify-center rounded-md bg-background ring-1 ring-foreground/[0.06]">
-                                  <entry.icon className={cn("size-[18px]", entry.id === "ask-ai" ? "text-brand" : "text-muted-foreground")} strokeWidth={1.7} />
-                                </span>
+                                <entry.icon aria-hidden className="size-[18px] shrink-0 text-muted-foreground" strokeWidth={1.7} />
                               ) : null}
                               <span className="min-w-0 flex-1">
-                                <span className="block truncate font-medium">{entry.label}</span>
+                                <span className="block truncate">
+                                  {entry.id === ASK_ID ? (
+                                    <>
+                                      <span className="font-medium">Ask the Assistant</span>
+                                      <span className="ml-2 text-muted-foreground">{term}</span>
+                                    </>
+                                  ) : (
+                                    <span className="font-medium">{entry.label}</span>
+                                  )}
+                                </span>
                                 {entry.detail ? <span className="block truncate text-sm text-muted-foreground">{entry.detail}</span> : null}
                               </span>
                               {entry.meta ? <span className="shrink-0 text-sm text-muted-foreground">{entry.meta}</span> : null}
@@ -426,26 +480,32 @@ export function CommandPalette({ learnRole = null }: { learnRole?: LearnRole | n
                     </div>
                   ))}
                 </div>
-                {noMatches ? <p className="px-3 py-6 text-center text-muted-foreground">Nothing found. Try fewer words.</p> : null}
-                {term.length < 2 ? <p className="px-3 pb-2 pt-4 text-sm text-muted-foreground">Type to search projects, rooms, clients, suppliers, products, lessons and help. Products can be described, like oak armchair under 2k. Ask a question, or press Tab, to Ask AI.</p> : null}
-                {searching && !data ? <p className="px-3 pb-2 pt-4 text-sm text-muted-foreground">Searching</p> : null}
-              </div>
-
-              <div className="flex flex-wrap items-center gap-x-5 gap-y-1 border-t border-border px-5 py-3 text-xs text-muted-foreground max-sm:hidden">
-                <span>Up and down arrows to move</span>
-                <span>Enter to open</span>
-                <span>Tab for Ask AI</span>
-                <span>Esc to close</span>
+                {searching && !data ? <p className="px-3 pt-3 text-sm text-muted-foreground">Searching</p> : null}
               </div>
             </>
           )}
+
+          <div className="flex flex-wrap items-center justify-between gap-x-5 gap-y-1 border-t border-border px-5 py-2.5 text-xs text-muted-foreground max-sm:pb-[max(0.625rem,env(safe-area-inset-bottom))]">
+            <span className="flex gap-4 max-sm:hidden">
+              {talking ? (
+                <span>Enter to ask</span>
+              ) : (
+                <>
+                  <span>Arrows to move</span>
+                  <span>Enter to open or ask</span>
+                </>
+              )}
+              <span>Esc to close</span>
+            </span>
+            <span>AI can make mistakes. Check important details.</span>
+          </div>
         </>
       ) : null}
     </dialog>
   );
 }
 
-/** The Search button at the top of the side menu. Folds to an icon with the menu. */
+/** The Search box at the top of the side menu. Folds to an icon with the menu. */
 export function SidebarSearchButton({ collapsed }: { collapsed: boolean }) {
   return (
     <button
@@ -464,7 +524,7 @@ export function SidebarSearchButton({ collapsed }: { collapsed: boolean }) {
       <Search aria-hidden className="size-[18px] shrink-0 text-sidebar-foreground/50" strokeWidth={1.6} />
       {collapsed ? null : (
         <>
-          <span className="flex-1 text-left">Search</span>
+          <span className="flex-1 text-left">Search or Ask</span>
           <ShortcutHint />
         </>
       )}
@@ -477,6 +537,21 @@ export function TopBarSearchButton() {
   return (
     <button type="button" onClick={openPalette} aria-haspopup="dialog" aria-label="Search" className="inline-flex size-11 items-center justify-center rounded-md">
       <Search aria-hidden className="size-5" />
+    </button>
+  );
+}
+
+/** The small Ask button at the top of the page on wider screens. Opens the same panel. */
+export function HeaderAskButton({ className }: { className?: string }) {
+  return (
+    <button
+      type="button"
+      onClick={openPalette}
+      aria-haspopup="dialog"
+      className={cn("inline-flex h-8 items-center gap-1.5 rounded-md border border-border bg-card px-2.5 text-sm text-muted-foreground transition-colors hover:bg-muted hover:text-foreground", className)}
+    >
+      <MessageSquareText aria-hidden className="size-4" strokeWidth={1.7} />
+      Ask
     </button>
   );
 }

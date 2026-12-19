@@ -137,7 +137,7 @@ describe("tool answers hide trade cost and margin", () => {
 describe("help lookups", () => {
   it("finds the right article from plain words", () => {
     expect(matchHelp(helpArticles, "how do I propose schemes for a room")[0]?.slug).toBe("room-schemes");
-    expect(matchHelp(helpArticles, "ask ai")[0]?.slug).toBe("search");
+    expect(matchHelp(helpArticles, "ask the assistant a question")[0]?.slug).toBe("search");
     expect(matchHelp(helpArticles, "the")).toEqual([]);
   });
 
@@ -174,7 +174,7 @@ describe("the mock answer", () => {
     expect(/[–—]/.test(a)).toBe(false);
   });
 
-  it("streams as a full answer with a help lookup and a suggested button, without any network call", async () => {
+  it("streams as a full answer with sources, a suggested button and follow ups, without any network call", async () => {
     let last: AskUIMessage | undefined;
     for await (const message of readUIMessageStream<AskUIMessage>({ stream: mockAskStream("How do I search?", "designer") })) last = message;
     if (!last) throw new Error("No answer streamed");
@@ -182,7 +182,11 @@ describe("the mock answer", () => {
     expect(text).toContain("This is a sample answer");
     expect(text).toContain("(/help/search)");
     const tools = last.parts.filter((p) => p.type.startsWith("tool-")).map((p) => p.type);
-    expect(tools).toEqual(["tool-searchHelp", "tool-suggestAction"]);
+    expect(tools).toEqual(["tool-suggestAction"]);
+    const sources = last.parts.find((p) => p.type === "data-sources");
+    expect(sources && "data" in sources ? sources.data[0] : null).toMatchObject({ type: "help", url: "/help/search", title: MOCK_HELP.title });
+    const followups = last.parts.find((p) => p.type === "data-followups");
+    expect(followups && "data" in followups ? followups.data : []).toHaveLength(3);
     const action = last.parts.find((p) => p.type === "tool-suggestAction");
     expect(action && "output" in action ? action.output : null).toMatchObject({ label: "Open Search Help", href: "/help/search" });
   });

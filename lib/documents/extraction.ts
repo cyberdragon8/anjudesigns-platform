@@ -1,4 +1,5 @@
 import "server-only";
+import { reindexNow } from "@/lib/knowledge/sync";
 import { and, eq } from "drizzle-orm";
 import mammoth from "mammoth";
 import { extractBrief, type BriefSource } from "@/lib/ai/extract-brief";
@@ -36,6 +37,8 @@ export async function runExtraction(studioId: string, documentId: string) {
 
     const extracted = await extractBrief(source);
     await db.update(documents).set({ extracted, textContent, status: "draft", error: null }).where(where);
+    // The document's text can now be found by the assistant.
+    await reindexNow(studioId, { type: "document", id: documentId });
   } catch (error) {
     console.error("Document extraction failed", error);
     const message = error instanceof UserFacingError ? error.message : "We could not read this document. You can try again, or enter the details by hand.";

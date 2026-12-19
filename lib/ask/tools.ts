@@ -25,7 +25,16 @@ import { againstBudget } from "@/lib/selection/figures";
 import { arrivalCheck, todayInBrisbane } from "@/lib/selection/lead-time";
 import { loadSchedule, type ScheduleRoom } from "@/lib/selection/queries";
 import { stageLabel, stages } from "@/lib/validation/projects";
+import { viewerFor } from "@/lib/knowledge/access";
+import { searchKnowledge } from "@/lib/knowledge/retrieve";
+import { SOURCE_TYPES, type SourceType } from "@/lib/knowledge/types";
+import { listLeads as listLeadRows } from "@/lib/leads/queries";
+import { loadReceiving } from "@/lib/deliveries/queries";
+import { listThreads } from "@/lib/mail/queries";
+import { loadStudioFinance } from "@/lib/finance/queries";
+import { loadMyTasks, loadStudioTasks } from "@/lib/tasks/queries";
 import { isAppHref } from "./markdown";
+import { financeFigures, hitForModel, taskMatches } from "./records";
 import { forViewer, hrefs, matchHelp, mdxToText, shapeBudget, shapeFigures, shapeProduct, shapeSupplier } from "./shape";
 
 // The tools Ask AI may call. Every one only reads, and every query is limited to the signed-in studio.
@@ -66,6 +75,8 @@ export function askTools(ctx: StudioContext) {
   const canProjects = can(actor, "projects.manage");
   const out = <T>(value: T) => forViewer(value, canSeeCosts);
   const noAccess = (area: string) => ({ error: `Your role does not include ${area}.` });
+  const canFinance = can(actor, "studio.manage_accounting");
+  const viewer = viewerFor(actor);
 
   return {
     searchProducts: tool({
@@ -294,6 +305,151 @@ export function askTools(ctx: StudioContext) {
           articles: matches.map((a) => ({ slug: a.slug, title: a.title, summary: a.summary, href: hrefs.help(a.slug) })),
           topArticleText: text,
         });
+      },
+    }),
+
+    searchRecords: tool({
+      description:
+        "Search everything the studio has recorded, by meaning and by words: projects, briefs, clients, leads and website enquiries, rooms and selections, schemes, documents, meeting notes and transcripts, site visit notes, project emails, tasks, orders and deliveries, suppliers, help articles and lessons. Use it for any question about what was said, decided, asked for or written down. Returns passages with a title, project and link.",
+      inputSchema: z.object({
+        query: z.string().min(2).max(300).describe("What to look for, in plain words"),
+        types: z.array(z.enum(SOURCE_TYPES)).max(6).optional().describe("Only these kinds of record, for example ['mail'] or ['meeting', 'site_visit']"),
+        project: z.string().max(120).optional().describe("Only this project, by id or name"),
+      }),
+      execute: async ({ query, types, project: ref }) => {
+        const project = ref?.trim() ? await findProject(studioId, ref) : null;
+        if (ref?.trim() && !project) return notFound("project");
+        const hits = await searchKnowledge(studioId, viewer, project ? `${project.name} ${query}` : query, { limit: 8, types: types as SourceType[] | undefined, projectId: project?.id });
+        const scopedHits = project ? hits.filter((h) => h.projectId === project.id || h.projectId === null) : hits;
+        return out({ results: scopedHits.map(hitForModel), message: scopedHits.length ? undefined : "Nothing in the studio's records matches that." });
+      },
+    }),
+
+    listTasks: tool({
+      description: "Open tasks with who is doing them and when they are due. Optionally only one project, only the person asking, only overdue tasks, or tasks due within some days.",
+      inputSchema: z.object({
+        project: z.string().max(120).optional().describe("The project's id or name"),
+        mine: z.boolean().optional().describe("Only tasks given to the person asking"),
+        overdue: z.boolean().optional().describe("Only tasks past their due date"),
+        dueWithinDays: z.number().int().min(0).max(90).optional().describe("Only tasks due in the next this many days, including overdue ones"),
+      }),
+      execute: async ({ project: ref, mine, overdue, dueWithinDays }) => {
+        if (!canProjects) return noAccess("projects");
+        const project = ref?.trim() ? await findProject(studioId, ref) : null;
+        if (ref?.trim() && !project) return notFound("project");
+        const rows = mine ? await loadMyTasks(studioId, ctx.user.id) : await loadStudioTasks(studioId, { projectId: project?.id ?? null });
+        const today = todayInBrisbane();
+        const list = rows.filter((t) => (!project || t.projectId === project.id) && taskMatches(t, today, { overdue, dueWithinDays }));
+        list.sort((a, b) => (a.dueDate ?? "9999").localeCompare(b.dueDate ?? "9999"));
+        return out({
+          total: list.length,
+          tasks: list.slice(0, 40).map((t) => ({
+            title: t.title,
+            project: t.projectName,
+            who: t.owner ?? "Nobody yet",
+            due: formatDate(t.dueDate),
+            overdue: Boolean(t.dueDate && t.dueDate < today),
+            status: t.status.replace(/_/g, " "),
+            href: `/projects/${t.projectId}/tasks/${t.id}`,
+          })),
+        });
+      },
+    }),
+
+    listLeads: tool({
+      description: "Leads and website enquiries: who asked, where they came from, what they want, their rough budget, status and when they arrived. Newest first.",
+      inputSchema: z.object({
+        status: z.enum(["new", "proposal_drafted", "proposal_sent", "signed", "lost"]).optional(),
+        source: z.string().max(40).optional().describe("For example website, referral or instagram"),
+      }),
+      execute: async ({ status, source }) => {
+        if (!canProjects) return noAccess("leads");
+        const rows = await listLeadRows(studioId);
+        const list = rows.filter((r) => (!status || r.status === status) && (!source || r.lead.source === source.trim().toLowerCase()));
+        list.sort((a, b) => b.lead.createdAt.getTime() - a.lead.createdAt.getTime());
+        return out({
+          total: list.length,
+          leads: list.slice(0, 30).map(({ lead: l, status: st }) => ({
+            name: l.clientName,
+            source: l.source === "website" ? "Website enquiry" : l.source.replace(/_/g, " "),
+            wants: l.proposalType?.replace(/_/g, " ") ?? null,
+            rooms: l.rooms,
+            budget: l.budgetCents == null ? null : formatMoney(l.budgetCents),
+            status: st.replace(/_/g, " "),
+            received: formatTimestamp(l.createdAt),
+            href: `/leads/${l.id}`,
+          })),
+        });
+      },
+    }),
+
+    listDeliveries: tool({
+      description: "Ordered items and their deliveries: expected arrival, booked delivery, what has arrived and what is late. Optionally one project, only late items, or items expected in the next some days.",
+      inputSchema: z.object({
+        project: z.string().max(120).optional().describe("The project's id or name"),
+        late: z.boolean().optional().describe("Only items that are late"),
+        arrivingWithinDays: z.number().int().min(0).max(120).optional().describe("Only items expected in the next this many days"),
+      }),
+      execute: async ({ project: ref, late, arrivingWithinDays }) => {
+        if (!canProjects) return noAccess("orders");
+        const project = ref?.trim() ? await findProject(studioId, ref) : null;
+        if (ref?.trim() && !project) return notFound("project");
+        const today = todayInBrisbane();
+        const until = arrivingWithinDays == null ? null : new Date(Date.parse(`${today}T00:00:00Z`) + arrivingWithinDays * 86_400_000).toISOString().slice(0, 10);
+        const rows = await loadReceiving(studioId, today, project?.id);
+        const list = rows.filter((l) => l.progress.outstandingQty > 0 && (!late || l.late) && (!until || (l.expectedDeliveryDate != null && l.expectedDeliveryDate <= until)));
+        list.sort((a, b) => (a.expectedDeliveryDate ?? "9999").localeCompare(b.expectedDeliveryDate ?? "9999"));
+        return out({
+          total: list.length,
+          items: list.slice(0, 40).map((l) => ({
+            item: l.itemName,
+            product: l.productName,
+            room: l.roomName,
+            project: l.projectName,
+            supplier: l.supplierName,
+            order: l.poNumber,
+            stillToArrive: l.progress.outstandingQty,
+            expected: formatDate(l.expectedDeliveryDate),
+            booked: l.bookedDate ? formatDate(l.bookedDate) : null,
+            late: l.late,
+            href: `/projects/${l.projectId}/orders/${l.requestId}`,
+          })),
+        });
+      },
+    }),
+
+    emailsNeedingReply: tool({
+      description: "Project email threads waiting on a reply from the studio, oldest first, with project and who they are from. Optionally one project or only threads given to the person asking.",
+      inputSchema: z.object({ project: z.string().max(120).optional(), mine: z.boolean().optional() }),
+      execute: async ({ project: ref, mine }) => {
+        if (!canProjects) return noAccess("project mail");
+        const project = ref?.trim() ? await findProject(studioId, ref) : null;
+        if (ref?.trim() && !project) return notFound("project");
+        const rows = await listThreads(studioId, ctx.user.id, { view: "needs_reply", projectId: project?.id ?? null, mine: Boolean(mine) }, 60);
+        rows.sort((a, b) => a.lastMessageAt.getTime() - b.lastMessageAt.getTime());
+        return out({
+          total: rows.length,
+          threads: rows.slice(0, 30).map((t) => ({
+            subject: t.subject,
+            project: t.projectName ?? "Not filed to a project",
+            with: t.kind,
+            lastMessage: formatTimestamp(t.lastMessageAt),
+            href: t.projectId ? `/projects/${t.projectId}/mail?thread=${t.id}` : `/inbox/email?view=all&thread=${t.id}`,
+          })),
+        });
+      },
+    }),
+
+    financeSummary: tool({
+      description: "Money owed to and by the studio: client invoices still open and overdue, supplier bills due and overdue, with totals. Optionally one project. Studio admins who manage accounting only.",
+      inputSchema: z.object({ project: z.string().max(120).optional() }),
+      execute: async ({ project: ref }) => {
+        if (!canFinance) return noAccess("finance");
+        const project = ref?.trim() ? await findProject(studioId, ref) : null;
+        if (ref?.trim() && !project) return notFound("project");
+        const data = await loadStudioFinance(studioId);
+        const names = new Map(data.projects.map((p) => [p.id, p.name]));
+        return financeFigures({ invoices: data.invoices, bills: data.bills, projectNames: names, projectId: project?.id ?? null, today: todayInBrisbane() });
       },
     }),
 

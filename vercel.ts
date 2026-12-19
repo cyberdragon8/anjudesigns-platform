@@ -23,5 +23,7 @@ export const config: VercelConfig = {
     { path: "/api/cron/weekly-summaries", schedule: "0 21 * * 0" },
     // 9am Brisbane time: payment reminders for client invoices, for studios that have switched them on.
     { path: "/api/cron/payment-reminders", schedule: "5 23 * * *" },
+    // 2am Brisbane time: bring the assistant's knowledge index up to date for every studio. Only changed records are embedded.
+    { path: "/api/cron/knowledge", schedule: "0 16 * * *" },
   ],
 };

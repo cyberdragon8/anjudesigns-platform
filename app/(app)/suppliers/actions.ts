@@ -1,5 +1,6 @@
 "use server";
 
+import { reindexSoon } from "@/lib/knowledge/sync";
 import { and, eq, ne } from "drizzle-orm";
 import { start } from "workflow/api";
 import { z } from "zod";
@@ -56,14 +57,17 @@ export async function saveSupplier(supplierId: string | null, input: unknown) {
       .returning({ id: suppliers.id });
     if (!updated[0]) return gone;
     await log(ctx, "supplier.updated", supplierId, { defaultDiscountBps: values.defaultDiscountBps });
+    reindexSoon({ type: "supplier", id: supplierId });
     return { ok: true as const, id: supplierId };
   }
   const [row] = await db.insert(suppliers).values({ studioId: ctx.studio.id, ...values }).returning({ id: suppliers.id });
   await log(ctx, "supplier.created", row.id);
+  reindexSoon({ type: "supplier", id: row.id });
   return { ok: true as const, id: row.id };
 }
 
 export async function addRule(supplierId: string, input: unknown) {
+  reindexSoon({ type: "supplier", id: supplierId });
   const parsed = ruleSchema.safeParse(input);
   if (!parsed.success) return invalid(parsed.error);
   const s = await scope(supplierId);
@@ -79,6 +83,7 @@ export async function addRule(supplierId: string, input: unknown) {
 
 // Changes a rule in place. Brand or category, the name and the discount can all change.
 export async function updateRule(supplierId: string, ruleId: string, input: unknown) {
+  reindexSoon({ type: "supplier", id: supplierId });
   const parsed = ruleSchema.safeParse(input);
   if (!parsed.success) return invalid(parsed.error);
   const s = await scope(supplierId);
@@ -101,6 +106,7 @@ export async function updateRule(supplierId: string, ruleId: string, input: unkn
 }
 
 export async function removeRule(supplierId: string, ruleId: string) {
+  reindexSoon({ type: "supplier", id: supplierId });
   const s = await scope(supplierId);
   if (!s || !uuid.safeParse(ruleId).success) return gone;
   await db.delete(pricingRules).where(and(eq(pricingRules.studioId, s.ctx.studio.id), eq(pricingRules.supplierId, supplierId), eq(pricingRules.id, ruleId)));
@@ -194,6 +200,7 @@ const quickSchema = z.object({
 
 // One field at a time, edited in place on the suppliers list.
 export async function updateSupplierQuick(supplierId: string, input: unknown) {
+  reindexSoon({ type: "supplier", id: supplierId });
   const s = await scope(supplierId);
   if (!s) return gone;
   const parsed = quickSchema.safeParse(input);

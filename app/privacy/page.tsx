@@ -66,7 +66,7 @@ const sections: LegalSection[] = [
           <li>Name, email address and role in the studio.</li>
           <li>Passkeys you add. A passkey is a public key made by your device. Your fingerprint or face scan stays on your device and is never sent to us.</li>
           <li>What you do in the Platform that matters to the studio&apos;s records, such as team changes, sends, approvals and accounting actions.</li>
-          <li>Questions you type into Ask AI.</li>
+          <li>Questions you type into the assistant, and your recent assistant chats, which only you can reopen.</li>
           <li>Support requests: your email address, the topic, your message and the page you were on.</li>
         </ul>
         <h3>Clients</h3>
@@ -165,7 +165,7 @@ const sections: LegalSection[] = [
           <li>describing photos and inspiration images, and suggesting products</li>
           <li>making concept images and room renders</li>
           <li>transcribing voice notes and recordings, and drafting notes from a site visit or meeting</li>
-          <li>Ask AI, where Studio Users ask questions about their own studio&apos;s projects, catalogue and suppliers. Clients cannot use Ask AI.</li>
+          <li>The assistant, where Studio Users ask questions about their own studio&apos;s records. Clients cannot use the assistant.</li>
         </ul>
         <p>
           To do each task, the content needed for that task is sent to the AI service that performs it. Depending on the task this can include text from a brief or document, plans, photos, audio, product details and the question asked. That content can include

@@ -1,5 +1,6 @@
 "use server";
 
+import { reindexSoon } from "@/lib/knowledge/sync";
 import { randomBytes } from "node:crypto";
 import { and, eq } from "drizzle-orm";
 import { z } from "zod";
@@ -65,6 +66,7 @@ async function newRequest(ctx: StudioContext, input: { projectId: string; projec
 
 // Starts a draft request to one supplier from the project's current selections. Nothing is sent here.
 export async function startRequest(projectId: string, input: unknown) {
+  reindexSoon({ type: "order", projectId });
   const parsed = startRequestSchema.safeParse(input);
   if (!parsed.success) return invalid(parsed.error);
   const ctx = await context();
@@ -79,6 +81,7 @@ export async function startRequest(projectId: string, input: unknown) {
 
 // Turns the items a supplier has confirmed in stock into a draft purchase order, addressed to wherever the stock check went.
 export async function startOrderFromRequest(requestId: string) {
+  reindexSoon({ type: "order", id: requestId });
   const s = await scope(requestId);
   if (!s) return missing;
   if (s.request.kind !== "availability") return fail("An order can only be started from a stock check.");
@@ -91,6 +94,7 @@ export async function startOrderFromRequest(requestId: string) {
 }
 
 export async function saveRequestEmail(requestId: string, input: unknown) {
+  reindexSoon({ type: "order", id: requestId });
   const parsed = requestEmailSchema.safeParse(input);
   if (!parsed.success) return invalid(parsed.error);
   const s = await scope(requestId);
@@ -102,6 +106,7 @@ export async function saveRequestEmail(requestId: string, input: unknown) {
 
 // Sends the request to the supplier exactly as the designer has reviewed it.
 export async function sendRequest(requestId: string, input: unknown) {
+  reindexSoon({ type: "order", id: requestId });
   const parsed = requestEmailSchema.safeParse(input);
   if (!parsed.success) return invalid(parsed.error);
   const s = await scope(requestId);
@@ -138,6 +143,7 @@ export async function sendRequest(requestId: string, input: unknown) {
 }
 
 export async function setLineStatus(requestId: string, lineId: string, input: unknown) {
+  reindexSoon({ type: "order", id: requestId });
   const parsed = lineStatusSchema.safeParse(input);
   if (!parsed.success) return invalid(parsed.error);
   const s = await scope(requestId);
@@ -156,6 +162,7 @@ export async function setLineStatus(requestId: string, lineId: string, input: un
 
 // For when a supplier replies somewhere else, such as by phone or to the designer's own inbox.
 export async function addPastedReply(requestId: string, input: unknown) {
+  reindexSoon({ type: "order", id: requestId });
   const parsed = pastedReplySchema.safeParse(input);
   if (!parsed.success) return invalid(parsed.error);
   const s = await scope(requestId);
@@ -168,6 +175,7 @@ export async function addPastedReply(requestId: string, input: unknown) {
 }
 
 export async function setRequestClosed(requestId: string, closed: boolean) {
+  reindexSoon({ type: "order", id: requestId });
   const s = await scope(requestId);
   if (!s) return missing;
   if (s.request.status === "draft") return fail("A draft cannot be closed. Delete it instead.");
@@ -176,6 +184,7 @@ export async function setRequestClosed(requestId: string, closed: boolean) {
 }
 
 export async function deleteDraftRequest(requestId: string) {
+  reindexSoon({ type: "order", id: requestId });
   const s = await scope(requestId);
   if (!s) return missing;
   if (s.request.status !== "draft") return fail("Only a draft can be deleted. Sent requests are kept as a record.");

@@ -1,5 +1,6 @@
 "use server";
 
+import { reindexSoon } from "@/lib/knowledge/sync";
 import { and, eq, inArray, isNull, max } from "drizzle-orm";
 import { z } from "zod";
 import { siteVisitDraftSchema } from "@/lib/ai/site-visit";
@@ -52,6 +53,7 @@ const visitTitle = (at: Date) =>
   `Site Visit ${new Intl.DateTimeFormat("en-AU", { timeZone: "Australia/Brisbane", day: "numeric", month: "long", year: "numeric" }).format(at)}`;
 
 export async function startVisit(projectId: string) {
+  reindexSoon({ type: "site_visit", projectId });
   const ctx = await requirePermission("projects.manage");
   if (!uuid.safeParse(projectId).success || !(await getProject(ctx.studio.id, projectId))) return fail("That project no longer exists.");
   const now = new Date();
@@ -61,6 +63,7 @@ export async function startVisit(projectId: string) {
 }
 
 export async function addVisitNote(visitId: string, input: unknown) {
+  reindexSoon({ type: "site_visit", id: visitId });
   const parsed = visitNoteSchema.safeParse(input);
   if (!parsed.success) return invalid(parsed.error);
   const s = await scopeVisit(visitId, true);
@@ -73,6 +76,7 @@ export async function addVisitNote(visitId: string, input: unknown) {
 }
 
 export async function addVisitMeasurement(visitId: string, input: unknown) {
+  reindexSoon({ type: "site_visit", id: visitId });
   const parsed = visitMeasurementSchema.safeParse(input);
   if (!parsed.success) return invalid(parsed.error);
   const s = await scopeVisit(visitId, true);
@@ -135,6 +139,7 @@ export async function deleteVisitItem(itemId: string) {
 }
 
 export async function finishVisit(visitId: string) {
+  reindexSoon({ type: "site_visit", id: visitId });
   const s = await scopeVisit(visitId);
   if (!s) return gone;
   if (s.visit.status !== "capturing" && s.visit.status !== "failed") return fail("This visit is already being read or has been reviewed.");
@@ -163,6 +168,7 @@ export async function reopenVisit(visitId: string) {
 
 // Applies the reviewed draft. Nothing from the model reaches the project without this step.
 export async function applyVisitDraft(visitId: string, input: unknown) {
+  reindexSoon({ type: "site_visit", id: visitId });
   const parsed = visitDraftFormSchema.safeParse(input);
   if (!parsed.success) return invalid(parsed.error);
   const s = await scopeVisit(visitId);

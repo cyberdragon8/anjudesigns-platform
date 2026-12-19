@@ -29,7 +29,7 @@ export async function AiUsageView({ params, input, compare }: ReportViewProps) {
       <ReportTableBlock
         table={report.tables[0]}
         links={links}
-        footnote="Only finished work counts: renders that are ready, schemes that were proposed, and documents, plans, site visits and images that were read. Ask AI questions are counted from 18 December 2026, when the count started."
+        footnote="Only finished work counts: renders that are ready, schemes that were proposed, and documents, plans, site visits and images that were read. Assistant questions are counted from 18 December 2026, when the count started."
       />
     </>
   );

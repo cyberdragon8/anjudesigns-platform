@@ -1,4 +1,5 @@
 import "server-only";
+import { reindexLater } from "@/lib/knowledge/sync";
 import { enquiryNoticeRecipients } from "./enquiry-recipients";
 import { and, eq } from "drizzle-orm";
 import { db } from "@/lib/db";
@@ -46,6 +47,7 @@ export async function saveEnquiry(studio: EnquiryStudio, enquiry: Enquiry, recei
     const [mine] = created ? made : await db.select({ id: leads.id }).from(leads).where(and(eq(leads.studioId, studio.id), eq(leads.id, values.id))).limit(1);
     if (mine) await audit({ studioId: studio.id, userId: null, action: ENQUIRY_ACTION, targetType: "lead", targetId: values.id, meta: enquiryMeta(enquiry) });
   }
+  if (created) reindexLater(studio.id, { type: "lead", id: values.id });
   return { created, leadId: values.id };
 }
 

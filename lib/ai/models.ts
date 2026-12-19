@@ -26,6 +26,10 @@ export const models = {
   // facts they are given, on many projects or products at once, so a fast low cost model.
   weeklySummary: "anthropic/claude-haiku-5.5",
   swapReason: "anthropic/claude-haiku-5.5",
+  // The studio assistant (Cmd K): answers questions from the studio's records and tools, streaming.
+  assistant: "anthropic/claude-sonnet-5.5",
+  // Three short follow up questions after each assistant answer. Tiny and frequent, so a fast low cost model.
+  assistantFollowUps: "anthropic/claude-haiku-5.5",
 } as const;
 
 // Tests and local work without AI access set AI_MOCK=1. Never honoured in production.

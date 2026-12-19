@@ -1,5 +1,6 @@
 "use server";
 
+import { reindexSoon } from "@/lib/knowledge/sync";
 import { randomBytes } from "node:crypto";
 import { and, eq, inArray, ne } from "drizzle-orm";
 import { z } from "zod";
@@ -68,6 +69,7 @@ async function syncLine(studioId: string, lineId: string) {
 
 /** Saves the ship, delivery and booking dates for one order line, or for every line on its order. A changed delivery date is kept in the history. */
 export async function saveLineDates(lineId: string, input: unknown, wholeOrder = false) {
+  reindexSoon({ orderLineId: lineId });
   const parsed = lineDatesSchema.safeParse(input);
   if (!parsed.success) return invalid(parsed.error);
   const ctx = await manage();
@@ -197,6 +199,7 @@ export async function removeFeedToken() {
 
 /** Ticks goods off as received. Anything not in good condition opens a claim with a drafted email to the supplier. */
 export async function recordReceipt(lineId: string, input: unknown) {
+  reindexSoon({ orderLineId: lineId });
   const parsed = receiptSchema.safeParse(input);
   if (!parsed.success) return invalid(parsed.error);
   const ctx = await manage();

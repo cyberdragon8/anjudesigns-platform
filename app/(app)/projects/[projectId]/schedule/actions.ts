@@ -1,5 +1,6 @@
 "use server";
 
+import { reindexSoon } from "@/lib/knowledge/sync";
 import { and, eq, inArray, isNull, max, ne } from "drizzle-orm";
 import { can } from "@/lib/auth/permissions";
 import { requirePermission } from "@/lib/auth/session";
@@ -21,6 +22,7 @@ import { componentSchema, makingCostSchema, roomQuantitiesSchema } from "@/lib/v
 
 /** Gives a code to every item on the project that has none, numbered on from the highest in use for each prefix. */
 export async function numberItems(projectId: string) {
+  reindexSoon({ type: "room", projectId });
   const s = await projectScope(projectId);
   if (!s) return missing;
   const given = assignMissingCodes(await projectCodes(s.ctx.studio.id, projectId));
@@ -110,6 +112,7 @@ export async function deleteView(projectId: string, viewId: string) {
 
 /** Saves how many of an item are in each room. The item's quantity becomes the total, so orders and budgets count it once. */
 export async function saveRoomQuantities(projectId: string, slotId: string, input: unknown) {
+  reindexSoon({ type: "room", projectId });
   const parsed = roomQuantitiesSchema.safeParse(input);
   if (!parsed.success) return fail("Enter a whole number from 0 to 200 for each room");
   const s = await slotScope(projectId, slotId);
@@ -139,6 +142,7 @@ async function costScope(projectId: string, slotId: string) {
 }
 
 export async function saveComponent(projectId: string, slotId: string, componentId: string | null, input: unknown) {
+  reindexSoon({ type: "room", projectId });
   const parsed = componentSchema.safeParse(input);
   if (!parsed.success) return invalid(parsed.error);
   const s = await costScope(projectId, slotId);
@@ -163,6 +167,7 @@ export async function saveComponent(projectId: string, slotId: string, component
 }
 
 export async function removeComponent(projectId: string, slotId: string, componentId: string) {
+  reindexSoon({ type: "room", projectId });
   const s = await costScope(projectId, slotId);
   if (!s || !ids(componentId)) return missing;
   await db.delete(slotComponents).where(and(eq(slotComponents.studioId, s.ctx.studio.id), eq(slotComponents.slotId, slotId), eq(slotComponents.id, componentId)));
@@ -170,6 +175,7 @@ export async function removeComponent(projectId: string, slotId: string, compone
 }
 
 export async function saveMakingCost(projectId: string, slotId: string, input: unknown) {
+  reindexSoon({ type: "room", projectId });
   const parsed = makingCostSchema.safeParse(input);
   if (!parsed.success) return invalid(parsed.error);
   const s = await costScope(projectId, slotId);
@@ -186,6 +192,7 @@ export async function saveMakingCost(projectId: string, slotId: string, input: u
  * and products are matched to the catalogue by supplier code or name when that is switched on.
  */
 export async function importSchedule(projectId: string, input: unknown) {
+  reindexSoon({ type: "room", projectId });
   const parsed = importRequestSchema.safeParse(input);
   if (!parsed.success) return fail("That import could not be read. Start again from the file.");
   const s = await projectScope(projectId);

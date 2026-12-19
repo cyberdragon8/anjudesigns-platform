@@ -1,5 +1,6 @@
 "use server";
 
+import { reindexSoon } from "@/lib/knowledge/sync";
 import { and, asc, eq, max } from "drizzle-orm";
 import { embedText } from "@/lib/ai/embed";
 import { rankProducts } from "@/lib/ai/rank-products";
@@ -27,6 +28,7 @@ import { blank } from "@/lib/validation/projects";
 // ----- Items a room needs -----
 
 export async function saveSlot(projectId: string, roomId: string, slotId: string | null, input: unknown, marginAck?: unknown) {
+  reindexSoon({ type: "room", projectId });
   const parsed = slotSchema.safeParse(input);
   if (!parsed.success) return invalid(parsed.error);
   const s = await projectScope(projectId);
@@ -93,6 +95,7 @@ export async function saveSlot(projectId: string, roomId: string, slotId: string
 
 // Changes how many of an item are needed, straight from the schedule table.
 export async function setSlotQuantity(projectId: string, slotId: string, quantity: number) {
+  reindexSoon({ type: "room", projectId });
   const parsed = quantitySchema.safeParse(quantity);
   if (!parsed.success) return fail("Enter a quantity between 1 and 200");
   const s = await slotScope(projectId, slotId);
@@ -114,6 +117,7 @@ export async function setSlotQuantity(projectId: string, slotId: string, quantit
 }
 
 export async function deleteSlot(projectId: string, slotId: string) {
+  reindexSoon({ type: "room", projectId });
   const s = await slotScope(projectId, slotId);
   if (!s) return missing;
   await db.delete(roomSlots).where(and(eq(roomSlots.studioId, s.ctx.studio.id), eq(roomSlots.id, slotId)));
@@ -156,6 +160,7 @@ export async function suggestRoomSlots(projectId: string, roomId: string) {
 }
 
 export async function addSuggestedSlots(projectId: string, roomId: string, input: unknown) {
+  reindexSoon({ type: "room", projectId });
   const parsed = suggestedSlotsSchema.safeParse(input);
   if (!parsed.success) return fail("Tick at least one item to add.");
   const s = await projectScope(projectId);
@@ -224,6 +229,7 @@ export async function searchCatalogue(projectId: string, input: unknown) {
 }
 
 export async function addOption(projectId: string, slotId: string, variantId: string) {
+  reindexSoon({ type: "room", projectId });
   const s = await slotScope(projectId, slotId);
   if (!s || !ids(variantId)) return missing;
   const variant = await db.select({ id: productVariants.id }).from(productVariants).where(and(eq(productVariants.studioId, s.ctx.studio.id), eq(productVariants.id, variantId))).limit(1);
@@ -240,6 +246,7 @@ async function setSelection(ctx: StudioContext, slotId: string, optionId: string
 
 // Selects one option for an item (or none), optionally locking it so the optimiser leaves it alone.
 export async function chooseOption(projectId: string, slotId: string, optionId: string | null, locked: boolean) {
+  reindexSoon({ type: "room", projectId });
   const s = await slotScope(projectId, slotId);
   if (!s || (optionId !== null && !ids(optionId))) return missing;
   await setSelection(s.ctx, slotId, optionId, locked);
@@ -248,6 +255,7 @@ export async function chooseOption(projectId: string, slotId: string, optionId: 
 }
 
 export async function removeOption(projectId: string, slotId: string, optionId: string) {
+  reindexSoon({ type: "room", projectId });
   const s = await slotScope(projectId, slotId);
   if (!s || !ids(optionId)) return missing;
   await db.delete(slotOptions).where(and(eq(slotOptions.studioId, s.ctx.studio.id), eq(slotOptions.slotId, slotId), eq(slotOptions.id, optionId)));
@@ -307,6 +315,7 @@ export async function previewOptimise(projectId: string, minFitInput: unknown) {
 }
 
 export async function applyOptimise(projectId: string, minFitInput: unknown) {
+  reindexSoon({ type: "room", projectId });
   const minFit = minFitSchema.safeParse(minFitInput);
   const s = await projectScope(projectId);
   if (!s || !minFit.success) return missing;

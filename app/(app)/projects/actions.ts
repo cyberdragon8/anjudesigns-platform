@@ -1,5 +1,6 @@
 "use server";
 
+import { reindexSoon } from "@/lib/knowledge/sync";
 import { and, eq, max } from "drizzle-orm";
 import { z } from "zod";
 import { generateProposal } from "@/lib/ai/generate-proposal";
@@ -110,11 +111,13 @@ export async function saveProject(projectId: string | null, input: unknown, marg
     if (!updated[0]) return gone("project");
     await log(ctx, "project.updated", "project", projectId);
     await planFromDates(ctx, projectId, values);
+    reindexSoon({ projectId });
     return { ok: true as const, id: projectId };
   }
   const [row] = await db.insert(projects).values({ studioId: ctx.studio.id, createdBy: ctx.user.id, assignedTo: ctx.user.id, ...values }).returning({ id: projects.id });
   await log(ctx, "project.created", "project", row.id);
   await planFromDates(ctx, row.id, values);
+  reindexSoon({ projectId: row.id });
   return { ok: true as const, id: row.id };
 }
 
@@ -131,6 +134,7 @@ async function planFromDates(ctx: StudioContext, projectId: string, values: { st
 }
 
 export async function setStage(projectId: string, stage: unknown) {
+  reindexSoon({ type: "project", id: projectId });
   const ctx = await requirePermission("projects.manage");
   const parsed = stageSchema.safeParse(stage);
   if (!parsed.success || !id.safeParse(projectId).success) return { ok: false as const, formError: "Choose a stage from the list." };
@@ -145,6 +149,7 @@ export async function setStage(projectId: string, stage: unknown) {
 }
 
 export async function saveRoom(projectId: string, roomId: string | null, input: unknown) {
+  reindexSoon({ type: "room", projectId });
   const ctx = await requirePermission("projects.manage");
   const parsed = roomSchema.safeParse(input);
   if (!parsed.success) return invalid(parsed.error);
@@ -163,6 +168,7 @@ export async function saveRoom(projectId: string, roomId: string | null, input: 
 }
 
 export async function deleteRoom(projectId: string, roomId: string) {
+  reindexSoon({ projectId });
   const ctx = await requirePermission("projects.manage");
   if (!id.safeParse(projectId).success || !id.safeParse(roomId).success) return gone("room");
   await db.delete(rooms).where(and(eq(rooms.studioId, ctx.studio.id), eq(rooms.projectId, projectId), eq(rooms.id, roomId)));
@@ -227,6 +233,7 @@ export async function registerUpload(input: unknown) {
 }
 
 export async function retryExtraction(projectId: string, documentId: string) {
+  reindexSoon({ type: "document", id: documentId });
   const ctx = await requirePermission("projects.manage");
   if (!id.safeParse(projectId).success || !id.safeParse(documentId).success) return gone("document");
   const doc = await getDocument(ctx.studio.id, projectId, documentId);
@@ -238,6 +245,7 @@ export async function retryExtraction(projectId: string, documentId: string) {
 
 // Applies the reviewed draft to the project. Nothing from the model reaches the project without this step.
 export async function acceptDraft(projectId: string, documentId: string, input: unknown) {
+  reindexSoon({ projectId });
   const ctx = await requirePermission("projects.manage");
   const parsed = draftSchema.safeParse(input);
   if (!parsed.success) return invalid(parsed.error);
