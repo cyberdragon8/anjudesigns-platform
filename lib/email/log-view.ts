@@ -33,6 +33,7 @@ const relatedLabels: Record<string, string> = {
   calendar_event: "Calendar Event",
   card_payment: "Card Payment",
   support_request: "Support Request",
+  lead: "Lead",
 };
 export const relatedLabel = (type: string | null) => (type ? (relatedLabels[type] ?? type) : null);
 

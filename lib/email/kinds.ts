@@ -51,6 +51,7 @@ export const messageKinds = [
   kind({ id: "supplier_order", name: "Supplier Order Email", class: "service", audience: ["supplier"], sender: "studio", reason: "{studio} is asking about or placing an order with you" }),
   kind({ id: "project_mail", name: "Project Email", class: "service", audience: ["client", "supplier", "trade"], sender: "studio", reason: "{studio} is writing to you about a project you are part of" }),
   kind({ id: "enquiry_acknowledgement", name: "Enquiry Acknowledgement", class: "service", audience: ["enquirer"], sender: "studio", reason: "you sent {studio} an enquiry" }),
+  kind({ id: "enquiry_notice", name: "New Enquiry Notice", class: "service", audience: ["studio_user"], sender: "platform", reason: "you are a studio admin at {studio} and a new enquiry arrived through its website" }),
   kind({ id: "client_message_notice", name: "Client Message Notice", class: "service", audience: ["studio_user"], sender: "platform", reason: "a client sent a message on a project you look after" }),
   kind({ id: "client_activity_notice", name: "Client Activity Notice", class: "service", audience: ["studio_user"], sender: "platform", reason: "a client responded to a presentation you shared" }),
   kind({ id: "signing_outcome_notice", name: "Signing Outcome Notice", class: "service", audience: ["studio_user"], sender: "platform", reason: "a document you sent for signing was signed or declined" }),

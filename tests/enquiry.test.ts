@@ -1,3 +1,5 @@
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { z } from "zod";
 import { filterItems, inboxFilters, type InboxItem } from "@/lib/inbox/group";
@@ -5,6 +7,7 @@ import { checkEnquirySignature, enquiryLeadId, enquiryLeadValues, enquiryMeta, e
 import { leadSources } from "@/lib/leads/pipeline";
 import { proposalTypes } from "@/lib/proposals/types";
 import { budgetEstimateCents, cleanLine, cleanText, enquiryBudgetRanges, enquiryHeardFrom, enquiryProjectTypes, enquirySchema, leadSourceFor, mobileMessage, normaliseMobile, type EnquiryPayload } from "@/lib/validation/enquiry";
+import { email as sharedEmail, normaliseAuMobile, optionalAuMobile } from "@/lib/validation/common";
 import { leadSchema } from "@/lib/validation/leads";
 
 // Everyone here is made up.
@@ -353,5 +356,102 @@ describe("enquiries in the inbox", () => {
     expect(inboxFilters.some((f) => (f.kinds as readonly string[]).includes("enquiry"))).toBe(true);
     expect(filterItems([item], "enquiry")).toEqual([item]);
     expect(filterItems([item], "message")).toEqual([]);
+  });
+});
+
+// lib/validation/enquiry.ts is copied to the website as is, so it imports nothing but zod and keeps its own mobile
+// and email rules. These cases prove those rules judge a value the same way as the shared validators the app uses.
+describe("enquiry rules agree with the shared validators", () => {
+  it("imports nothing but zod, so the website can copy the file", () => {
+    const source = readFileSync(join(process.cwd(), "lib", "validation", "enquiry.ts"), "utf8");
+    const imports = [...source.matchAll(/^\s*import\s[^;]*?from\s+["']([^"']+)["']|^\s*import\s+["']([^"']+)["']|\brequire\(\s*["']([^"']+)["']\s*\)|\bimport\(\s*["']([^"']+)["']\s*\)/gm)].map((m) => m[1] ?? m[2] ?? m[3] ?? m[4]);
+    expect(imports).toEqual(["zod"]);
+  });
+
+  const mobiles = [
+    "0412 345 678",
+    "0412345678",
+    "04 1234 5678",
+    "+61 412 345 678",
+    "+61412345678",
+    "61 412 345 678",
+    "61412345678",
+    "+61 (0)412 345 678",
+    "+61 0412 345 678",
+    "610412345678",
+    "(0412) 345 678",
+    "0412-345-678",
+    "0412.345.678",
+    "  0412  345  678  ",
+    "0499 999 999",
+    "07 3000 0000",
+    "0312345678",
+    "+61 7 3000 0000",
+    "1300 123 456",
+    "412 345 678",
+    "0412 345 67",
+    "0412 345 6789",
+    "00412 345 678",
+    "+610 0412 345 678",
+    "++61412345678",
+    "+1 415 555 0100",
+    "+64 21 123 4567",
+    "0512 345 678",
+    "call me",
+    "04123x5678",
+    "0412/345/678",
+    "0412_345_678",
+  ];
+
+  it.each(mobiles)("judges the mobile %s the same way", (given) => {
+    const shared = optionalAuMobile.safeParse(given);
+    const enquiry = parse({ mobile: given });
+    expect(normaliseMobile(given)).toBe(normaliseAuMobile(given));
+    expect(enquiry.success).toBe(shared.success);
+    if (enquiry.success && shared.success) expect(enquiry.data.mobile).toBe(shared.data);
+  });
+
+  it("treats an empty mobile as no mobile in both", () => {
+    for (const given of ["", "   "]) {
+      expect(optionalAuMobile.parse(given)).toBe("");
+      expect(good({ mobile: given }).mobile).toBeUndefined();
+    }
+  });
+
+  const emails = [
+    "rowan@example.com",
+    "  Rowan.Example@Example.COM ",
+    "rowan+home@example.com.au",
+    "r.o-w_an@sub.example.co",
+    "rowan@example.studio",
+    "o'brien@example.com",
+    `${"a".repeat(64)}@example.com`,
+    `${"a".repeat(243)}@example.com`,
+    "",
+    "   ",
+    "rowan",
+    "rowan@",
+    "@example.com",
+    "rowan@example",
+    "rowan example@example.com",
+    "rowan@exa mple.com",
+    "rowan@@example.com",
+    "rowan@example..com",
+    ".rowan@example.com",
+    "rowan.@example.com",
+    "rowan@-example.com",
+    "rowan@example.com.",
+    "rowan@example.c",
+    "Rowan Example <rowan@example.com>",
+    "rowan@example.com, sam@example.com",
+    "mailto:rowan@example.com",
+    `${"a".repeat(250)}@example.com`,
+  ];
+
+  it.each(emails)("judges the email %j the same way", (given) => {
+    const shared = sharedEmail.safeParse(given);
+    const enquiry = parse({ email: given });
+    expect(enquiry.success).toBe(shared.success);
+    if (enquiry.success && shared.success) expect(enquiry.data.email).toBe(shared.data);
   });
 });

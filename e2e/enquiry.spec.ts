@@ -85,7 +85,12 @@ test("enquiry: a signed website enquiry becomes one lead, with emails, an inbox 
   const thanks = mailTo(enquirer.email)[0];
   expect(thanks.subject).toBe("Thank You for Your Enquiry, Quinn");
   expect(thanks.text).toContain("Thank you for getting in touch with E2E Studio.");
-  expect(thanks.text).toContain("You received this email because you sent an enquiry through the E2E Studio website.");
+  // The footer is added once by the shared sender: who sent it and why, with no unsubscribe link on a service message.
+  expect(thanks.text).toContain("\n--\nSent by ");
+  expect(thanks.text).toContain("You are receiving this because you sent E2E Studio an enquiry.");
+  expect(thanks.text.match(/You are receiving this because/g)).toHaveLength(1);
+  expect(thanks.text).not.toContain("You received this email because");
+  expect(thanks.text).not.toContain("Unsubscribe");
   expect(/[\u2013\u2014]/.test(thanks.text)).toBe(false);
 
   // The studio admin is told once, with a link to the lead, and a reply goes to the person who enquired.
@@ -95,6 +100,7 @@ test("enquiry: a signed website enquiry becomes one lead, with emails, an inbox 
   expect(notice.replyTo).toBe(enquirer.email);
   expect(notice.text).toContain(message);
   expect(notice.text).not.toContain("<p>");
+  expect(notice.text).toContain("You are receiving this because you are a studio admin at E2E Studio and a new enquiry arrived through its website.");
   const leadPath = notice.text.match(/\/leads\/[0-9a-f-]{36}/)?.[0];
   expect(leadPath).toBeTruthy();
   // A designer in the same studio is not emailed about enquiries.

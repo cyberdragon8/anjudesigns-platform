@@ -3,11 +3,12 @@ import { budgetRangeLabel, projectTypeLabel, timingLabel, type Enquiry } from "@
 import { button, escapeHtml, layout, note, para, quote, sendEmail } from "./index";
 
 // Emails for an enquiry from the studio's website. A failed email never undoes the lead that was saved.
+// sendEmail adds the footer that names the sender and says why the person is receiving it, from the kind.
 
 const firstName = (name: string) => name.split(" ")[0] || "there";
 
 /** Tells a studio admin about a new enquiry. Replying goes straight to the person who enquired. */
-export async function sendEnquiryNotice(input: { to: string; adminName: string; studioName: string; enquiry: Enquiry; link: string }): Promise<boolean> {
+export async function sendEnquiryNotice(input: { studioId: string; leadId: string; to: string; adminName: string; studioName: string; enquiry: Enquiry; link: string }): Promise<boolean> {
   const e = input.enquiry;
   const facts = [
     `Email: ${e.email}`,
@@ -20,6 +21,9 @@ export async function sendEnquiryNotice(input: { to: string; adminName: string; 
   const lead = `${e.fullName} sent an enquiry through the ${input.studioName} website. It has been added to your leads.`;
   try {
     await sendEmail({
+      kind: "enquiry_notice",
+      studioId: input.studioId,
+      related: { type: "lead", id: input.leadId },
       to: input.to,
       replyTo: e.email,
       subject: `New Enquiry From ${e.fullName}`,
@@ -38,23 +42,25 @@ export async function sendEnquiryNotice(input: { to: string; adminName: string; 
 }
 
 /** A short thank you to the person who enquired, in the studio's name. */
-export async function sendEnquiryAcknowledgement(input: { to: string; name: string; studioName: string; replyTo?: string | null }): Promise<boolean> {
+export async function sendEnquiryAcknowledgement(input: { studioId: string; leadId: string; to: string; name: string; studioName: string; replyTo?: string | null }): Promise<boolean> {
   const first = firstName(input.name);
   const thanks = `Thank you for getting in touch with ${input.studioName}. Your enquiry has arrived safely and we are looking forward to hearing more about your home.`;
   const next = "We will read it through and be in touch soon to talk about what you have in mind.";
   const reply = input.replyTo ? "If anything else comes to mind before then, just reply to this email." : null;
-  const reason = `You received this email because you sent an enquiry through the ${input.studioName} website.`;
   try {
     await sendEmail({
+      kind: "enquiry_acknowledgement",
+      studioId: input.studioId,
+      related: { type: "lead", id: input.leadId },
       to: input.to,
       fromName: input.studioName,
       replyTo: input.replyTo ?? undefined,
       subject: `Thank You for Your Enquiry, ${first}`,
-      text: [`Hi ${first},`, thanks, next, reply, `Warm regards,\n${input.studioName}`, reason].filter(Boolean).join("\n\n"),
+      text: [`Hi ${first},`, thanks, next, reply, `Warm regards,\n${input.studioName}`].filter(Boolean).join("\n\n"),
       html: layout(
         "Thank You for Getting in Touch",
         `${para(`Hi ${escapeHtml(first)},`)}${para(escapeHtml(thanks))}${para(escapeHtml(next))}${reply ? para(escapeHtml(reply)) : ""}${para(`Warm regards,<br>${escapeHtml(input.studioName)}`, true)}`,
-        { eyebrow: input.studioName, preheader: "Your enquiry has arrived safely.", reason },
+        { eyebrow: input.studioName, preheader: "Your enquiry has arrived safely." },
       ),
     });
     return true;

@@ -5,6 +5,7 @@ import { db } from "@/lib/db";
 import { audit } from "@/lib/db/audit";
 import { auditLog, leads, memberships, studioProposalSettings, studios, users } from "@/lib/db/schema";
 import { sendEnquiryAcknowledgement, sendEnquiryNotice } from "@/lib/email/enquiry";
+import { recordConsent } from "@/lib/email/preferences";
 import type { Enquiry } from "@/lib/validation/enquiry";
 import { ENQUIRY_ACTION, enquiryLeadValues, enquiryMeta, enquiryOriginFrom, pickEnquiryStudio, type EnquiryOrigin } from "./enquiry";
 
@@ -48,9 +49,22 @@ export async function saveEnquiry(studio: EnquiryStudio, enquiry: Enquiry, recei
   return { created, leadId: values.id };
 }
 
-/** Emails every studio admin about the new lead, and thanks the person who enquired. Never throws. */
+/** The words the enquirer agreed to on the form, kept with where their consent came from. */
+export const ENQUIRY_CONSENT_DETAIL = "Agreed to be contacted about their enquiry on the website enquiry form.";
+
+/**
+ * Notes that the person ticked the box on the enquiry form, against their email address. The form cannot be sent
+ * without it, so every saved enquiry has it. Never throws: a missed note must not stop the lead or its emails.
+ */
+export async function recordEnquiryConsent(studioId: string, enquiry: Pick<Enquiry, "email" | "consent">): Promise<void> {
+  if (enquiry.consent !== true) return;
+  await recordConsent({ studioId, address: enquiry.email, source: "enquiry_form", detail: ENQUIRY_CONSENT_DETAIL }).catch((error: Error) => console.error("Recording where consent came from failed", error.message));
+}
+
+/** Notes the enquirer's consent, emails every studio admin about the new lead, and thanks the person who enquired. Never throws. */
 export async function notifyEnquiry(input: { studio: EnquiryStudio; enquiry: Enquiry; leadId: string; origin: string }): Promise<void> {
   const { studio, enquiry } = input;
+  await recordEnquiryConsent(studio.id, enquiry);
   try {
     const [admins, [settings]] = await Promise.all([
       db
@@ -65,8 +79,8 @@ export async function notifyEnquiry(input: { studio: EnquiryStudio; enquiry: Enq
     const studioEmail = settings?.studio?.email?.trim() ?? "";
     const replyTo = z.email().safeParse(studioEmail).success ? studioEmail : null;
     await Promise.all([
-      ...admins.map((admin) => sendEnquiryNotice({ to: admin.email, adminName: admin.name, studioName: studio.name, enquiry, link })),
-      sendEnquiryAcknowledgement({ to: enquiry.email, name: enquiry.fullName, studioName: studio.name, replyTo }),
+      ...admins.map((admin) => sendEnquiryNotice({ studioId: studio.id, leadId: input.leadId, to: admin.email, adminName: admin.name, studioName: studio.name, enquiry, link })),
+      sendEnquiryAcknowledgement({ studioId: studio.id, leadId: input.leadId, to: enquiry.email, name: enquiry.fullName, studioName: studio.name, replyTo }),
     ]);
   } catch (error) {
     console.error("Enquiry emails failed", error);
