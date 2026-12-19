@@ -323,6 +323,10 @@
 .workspace [data-slot="empty-icon"] { display: none; }
 .workspace [data-slot="empty-title"] { font-family: var(--font-sans); font-size: 0.9375rem; font-weight: 500; line-height: 1.4; letter-spacing: 0; }
 .workspace [data-slot="empty-text"] { margin-top: 0.125rem; font-size: 0.875rem; line-height: 1.5; }
+@media (pointer: fine) {
+  /* Fields are one height, a little lower than elsewhere, so forms that open in a page stay compact. */
+  .workspace :is(input, select)[class~="h-11"] { height: 2.5rem; font-size: 0.875rem; }
+}
 @media (min-width: 641px) {
   /* Column headers stay under the project navigation while a long table scrolls. */
   .workspace .panel thead th { position: sticky; top: calc(var(--tabs-top) + var(--tabs-h) + 1px); z-index: 1; }
