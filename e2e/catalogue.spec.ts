@@ -122,7 +122,7 @@ test("suppliers list: rows open inline with contact, pricing, catalogue and acce
   await row.getByRole("button", { name: `Actions for ${name}` }).click();
   const menu = page.getByRole("menu", { name: `Actions for ${name}` });
   await expect(menu).toBeVisible();
-  await menu.press("Escape");
+  await page.keyboard.press("Escape");
   await expect(menu).toBeHidden();
   await row.getByRole("button", { name: `Edit Lead time for ${name}` }).click();
   await page.keyboard.press("Escape");
@@ -142,17 +142,17 @@ test("suppliers list: rows open inline with contact, pricing, catalogue and acce
   await expect(detail).toContainText("Free over $500");
   await expect(detail).toContainText("Coco");
   await expect(detail).toContainText("35% off");
-  await expect(detail.getByRole("link", { name: /in the catalogue/ })).toHaveAttribute("href", `/catalogue?supplier=${supplierId}`);
+  await expect(detail.getByRole("link", { name: /view in catalogue/ })).toHaveAttribute("href", `/catalogue?supplier=${supplierId}`);
   await expect(detail.getByRole("link", { name: "Open Full Page" })).toHaveAttribute("href", `/suppliers/${supplierId}`);
   await expect(detail.getByRole("button", { name: "Import Now" })).toBeDisabled();
 
   // The order email is set right there, and the row's health clears.
-  await detail.getByRole("button", { name: `Edit Order email for ${name}` }).click();
-  await detail.getByLabel(`Order email for ${name}`).fill("orders@");
-  await detail.getByLabel(`Order email for ${name}`).press("Enter");
-  await expect(detail.getByText("Enter an email address like name@example.com")).toBeVisible();
-  await detail.getByLabel(`Order email for ${name}`).fill("Orders@Inline.example.com");
-  await detail.getByLabel(`Order email for ${name}`).press("Enter");
+  const addEmail = detail.getByRole("form", { name: `Add an order email for ${name}` });
+  await addEmail.getByLabel(`Order email for ${name}`).fill("orders@");
+  await addEmail.getByRole("button", { name: "Save" }).click();
+  await expect(addEmail.getByText("Enter an email address like name@example.com")).toBeVisible();
+  await addEmail.getByLabel(`Order email for ${name}`).fill("Orders@Inline.example.com");
+  await addEmail.getByRole("button", { name: "Save" }).click();
   await expect(text(page, "Order email saved")).toBeVisible();
   await expect(detail).toContainText("orders@inline.example.com");
   await expect(row).toContainText("Ready");

@@ -1,7 +1,7 @@
 "use client";
 
 import { Menu } from "@base-ui/react/menu";
-import { ArrowUpRight, Check, ChevronRight, Clock, Ellipsis, Package, Pause, Pencil, Play, RefreshCw, Search, TriangleAlert, X } from "lucide-react";
+import { ArrowUpRight, BadgePercent, Check, ChevronRight, Ellipsis, KeyRound, Mail, Package, Pause, Pencil, Play, RefreshCw, Search, TriangleAlert, X } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useId, useMemo, useRef, useState, useTransition, type FormEvent, type ReactNode } from "react";
@@ -9,6 +9,7 @@ import { toast } from "sonner";
 import { saveOrderEmails, startImport, updateSupplierQuick } from "@/app/(app)/suppliers/actions";
 import { FormError, genericFailure } from "@/components/form/field";
 import { isActiveRun, runResult, type RunStatus } from "@/components/suppliers/run-result";
+import { GoodText, ProblemText, RunStatusText, StatusTag } from "@/components/suppliers/status-text";
 import { Autocomplete } from "@/components/ui/autocomplete";
 import { Button } from "@/components/ui/button";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
@@ -173,39 +174,40 @@ function InlineEdit({
   );
 }
 
-/** The slim row of figures above the list. Counts follow the list, so a change made here shows straight away. */
+/** Four equal tiles above the list: a label, one figure, one short line. Counts follow the list, so a change made here shows straight away. */
 function Figures({ rows, week, onShowAttention }: { rows: SupplierRowData[]; week: { added: number; priceChanges: number }; onShowAttention: () => void }) {
   const inUse = rows.filter((s) => s.active).length;
   const products = rows.reduce((sum, s) => sum + s.products, 0);
   const attention = rows.filter((s) => problemsOf(s).length).length;
   const n = (v: number) => v.toLocaleString("en-AU");
-  const small = "ml-1 text-[13px] font-normal text-muted-foreground";
+  const tiles: { label: string; value: string; note: string; tone?: string }[] = [
+    { label: "In Use", value: n(inUse), note: `of ${n(rows.length)} ${rows.length === 1 ? "supplier" : "suppliers"}` },
+    { label: "Products", value: n(products), note: "across all suppliers" },
+    { label: "This Week", value: n(week.added), note: `new ${week.added === 1 ? "product" : "products"}, ${n(week.priceChanges)} ${week.priceChanges === 1 ? "price change" : "price changes"}` },
+    attention
+      ? { label: "Needs Attention", value: n(attention), note: attention === 1 ? "supplier to fix" : "suppliers to fix", tone: "text-clay" }
+      : { label: "Needs Attention", value: "0", note: "All good", tone: "text-sage" },
+  ];
   return (
-    <dl className="mb-5 grid grid-cols-2 gap-px overflow-hidden rounded-xl bg-border/70 shadow-[var(--shadow-soft)] ring-1 ring-foreground/[0.06] @2xl:grid-cols-[1fr_1fr_1.7fr_1fr]">
-      <div className="bg-card px-4 py-2.5">
-        <dt className="text-xs text-muted-foreground">In Use</dt>
-        <dd className="mt-0.5 text-[17px] font-medium leading-6">
-          {n(inUse)}
-          <span className={small}>of {n(rows.length)}</span>
-        </dd>
-      </div>
-      <div className="bg-card px-4 py-2.5">
-        <dt className="text-xs text-muted-foreground">Products</dt>
-        <dd className="mt-0.5 text-[17px] font-medium leading-6">{n(products)}</dd>
-      </div>
-      <div className="bg-card px-4 py-2.5 @max-2xl:order-last @max-2xl:col-span-2">
-        <dt className="text-xs text-muted-foreground">Last 7 Days</dt>
-        <dd className="mt-0.5 truncate text-[17px] font-medium leading-6">
-          {n(week.added)}
-          <span className={small}>new {week.added === 1 ? "product" : "products"},</span> {n(week.priceChanges)}
-          <span className={small}>{week.priceChanges === 1 ? "price change" : "price changes"}</span>
-        </dd>
-      </div>
-      <div className={cn("relative bg-card px-4 py-2.5", attention && "transition-colors hover:bg-muted/40")}>
-        <dt className="text-xs text-muted-foreground">Needs Attention</dt>
-        <dd className={cn("mt-0.5 text-[17px] font-medium leading-6", attention ? "text-destructive" : "text-muted-foreground")}>{attention ? n(attention) : "None"}</dd>
-        {attention ? <button type="button" onClick={onShowAttention} aria-label={attention === 1 ? "Show the supplier that needs attention" : `Show the ${attention} suppliers that need attention`} className="absolute inset-0 focus-visible:outline-offset-[-2px]" /> : null}
-      </div>
+    <dl className="mb-5 grid grid-cols-2 gap-px overflow-hidden rounded-xl bg-border/70 shadow-[var(--shadow-soft)] ring-1 ring-foreground/[0.06] @2xl:grid-cols-4">
+      {tiles.map((t, i) => {
+        const button = i === 3 && attention > 0;
+        return (
+          <div key={t.label} className={cn("relative flex min-w-0 flex-col bg-card px-4 py-3", button && "transition-colors hover:bg-muted/40")}>
+            <dt className="text-xs text-muted-foreground">{t.label}</dt>
+            <dd className={cn("mt-1 font-heading text-[1.6rem] leading-none", t.tone)}>{t.value}</dd>
+            <dd className="mt-1.5 text-[12.5px] leading-4 text-muted-foreground @2xl:truncate">{t.note}</dd>
+            {button ? (
+              <button
+                type="button"
+                onClick={onShowAttention}
+                aria-label={attention === 1 ? "Show the supplier that needs attention" : `Show the ${attention} suppliers that need attention`}
+                className="absolute inset-0 focus-visible:outline-offset-[-2px]"
+              />
+            ) : null}
+          </div>
+        );
+      })}
     </dl>
   );
 }
@@ -316,45 +318,107 @@ type SaveFn = (s: SupplierRowData, patch: { defaultDiscount?: string; leadTimeDa
 
 const leadTimeText = (days: number | null) => (days == null ? "Not set" : `${days} ${days === 1 ? "day" : "days"}`);
 
-/** How the last import went, as quiet text with a small icon in the same colour. */
-function ImportResult({ status, when }: { status: RunStatus; when: string }) {
-  const label = runResult[status].label;
-  const look: Record<RunStatus, { icon: typeof Check; tone: string; spin?: boolean; showLabel: boolean }> = {
-    succeeded: { icon: Check, tone: "text-muted-foreground", showLabel: false },
-    partial: { icon: TriangleAlert, tone: "text-ochre", showLabel: true },
-    failed: { icon: TriangleAlert, tone: "text-clay", showLabel: true },
-    running: { icon: RefreshCw, tone: "text-muted-foreground", spin: true, showLabel: true },
-    queued: { icon: Clock, tone: "text-muted-foreground", showLabel: true },
-  };
-  const { icon: Icon, tone, spin, showLabel } = look[status];
-  return (
-    <span className="inline-flex min-w-0 items-center gap-1.5 whitespace-nowrap text-[13.5px] leading-5">
-      <Icon aria-hidden className={cn(quietIcon, tone, spin && "animate-spin motion-reduce:animate-none")} />
-      {showLabel ? <span className={cn("font-medium", tone)}>{label}</span> : <span className="sr-only">{label},</span>}
-      <span className={cn(showLabel && "text-muted-foreground")}>{when}</span>
-    </span>
-  );
-}
+type CardTone = "clay" | "sage" | "ochre" | "slate";
+const cardTones: Record<CardTone, string> = { clay: "bg-clay/12 text-clay", sage: "bg-sage/12 text-sage", ochre: "bg-ochre/12 text-ochre", slate: "bg-slate/12 text-slate" };
 
-/** A small headed group inside an open supplier. */
-function Group({ title, children, className }: { title: string; children: ReactNode; className?: string }) {
+/** One of the cards inside an open supplier: a header with its icon, then its facts, then an optional footer. */
+function Card({ title, icon: Icon, tone, children, footer }: { title: string; icon: typeof Check; tone: CardTone; children: ReactNode; footer?: ReactNode }) {
   const id = useId();
   return (
-    <section aria-labelledby={id} className={cn("min-w-0", className)}>
-      <h3 id={id} className="mb-2 font-sans text-[0.68rem] font-semibold uppercase tracking-[0.12em] text-muted-foreground">
-        {title}
-      </h3>
-      <dl className="grid gap-2.5 text-sm">{children}</dl>
+    <section aria-labelledby={id} className="flex min-w-0 flex-col rounded-xl bg-card shadow-[var(--shadow-soft)] ring-1 ring-foreground/[0.07]">
+      <header className="flex items-center gap-2.5 px-4 pb-2 pt-4">
+        <span aria-hidden className={cn("flex size-7 shrink-0 items-center justify-center rounded-md", cardTones[tone])}>
+          <Icon className="size-3.5" strokeWidth={1.8} />
+        </span>
+        <h3 id={id} className="font-sans text-[14px] font-medium leading-5 tracking-normal">
+          {title}
+        </h3>
+      </header>
+      <div className="flex flex-1 flex-col px-4 pb-2">{children}</div>
+      {footer ? <div className="flex flex-wrap items-center gap-x-3 gap-y-2 border-t border-border/70 px-4 py-3">{footer}</div> : null}
     </section>
   );
 }
 
-function Item({ label, children }: { label: string; children: ReactNode }) {
+/** Label on the left, value on the right, with a hairline between rows. */
+function Facts({ children }: { children: ReactNode }) {
+  return <dl className="divide-y divide-border/70 text-[13.5px]">{children}</dl>;
+}
+
+function Fact({ label, children }: { label: string; children: ReactNode }) {
   return (
-    <div className="grid min-w-0 gap-0.5">
-      <dt className="text-[12.5px] text-muted-foreground">{label}</dt>
-      <dd className="min-w-0 break-words">{children}</dd>
+    <div className="flex min-h-10 items-center justify-between gap-4 py-1.5">
+      <dt className="shrink-0 text-muted-foreground">{label}</dt>
+      <dd className="min-w-0 flex-1 text-right font-medium [&>button]:-mr-1.5">{children}</dd>
     </div>
+  );
+}
+
+/** A large figure at the top of a card, such as the discount or the product count. */
+function Figure({ value, unit }: { value: string; unit: ReactNode }) {
+  return (
+    <p className="flex items-baseline gap-2 pb-3 pt-1">
+      <span className="font-heading text-[2.1rem] leading-none">{value}</span>
+      <span className="text-[13px] text-muted-foreground">{unit}</span>
+    </p>
+  );
+}
+
+/** The missing order email, added right where the warning is. */
+function AddOrderEmail({ s, onSaveEmail }: { s: SupplierRowData; onSaveEmail: (s: SupplierRowData, email: string) => Promise<boolean> }) {
+  const [value, setValue] = useState("");
+  const [error, setError] = useState<string | null>(null);
+  const [pending, startTransition] = useTransition();
+  const id = useId();
+  const submit = (e: FormEvent) => {
+    e.preventDefault();
+    const v = value.trim();
+    const problem = v ? problemWith("orderEmail", v) : "Enter an email address like name@example.com";
+    setError(problem);
+    if (problem) return;
+    startTransition(async () => {
+      if (await onSaveEmail(s, v)) setValue("");
+    });
+  };
+  return (
+    <form onSubmit={submit} noValidate aria-label={`Add an order email for ${s.name}`} className="mb-2 rounded-lg bg-clay/10 p-3">
+      <p className="flex items-start gap-1.5 text-[13px] font-medium leading-snug text-clay">
+        <TriangleAlert aria-hidden className={cn(quietIcon, "mt-0.5")} />
+        No order email. Stock checks and orders have nowhere to go.
+      </p>
+      <label htmlFor={id} className="sr-only">
+        Order email for {s.name}
+      </label>
+      <div className="mt-2.5 flex gap-2">
+        <Input
+          id={id}
+          type="email"
+          inputMode="email"
+          autoComplete="off"
+          autoCapitalize="none"
+          spellCheck={false}
+          maxLength={254}
+          placeholder="orders@example.com"
+          value={value}
+          disabled={pending}
+          aria-invalid={error ? true : undefined}
+          aria-describedby={error ? `${id}-error` : undefined}
+          onChange={(e) => {
+            setValue(e.target.value);
+            if (error) setError(null);
+          }}
+          className="h-8 min-w-0 flex-1 rounded-md bg-card text-[13px] pointer-coarse:h-11"
+        />
+        <Button type="submit" size="sm" disabled={pending} className="shrink-0 pointer-coarse:h-11">
+          {pending ? "Saving" : "Save"}
+        </Button>
+      </div>
+      {error ? (
+        <p id={`${id}-error`} role="alert" className="mt-1.5 text-[13px] font-medium text-destructive">
+          {error}
+        </p>
+      ) : null}
+    </form>
   );
 }
 
@@ -373,143 +437,135 @@ function SupplierDetail({
   onImport: (s: SupplierRowData) => void;
 }) {
   const running = s.lastRun ? isActiveRun(s.lastRun.status) : false;
-  const link = "underline decoration-foreground/30 underline-offset-4 hover:decoration-foreground";
+  const link = "underline decoration-foreground/25 underline-offset-4 hover:decoration-foreground";
+  const muted = "font-normal text-muted-foreground";
   const toggle = () => void onSave(s, { active: !s.active }, { active: !s.active }, s.active ? `${s.name} is paused` : `${s.name} is back in use`);
 
   return (
-    <div className="px-4 pb-4 pt-1 sm:px-5 @4xl:px-5 @4xl:pb-5 @4xl:pt-4">
-      <div className="grid gap-x-8 gap-y-6 @3xl:grid-cols-3">
-        {/* On a phone the groups stack in reading order; from the 48rem container up, Access sits under Contact. */}
-        <div className="contents @3xl:grid @3xl:content-start @3xl:gap-6">
-          <Group title="Contact">
-            <Item label="Order Email">
-              <InlineEdit
-                kind="email"
-                label={`Order email for ${s.name}`}
-                display={s.orderEmail ?? "Add an email"}
-                value={s.orderEmail ?? ""}
-                muted={!s.orderEmail}
-                check={(v) => (v ? problemWith("orderEmail", v) : "Enter an email address like name@example.com")}
-                onSave={(v) => onSaveEmail(s, v)}
-              />
-              {!s.orderEmail ? (
-                <p className="mt-1 flex items-start gap-1.5 text-[13px] leading-snug text-clay">
-                  <TriangleAlert aria-hidden className={cn(quietIcon, "mt-0.5")} />
-                  Stock checks and orders have nowhere to go until this is added.
-                </p>
-              ) : null}
-            </Item>
-            {s.contactName ? <Item label="Contact Person">{s.contactName}</Item> : null}
-            {s.phone ? (
-              <Item label="Phone">
+    <div className="p-4 sm:p-6">
+      <div className={cn("grid gap-4", s.access ? "@3xl:grid-cols-2 @[78rem]:grid-cols-4" : "@3xl:grid-cols-3")}>
+        <Card title="Contact" icon={Mail} tone="slate">
+          {!s.orderEmail ? <AddOrderEmail s={s} onSaveEmail={onSaveEmail} /> : null}
+          <Facts>
+            {s.orderEmail ? (
+              <Fact label="Order Email">
+                <InlineEdit
+                  kind="email"
+                  label={`Order email for ${s.name}`}
+                  display={s.orderEmail}
+                  value={s.orderEmail}
+                  check={(v) => (v ? problemWith("orderEmail", v) : "Enter an email address like name@example.com")}
+                  onSave={(v) => onSaveEmail(s, v)}
+                />
+              </Fact>
+            ) : null}
+            <Fact label="Contact">{s.contactName ?? <span className={muted}>Not saved</span>}</Fact>
+            <Fact label="Phone">
+              {s.phone ? (
                 <a href={`tel:${s.phone.replace(/[^\d+]/g, "")}`} className={link}>
                   {s.phone}
                 </a>
-              </Item>
-            ) : null}
-            <Item label="Website">
+              ) : (
+                <span className={muted}>Not saved</span>
+              )}
+            </Fact>
+            <Fact label="Website">
               {s.website ? (
-                <a href={s.website} target="_blank" rel="noreferrer" className={cn(link, "inline-flex items-center gap-1")}>
-                  {domain(s.website)}
+                <a href={s.website} target="_blank" rel="noreferrer" className={cn(link, "inline-flex max-w-full items-center gap-1")}>
+                  <span className="truncate">{domain(s.website)}</span>
                   <ArrowUpRight aria-hidden className={cn(quietIcon, "text-muted-foreground")} />
                 </a>
               ) : (
-                <span className="text-muted-foreground">None saved</span>
+                <span className={muted}>Not saved</span>
               )}
-            </Item>
-          </Group>
-          {s.access ? (
-            <Group title="Access" className="order-last @3xl:order-none">
-              <Item label="Trade Login">
+            </Fact>
+          </Facts>
+        </Card>
+
+        <Card title="Pricing" icon={BadgePercent} tone="ochre">
+          <Figure value={s.discount === "0" ? "0%" : `${s.discount}%`} unit={s.discount === "0" ? "No trade discount" : "off retail"} />
+          <Facts>
+            {s.rules.map((r) => (
+              <Fact key={r.id} label={`${r.matchValue} ${r.matchType === "brand" ? "brand" : "category"}`}>
+                {r.discount}% off
+              </Fact>
+            ))}
+            {s.rules.length ? null : <Fact label="Rules">None</Fact>}
+            <Fact label="Freight">{s.freightNote ? <span className="line-clamp-2">{s.freightNote}</span> : <span className={muted}>Not recorded</span>}</Fact>
+            <Fact label="Lead Time">
+              <InlineEdit
+                label={`Lead time for ${s.name}`}
+                display={leadTimeText(s.leadTimeDays)}
+                value={s.leadTimeDays == null ? "" : String(s.leadTimeDays)}
+                suffix="days"
+                muted={s.leadTimeDays == null}
+                check={(v) => problemWith("leadTimeDays", v)}
+                onSave={(v) => onSave(s, { leadTimeDays: v }, { leadTimeDays: v === "" ? null : Number(v) }, "Lead time saved")}
+              />
+            </Fact>
+          </Facts>
+        </Card>
+
+        <Card
+          title="Catalogue"
+          icon={Package}
+          tone="sage"
+          footer={
+            <>
+              <Button type="button" size="sm" variant="outline" disabled={!s.canImport || running || importing} onClick={() => onImport(s)} className="pointer-coarse:h-11">
+                <RefreshCw aria-hidden className={cn("size-3.5", (running || importing) && "animate-spin motion-reduce:animate-none")} />
+                {running || importing ? "Import Running" : "Import Now"}
+              </Button>
+              {!s.canImport ? <span className="text-[12.5px] text-muted-foreground">Set up importing on the full page first</span> : null}
+            </>
+          }
+        >
+          <Figure
+            value={s.products.toLocaleString("en-AU")}
+            unit={
+              <Link href={`/catalogue?supplier=${s.id}`} className={cn(link, "inline-flex items-center gap-0.5")}>
+                {s.products === 1 ? "product" : "products"}, view in catalogue
+                <ArrowUpRight aria-hidden className={quietIcon} />
+              </Link>
+            }
+          />
+          <Facts>
+            <Fact label="Last Import">{s.lastRun ? <RunStatusText status={s.lastRun.status} when={s.lastRun.when} /> : <span className={muted}>{s.canImport ? "Not run yet" : "Manual only"}</span>}</Fact>
+            {s.lastRun ? <Fact label="Result">{s.lastRun.detail}</Fact> : null}
+            <Fact label="Schedule">{s.canImport ? scheduleText[s.schedule] : <span className={muted}>Not set up</span>}</Fact>
+          </Facts>
+        </Card>
+
+        {s.access ? (
+          <Card title="Access" icon={KeyRound} tone="slate">
+            <Facts>
+              <Fact label="Trade Login">
                 {s.access.loginSaved ? (
-                  "Saved"
+                  <GoodText>Saved</GoodText>
                 ) : s.loginNeeded ? (
-                  <span className="inline-flex items-center gap-1.5 text-clay">
-                    <TriangleAlert aria-hidden className={quietIcon} />
-                    Needed, none saved
-                  </span>
+                  <ProblemText>Needed</ProblemText>
                 ) : (
-                  <span className="text-muted-foreground">None saved</span>
+                  <span className={muted}>Not needed</span>
                 )}
-              </Item>
-              <Item label="How the Site Is Read">{s.access.reads ?? <span className="text-muted-foreground">Not set up</span>}</Item>
-              <Item label="Proxy">{s.access.proxy}</Item>
-            </Group>
-          ) : null}
-        </div>
-
-        <Group title="Pricing">
-          <Item label="Default Discount">{s.discount === "0" ? <span className="text-muted-foreground">None, full retail price</span> : `${s.discount}% off retail`}</Item>
-          <Item label="Brand and Category Rules">
-            {s.rules.length ? (
-              <ul className="grid max-w-72 gap-1">
-                {s.rules.map((r) => (
-                  <li key={r.id} className="flex items-baseline justify-between gap-3">
-                    <span className="min-w-0 truncate">
-                      {r.matchValue}
-                      <span className="text-muted-foreground"> {r.matchType === "brand" ? "brand" : "category"}</span>
-                    </span>
-                    <span className="shrink-0 whitespace-nowrap">{r.discount}% off</span>
-                  </li>
-                ))}
-              </ul>
-            ) : (
-              <span className="text-muted-foreground">None. Everything gets the default discount.</span>
-            )}
-          </Item>
-          <Item label="Freight">{s.freightNote ? <span className="whitespace-pre-line">{s.freightNote}</span> : <span className="text-muted-foreground">Not recorded</span>}</Item>
-          <Item label="Lead Time">
-            <InlineEdit
-              label={`Lead time for ${s.name}`}
-              display={leadTimeText(s.leadTimeDays)}
-              value={s.leadTimeDays == null ? "" : String(s.leadTimeDays)}
-              suffix="days"
-              muted={s.leadTimeDays == null}
-              check={(v) => problemWith("leadTimeDays", v)}
-              onSave={(v) => onSave(s, { leadTimeDays: v }, { leadTimeDays: v === "" ? null : Number(v) }, "Lead time saved")}
-            />
-          </Item>
-        </Group>
-
-        <Group title="Catalogue">
-          <Item label="Products">
-            <Link href={`/catalogue?supplier=${s.id}`} className={cn(link, "inline-flex items-center gap-1")}>
-              {s.products === 1 ? "1 product" : `${s.products.toLocaleString("en-AU")} products`} in the catalogue
-              <ArrowUpRight aria-hidden className={cn(quietIcon, "text-muted-foreground")} />
-            </Link>
-          </Item>
-          <Item label="Last Import">
-            {s.lastRun ? (
-              <>
-                <ImportResult status={s.lastRun.status} when={s.lastRun.at} />
-                <span className="block text-[13px] text-muted-foreground">
-                  {s.lastRun.detail}. {s.lastRun.byHand ? "Started by hand." : "Started on schedule."}
-                </span>
-              </>
-            ) : (
-              <span className="text-muted-foreground">{s.canImport ? "Not run yet" : "No website import. Products come from price lists or are added by hand."}</span>
-            )}
-          </Item>
-          <Item label="Import Schedule">{s.canImport ? scheduleText[s.schedule] : <span className="text-muted-foreground">Not set up</span>}</Item>
-          <div className="pt-1">
-            <Button type="button" size="sm" variant="outline" disabled={!s.canImport || running || importing} onClick={() => onImport(s)} className="pointer-coarse:h-11">
-              <RefreshCw aria-hidden className={cn("size-3.5", (running || importing) && "animate-spin motion-reduce:animate-none")} />
-              {running || importing ? "Import Running" : "Import Now"}
-            </Button>
-            {!s.canImport ? <p className="mt-1.5 text-[13px] text-muted-foreground">Set up importing on the full page first.</p> : null}
-          </div>
-        </Group>
+              </Fact>
+              <Fact label="Reads">{s.access.reads ?? <span className={muted}>Not set up</span>}</Fact>
+              <Fact label="Proxy">{s.access.proxy}</Fact>
+            </Facts>
+          </Card>
+        ) : null}
       </div>
 
-      <div className="mt-5 flex flex-wrap items-center gap-2.5 border-t border-border/70 pt-4">
-        <Link href={`/suppliers/${s.id}`} className="inline-flex h-9 items-center gap-1.5 rounded-md bg-primary px-4 text-sm font-medium text-primary-foreground pointer-coarse:h-11">
-          Open Full Page
-          <ArrowUpRight aria-hidden className="size-4" />
-        </Link>
-        <Button type="button" variant="outline" size="sm" onClick={toggle} className="h-9 pointer-coarse:h-11">
+      <div className="mt-5 flex flex-wrap items-center justify-end gap-2.5">
+        <Button type="button" variant="ghost" size="sm" onClick={toggle} className="h-9 text-muted-foreground pointer-coarse:h-11">
           {s.active ? <Pause aria-hidden className="size-3.5" /> : <Play aria-hidden className="size-3.5" />}
           {s.active ? "Pause Supplier" : "Resume Supplier"}
         </Button>
+        <Link href={`/suppliers/${s.id}`} className="inline-flex h-9 items-center gap-1.5 rounded-md bg-primary px-4 text-sm font-medium text-primary-foreground pointer-coarse:h-11">
+          Open Full Page
+          <span aria-hidden>
+            <ArrowUpRight className="size-4" />
+          </span>
+        </Link>
       </div>
     </div>
   );
@@ -540,6 +596,10 @@ function Row({
   const result = s.lastRun ? runResult[s.lastRun.status] : null;
   const toggle = () => void onSave(s, { active: !s.active }, { active: !s.active }, s.active ? `${s.name} is paused` : `${s.name} is back in use`);
   const detailId = `supplier-detail-${s.id}`;
+  // The open supplier is marked by a line down its left edge, green when all is well and clay when something needs doing.
+  const accent = issues.length
+    ? { card: "@max-4xl:shadow-[inset_3px_0_0_var(--clay)]", cell: "@4xl:shadow-[inset_3px_0_0_var(--clay)]" }
+    : { card: "@max-4xl:shadow-[inset_3px_0_0_var(--sage)]", cell: "@4xl:shadow-[inset_3px_0_0_var(--sage)]" };
   // The panel's contents are built the first time it opens, then kept so closing can animate.
   const [built, setBuilt] = useState(open);
   if (open && !built) setBuilt(true);
@@ -567,14 +627,14 @@ function Row({
         }}
         className={cn(
           "flex cursor-pointer scroll-mt-24 flex-wrap items-start gap-y-3 px-4 py-3.5 outline-none transition-colors focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring sm:px-5 @max-4xl:hover:bg-muted/20 @4xl:table-row @4xl:p-0 @4xl:hover:bg-muted/30",
-          open && "bg-muted/30 @max-4xl:hover:bg-muted/30",
+          open && cn("bg-muted/50 @max-4xl:hover:bg-muted/50 @4xl:hover:bg-muted/50", accent.card),
         )}
       >
-        <td className={cn(cell, "order-1 min-w-0 flex-1 pr-3 @max-4xl:basis-3/5 @4xl:pl-5", open && "@4xl:border-b-transparent")}>
+        <td className={cn(cell, "order-1 min-w-0 flex-1 pr-3 @max-4xl:basis-3/5 @4xl:pl-5", open && cn("@4xl:border-b-transparent", accent.cell))}>
           <span className="flex min-w-0 items-start gap-2">
             <ChevronRight aria-hidden className={cn("mt-0.5 size-4 shrink-0 text-muted-foreground transition-transform duration-200 motion-reduce:transition-none", open && "rotate-90")} />
             <span className="min-w-0">
-              <span title={s.name} className={cn("block truncate text-[14.5px] font-medium leading-5", !s.active && "text-foreground/60")}>
+              <span title={s.name} className={cn("block truncate text-[14.5px] font-medium leading-5", !s.active && "text-foreground/60", open && "font-semibold")}>
                 {s.name}
               </span>
               <span className="block truncate text-[12.5px] leading-5 text-muted-foreground">
@@ -623,7 +683,7 @@ function Row({
         <td data-label="Last Import" className={cn(fact, "order-8", open && "@4xl:border-b-transparent")}>
           {s.lastRun && result ? (
             <span className="block min-w-0" title={`${s.lastRun.byHand ? "Started by hand" : "Started on schedule"}, ${s.lastRun.at}. ${result.label}: ${s.lastRun.detail}. Checks for changes: ${scheduleText[s.schedule].toLowerCase()}.`}>
-              <ImportResult status={s.lastRun.status} when={s.lastRun.when} />
+              <RunStatusText status={s.lastRun.status} when={s.lastRun.when} />
               <span className="mt-0.5 block truncate text-xs leading-4 text-muted-foreground">{s.lastRun.detail}</span>
             </span>
           ) : s.canImport ? (
@@ -643,26 +703,19 @@ function Row({
           {issues.length ? (
             <span className="grid gap-0.5">
               {issues.map((p) => (
-                <span key={p.label} title={p.why} className="inline-flex items-center gap-1.5 whitespace-nowrap text-[13px] font-medium leading-5 text-clay">
-                  <TriangleAlert aria-hidden className={quietIcon} />
+                <ProblemText key={p.label} title={p.why}>
                   {p.label}
-                </span>
+                </ProblemText>
               ))}
             </span>
           ) : (
-            <span className="inline-flex items-center gap-1.5 text-[13px] text-muted-foreground">
-              <Check aria-hidden className={quietIcon} />
-              Ready
-            </span>
+            <GoodText>Ready</GoodText>
           )}
         </td>
 
         <td className={cn(cell, "order-2 shrink-0 self-center @4xl:pr-4", open && "@4xl:border-b-transparent")}>
           <span className="flex items-center justify-end gap-1">
-            <span className="inline-flex items-center gap-1.5 whitespace-nowrap text-[13px] text-muted-foreground">
-              {s.active ? null : <Pause aria-hidden className={quietIcon} />}
-              {s.active ? "In Use" : "Paused"}
-            </span>
+            <StatusTag active={s.active} />
             <DropdownMenu>
               <DropdownMenuTrigger
                 aria-label={`Actions for ${s.name}`}
@@ -696,8 +749,8 @@ function Row({
           </span>
         </td>
       </tr>
-      <tr data-detail className={cn("block @4xl:table-row", open && "bg-muted/30")}>
-        <td colSpan={7} className={cn("block p-0 @4xl:table-cell", open && "@4xl:border-b @4xl:border-border/70")}>
+      <tr data-detail className={cn("block @4xl:table-row", open && cn("bg-muted/50", accent.card))}>
+        <td colSpan={7} className={cn("block p-0 @4xl:table-cell", open && cn("@4xl:border-b @4xl:border-border/70", accent.cell))}>
           <div
             id={detailId}
             role="region"
